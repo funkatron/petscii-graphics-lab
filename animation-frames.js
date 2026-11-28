@@ -148,7 +148,7 @@ export function waveValue(shape, phase) {
   return Math.sin(t * Math.PI * 2);
 }
 
-/** Travel vector for the diagonal-wave spike; non-diagonal directions fall back to down-right. */
+/** Travel vector for diagonal-wave. Non-diagonal directions fall back to down-right. */
 export function diagonalWaveVector(source) {
   const direction = DIAGONAL_DIRECTIONS.includes(source.waveDirection) ? source.waveDirection : 'down-right';
   return {direction, dx: direction.endsWith('right') ? 1 : -1, dy: direction.startsWith('down') ? 1 : -1};

@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-11-28 — Diagonal wave in the Movement menu (0.36.2)
+
+**What:** Owner approved the longitudinal diagonal-wave preview. Movement menu **Diagonal wave** (`diagonal-wave`). Cells slide along Up left, Up right, Down left, or Down right. Saved projects accept only those four directions. C64 export uses the existing sampled-frame player (no procedural profile). App **0.36.2**.
+**Tested:** `node --test tests/diagonal-wave-longitudinal.unit.mjs tests/project-validation.unit.mjs` (33 pass). Chromium `tests/diagonal-wave-longitudinal.spec.cjs` (3 pass: menu, GIF/ZIP/PRG/D64 bytes, py65 frame 0, persistence) and `tests/diagonal-wave.spec.cjs` (3 pass: existing sideways wave unchanged). iPad WebKit is for CI. Full VICE PAL/NTSC for this effect is still open.
+
 ## 2026-11-27 — Release 0.36.1: Machine menu fix (#216)
 
 **What:** Patch bump (0.36.0 → 0.36.1). #216: with the **Machine** menu open, the **?** Help button's enlarged tap area (from #207, Raskin L3) covered the menu, so taps on **Machine**, **Display palette** and **Cell shape** opened Help instead. The button is positioned again, so its tap area stays 6 px around it. Also since 0.36.0: `package.json` version aligned (#214); roadmap gained untracked tasks (#215, docs only).  

@@ -213,7 +213,8 @@ The canvas is read-only during playback and while paused. All drawing tools are 
 | **Still drawing / Original colors** | Disable movement or color animation independently. |
 | **Replay drawing** | Paint, erase, and repaint actions appear in recorded order. The finished picture holds for the last quarter of each cycle. |
 | **Scroll** | The drawing wraps around in any of eight directions. Choose **Scroll direction**. Diagonal movement crosses one canvas width and height per cycle, following the canvas diagonal. |
-| **Wave rows / columns** | Rows or columns shift in a repeating wave. Choose its travel direction and waveform. |
+| **Wave rows / columns** | Rows or columns shift in a repeating wave. Choose its travel direction and waveform. On a diagonal, cells shift sideways across that diagonal. |
+| **Diagonal wave** | Cells slide along a diagonal. Direction is Up left, Up right, Down left, or Down right. Bands bunch and spread as they pass. Waveform, Wavelength, and Height shape the slide. Glyphs and their inks move together. C64 programs play the same frames as the GIF. |
 | **Column wave (DYCP-style)** | Scroll **left** or **right** while bending each column vertically (classic DYCP-style motion on this grid). Waveform, wavelength and height shape the bend. Stack any **Color animation** like Scroll or Sine scroller. C64 **procedural** PRGs need **Original colors** and no backdrop; otherwise export uses the sampled-frame player. |
 | **Row blinds (FLD-style)** | Open and close blank gaps between your rows (stylized blinds, not hardware badlines). Height sets maximum gap depth; wavelength staggers gaps. Same color-combo and C64 rules as Column wave. |
 | **Ripple** | Waves radiate from the canvas center, shifting glyphs and their inks. Choose waveform, wavelength and height in Movement. The center stays fixed; edges can move out of view. |
@@ -267,7 +268,7 @@ Use **Loop duration** and **Movement cycles per loop** to set speed, and combine
 
 ### Shape a wave
 
-Wave controls appear only when their effect is selected. Sine scroller uses a fixed sine curve and exposes travel direction, movement height and wavelength. Raster-style bars and Plasma field expose the same color direction, waveform, height and wavelength controls as Rainbow wave. Movement, Color, and Backdrop each have their own wave direction and waveform when relevant; Color waves recolor glyph inks, Backdrop waves pattern the paper. **Wave direction** is the direction the pattern travels: Up/Down shifts rows sideways; Left/Right shifts columns vertically.
+Wave controls appear only when their effect is selected. Sine scroller uses a fixed sine curve and exposes travel direction, movement height and wavelength. Raster-style bars and Plasma field expose the same color direction, waveform, height and wavelength controls as Rainbow wave. Movement, Color, and Backdrop each have their own wave direction and waveform when relevant; Color waves recolor glyph inks, Backdrop waves pattern the paper. **Wave direction** is the direction the pattern travels. For **Wave rows / columns**, Up/Down shifts rows sideways and Left/Right shifts columns vertically. **Diagonal wave** uses only the four corner directions, and cells slide along that corner.
 
 | Waveform | How it changes |
 | --- | --- |
@@ -277,7 +278,7 @@ Wave controls appear only when their effect is selected. Sine scroller uses a fi
 | **Sawtooth** | Rises steadily, then jumps back |
 | **Reverse sawtooth** | Falls steadily, then jumps back |
 
-**Wavelength** changes the spacing between waves. Movement, Color, and Backdrop each have their own setting where wave controls appear: **10%, 25%, 50%, 75%, or 100%**. **50% matches the original appearance; 100% is twice as long**, and 25% is half as long. Shorter wavelengths fit more waves into the same area. This changes spacing independently of height and cycles per loop. Movement wavelength applies to Wave rows / columns, Column wave, Row blinds, Sine scroller and Ripple; color wavelength applies to Rainbow wave, Raster-style bars and Plasma field; backdrop wavelength applies to backdrop ramps on the paper. Existing projects start at 50%.
+**Wavelength** changes the spacing between waves. Movement, Color, and Backdrop each have their own setting where wave controls appear: **10%, 25%, 50%, 75%, or 100%**. **50% matches the original appearance; 100% is twice as long**, and 25% is half as long. Shorter wavelengths fit more waves into the same area. This changes spacing independently of height and cycles per loop. Movement wavelength applies to Wave rows / columns, Diagonal wave, Column wave, Row blinds, Sine scroller and Ripple; color wavelength applies to Rainbow wave, Raster-style bars and Plasma field; backdrop wavelength applies to backdrop ramps on the paper. Existing projects start at 50%.
 
 **Movement → Height** sets movement distance to **10%, 25%, 50%, 75%, or 100%** of the expanded movement range. At 100%, the maximum distance is twice the previous range; 50% matches the previous range. Height changes distance independently of direction, waveform, loop duration and cycles. **Color → Height** offers the same percentages for **Rainbow wave** and **Raster-style bars**, independently of movement and backdrop. **Backdrop → Wave height** does the same for paper bands behind glyphs. At 100% it uses the full ramp excursion; lower heights narrow it. Color cycle and Warm glow do not use waveforms and have no height control. Low color heights may hold a single color.
 

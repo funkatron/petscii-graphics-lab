@@ -1,9 +1,9 @@
-// Research spike (roadmap #1, owner queue phase 2): longitudinal diagonal wave.
+// Longitudinal diagonal wave (roadmap #1). Owner approved 2026-11-28.
 // See docs/diagonal-wave-wipe-prep.md, Candidate A.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {animationCells, animationPlan, diagonalWaveVector, waveValue} from '../animation-frames.js';
-import {DIAGONAL_WAVE_EFFECT, MOTION_EFFECTS} from '../project-validation.js';
+import {DIAGONAL_WAVE_EFFECT, MOTION_EFFECTS, validateProject} from '../project-validation.js';
 
 const DIAGONALS = ['up-left', 'up-right', 'down-left', 'down-right'];
 const SHAPES = ['sine', 'triangle', 'square', 'sawtooth', 'reverse-sawtooth'];
@@ -43,9 +43,42 @@ function shifts(frame, s) {
   return out;
 }
 
-test('diagonal-wave is a research spike: no project files, no menu', () => {
+test('diagonal-wave is a saved movement and accepts only diagonal directions', () => {
   assert.equal(DIAGONAL_WAVE_EFFECT, 'diagonal-wave');
-  assert.ok(!MOTION_EFFECTS.includes(DIAGONAL_WAVE_EFFECT));
+  assert.ok(MOTION_EFFECTS.includes(DIAGONAL_WAVE_EFFECT));
+  const project = {
+    format: 'petscii-stencil-lab',
+    version: 3,
+    columns: 4,
+    rows: 4,
+    grid: Array(16).fill(160),
+    cellColors: Array(16).fill(1),
+    colors: {ink: 1, background: 0},
+    animation: {
+      effect: DIAGONAL_WAVE_EFFECT,
+      waveDirection: 'down-right',
+      waveShape: 'sine',
+      waveAmplitude: 100,
+      waveLength: 50,
+      colorEffect: 'none',
+      seconds: 2,
+      scale: 1,
+      background: 'dark',
+    },
+  };
+  assert.doesNotThrow(() => validateProject(project));
+  for (const waveDirection of ['up-left', 'up-right', 'down-left', 'down-right']) {
+    assert.doesNotThrow(() => validateProject({
+      ...project,
+      animation: {...project.animation, waveDirection},
+    }));
+  }
+  for (const waveDirection of ['up', 'down', 'left', 'right']) {
+    assert.throws(() => validateProject({
+      ...project,
+      animation: {...project.animation, waveDirection},
+    }), /animation settings/);
+  }
 });
 
 for (const [W, H] of SIZES) {

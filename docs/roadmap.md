@@ -215,9 +215,9 @@ A shader is a visual effect applied over the rendered canvas. The shipped screen
 
 Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md). Phase 1b's automated checks passed on Chromium and both iPad WebKit projects in the #212 full run, so this is unblocked.
 
-- [ ] Spike **Diagonal wave** (movement): deterministic frames at 4×4 and 40×25; one GIF and one PRG byte fixture; sampled-frame native player unless a procedural profile passes the capacity checks.
+- [x] **Diagonal wave** (movement): owner approved 2026-11-28. Movement menu **Diagonal wave**. Cells slide along the diagonal. Sampled-frame C64 player. Tests: `tests/diagonal-wave-longitudinal.unit.mjs`, `tests/diagonal-wave-longitudinal.spec.cjs`.
 - [ ] Decide **Diagonal wipe patterns**: add a new wipe pattern, or close it as already covered by Diagonal wipe with eight directions.
-- [ ] Owner approval before either appears in the Animation menu.
+- [x] Owner approval for Diagonal wave. Wipe still needs its own decision before any new wipe pattern appears in the menu.
 
 **Research (2026-11-16):** [New animation types research](animation-types-research.md) maps shipped effects to C64 demoscene references and ranks next prototypes. Open checklist items below still apply.
 

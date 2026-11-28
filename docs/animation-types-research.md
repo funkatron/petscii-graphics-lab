@@ -37,7 +37,8 @@ Architecture: [`animation-frames.js`](../animation-frames.js) plans and samples 
 | --- | --- | --- |
 | Still / Replay | `none`, `replay` | Grid-order or stroke-order reveal |
 | Scroll | `scroll-x`, `scroll-y`, `scroll-diagonal` | Eight directions; see [diagonal movement](diagonal-movement.md) |
-| Wave rows/columns | `wave`, `ripple` | Axis displacement + radial ripple |
+| Wave rows/columns | `wave`, `ripple` | Axis displacement + radial ripple. Diagonal `wave` shifts perpendicular to travel |
+| Diagonal wave | `diagonal-wave` | Cells slide along the diagonal. Sampled-frame native player |
 | Sine scroller | `sine-scroll` | Diagonal travel; maintainer contract for bend |
 | Parallax | `parallax` | Ink or glyph groups, spread 0–4 |
 | Space warp, Perspective floor, Curved road, Tunnel flight | `DEPTH_EFFECTS` | [depth-effects.md](depth-effects.md) |
@@ -127,7 +128,7 @@ Hardware scroll/VIC register tricks (DYCP, FLD, VSP, FLI, raster IRQ, and simila
 
 1. **Close validation debt** on shipped effects (sine scroller, bonfire iPad, depth performance on device) — overlaps priority **#2** but unblocks honest comparisons.
 2. **Depth triage** — sparse vs dense matrix in [`depth-effects-triage.md`](depth-effects-triage.md) + `tests/depth-triage.spec.cjs`; keep floor/road/tunnel (provisional; polish on device later).
-3. **Diagonal wave** — spec ranking in `animation-frames.js`; one Playwright export fixture.
+3. **Diagonal wave** — shipped 2026-11-28 as Movement **Diagonal wave** (`diagonal-wave`), longitudinal sampling, sampled-frame C64 player. See [diagonal-wave-wipe-prep.md](diagonal-wave-wipe-prep.md).
 4. **Diagonal wipe** — extend `WIPE_PATTERNS` or new pattern id with loop closure proof.
 5. **Algorithmic motions** — **Column wave** and **Row blinds** are in the Movement menu (2026-11-17); procedural-v2 C64 PRGs cover movement-only exports ([column-wave-native.md](column-wave-native.md), [fld-blinds-native.md](fld-blinds-native.md)).
 6. Green-field concepts (crawl, orbital) only when **C** score and native design are written first—not throwaway GIF demos.

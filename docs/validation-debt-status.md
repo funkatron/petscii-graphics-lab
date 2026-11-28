@@ -8,6 +8,7 @@ Tracks automated evidence for **shipped** effects called out in [animation-types
 | --- | --- | --- |
 | Sine scroller | `tests/sine-scroll.spec.cjs`, `tests/sine-scroll.unit.mjs` | Diagonal travel/bend, persistence, GIF/ZIP/PRG/D64 bytes |
 | Diagonal scroll / wave / wipe dirs | `tests/diagonal-scroll.spec.cjs`, `tests/diagonal-wave.spec.cjs` | Eight directions, loop closure, native exports |
+| Diagonal wave (along travel) | `tests/diagonal-wave-longitudinal.unit.mjs`, `tests/diagonal-wave-longitudinal.spec.cjs` | Shift rule, GIF/ZIP/PRG/D64 bytes, py65 frame 0 |
 | Bonfire | `tests/bonfire.spec.cjs`, `tests/bonfire.unit.mjs` | Movement + color combos, preview vs export pixels |
 | Depth pacing | `tests/depth-preview-pacing.spec.cjs` | Live preview advances; artwork unchanged after stop |
 | Depth geometry | `tests/depth-triage.spec.cjs`, `tests/depth-exports.spec.cjs` | Sparse/dense fixtures, export preservation |

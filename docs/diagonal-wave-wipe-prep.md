@@ -1,6 +1,6 @@
 # Diagonal wave / wipe — implementation prep (roadmap #1)
 
-**Status:** Prep only — no Animation menu entry until owner approves spike and native path.
+**Status:** Candidate A shipped in the Movement menu as **Diagonal wave** (owner approved 2026-11-28). Candidate B (new wipe patterns) is still open.
 
 **Rank:** [animation-types-research.md](animation-types-research.md) places **diagonal wave** and **diagonal wipe patterns** in tier A/B after validation debt closes.
 
@@ -37,16 +37,16 @@ This prep covers **new ranking / phase behavior**, not re-adding direction optio
 
 | Item | Spike |
 | --- | --- |
-| Id | `diagonal-wave` (`DIAGONAL_WAVE_EFFECT` in `project-validation.js`); **not** in `MOTION_EFFECTS`, so no menu entry and no project-file support |
+| Id | `diagonal-wave` (`DIAGONAL_WAVE_EFFECT`). Now in `MOTION_EFFECTS` and the Movement menu |
 | Direction | `waveDirection`, diagonals only; anything else falls back to `down-right` |
 | Shift | `round(waveValue(shape, position − phase) × min(3, max(1, min(W, H) / 4)) × amplitude / 100)`, where `position = (dx·x/W + dy·y/H) / 2 × 50 / waveLength` |
 | Sample | `(x − dx·shift, y − dy·shift)`, wrapped; source glyph and ink move together |
 | Frames | `max(24, W, H)` per motion cycle; minimum 4 per cycle, like other wave-like effects |
 | Tests | `tests/diagonal-wave-longitudinal.unit.mjs`: source pairs, along-travel sampling only, shift rule, band travel direction, loop closure, determinism, fallback |
 
-**Owner review:** preview GIF of 40×25 colored columns, down-right, sine, 100 % amplitude (attached to the PR conversation).
+**Owner review:** approved 2026-11-28 from the 40×25 colored-column preview (down-right, sine, 100% amplitude).
 
-**Not done until approved:** Movement menu entry, `MOTION_EFFECTS` / v3 validation, Playwright GIF and PRG byte fixtures, native player (sampled-frame by default), README and maintainer contract.
+**Shipped:** Movement menu **Diagonal wave**, `MOTION_EFFECTS` / v3 validation (four diagonal `waveDirection` values only), sampled-frame C64 player (no procedural profile), README and maintainer contract. Tests: `tests/diagonal-wave-longitudinal.unit.mjs`, `tests/diagonal-wave-longitudinal.spec.cjs` (8×8 GIF, ZIP, PRG, and D64 bytes, plus a py65 screen check of frame 0). Full VICE PAL/NTSC for this effect is still a follow-up; the player itself is the existing sampled-frame program.
 
 ## Candidate B — Diagonal wipe patterns
 

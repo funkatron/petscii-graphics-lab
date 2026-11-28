@@ -44,15 +44,15 @@ export const SOLID_CAMERA_VALUES = {
 export const COLUMN_WAVE_EFFECT = 'column-wave';
 export const FLD_BLINDS_EFFECT = 'fld-blinds';
 /**
- * Research spike (roadmap #1, owner queue phase 2) — longitudinal diagonal wave.
- * Deliberately NOT in MOTION_EFFECTS: project files cannot carry it, and it has no
- * menu entry or native export path until the owner approves the spike.
+ * Longitudinal diagonal wave (roadmap #1). Cells sample along the travel diagonal.
+ * Distinct from `wave`, whose diagonal directions shift perpendicular to travel.
+ * Native export uses the sampled-frame player (same frames as the GIF).
  */
 export const DIAGONAL_WAVE_EFFECT = 'diagonal-wave';
 
 export const MOTION_EFFECTS = [
   'none', 'bonfire', 'replay', 'scroll-x', 'scroll-y', 'scroll-diagonal',
-  'wave', 'sine-scroll', COLUMN_WAVE_EFFECT, FLD_BLINDS_EFFECT, 'ripple', 'parallax',
+  'wave', DIAGONAL_WAVE_EFFECT, 'sine-scroll', COLUMN_WAVE_EFFECT, FLD_BLINDS_EFFECT, 'ripple', 'parallax',
   ...DEPTH_EFFECTS,
   ...SOLID_EFFECTS,
   ...INTRO_MOTIONS,
@@ -242,6 +242,16 @@ function validateDrawingReplay(data) {
   }
 }
 
+function waveDirectionChoices(effect) {
+  if (effect === 'wave') {
+    return COLOR_WAVE_DIRECTIONS;
+  }
+  if (effect === DIAGONAL_WAVE_EFFECT) {
+    return DIAGONAL_DIRECTIONS;
+  }
+  return WAVE_DIRECTIONS;
+}
+
 function scrollDirectionChoices(effect) {
   if (effect === COLUMN_WAVE_EFFECT) {
     return ['left', 'right'];
@@ -314,7 +324,7 @@ function validateAnimationField(data) {
 
   const directionFields = {
     scrollDirection: scrollDirectionChoices(animation.effect),
-    waveDirection: animation.effect === 'wave' ? COLOR_WAVE_DIRECTIONS : WAVE_DIRECTIONS,
+    waveDirection: waveDirectionChoices(animation.effect),
     waveShape: WAVE_SHAPES,
     colorWaveDirection: COLOR_WAVE_DIRECTIONS,
     colorWaveShape: WAVE_SHAPES,
