@@ -30,6 +30,7 @@ const PY65_SPECS = new Set([
   'tests/c64-procedural-playback.spec.cjs',
   'tests/c64-shared.spec.cjs',
   'tests/d64.spec.cjs',
+  'tests/diagonal-wave-longitudinal.spec.cjs',
   'tests/unified.spec.cjs',
 ]);
 function toolNeeds(result) {
@@ -80,6 +81,7 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/depth-exports.spec.cjs');
     set.add('tests/column-wave.spec.cjs');
     set.add('tests/fld-blinds.spec.cjs');
+    set.add('tests/diagonal-wave-longitudinal.spec.cjs');
   }
   // Machine modes drive chrome, palettes, Plus/4 inks and export gates from index.html.
   if (changed(/^(machine-modes|plus4-colors)\.js$/)) {

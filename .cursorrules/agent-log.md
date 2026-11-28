@@ -4,6 +4,7 @@
 
 **What:** Owner approved the longitudinal diagonal-wave preview. Movement menu **Diagonal wave** (`diagonal-wave`). Cells slide along Up left, Up right, Down left, or Down right. Saved projects accept only those four directions. C64 export uses the existing sampled-frame player (no procedural profile). App **0.36.2**.
 **Tested:** `node --test tests/diagonal-wave-longitudinal.unit.mjs tests/project-validation.unit.mjs` (33 pass). Chromium `tests/diagonal-wave-longitudinal.spec.cjs` (3 pass: menu, GIF/ZIP/PRG/D64 bytes, py65 frame 0, persistence) and `tests/diagonal-wave.spec.cjs` (3 pass: existing sideways wave unchanged). iPad WebKit is for CI. Full VICE PAL/NTSC for this effect is still open.
+**CI fix:** focused browser jobs install py65 only for specs listed in `PY65_SPECS`. The new spec is on that list, and `animation-frames.js` changes reselect it.
 
 ## 2026-11-27 — Release 0.36.1: Machine menu fix (#216)
 
