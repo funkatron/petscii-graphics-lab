@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {createC64AdaptiveProgram} from '../c64-export.js';
-import {BORDER_SHIFT_LIMIT, borderShiftCycles, evenFrameHold, planFineScroll, splitPhaseTicks} from '../c64-fine-scroll.js';
+import {BORDER_SHIFT_LIMIT, borderShiftCycles, evenFrameHold, loopFrameHold, planFineScroll, splitPhaseTicks} from '../c64-fine-scroll.js';
 
 function scrollFrames(direction, columns, rows) {
   const cells = Array.from({length: columns * rows}, (_, index) => (index % 3 === 1 ? 32 : 160));
@@ -215,6 +215,43 @@ test('a 16 by 16 upward scroll starts its color move in the bottom border', () =
     const storeInBlank = storeLine >= 251 || storeLine < 48;
     assert.ok(storeInBlank, 'scroll register stays in that blank, saw line ' + storeLine);
   }
+});
+
+function repeatScroll(direction, columns, rows, cycles, seconds) {
+  const once = scrollFrames(direction, columns, rows);
+  const frames = [];
+  for (let cycle = 0; cycle < cycles; cycle++) {
+    for (const frame of once) frames.push({cells: frame.cells, inks: frame.inks});
+  }
+  const durationMs = seconds * 1000 / frames.length;
+  return frames.map(frame => ({...frame, durationMs}));
+}
+
+test('four trips of a 12 second scroll still glide one pixel', () => {
+  const frames = repeatScroll('down', 16, 16, 4, 12);
+  const plan = planFineScroll({frames, columns: 16, rows: 16, direction: 'down'});
+  assert.equal(plan.pixelStep, 1);
+  assert.ok(plan.worstUpdateRatio <= 1, 'copy fits the phase, ratio ' + plan.worstUpdateRatio);
+  const program = createC64AdaptiveProgram({
+    columns: 16, rows: 16, background: 6, ink: 14, repetitions: 1, frames, charset: 0,
+    fineScroll: {direction: 'down', effect: 'scroll-y'},
+  });
+  assert.equal(program.diagnostics.renderer, 'fine-scroll');
+  assert.equal(program.diagnostics.scrollStep, 1);
+});
+
+test('every step in one loop uses the same frame count', () => {
+  const frames = repeatScroll('down', 16, 16, 8, 12);
+  const plan = planFineScroll({frames, columns: 16, rows: 16, direction: 'down'});
+  assert.equal(plan.pixelStep, 4);
+  assert.ok(plan.ticks.includes(5));
+  assert.ok(plan.ticks.includes(6));
+  const pal = loopFrameHold(plan.ticks, 2, 50);
+  const ntsc = loopFrameHold(plan.ticks, 2, 60);
+  assert.equal(evenFrameHold(5, 2, 50), 2);
+  assert.equal(evenFrameHold(6, 2, 50), 3);
+  assert.ok(plan.steps.every(step => step.frameHold.pal === pal && step.frameHold.ntsc === ntsc));
+  assert.equal(new Set(plan.steps.map(step => step.frameHold.pal)).size, 1);
 });
 
 test('one-pixel steps are held for the same number of television frames', () => {
