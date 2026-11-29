@@ -1,6 +1,6 @@
 /** VIC fine scroll for Scroll movement. GIF frames stay whole cells; the PRG glides 0–7 pixels between them.
- * The cell move is prepared on a spare screen. Color RAM, the VIC bank, and every scroll-register
- * write happen in the vertical blank, so no frame shows a whole-character jump.
+ * The cell move is prepared on a spare screen. The color move starts in the bottom border, where the
+ * rest of the blank is long enough to finish it. Scroll-register writes also stay in the blank.
  */
 
 import {MACHINE} from './machine-modes.js';
@@ -89,9 +89,9 @@ function axisCost(horizontal, columns, rows) {
  * Color-move cycles that must finish in the vertical blank.
  * Each axis is an unrolled LDA/STA per cell (8 cycles) on color RAM only.
  * The spare screen is filled during the pixel wait, then revealed by a bank switch.
- * Worst case the wait notices raster 255 on its last cycle. An NTSC machine then has
- * 7 lines (256–262) plus 48 top-border lines before the picture: 55 × 65 = 3575 cycles.
- * The scroll-register write needs the rest, so the color move stays under this limit.
+ * The color move starts at raster 251 or later. Worst case that is the last bottom-border
+ * line, so only the top border remains: 51 lines × 65 NTSC cycles = 3315. The scroll-register
+ * write needs the rest, so the color move stays under this limit.
  */
 export const BORDER_SHIFT_LIMIT = 2800;
 
@@ -342,7 +342,7 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
       const vector = vectors[index];
       const miss = index === vectors.length - 1 ? name + 'Done' : name + 'Next' + index;
       emitMatch(vector, negative, miss);
-      abs(0x20, 'waitBorder');
+      abs(0x20, 'waitBottom');
       if (index === 0) label(blankLabel);
       abs(0x20, name + 'Color' + index);
       abs(0x20, 'flipBank');
@@ -597,17 +597,28 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   label('maybeBuildDone');
   emit(0x60);
 
-  // 25-row blank is raster 251–311 and 0–50. A write already in that blank returns at once,
-  // so the hard-scroll commit and its scroll-register write stay in the same blank.
+  // A register write is only a few dozen cycles. Raster 0–47 leaves those cycles in the
+  // top border. Raster 48–250 waits for the bottom border instead of slipping into the picture.
   label('waitBorder');
   abs(0xad, 0xd011);
   branch(0x30, 'waitBorderDone');
   abs(0xad, 0xd012);
-  emit(0xc9, 51);
+  emit(0xc9, 48);
   branch(0x90, 'waitBorderDone');
   emit(0xc9, 251);
   branch(0x90, 'waitBorder');
   label('waitBorderDone');
+  emit(0x60);
+
+  // The color move is hundreds of cycles, so it starts at raster 251 or later and uses the
+  // rest of the bottom border plus the top border. Starting in the top border runs into the picture.
+  label('waitBottom');
+  abs(0xad, 0xd011);
+  branch(0x30, 'waitBottomDone');
+  abs(0xad, 0xd012);
+  emit(0xc9, 251);
+  branch(0x90, 'waitBottom');
+  label('waitBottomDone');
   emit(0x60);
 
   // Bank 0 ($0400) and bank 2 ($8400) share one $D018 value. Toggle $DD00 bit 1.

@@ -133,8 +133,7 @@ test('the cell move starts in the bottom border and the scroll register follows 
   assert.ok(result.observations.blank.length >= 1);
   for (const hit of result.observations.blank) {
     const line = Math.floor(hit.cycles / 63) % 312;
-    const inBlank = line >= 251 || line < 51;
-    assert.ok(inBlank, 'color move starts in the vertical blank, saw line ' + line);
+    assert.ok(line >= 251, 'color move starts in the bottom border, saw line ' + line);
     const fine = result.observations.fine.find(item => item.cycles > hit.cycles);
     assert.ok(fine, 'scroll register is written after the color move');
     assert.ok(fine.cycles - hit.cycles < BORDER_SHIFT_LIMIT);
@@ -142,7 +141,7 @@ test('the cell move starts in the bottom border and the scroll register follows 
   assert.ok(result.observations.store.length >= 8);
   for (const hit of result.observations.store) {
     const line = Math.floor(hit.cycles / 63) % 312;
-    const inBlank = line >= 251 || line < 51;
+    const inBlank = line >= 251 || line < 48;
     assert.ok(inBlank, 'scroll register changes in the vertical blank, saw line ' + line);
   }
   const shifted = result.snapshots.find(shot => shot.screen[8 * 40 + 16] !== frames[0].cells[0]);
@@ -159,6 +158,30 @@ test('a hard scroll that cannot finish in the blank stays on the whole-cell play
     fineScroll: {direction: 'up', effect: 'scroll-y'},
   });
   assert.notEqual(program.diagnostics.renderer, 'fine-scroll');
+});
+
+test('a 16 by 16 upward scroll starts its color move in the bottom border', () => {
+  const frames = scrollFrames('up', 16, 16).map(frame => ({...frame, durationMs: 750}));
+  const program = createC64AdaptiveProgram({
+    columns: 16, rows: 16, background: 6, ink: 14, repetitions: 1, frames, charset: 0,
+    fineScroll: {direction: 'up', effect: 'scroll-y'},
+  });
+  assert.equal(program.diagnostics.renderer, 'fine-scroll');
+  assert.equal(borderShiftCycles(16, 16, 0, -1), 2048);
+  const result = emulate(program.bytes, 150, {
+    observe: {blank: program.debugSymbols.blankNegative, store: program.debugSymbols.fineStore},
+  });
+  assert.ok(result.observations.blank.length >= 2);
+  for (const hit of result.observations.blank) {
+    const line = Math.floor(hit.cycles / 63) % 312;
+    assert.ok(line >= 251, 'color move starts in the bottom border, saw line ' + line);
+    const store = result.observations.store.find(item => item.cycles > hit.cycles);
+    assert.ok(store, 'scroll register follows the color move');
+    assert.ok(store.cycles - hit.cycles < BORDER_SHIFT_LIMIT);
+    const storeLine = Math.floor(store.cycles / 63) % 312;
+    const storeInBlank = storeLine >= 251 || storeLine < 48;
+    assert.ok(storeInBlank, 'scroll register stays in that blank, saw line ' + storeLine);
+  }
 });
 
 test('a 16 by 16 horizontal scroll still glides', () => {
