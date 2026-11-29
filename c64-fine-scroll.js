@@ -1,6 +1,6 @@
 /** VIC fine scroll for Scroll movement. GIF frames stay whole cells. The PRG glides one pixel
  * when every cell has eight jiffies, or hops four pixels when a cell has at least two.
- * Every step of a cell stays up for the same number of television frames. PAL and NTSC
+ * Every step in the loop stays up for the same number of television frames. PAL and NTSC
  * each have their own count, chosen from $02A6, so a 60 Hz jiffy wait cannot add a frame.
  * The cell move is prepared on a spare screen. The color move starts in the bottom border, where the
  * rest of the blank is long enough to finish it. Scroll-register writes also stay in the blank.
@@ -12,17 +12,23 @@ import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from '.
 const PAL_CYCLES_PER_JIFFY = 985248 / 60;
 
 /**
- * Display frames to hold every step of one cell.
- * The jiffy clock is 60 Hz and a PAL picture is 50 Hz, so equal jiffy waits
- * still show some steps for an extra frame. Rounding the cell onto one frame
- * count keeps every step the same length.
+ * Display frames for one equal step.
+ * The jiffy clock is 60 Hz and a PAL picture is 50 Hz, so a jiffy wait can
+ * show an extra frame. Rounding onto one count keeps every step the same length.
  */
-export function evenFrameHold(totalJiffies, phaseCount, framesPerSecond) {
+export function evenFrameHold(totalJiffies, stepCount, framesPerSecond) {
   const exact = totalJiffies * framesPerSecond / 60;
-  let perStep = Math.round(exact / phaseCount);
+  let perStep = Math.round(exact / stepCount);
   if (perStep < 1) perStep = 1;
   if (perStep > 65535) perStep = 65535;
   return perStep;
+}
+
+/** One hold for every step in the loop, so a 5-jiffy cell and a 6-jiffy cell match. */
+export function loopFrameHold(ticks, phaseCount, framesPerSecond) {
+  let total = 0;
+  for (const tick of ticks) total += tick;
+  return evenFrameHold(total, ticks.length * phaseCount, framesPerSecond);
 }
 
 /** `count` waits that add up to `total` jiffies. Null when a step cannot have its own jiffy. */
@@ -97,9 +103,15 @@ function flagsFor(shift) {
   return flags;
 }
 
-function axisCost(horizontal, columns, rows) {
-  const perCell = horizontal ? 45 : 80;
-  return columns * rows * 2 * perCell + (horizontal ? 80 : 120);
+/** Unrolled character or color copy for one commit, plus a small call overhead. */
+function updateCycles(columns, rows, flags) {
+  const negative = commitVector(flags, true);
+  const positive = commitVector(flags, false);
+  const cycles = Math.max(
+    borderShiftCycles(columns, rows, negative.dx, negative.dy),
+    borderShiftCycles(columns, rows, positive.dx, positive.dy),
+  );
+  return cycles + 40;
 }
 
 /**
@@ -146,7 +158,7 @@ function uniqueCommits(steps, negative) {
 /**
  * One step per sampled frame. The step's shift is the move into the next frame, wrapping to frame 0.
  * Eight jiffies glide one pixel. Two to seven jiffies hop four pixels for the whole loop.
- * Each step of a cell is held for the same number of display frames.
+ * Every step in the loop is held for the same number of display frames.
  * Negative axes hard-scroll after the first pixel wait. Positive axes hard-scroll after the last.
  */
 export function planFineScroll({frames, columns, rows, direction}) {
@@ -164,6 +176,10 @@ export function planFineScroll({frames, columns, rows, direction}) {
   }
   let phaseCount = 8;
   if (pixelStep === 4) phaseCount = 2;
+  const frameHold = {
+    ntsc: loopFrameHold(ticks, phaseCount, 60),
+    pal: loopFrameHold(ticks, phaseCount, 50),
+  };
   const steps = [];
   for (let index = 0; index < frames.length; index++) {
     const next = frames[(index + 1) % frames.length];
@@ -177,32 +193,13 @@ export function planFineScroll({frames, columns, rows, direction}) {
     if (!shift) throw Error('Fine scroll: frames are not a one-cell scroll');
     const parts = splitPhaseTicks(ticks[index], phaseCount);
     if (!parts) throw Error('Fine scroll: frame shorter than ' + phaseCount + ' jiffies');
-    const frameHold = {
-      ntsc: evenFrameHold(ticks[index], phaseCount, 60),
-      pal: evenFrameHold(ticks[index], phaseCount, 50),
-    };
     steps.push({flags: flagsFor(shift), parts, shift, frameHold});
   }
   let worst = 0;
-  if (pixelStep === 4) {
-    const copyCycles = columns * rows * 8 + 40;
-    for (const step of steps) {
-      const budget = Math.min(step.parts[0], step.parts[1]);
-      worst = Math.max(worst, copyCycles / (budget * PAL_CYCLES_PER_JIFFY));
-    }
-  } else {
-    for (let index = 0; index < steps.length; index++) {
-      const flags = steps[index].flags;
-      let negative = 0;
-      let positive = 0;
-      if ((flags & 1) && (flags & 4)) negative += axisCost(true, columns, rows);
-      if ((flags & 2) && (flags & 8)) negative += axisCost(false, columns, rows);
-      if ((flags & 1) && !(flags & 4)) positive += axisCost(true, columns, rows);
-      if ((flags & 2) && !(flags & 8)) positive += axisCost(false, columns, rows);
-      if (negative > 0) worst = Math.max(worst, negative / (steps[index].parts[1] * PAL_CYCLES_PER_JIFFY));
-      const nextParts = steps[(index + 1) % steps.length].parts;
-      if (positive > 0) worst = Math.max(worst, positive / (nextParts[0] * PAL_CYCLES_PER_JIFFY));
-    }
+  for (const step of steps) {
+    const budget = Math.min(...step.parts);
+    const ratio = updateCycles(columns, rows, step.flags) / (budget * PAL_CYCLES_PER_JIFFY);
+    if (ratio > worst) worst = ratio;
   }
   for (const step of steps) {
     const negative = commitVector(step.flags, true);
