@@ -382,6 +382,7 @@ Show letters & numbers reveals both cases. There is no whole-drawing character-s
 - [ ] Verify on physical PAL/NTSC C64 hardware, including RUN/STOP key handling.
 - [ ] Verify transfer to physical storage devices.
 - [x] Fine scroll for **Scroll** on C64/C128 40-col when color and backdrop are off and each cell lasts at least eight jiffies. Backdrop raster bands for VIC backdrop animation when that player fits. Replay stays for everything else (**0.37.0**). See [native player rewrite](native-player-rewrite.md).
+- [x] Fine-scroll character moves and scroll-register writes happen in the vertical blank. A color move that does not fit stays on the whole-cell player (**0.37.1**).
 - [ ] Evaluate the remaining raster and procedural ideas (VSP/FLI/AGSP stay documentation-only). See [native player rewrite](native-player-rewrite.md).
 
 The fragmented full-screen benchmark now copies in at most 6 clock ticks (about 0.1 seconds), down from 18 ticks on PAL. Raster synchronization alone cannot fit that work into one screen refresh; further work needs faster decoding, staged updates, or native effects. See [VICE performance checks](vice-validation.md#full-screen-performance).

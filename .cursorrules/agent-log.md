@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-11-28 — Fine scroll stays in the vertical blank (0.37.1)
+
+**What:** The 0.37.0 Scroll glide wrote the scroll register at a random raster line, and the character copy could land on a drawn frame. One frame leapt about a character and the next snapped back. The player now builds the next picture on a spare screen at `$8400`. Color RAM, the VIC bank flip, and every `$D011`/`$D016` write happen in the vertical blank. A color move over 2800 cycles stays on the whole-cell player. An 8×8 or 16×16 one-direction scroll still glides. GIF and preview stay whole-cell. Re-export after 0.37.1; an older disk keeps the leap.
+**Tested:** `node --test tests/fine-scroll.unit.mjs tests/backdrop-bands.unit.mjs tests/c128-export.unit.mjs` (15 pass). VICE 3.7.1 PAL, 8×8 up, 160 IRQ samples: frame-to-frame shift was only 0 or 1 pixel (117 holds, 42 single steps). Window recording at 50 fps: `vice-fixed-zoom.mp4` and `vice-fixed-zoom-slow.mp4`. Physical C64 remains an owner follow-up.
+
 ## 2026-11-28 — Short landscape, help slice, build stamp, fine scroll, backdrop bands (0.37.0)
 
 **What:** Short landscape (568×320 class) hides the title, turns Machine into an icon, and moves Project into the sidebar so Download, Play, and the drawing strip stay on one row. Help popovers moved to `editor/help-popovers.js`. The Project menu shows “Not a published build” until GitHub Pages injects the UTC time and short SHA. C64/C128 Scroll with original colors and no backdrop glides in `$D016`/`$D011` when each cell is at least eight jiffies; faster Scroll stays on the replay player. VIC backdrop animation uses eight raster bands when that player fits. Replay remains for every other effect. Combined-wave PAL/NTSC times were not measured: VICE is not installed here, so export limits are unchanged.

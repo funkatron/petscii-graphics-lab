@@ -1,6 +1,6 @@
 # Native player rewrite — scope and options
 
-**Status:** Fine scroll and backdrop bands shipped in **0.37.0**. The replay player remains the path for every other effect. VSP/FLI/AGSP stay out of scope.  
+**Status:** Fine scroll and backdrop bands shipped in **0.37.0**. **0.37.1** keeps the fine-scroll character step and every scroll-register write in the vertical blank. The replay player remains the path for every other effect. VSP/FLI/AGSP stay out of scope.  
 **Owner:**
 
 - Player rewrite is **explicitly on the table** when new animation work needs authentic VIC behavior on real hardware—not blocked by fear of touching `c64-export.js`.
@@ -18,7 +18,7 @@ This note sits beside [animation types research](animation-types-research.md) an
 
 The default player is still a **frame replay engine**: each clock tick it applies screen/color (and charset) **writes** compiled from pre-sampled grids. Two specialized players sit in front of it:
 
-- **Fine scroll** (`c64-fine-scroll.js`) glides `$D016` / `$D011` through 0–7 and shifts screen RAM only on the cell boundary. Eligible only for Scroll with original colors, no backdrop, ROM glyphs, and at least eight jiffies per cell. The GIF stays whole-cell.
+- **Fine scroll** (`c64-fine-scroll.js`) glides `$D016` / `$D011` through 0–7. The next picture is prepared on a spare screen, and the color move, bank flip, and scroll-register write happen in the vertical blank. A color move that does not fit that blank stays on the whole-cell player. Eligible only for Scroll with original colors, no backdrop, ROM glyphs, and at least eight jiffies per cell. The GIF stays whole-cell.
 - **Backdrop bands** (`c64-backdrop-bands.js`) write `$D020` / `$D021` in eight bands for VIC backdrop animation. The main loop publishes band 0; the raster routine advances the rest. If it does not fit, replay is used.
 
 Replay still does **not**:
