@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {createC64AdaptiveProgram} from '../c64-export.js';
-import {BORDER_SHIFT_LIMIT, borderShiftCycles, planFineScroll, splitPhaseTicks} from '../c64-fine-scroll.js';
+import {BORDER_SHIFT_LIMIT, borderShiftCycles, evenFrameHold, planFineScroll, splitPhaseTicks} from '../c64-fine-scroll.js';
 
 function scrollFrames(direction, columns, rows) {
   const cells = Array.from({length: columns * rows}, (_, index) => (index % 3 === 1 ? 32 : 160));
@@ -57,23 +57,31 @@ function windowCells(shot, columns, rows) {
   return cells;
 }
 
-test('phase waits add up and refuse a frame that is shorter than eight jiffies', () => {
+test('phase waits add up and refuse a frame that is shorter than its steps', () => {
   assert.deepEqual(splitPhaseTicks(24), [3, 3, 3, 3, 3, 3, 3, 3]);
   assert.deepEqual(splitPhaseTicks(15), [2, 2, 2, 2, 2, 2, 2, 1]);
   assert.equal(splitPhaseTicks(7), null);
+  assert.deepEqual(splitPhaseTicks(7, 2), [4, 3]);
+  assert.equal(splitPhaseTicks(1, 2), null);
 });
 
-test('fine scroll is selected only when asked and each cell has eight jiffies', () => {
+test('fine scroll glides one pixel when it can and hops four when the cell is shorter', () => {
   const frames = scrollFrames('left', 4, 1);
   const input = {columns: 4, rows: 1, background: 6, ink: 14, repetitions: 1, frames, charset: 0};
   const replay = createC64AdaptiveProgram(input);
   assert.notEqual(replay.diagnostics.renderer, 'fine-scroll');
   const gliding = createC64AdaptiveProgram({...input, fineScroll: {direction: 'left', effect: 'scroll-x'}});
   assert.equal(gliding.diagnostics.renderer, 'fine-scroll');
+  assert.equal(gliding.diagnostics.scrollStep, 1);
   const fast = frames.map(frame => ({...frame, durationMs: 50}));
-  const rushed = createC64AdaptiveProgram({...input, frames: fast, fineScroll: {direction: 'left'}});
+  const hopped = createC64AdaptiveProgram({...input, frames: fast, fineScroll: {direction: 'left'}});
+  assert.equal(hopped.diagnostics.renderer, 'fine-scroll');
+  assert.equal(hopped.diagnostics.scrollStep, 4);
+  const tooFast = frames.map(frame => ({...frame, durationMs: 16}));
+  const rushed = createC64AdaptiveProgram({...input, frames: tooFast, fineScroll: {direction: 'left'}});
   assert.notEqual(rushed.diagnostics.renderer, 'fine-scroll');
   const plan = planFineScroll({frames, columns: 4, rows: 1, direction: 'left'});
+  assert.equal(plan.pixelStep, 1);
   assert.equal(plan.steps.length, 4);
   assert.ok(plan.steps.every(step => step.shift.dx === -1 && step.shift.dy === 0));
 });
@@ -110,6 +118,31 @@ test('left scroll glides in the scroll register and right scroll waits for the c
     } else {
       assert.equal(shots[1].registers[3] & 7, 0);
       assert.ok(gap > 8);
+    }
+  }
+});
+
+test('a short cell hops four pixels instead of a whole character', () => {
+  for (const direction of ['left', 'right']) {
+    const frames = scrollFrames(direction, 4, 1).map(frame => ({...frame, durationMs: 50}));
+    const program = createC64AdaptiveProgram({
+      columns: 4, rows: 1, background: 6, ink: 14, repetitions: 1, frames, charset: 0,
+      fineScroll: {direction, effect: 'scroll-x'},
+    });
+    assert.equal(program.diagnostics.scrollStep, 4);
+    const result = emulate(program.bytes, 4 * 8 + 8);
+    const shots = result.snapshots;
+    assert.ok(shots.length >= 2);
+    assert.deepEqual(windowCells(shots[0], 4, 1), frames[0].cells);
+    assert.equal(shots[0].registers[3] & 7, 0);
+    assert.deepEqual(windowCells(shots[1], 4, 1), frames[1].cells);
+    const gap = shots[1].tick - shots[0].tick;
+    if (direction === 'left') {
+      assert.equal(shots[1].registers[3] & 7, 4);
+      assert.ok(gap < 4);
+    } else {
+      assert.equal(shots[1].registers[3] & 7, 0);
+      assert.ok(gap >= 2);
     }
   }
 });
@@ -181,6 +214,45 @@ test('a 16 by 16 upward scroll starts its color move in the bottom border', () =
     const storeLine = Math.floor(store.cycles / 63) % 312;
     const storeInBlank = storeLine >= 251 || storeLine < 48;
     assert.ok(storeInBlank, 'scroll register stays in that blank, saw line ' + storeLine);
+  }
+});
+
+test('one-pixel steps are held for the same number of television frames', () => {
+  // 45 jiffies used to split as 6,6,6,6,6,5,5,5. Every step now gets one frame count.
+  assert.equal(evenFrameHold(45, 8, 50), 5);
+  assert.equal(evenFrameHold(45, 8, 60), 6);
+  assert.equal(evenFrameHold(15, 8, 60), 2);
+  const frames = scrollFrames('up', 8, 8).map(frame => ({...frame, durationMs: 750}));
+  const plan = planFineScroll({frames, columns: 8, rows: 8, direction: 'up'});
+  assert.equal(plan.pixelStep, 1);
+  assert.ok(plan.steps.every(step => step.frameHold.ntsc === 6 && step.frameHold.pal === 5));
+  const input = {
+    columns: 8, rows: 8, background: 0, ink: 5, repetitions: 1, frames, charset: 0,
+    fineScroll: {direction: 'up', effect: 'scroll-y'},
+  };
+  const program = createC64AdaptiveProgram(input);
+  const frameCycles = 63 * 312;
+  function gapsFor(result) {
+    const stores = result.observations.store.slice(1, 8);
+    const gaps = [];
+    for (let index = 1; index < stores.length; index++) gaps.push(stores[index].cycles - stores[index - 1].cycles);
+    return gaps;
+  }
+  const ntsc = emulate(program.bytes, 90, {observe: {store: program.debugSymbols.fineStore}});
+  const ntscGaps = gapsFor(ntsc);
+  assert.equal(ntscGaps.length, 6);
+  const ntscSpread = Math.max(...ntscGaps) - Math.min(...ntscGaps);
+  assert.ok(ntscSpread < 4000, 'NTSC steps differ by ' + ntscSpread + ' cycles');
+  for (const gap of ntscGaps) {
+    assert.ok(Math.abs(gap - 6 * frameCycles) < 4000, 'NTSC step was ' + gap + ' cycles');
+  }
+  const pal = emulate(program.bytes, 90, {ram: {0x02a6: 1}, observe: {store: program.debugSymbols.fineStore}});
+  const palGaps = gapsFor(pal);
+  assert.equal(palGaps.length, 6);
+  const palSpread = Math.max(...palGaps) - Math.min(...palGaps);
+  assert.ok(palSpread < 4000, 'PAL steps differ by ' + palSpread + ' cycles');
+  for (const gap of palGaps) {
+    assert.ok(Math.abs(gap - 5 * frameCycles) < 4000, 'PAL step was ' + gap + ' cycles');
   }
 });
 

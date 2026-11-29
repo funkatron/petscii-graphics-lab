@@ -1,4 +1,7 @@
-/** VIC fine scroll for Scroll movement. GIF frames stay whole cells; the PRG glides 0–7 pixels between them.
+/** VIC fine scroll for Scroll movement. GIF frames stay whole cells. The PRG glides one pixel
+ * when every cell has eight jiffies, or hops four pixels when a cell has at least two.
+ * Every step of a cell stays up for the same number of television frames. PAL and NTSC
+ * each have their own count, chosen from $02A6, so a 60 Hz jiffy wait cannot add a frame.
  * The cell move is prepared on a spare screen. The color move starts in the bottom border, where the
  * rest of the blank is long enough to finish it. Scroll-register writes also stay in the blank.
  */
@@ -8,13 +11,27 @@ import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from '.
 
 const PAL_CYCLES_PER_JIFFY = 985248 / 60;
 
-/** Eight waits that add up to `total` jiffies. Null when a pixel cannot have its own jiffy. */
-export function splitPhaseTicks(total) {
-  if (!Number.isInteger(total) || total < 8) return null;
-  const base = Math.floor(total / 8);
-  const extra = total % 8;
+/**
+ * Display frames to hold every step of one cell.
+ * The jiffy clock is 60 Hz and a PAL picture is 50 Hz, so equal jiffy waits
+ * still show some steps for an extra frame. Rounding the cell onto one frame
+ * count keeps every step the same length.
+ */
+export function evenFrameHold(totalJiffies, phaseCount, framesPerSecond) {
+  const exact = totalJiffies * framesPerSecond / 60;
+  let perStep = Math.round(exact / phaseCount);
+  if (perStep < 1) perStep = 1;
+  if (perStep > 65535) perStep = 65535;
+  return perStep;
+}
+
+/** `count` waits that add up to `total` jiffies. Null when a step cannot have its own jiffy. */
+export function splitPhaseTicks(total, count = 8) {
+  if (!Number.isInteger(total) || !Number.isInteger(count) || count < 1 || total < count) return null;
+  const base = Math.floor(total / count);
+  const extra = total % count;
   const parts = [];
-  for (let index = 0; index < 8; index++) {
+  for (let index = 0; index < count; index++) {
     parts.push(base + (index < extra ? 1 : 0));
   }
   return parts;
@@ -128,12 +145,25 @@ function uniqueCommits(steps, negative) {
 
 /**
  * One step per sampled frame. The step's shift is the move into the next frame, wrapping to frame 0.
- * Negative axes hard-scroll after the first pixel wait. Positive axes hard-scroll after the eighth.
+ * Eight jiffies glide one pixel. Two to seven jiffies hop four pixels for the whole loop.
+ * Each step of a cell is held for the same number of display frames.
+ * Negative axes hard-scroll after the first pixel wait. Positive axes hard-scroll after the last.
  */
 export function planFineScroll({frames, columns, rows, direction}) {
   if (!Array.isArray(frames) || frames.length < 2) throw Error('Fine scroll: needs at least two frames');
   const wanted = hintVector(direction || 'left');
   const ticks = cumulativeJiffies(frames, 'Fine scroll');
+  let pixelStep = 1;
+  for (const tick of ticks) {
+    if (tick < 8) pixelStep = 4;
+  }
+  if (pixelStep === 4) {
+    for (const tick of ticks) {
+      if (tick < 2) throw Error('Fine scroll: frame shorter than 2 jiffies');
+    }
+  }
+  let phaseCount = 8;
+  if (pixelStep === 4) phaseCount = 2;
   const steps = [];
   for (let index = 0; index < frames.length; index++) {
     const next = frames[(index + 1) % frames.length];
@@ -145,22 +175,34 @@ export function planFineScroll({frames, columns, rows, direction}) {
     }
     const shift = pickShift(candidates, wanted);
     if (!shift) throw Error('Fine scroll: frames are not a one-cell scroll');
-    const parts = splitPhaseTicks(ticks[index]);
-    if (!parts) throw Error('Fine scroll: frame shorter than 8 jiffies');
-    steps.push({flags: flagsFor(shift), parts, shift});
+    const parts = splitPhaseTicks(ticks[index], phaseCount);
+    if (!parts) throw Error('Fine scroll: frame shorter than ' + phaseCount + ' jiffies');
+    const frameHold = {
+      ntsc: evenFrameHold(ticks[index], phaseCount, 60),
+      pal: evenFrameHold(ticks[index], phaseCount, 50),
+    };
+    steps.push({flags: flagsFor(shift), parts, shift, frameHold});
   }
   let worst = 0;
-  for (let index = 0; index < steps.length; index++) {
-    const flags = steps[index].flags;
-    let negative = 0;
-    let positive = 0;
-    if ((flags & 1) && (flags & 4)) negative += axisCost(true, columns, rows);
-    if ((flags & 2) && (flags & 8)) negative += axisCost(false, columns, rows);
-    if ((flags & 1) && !(flags & 4)) positive += axisCost(true, columns, rows);
-    if ((flags & 2) && !(flags & 8)) positive += axisCost(false, columns, rows);
-    if (negative > 0) worst = Math.max(worst, negative / (steps[index].parts[1] * PAL_CYCLES_PER_JIFFY));
-    const nextParts = steps[(index + 1) % steps.length].parts;
-    if (positive > 0) worst = Math.max(worst, positive / (nextParts[0] * PAL_CYCLES_PER_JIFFY));
+  if (pixelStep === 4) {
+    const copyCycles = columns * rows * 8 + 40;
+    for (const step of steps) {
+      const budget = Math.min(step.parts[0], step.parts[1]);
+      worst = Math.max(worst, copyCycles / (budget * PAL_CYCLES_PER_JIFFY));
+    }
+  } else {
+    for (let index = 0; index < steps.length; index++) {
+      const flags = steps[index].flags;
+      let negative = 0;
+      let positive = 0;
+      if ((flags & 1) && (flags & 4)) negative += axisCost(true, columns, rows);
+      if ((flags & 2) && (flags & 8)) negative += axisCost(false, columns, rows);
+      if ((flags & 1) && !(flags & 4)) positive += axisCost(true, columns, rows);
+      if ((flags & 2) && !(flags & 8)) positive += axisCost(false, columns, rows);
+      if (negative > 0) worst = Math.max(worst, negative / (steps[index].parts[1] * PAL_CYCLES_PER_JIFFY));
+      const nextParts = steps[(index + 1) % steps.length].parts;
+      if (positive > 0) worst = Math.max(worst, positive / (nextParts[0] * PAL_CYCLES_PER_JIFFY));
+    }
   }
   for (const step of steps) {
     const negative = commitVector(step.flags, true);
@@ -172,7 +214,7 @@ export function planFineScroll({frames, columns, rows, direction}) {
       throw Error('Fine scroll: shift does not fit the vertical blank');
     }
   }
-  return {steps, ticks, worstUpdateRatio: worst};
+  return {steps, ticks, worstUpdateRatio: worst, pixelStep};
 }
 
 function pictureOf(frame, columns, rows) {
@@ -193,11 +235,16 @@ function pictureOf(frame, columns, rows) {
   return {glyphs, colors};
 }
 
-function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetitions, columns, rows, offset, steps, picture}) {
+function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetitions, columns, rows, offset, steps, picture, pixelStep}) {
   const {emit, label, abs, branch, immLabel} = asm;
   const lowScreen = 0x400 + offset;
   const highScreen = 0x8400 + offset;
   const colorBase = 0xd800 + offset;
+  let phaseCount = 8;
+  if (pixelStep === 4) phaseCount = 2;
+  function emitScaleA() {
+    if (pixelStep === 4) emit(0x0a, 0x0a);
+  }
 
   function emitLoadAbs(address) {
     emit(0xad, address & 255, (address >> 8) & 255);
@@ -414,12 +461,23 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x20, 'copyWindow');
   emit(0xa9, repetitions);
   abs(0x8d, 'remaining');
-  emit(0xa5, 0xa2);
-  abs(0x8d, 'lastTick');
+  // $02A6 is 0 on NTSC and 1 on PAL. Each machine holds a step for its own even frame count.
+  emit(0xad, 0xa6, 0x02);
+  branch(0xf0, 'useNtsc');
+  immLabel(0xa9, 'palTable');
+  abs(0x8d, 'tableLo');
+  immLabel(0xa9, 'palTable', true);
+  abs(0x8d, 'tableHi');
+  abs(0x4c, 'restart');
+  label('useNtsc');
+  immLabel(0xa9, 'ntscTable');
+  abs(0x8d, 'tableLo');
+  immLabel(0xa9, 'ntscTable', true);
+  abs(0x8d, 'tableHi');
   label('restart');
-  immLabel(0xa9, 'tickTable');
+  abs(0xad, 'tableLo');
   abs(0x8d, 'phaseLo');
-  immLabel(0xa9, 'tickTable', true);
+  abs(0xad, 'tableHi');
   abs(0x8d, 'phaseHi');
   immLabel(0xa9, 'flagTable');
   abs(0x8d, 'flagLo');
@@ -444,7 +502,7 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   label('skipNeg');
   abs(0xee, 'phase');
   abs(0xad, 'phase');
-  emit(0xc9, 8);
+  emit(0xc9, phaseCount);
   branch(0xd0, 'phaseLoop');
   abs(0x20, 'shiftPositive');
   abs(0xad, 'leftLo');
@@ -475,25 +533,50 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x20, 0xffd2);
   emit(0x60);
 
+  // Count displayed frames. Each count runs from the picture through the next bottom border.
   label('waitDelay');
-  abs(0x20, 0xffe1);
-  branch(0xd0, 'clock');
-  // waitDelay is a subroutine. Drop its return address before the shared exit.
-  emit(0x68, 0x68);
-  abs(0x4c, 'exit');
-  label('clock');
-  emit(0xa5, 0xa2);
-  abs(0xcd, 'lastTick');
-  branch(0xf0, 'waitDelay');
-  abs(0xee, 'lastTick');
   abs(0xad, 'delay');
-  branch(0xd0, 'decrement');
+  abs(0x0d, 'delayHigh');
+  branch(0xf0, 'waitDone');
+  label('waitFrame');
+  abs(0x20, 'leavePicture');
+  abs(0x20, 'reachBottom');
+  abs(0xad, 'delay');
+  branch(0xd0, 'waitDecLow');
   abs(0xce, 'delayHigh');
-  label('decrement');
+  label('waitDecLow');
   abs(0xce, 'delay');
   abs(0xad, 'delay');
   abs(0x0d, 'delayHigh');
-  branch(0xd0, 'waitDelay');
+  branch(0xd0, 'waitFrame');
+  label('waitDone');
+  emit(0x60);
+  label('leavePicture');
+  abs(0x20, 0xffe1);
+  branch(0xd0, 'pictureClock');
+  emit(0x68, 0x68, 0x68, 0x68);
+  abs(0x4c, 'exit');
+  label('pictureClock');
+  abs(0xad, 0xd011);
+  branch(0x30, 'leavePicture');
+  abs(0xad, 0xd012);
+  emit(0xc9, 51);
+  branch(0x90, 'leavePicture');
+  emit(0xc9, 251);
+  branch(0xb0, 'leavePicture');
+  emit(0x60);
+  label('reachBottom');
+  abs(0x20, 0xffe1);
+  branch(0xd0, 'bottomClock');
+  emit(0x68, 0x68, 0x68, 0x68);
+  abs(0x4c, 'exit');
+  label('bottomClock');
+  abs(0xad, 0xd011);
+  branch(0x30, 'bottomHit');
+  abs(0xad, 0xd012);
+  emit(0xc9, 251);
+  branch(0x90, 'reachBottom');
+  label('bottomHit');
   emit(0x60);
 
   label('readTicks');
@@ -551,13 +634,16 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   branch(0xf0, 'fineXPos');
   abs(0xad, 'phase');
   branch(0xf0, 'fineY');
+  emitScaleA();
+  abs(0x8d, 'xFine');
   emit(0xa9, 8);
   emit(0x38);
-  abs(0xed, 'phase');
+  abs(0xed, 'xFine');
   abs(0x8d, 'xFine');
   branch(0xd0, 'fineY');
   label('fineXPos');
   abs(0xad, 'phase');
+  emitScaleA();
   abs(0x8d, 'xFine');
   label('fineY');
   abs(0xad, 'curFlags');
@@ -568,13 +654,16 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   branch(0xf0, 'fineYPos');
   abs(0xad, 'phase');
   branch(0xf0, 'fineStore');
+  emitScaleA();
+  abs(0x8d, 'yFine');
   emit(0xa9, 8);
   emit(0x38);
-  abs(0xed, 'phase');
+  abs(0xed, 'yFine');
   abs(0x8d, 'yFine');
   branch(0xd0, 'fineStore');
   label('fineYPos');
   abs(0xad, 'phase');
+  emitScaleA();
   abs(0x8d, 'yFine');
   label('fineStore');
   emit(0xa9, 0x08);
@@ -591,7 +680,7 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x20, 'buildNegative');
   emit(0x60);
   label('maybeBuildPos');
-  emit(0xc9, 7);
+  emit(0xc9, phaseCount - 1);
   branch(0xd0, 'maybeBuildDone');
   abs(0x20, 'buildPositive');
   label('maybeBuildDone');
@@ -712,7 +801,7 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   label('clearDone');
   emit(0x60);
 
-  for (const name of ['remaining', 'lastTick', 'delay', 'delayHigh', 'phase', 'phaseLo', 'phaseHi', 'flagLo', 'flagHi', 'leftLo', 'leftHi', 'curFlags', 'plane', 'rowsLeft', 'colIndex', 'wrap', 'fill', 'xFine', 'yFine', 'frontBank']) {
+  for (const name of ['remaining', 'delay', 'delayHigh', 'phase', 'phaseLo', 'phaseHi', 'tableLo', 'tableHi', 'flagLo', 'flagHi', 'leftLo', 'leftHi', 'curFlags', 'plane', 'rowsLeft', 'colIndex', 'wrap', 'fill', 'xFine', 'yFine', 'frontBank']) {
     label(name);
     emit(0);
   }
@@ -726,9 +815,13 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   emit(offset >> 8);
   label('flagTable');
   emit(...steps.map(step => step.flags));
-  label('tickTable');
+  label('ntscTable');
   for (const step of steps) {
-    for (const part of step.parts) emit(part & 255, part >> 8);
+    for (let index = 0; index < phaseCount; index++) emit(step.frameHold.ntsc & 255, step.frameHold.ntsc >> 8);
+  }
+  label('palTable');
+  for (const step of steps) {
+    for (let index = 0; index < phaseCount; index++) emit(step.frameHold.pal & 255, step.frameHold.pal >> 8);
   }
   label('glyphs');
   emit(...picture.glyphs);
@@ -767,7 +860,8 @@ export function createFineScrollProgram(input) {
   const vicMem = charset ? 0x17 : 0x15;
   const offset = centeredScreenOffset(columns, rows);
   const program = assemble(entry, (asm) => emitFinePlayer({
-    asm, c128, registers, vicMem, background, ink, repetitions, columns, rows, offset, steps: plan.steps, picture,
+    asm, c128, registers, vicMem, background, ink, repetitions, columns, rows, offset,
+    steps: plan.steps, picture, pixelStep: plan.pixelStep,
   }));
   const body = [...stub, ...program.bytes];
   const programEnd = origin + body.length;
@@ -781,6 +875,7 @@ export function createFineScrollProgram(input) {
       programBytes: body.length,
       memoryLimit: limit,
       worstUpdateRatio: plan.worstUpdateRatio,
+      scrollStep: plan.pixelStep,
       playerBytes: body.length,
     },
     durationTicks: plan.ticks.reduce((sum, ticks) => sum + ticks, 0),
