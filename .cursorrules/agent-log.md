@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-11-29 — Four-pixel scroll when a cell is too short to glide (0.37.3)
+
+**What:** A Scroll cell with eight jiffies still glides one pixel. A cell with two to seven jiffies hops four pixels for the whole loop, instead of jumping a whole character. One jiffy stays on the whole-cell player. The one-pixel stutter was uneven time, not another character jump: a 45-jiffy cell had been split into waits of 6, 6, 6, 6, 6, 5, 5, and 5 jiffies, and on a PAL machine the 60 Hz jiffy clock does not land on 50 Hz frames. The player now counts television frames. `$02A6` selects the table. Every step of a cell is the same length: a 45-jiffy cell holds 5 PAL frames or 6 NTSC frames, so a 12-second loop of 16 rows runs about 12.8 seconds. The character copy still starts in the bottom border. GIF and preview stay on jiffies and stay whole-cell. Re-export after 0.37.3.
+**Tested:** `node --test tests/fine-scroll.unit.mjs tests/backdrop-bands.unit.mjs tests/c128-export.unit.mjs` (18 pass). The hop test checks a 50 ms cell: left shows scroll 4 with the new screen, right holds the old screen until scroll returns to 0. The even-hold test runs an 8×8 up cell of 45 jiffies in py65 and checks six middle steps: NTSC gaps stay within 4000 cycles of 6 frames, PAL (`$02A6`=1) within 4000 cycles of 5 frames. VICE 3.7.1 PAL, same 8×8 up at 750 ms: 17 gaps between scroll-register writes were each exactly 6 jiffies, YSCROLL ran 0 then 7 through 1, and every write was on raster 252–264. An earlier 8×8 up at 100 ms (the four-pixel hop) moved by 0 pixels (82 IRQ samples) or 4 pixels (37). Physical C64 remains an owner follow-up.
+
 ## 2026-11-29 — Fine-scroll color move starts in the bottom border (0.37.2)
 
 **What:** 0.37.1 still let the color move begin in the top border. On a 16×16 scroll that copy is 2048 cycles, so it sometimes ran into the picture and the bank flip showed for part of a frame. The color move now waits until raster 251 or later. Register writes still use the blank, and they leave raster 48–50 alone so they do not slip onto the first picture line. Re-export after 0.37.2.
