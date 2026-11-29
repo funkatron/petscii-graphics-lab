@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-11-28 — Short landscape, help slice, build stamp, fine scroll, backdrop bands (0.37.0)
+
+**What:** Short landscape (568×320 class) hides the title, turns Machine into an icon, and moves Project into the sidebar so Download, Play, and the drawing strip stay on one row. Help popovers moved to `editor/help-popovers.js`. The Project menu shows “Not a published build” until GitHub Pages injects the UTC time and short SHA. C64/C128 Scroll with original colors and no backdrop glides in `$D016`/`$D011` when each cell is at least eight jiffies; faster Scroll stays on the replay player. VIC backdrop animation uses eight raster bands when that player fits. Replay remains for every other effect. Combined-wave PAL/NTSC times were not measured: VICE is not installed here, so export limits are unchanged.
+**Tested:** Unit tests for the stamp, help anchor, fine-scroll selection, and backdrop bands including a direct IRQ call and RUN/STOP during playback. Playwright phone workspace, layout version/stamp, cleanup help, fine-scroll download, and backdrop download on Chromium. Physical iPad and physical C64 remain owner follow-ups. Pages will keep serving the unpublished stamp until the repository’s Pages source is GitHub Actions.
+
 ## 2026-11-28 — Close diagonal wipe patterns
 
 **What:** Owner closed Candidate B. Patterned wipe with Pattern **Diagonal** and a corner direction is the diagonal wipe. No new `wipePattern`, menu entry, or project field. Docs only.

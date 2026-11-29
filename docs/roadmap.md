@@ -137,7 +137,7 @@ Most of the app still lives in one `index.html` module script; smaller areas alr
 - [x] Move canvas view (zoom, guides, pan) out of `index.html` (slices 1a–1b, **0.35.19–0.35.20**).
 - [x] Move vector tool preview and stage-hint copy (slices 2–3, **0.35.22**).
 - [x] Move download/export UI orchestration behind a module boundary shared with existing exporters (slice 4, `editor/download-shell.js`).
-- [ ] Move help popovers (`helpFor`, `contextHelp`) to `editor/help-popovers.js` (slice 5).
+- [x] Move help popovers (`helpFor`, `contextHelp`) to `editor/help-popovers.js` (slice 5, **0.37.0**).
 - [ ] Reduce the boot script to imports, DOM queries, and `init()` calls (slices 4–5 and whatever remains).
 - [x] Confirm CI (Chromium + iPad WebKit) after slices 1–3. Repeat after each later slice.
 
@@ -181,8 +181,8 @@ See the [audit findings and remaining work](test-reliability-audit.md).
 - [ ] Review panel placement, touch targets, safe areas and on-screen keyboard behavior; preserve artwork while resizing or rotating.
 - [x] Run 320/390/430-pixel portrait and rotated landscape checks for overflow, control reach, erase/Undo, exact projects and exported pixels; PR #45.
 - [ ] Verify the phone workflows on a physical device.
-- [ ] Fix short landscape (568 × 320, e.g. iPhone SE sideways): the header and drawing strip wrap to about 225 px, so the canvas collapses once the selection dock appears. Then turn `tests/phone-workspace.spec.cjs` back on (it is `test.fixme` until then).
-- [ ] Decide the phone cut order when the header wraps (app-like UI question 9): hide the title first, collapse Machine to an icon, move Project into ☰, keep Download, ▶ and the drawing strip.
+- [x] Fix short landscape (568 × 320, e.g. iPhone SE sideways): hide the title, show Machine as an icon, move Project into ☰, and keep Download, ▶, and the drawing strip on one row so the canvas keeps its height. `tests/phone-workspace.spec.cjs` is on again (**0.37.0**).
+- [x] Phone cut order when the header wraps (app-like UI question 9): hide the title first, collapse Machine to an icon, move Project into ☰, keep Download, ▶ and the drawing strip.
 
 ## Canvas space — released
 
@@ -381,7 +381,8 @@ Show letters & numbers reveals both cases. There is no whole-drawing character-s
 - [x] Compact scattered changes into literal byte runs, reducing full-screen update work and program size.
 - [ ] Verify on physical PAL/NTSC C64 hardware, including RUN/STOP key handling.
 - [ ] Verify transfer to physical storage devices.
-- [ ] Evaluate raster-synchronized updates and procedural native effects. See [native player rewrite](native-player-rewrite.md) (owner-approved scope; hybrid replay + procedural profiles).
+- [x] Fine scroll for **Scroll** on C64/C128 40-col when color and backdrop are off and each cell lasts at least eight jiffies. Backdrop raster bands for VIC backdrop animation when that player fits. Replay stays for everything else (**0.37.0**). See [native player rewrite](native-player-rewrite.md).
+- [ ] Evaluate the remaining raster and procedural ideas (VSP/FLI/AGSP stay documentation-only). See [native player rewrite](native-player-rewrite.md).
 
 The fragmented full-screen benchmark now copies in at most 6 clock ticks (about 0.1 seconds), down from 18 ticks on PAL. Raster synchronization alone cannot fit that work into one screen refresh; further work needs faster decoding, staged updates, or native effects. See [VICE performance checks](vice-validation.md#full-screen-performance).
 

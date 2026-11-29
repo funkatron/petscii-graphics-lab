@@ -6,7 +6,18 @@ for(const [width,height]of [[320,568],[390,844],[430,932]])test(`phone ${width} 
  for(const size of [{width,height},{width:height,height:width}]){
   await page.setViewportSize(size);await expect(page.locator('#canvas')).toBeInViewport();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
-  for(const selector of ['#toggle','#projectMenu>summary','#downloadOpen','#quickPlay','#glyphToggle','#undo'])await expect(page.locator(selector)).toBeInViewport();
+  const short=size.height<=500&&size.width<=1000;
+  const headerControls=short?['#toggle','#machineSummary','#downloadOpen','#quickPlay','#glyphToggle','#undo']:['#toggle','#projectMenu>summary','#downloadOpen','#quickPlay','#glyphToggle','#undo'];
+  for(const selector of headerControls)await expect(page.locator(selector)).toBeInViewport();
+  if(short){
+   await expect(page.locator('.app-title')).toBeHidden();
+   const machineBox=await page.locator('#machineSummary').boundingBox();
+   expect(machineBox.width).toBeLessThanOrEqual(48);
+   await expect(page.locator('#projectMenu')).toBeHidden();
+   await page.locator('#toggle').click();
+   await expect(page.locator('#projectMenu>summary')).toBeVisible();
+   await page.locator('#toggle').click();
+  }
   // Settings must overlay rather than consume the short landscape workspace.
   const box=await page.locator('#canvas').boundingBox();await ui(page,'#columns','focus');
   expect(await page.locator('#sidebar').evaluate(e=>getComputedStyle(e).position)).toBe('absolute');
@@ -30,9 +41,7 @@ test('phone text entry remains reachable after the viewport shrinks',async({page
  await page.setViewportSize({width:390,height:844});await expect(canvas).toBeInViewport();await info.attach('phone-after-text-entry',{body:await page.screenshot(),contentType:'image/png'});
 });
 
-// Known issue (Nov 2026): at 568×320 the header and drawing strip wrap to ~225 px, so the
-// canvas collapses once the selection dock appears. Needs a compact short-landscape layout.
-test.fixme('short landscape gives idle space to artwork and reserves selection controls before dragging',async({page},info)=>{
+test('short landscape gives idle space to artwork and reserves selection controls before dragging',async({page},info)=>{
  await page.setViewportSize({width:568,height:320});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();await loadProject(page,project([160,'','',''],2,2));await ui(page,'#paint');
  await expect(page.locator('.selection-dock')).toBeHidden();const canvas=page.locator('#canvas');
  const legacy=await page.addStyleTag({content:'.selection-dock{display:block!important}#stageHint{position:static!important;width:auto!important;height:auto!important;min-height:1.6em!important;margin:0!important;clip-path:none!important;white-space:normal!important}'});

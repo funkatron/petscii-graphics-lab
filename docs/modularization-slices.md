@@ -2,7 +2,7 @@
 
 **Goal:** Shrink the `index.html` module script without a bundler or build step. GitHub Pages keeps static ESM imports.
 
-Slices **1–3** are on `main` (**0.35.22**); slice **4** (`editor/download-shell.js`) follows. Next is slice **5**, `editor/help-popovers.js`. See [owner-program-queue.md](owner-program-queue.md).
+Slices **1–5** are shipped. Slice **5** (`editor/help-popovers.js`) landed in **0.37.0**. Help sentences stay in `index.html`. See [owner-program-queue.md](owner-program-queue.md).
 
 ## Proposed modules (order)
 
@@ -47,3 +47,9 @@ Slices **1–3** are on `main` (**0.35.22**); slice **4** (`editor/download-shel
 - [x] `tests/download-shell.unit.mjs` covers tab-key navigation and backdrop hit testing.
 
 CI: `workspace.spec.cjs` (stage hint), `animation.spec.cjs`, drawing/canvas specs.
+
+### Slice 5 (`help-popovers.js`)
+
+- [x] `initHelpPopovers({ $ })` creates `#contextHelp`, `helpFor`, close/focus behavior, and `attachSection` for disclosure wrappers versus heading rows.
+- [x] Help sentences stay in `index.html`.
+- [x] `tests/help-popovers.unit.mjs` covers the anchor choice. Playwright help specs stay on `cleanup.spec.cjs` and `animation-glossary.spec.cjs`.
