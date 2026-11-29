@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-11-29 — Four-trip glide and one frame count for the whole loop (0.37.4)
+
+**What:** A 12-second scroll with four trips of a 16-row picture is 11 or 12 jiffies a cell, long enough to glide, but the budget still used the old in-place copy estimate and sent it to the whole-cell player. The budget is now the unrolled copy, 8 cycles a cell plus 40. The same loop’s eight-trip hop mixed 5-jiffy and 6-jiffy cells, and PAL rounded those to 2 frames and 3 frames. Every step in the loop now shares one frame count. One trip of 16 rows still holds 5 PAL frames or 6 NTSC frames. Re-export after 0.37.4.
+**Tested:** `node --test tests/fine-scroll.unit.mjs tests/backdrop-bands.unit.mjs tests/c128-export.unit.mjs` (20 pass). New tests: four trips of a 12-second 16×16 down scroll stay `fine-scroll` with `scrollStep` 1 and ratio ≤ 1; eight trips include both 5-jiffy and 6-jiffy cells and every step uses the same PAL and NTSC hold.
+
 ## 2026-11-29 — Four-pixel scroll when a cell is too short to glide (0.37.3)
 
 **What:** A Scroll cell with eight jiffies still glides one pixel. A cell with two to seven jiffies hops four pixels for the whole loop, instead of jumping a whole character. One jiffy stays on the whole-cell player. The one-pixel stutter was uneven time, not another character jump: a 45-jiffy cell had been split into waits of 6, 6, 6, 6, 6, 5, 5, and 5 jiffies, and on a PAL machine the 60 Hz jiffy clock does not land on 50 Hz frames. The player now counts television frames. `$02A6` selects the table. Every step of a cell is the same length: a 45-jiffy cell holds 5 PAL frames or 6 NTSC frames, so a 12-second loop of 16 rows runs about 12.8 seconds. The character copy still starts in the bottom border. GIF and preview stay on jiffies and stay whole-cell. Re-export after 0.37.3.
