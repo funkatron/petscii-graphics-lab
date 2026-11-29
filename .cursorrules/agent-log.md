@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-11-28 — Close diagonal wipe patterns
+
+**What:** Owner closed Candidate B. Patterned wipe with Pattern **Diagonal** and a corner direction is the diagonal wipe. No new `wipePattern`, menu entry, or project field. Docs only.
+**Tested:** Documentation change. Existing coverage stays in `tests/diagonal-scroll.spec.cjs`.
+
 ## 2026-11-28 — Diagonal wave in the Movement menu (0.36.2)
 
 **What:** Owner approved the longitudinal diagonal-wave preview. Movement menu **Diagonal wave** (`diagonal-wave`). Cells slide along Up left, Up right, Down left, or Down right. Saved projects accept only those four directions. C64 export uses the existing sampled-frame player (no procedural profile). App **0.36.2**.

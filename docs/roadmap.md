@@ -211,13 +211,13 @@ A shader is a visual effect applied over the rendered canvas. The shipped screen
 
 **Roadmap priority #1.**
 
-### Diagonal wave and wipe patterns — next (owner queue phase 2)
+### Diagonal wave and wipe patterns — closed (owner queue phase 2)
 
-Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md). Phase 1b's automated checks passed on Chromium and both iPad WebKit projects in the #212 full run, so this is unblocked.
+Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md).
 
 - [x] **Diagonal wave** (movement): owner approved 2026-11-28. Movement menu **Diagonal wave**. Cells slide along the diagonal. Sampled-frame C64 player. Tests: `tests/diagonal-wave-longitudinal.unit.mjs`, `tests/diagonal-wave-longitudinal.spec.cjs`.
-- [ ] Decide **Diagonal wipe patterns**: add a new wipe pattern, or close it as already covered by Diagonal wipe with eight directions.
-- [x] Owner approval for Diagonal wave. Wipe still needs its own decision before any new wipe pattern appears in the menu.
+- [x] **Diagonal wipe patterns:** closed 2026-11-28. No new pattern. Use **Patterned wipe**, Pattern **Diagonal**, and one of the four corner directions. Checkerboard and Blinds follow that same corner.
+- [x] Owner approval recorded for both decisions.
 
 **Research (2026-11-16):** [New animation types research](animation-types-research.md) maps shipped effects to C64 demoscene references and ranks next prototypes. Open checklist items below still apply.
 
