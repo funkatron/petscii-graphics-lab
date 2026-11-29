@@ -14,6 +14,18 @@ test('effect slug lists movement, color, and backdrop', () => {
   );
   assert.equal(exportAnimationEffectSlug({effect: 'none', colorEffect: 'none', backgroundEffect: 'none'}), 'still');
   assert.equal(exportAnimationEffectSlug({effect: 'inverse', colorEffect: 'none'}), 'inverse');
+  assert.equal(
+    exportAnimationEffectSlug({
+      effect: 'scroll-y', motionCycles: 4,
+      colorEffect: 'color-cycle', colorCycles: 8,
+      backgroundEffect: 'field', backgroundCycles: 1,
+    }),
+    'scroll-y-4x_color-cycle-8x_field',
+  );
+  assert.equal(
+    exportAnimationEffectSlug({effect: 'scroll-y', motionCycles: 1, colorEffect: 'none', backgroundEffect: 'none'}),
+    'scroll-y',
+  );
 });
 
 test('native program name includes machine and effect slug', () => {
@@ -25,6 +37,14 @@ test('native program name includes machine and effect slug', () => {
   assert.equal(
     nativeProgramFilename('demo', 'plus4', s, {moving: false, columns: 2, rows: 2, extension: 'd64'}),
     'demo-plus4-still-2x2.d64',
+  );
+  assert.equal(
+    nativeProgramFilename('coral-cedar', 'c64', {
+      effect: 'scroll-y', motionCycles: 4,
+      colorEffect: 'color-cycle', colorCycles: 8,
+      backgroundEffect: 'none',
+    }, {moving: true, columns: 16, rows: 16, extension: 'd64'}),
+    'coral-cedar-c64-scroll-y-4x_color-cycle-8x-16x16.d64',
   );
 });
 

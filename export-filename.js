@@ -13,12 +13,22 @@ function activeEffect(id) {
   return id && id !== 'none';
 }
 
+/** `-4x` when that effect runs more than once per loop. One trip stays unmarked. */
+function cycleSuffix(count) {
+  if (!Number.isInteger(count) || count < 2) return '';
+  return '-' + count + 'x';
+}
+
+function effectPart(id, cycles) {
+  return id + cycleSuffix(cycles);
+}
+
 /** Movement, color, and backdrop identifiers for GIF/video/ZIP and animated natives. */
 export function exportAnimationEffectSlug(s) {
   const parts = [];
-  if (activeEffect(s.effect)) parts.push(s.effect);
-  if (activeEffect(s.colorEffect)) parts.push(s.colorEffect);
-  if (activeEffect(s.backgroundEffect)) parts.push(s.backgroundEffect);
+  if (activeEffect(s.effect)) parts.push(effectPart(s.effect, s.motionCycles));
+  if (activeEffect(s.colorEffect)) parts.push(effectPart(s.colorEffect, s.colorCycles));
+  if (activeEffect(s.backgroundEffect)) parts.push(effectPart(s.backgroundEffect, s.backgroundCycles));
   return parts.length ? parts.join(EXPORT_EFFECT_SEPARATOR) : 'still';
 }
 

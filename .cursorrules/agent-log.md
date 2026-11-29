@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-11-29 — Cycle counts in animation filenames
+
+**What:** Export names append a cycle count above one trip on each active effect: `scroll-y-4x_color-cycle-8x`. One trip stays unmarked. Backdrop uses the same rule. GIF, video, frame ZIP, and native PRG/D64 share the slug. Video file repetitions stay after the pixel size.
+**Tested:** `node --test tests/export-filename.unit.mjs`. The D64 filename expectation in `tests/d64.spec.cjs` now expects `scroll-x-2x_color-wave-4x` for that fixture. App version is unchanged.
+
 ## 2026-11-29 — Four-trip glide and one frame count for the whole loop (0.37.4)
 
 **What:** A 12-second scroll with four trips of a 16-row picture is 11 or 12 jiffies a cell, long enough to glide, but the budget still used the old in-place copy estimate and sent it to the whole-cell player. The budget is now the unrolled copy, 8 cycles a cell plus 40. The same loop’s eight-trip hop mixed 5-jiffy and 6-jiffy cells, and PAL rounded those to 2 frames and 3 frames. Every step in the loop now shares one frame count. One trip of 16 rows still holds 5 PAL frames or 6 NTSC frames. Re-export after 0.37.4.
