@@ -109,7 +109,7 @@ Scoring: **V** = visual payoff on PETSCII grid, **F** = fit with existing pipeli
 | --- | --- | --- | --- | --- | --- |
 | **A** | **Finish depth review** (floor, road, tunnel) | High | High | Med | Already implemented; external “disco floor” / tunnel demos justify polish or cut ([Codebase64](https://codebase64.c64.org/doku.php?id=vic%3Ademo_programming)) |
 | **A** | **Diagonal wave** | Med | Med | Med | Fills gap vs color-wave diagonals; design in [diagonal-movement](diagonal-movement.md) |
-| **B** | **Diagonal wipe patterns** | Med | Med | High | Reveal order on diagonals; distinct from scroll |
+| **B** | **Diagonal wipe patterns** | Med | Med | High | Closed 2026-11-28. Patterned wipe, Pattern **Diagonal**, plus eight directions already sweeps from a corner |
 | **B** | **Charset-style “vertical crawl”** (Star Wars–lite) | High | Low | Low | Inspired by [Raistlin Star Wars scroller](https://c64demo.com/category/effects/); needs new projection **and** native budget proof—deprioritize until C path exists |
 | **B** | **Tec-Tec / horizontal wave on logo** | Med | Med | Med | Whole-grid sine on X per row; related to existing logo stretch |
 | **C** | **Orbital field** | Med | Low | Low | depth-effects #5; after A-tier |
@@ -129,7 +129,7 @@ Hardware scroll/VIC register tricks (DYCP, FLD, VSP, FLI, raster IRQ, and simila
 1. **Close validation debt** on shipped effects (sine scroller, bonfire iPad, depth performance on device) — overlaps priority **#2** but unblocks honest comparisons.
 2. **Depth triage** — sparse vs dense matrix in [`depth-effects-triage.md`](depth-effects-triage.md) + `tests/depth-triage.spec.cjs`; keep floor/road/tunnel (provisional; polish on device later).
 3. **Diagonal wave** — shipped 2026-11-28 as Movement **Diagonal wave** (`diagonal-wave`), longitudinal sampling, sampled-frame C64 player. See [diagonal-wave-wipe-prep.md](diagonal-wave-wipe-prep.md).
-4. **Diagonal wipe** — extend `WIPE_PATTERNS` or new pattern id with loop closure proof.
+4. **Diagonal wipe** — closed 2026-11-28 with no new pattern. Patterned wipe’s **Diagonal** pattern and eight directions already sweep from a corner. See [diagonal-wave-wipe-prep.md](diagonal-wave-wipe-prep.md).
 5. **Algorithmic motions** — **Column wave** and **Row blinds** are in the Movement menu (2026-11-17); procedural-v2 C64 PRGs cover movement-only exports ([column-wave-native.md](column-wave-native.md), [fld-blinds-native.md](fld-blinds-native.md)).
 6. Green-field concepts (crawl, orbital) only when **C** score and native design are written first—not throwaway GIF demos.
 

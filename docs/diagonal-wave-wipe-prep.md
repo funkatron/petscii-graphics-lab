@@ -1,6 +1,6 @@
 # Diagonal wave / wipe — implementation prep (roadmap #1)
 
-**Status:** Candidate A shipped in the Movement menu as **Diagonal wave** (owner approved 2026-11-28). Candidate B (new wipe patterns) is still open.
+**Status:** Closed 2026-11-28. Candidate A shipped as Movement **Diagonal wave**. Candidate B adds no new wipe pattern: Patterned wipe’s **Diagonal** pattern plus eight directions already covers a diagonal reveal.
 
 **Rank:** [animation-types-research.md](animation-types-research.md) places **diagonal wave** and **diagonal wipe patterns** in tier A/B after validation debt closes.
 
@@ -50,23 +50,23 @@ This prep covers **new ranking / phase behavior**, not re-adding direction optio
 
 ## Candidate B — Diagonal wipe patterns
 
-**User-visible idea:** Reveal/hold/hide cycles where **rank** follows diagonal, checker, or blinds — orthogonal to direction picker.
+**Decision (2026-11-28): closed, no new pattern.**
 
-**Technical sketch**
+Patterned wipe already does this job.
 
-1. Extend `wipePattern` enum (today: `diagonal`, `checkerboard`, `blinds`) with at least one new pattern **or** document that `diagonal` + eight directions already satisfies “diagonal wipe” and close rank B as docs-only.
-2. If new pattern: `animationCells` rank function must be **loop-closed** at sample count from `animationCount`.
-3. Native: same sampled player; no new fields in ZIP timing beyond existing `wipePattern`.
+1. Open **Animation → Movement → Patterned wipe**.
+2. Set **Pattern** to **Diagonal**.
+3. Set **Direction** to a corner: Up left, Up right, Down left, or Down right.
 
-**Spike acceptance**
+The reveal sweeps from that corner, holds, then hides along the same path. **Checkerboard** and **Blinds** use that same corner when Direction is diagonal. Cardinal directions are unchanged. Tests already cover this in `tests/diagonal-scroll.spec.cjs`.
 
-- Extend `tests/diagonal-scroll.spec.cjs` wipe block or add `diagonal-wipe-pattern.spec.cjs` with frozen PNG for one pattern × one direction.
+No new `wipePattern` value, menu entry, or project field. A later pattern would need its own approval before it appears in the menu.
 
 ## Recommended order
 
-1. **Spike Candidate A** in a branch (`animation-frames.js` + unit test only, feature behind `researchMotionEffect` or unpromoted id).
-2. Owner review GIF + maintainer contract paragraph.
-3. **Candidate B** only if A ships or is rejected with reason recorded here.
+1. Spike Candidate A. Done: longitudinal `diagonal-wave`, then shipped after owner approval.
+2. Owner review of the Diagonal wave preview. Approved 2026-11-28.
+3. Candidate B. Closed the same day as already covered by Patterned wipe.
 
 ## Out of scope for first spike
 
