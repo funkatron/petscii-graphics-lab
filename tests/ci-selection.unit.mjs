@@ -61,7 +61,11 @@ test('tool installs follow selected video and native specs',()=>{
   assert.equal(toolNeeds(select(['tests/c64-procedural-playback.spec.cjs'])).py65,true);
   assert.equal(toolNeeds(select(['tests/unified.spec.cjs'])).py65,true);
   assert.equal(toolNeeds(select(['tests/diagonal-wave-longitudinal.spec.cjs'])).py65,true);
+  assert.equal(toolNeeds(select(['tests/fine-scroll.spec.cjs'])).py65,true);
+  assert.equal(toolNeeds(select(['tests/backdrop-bands.spec.cjs'])).py65,true);
   assert.ok(select(['animation-frames.js']).specs.includes('tests/diagonal-wave-longitudinal.spec.cjs'));
+  assert.ok(select(['c64-fine-scroll.js']).specs.includes('tests/fine-scroll.spec.cjs'));
+  assert.ok(select(['editor/help-popovers.js']).specs.includes('tests/cleanup.spec.cjs'));
   assert.ok(select(['c64-procedural-codegen.js']).specs.includes('tests/c64-procedural-playback.spec.cjs'));
   assert.deepEqual(toolNeeds(select(['README.md'],{full:true})),{ffmpeg:true,py65:true});
   assert.equal(toolNeeds(select(['README.md'],{motionOnly:true})).ffmpeg,true);

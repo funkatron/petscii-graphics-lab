@@ -125,3 +125,7 @@ The mixed-bank fixture needs only a small number of unique RAM patterns, so its 
 5. **Validate promising candidates in full VICE.** Check ROM and RAM character paths, every completed frame, two-loop timing/drift, finite/continuous playback, RUN/STOP and machine-state restoration on PAL and NTSC. Physical hardware remains a later check.
 
 Raster synchronization and staged updates can affect tearing and pacing; neither automatically reduces stored bytes. The packed decoder retains the existing memory boundary and sampling rate. Its conservative work estimate includes the extra decoding overhead. Existing [VICE results](vice-validation.md#full-screen-performance) cover earlier workloads, not these new combined-wave fixtures.
+
+## 2026-11-28 measurement attempt
+
+The open question is actual PAL/NTSC decode time for the 40×24 combined-wave fixtures, not another CPU estimate. This environment has no `VICE_EXECUTABLE`, `x64`, or `x64sc`, so those times were not measured and the exporter limits were not changed. Do not treat the existing percentages as a new VICE result.

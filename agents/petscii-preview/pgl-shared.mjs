@@ -256,8 +256,9 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
   } else {
     mod = await load('c64-export.js');
     const motionSource = needsGlyphBits ? null : motionSourceForExport(source);
+    const playback = needsGlyphBits ? {} : (await load('c64-playback.js')).c64PlaybackExtras(source, {moving});
     result = mod.createC64AdaptiveProgram({
-      machine: source.machine, charset: 0, ...common, ...(motionSource ? { motionSource } : {}),
+      machine: source.machine, charset: 0, ...common, ...(motionSource ? { motionSource } : {}), ...playback,
     });
   }
   return { machine: source.machine, result, createD64Disk: mod.createD64Disk, moving };

@@ -1,6 +1,6 @@
 # Native player rewrite — scope and options
 
-**Status:** Research / owner decision (2026-11-16).  
+**Status:** Fine scroll and backdrop bands shipped in **0.37.0**. The replay player remains the path for every other effect. VSP/FLI/AGSP stay out of scope.  
 **Owner:**
 
 - Player rewrite is **explicitly on the table** when new animation work needs authentic VIC behavior on real hardware—not blocked by fear of touching `c64-export.js`.
@@ -14,12 +14,15 @@ This note sits beside [animation types research](animation-types-research.md) an
 | --- | --- |
 | [`c64-export.js`](../c64-export.js) (plus C128/VDC/Plus/4 siblings) | Emits BASIC stub + generated 6502 **player** + **byte stream** of frame updates |
 | [`buildNativeExportFrames`](../index.html) | Samples the same derived frames as GIF/video/ZIP |
-| Renderers | **Paired** glyph+ink dictionary, **generic** changed runs, optional **native-rows** compiler |
+| Renderers | **Fine scroll** and **backdrop bands** when they fit, then **paired** glyph+ink dictionary, **generic** changed runs, optional **native-rows** compiler |
 
-The player is a **frame replay engine**: each clock tick it applies screen/color (and charset) **writes** compiled from pre-sampled grids. It does **not**:
+The default player is still a **frame replay engine**: each clock tick it applies screen/color (and charset) **writes** compiled from pre-sampled grids. Two specialized players sit in front of it:
 
-- Tweak `$D016` / `$D011` for fine scroll without rewriting screen RAM
-- Run stable per-scanline IRQ for border/background ramps tied to raster position
+- **Fine scroll** (`c64-fine-scroll.js`) glides `$D016` / `$D011` through 0–7 and shifts screen RAM only on the cell boundary. Eligible only for Scroll with original colors, no backdrop, ROM glyphs, and at least eight jiffies per cell. The GIF stays whole-cell.
+- **Backdrop bands** (`c64-backdrop-bands.js`) write `$D020` / `$D021` in eight bands for VIC backdrop animation. The main loop publishes band 0; the raster routine advances the rest. If it does not fit, replay is used.
+
+Replay still does **not**:
+
 - Perform VSP/AGSP-style VC pointer tricks
 - Execute DYCP-class **charset CPU** per column on the fly
 
@@ -33,8 +36,8 @@ Priority **#1** prototypes (column-offset waves, FLD-style blinds, optional sub-
 | --- | --- | --- | --- |
 | Dense movement/color combo | Fine | Often fits paired/generic; timing risk on big updates | Same path retained |
 | Column-offset / Tec-Tec | Fine | Full-screen or huge runs → **capacity/timing** | **Table-driven** remap or charset path |
-| Fine scroll phase 0–7 | Fine | Quantized to whole cells | **Register + occasional** RAM shift |
-| Backdrop raster (VIC) | Matte + block cells | Block + color RAM updates | Optional **IRQ** on border/background only |
+| Fine scroll phase 0–7 | Fine | **Shipped** for eligible Scroll; other effects stay whole-cell | Register + occasional RAM shift |
+| Backdrop raster (VIC) | Matte + block cells | **Shipped** as eight bands when the player fits; otherwise block + color RAM | IRQ on border/background |
 | VSP / AGSP | Poor grid fit | Not attempted | Still **out of product scope** (unsafe / display fraud) |
 
 **Owner intent (2026-11-16):** Use the browser to **prove visuals and loop closure** in derived frames, but **do not ship** new Animation types until **native export** is designed (replay, procedural profile, or rewrite). Prefer designing a **second player generation** over shipping effects that only exist in GIF/video.

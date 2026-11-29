@@ -6,6 +6,7 @@ test('editor shows the release version in the header and project menu',async({pa
  await expect(page.locator('#appVersion')).toHaveText(label);
  await page.locator('#projectMenu').click();
  await expect(page.locator('#editorVersion')).toHaveText(label);
+ await expect(page.locator('#buildStamp')).toHaveText('Not a published build');
 });
 test('compact disclosures and export tabs expose every format without changing artwork',async({page})=>{
  await loadProject(page,project([160,0],2,1));const before=await page.locator('#output').inputValue();

@@ -1,6 +1,11 @@
 import {planNativeRows,nativeFrameStream} from './c64-native-rows.js';
 import {createC64ProceduralVicProgram,proceduralVicEligible} from './c64-procedural-vic.js';
+import {createFineScrollProgram} from './c64-fine-scroll.js';
+import {createBackdropBandProgram} from './c64-backdrop-bands.js';
+import {basicSysStub} from './c64-player-asm.js';
 import {MACHINE} from './machine-modes.js';
+
+export {basicSysStub};
 
 // Standard 35-track D64, with one closed PRG and no appended error table.
 // Layout: https://vice-emu.sourceforge.io/vice_17.html (D64 disk image format).
@@ -87,19 +92,6 @@ export function nativeMemoryLimit(machine=MACHINE.C64,{custom=false}={}){
  if(machine===MACHINE.PLUS4)return 60671; // Plus/4 boot: 60671 BYTES FREE ($FD00 − $1001)
  throw Error('Unknown native host for memory limit');
 }
-export function basicSysStub(origin){
- // Link + line number + SYS + decimal entry + EOL + EOP. Digit count and entry must agree.
- let digitCount=4;
- for(let i=0;i<8;i++){
-  const stubLen=8+digitCount,entry=origin+stubLen,sys=String(entry);
-  if(sys.length===digitCount){
-   const digits=[...sys].map(c=>c.charCodeAt(0)),link=origin+6+digitCount;
-   return {stub:[(link&255),(link>>8),10,0,0x9e,...digits,0,0,0],entry};
-  }
-  digitCount=sys.length;
- }
- throw Error('Unable to build BASIC SYS stub');
-}
 export {
   C64_BACKDROP_BLOCK,
   NATIVE_BACKDROP_BLOCK,
@@ -124,11 +116,34 @@ export function createC64Program(input){
  }
  return result;
 }
+function playbackIneligible(error){
+ if(!error||typeof error.message!=='string')return false;
+ if(error.message.startsWith('Fine scroll:'))return true;
+ if(error.message.startsWith('Backdrop bands:'))return true;
+ return false;
+}
+// Backdrop bands win when both are requested. Ineligible players return null so replay stays.
+function specializedPlayer(input){
+ if(input.glyphBits!==undefined)return null;
+ if(Array.isArray(input.backdropBands)){
+  try{return createBackdropBandProgram({...input,analyze:true})}
+  catch(error){if(!playbackIneligible(error))throw error;return null}
+ }
+ if(input.fineScroll){
+  try{return createFineScrollProgram({...input,analyze:true})}
+  catch(error){if(!playbackIneligible(error))throw error}
+ }
+ return null;
+}
 // Prefer the paired player for eligible animations within both budgets.
 export function createC64AdaptiveProgram(input){
  let result=createC64Program({...input,analyze:true});
  const memoryFits=p=>p.diagnostics.programBytes<=p.diagnostics.memoryLimit;
  const fits=p=>p.diagnostics.worstUpdateRatio<=1&&memoryFits(p);
+ // Fine scroll and backdrop bands replace replay only when they fit both budgets.
+ // A requested band player that does not fit stays on replay; it does not fall through to fine scroll.
+ const specialized=specializedPlayer(input);
+ if(specialized&&fits(specialized))return specialized;
  if(input.motionSource&&proceduralVicEligible(input.motionSource)&&input.frames?.length&&input.glyphBits===undefined){
   const procedural=createC64ProceduralVicProgram({...input,analyze:true});
   const better=fits(procedural)&&(!fits(result)||procedural.diagnostics.worstUpdateRatio<=result.diagnostics.worstUpdateRatio||procedural.diagnostics.programBytes<result.diagnostics.programBytes);

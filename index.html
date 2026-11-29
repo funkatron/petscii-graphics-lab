@@ -24,7 +24,7 @@
 <details id="machineMenu"><summary id="machineSummary" aria-label="Machine and display palette">C64 · Pepto</summary><div class="machine-menu"><div id="machineHelpAnchor" class="menu-help-row"></div><div class="field"><label for="workspaceMachine">Machine</label><select id="workspaceMachine"><option value="c64">Commodore 64</option><option value="c128">Commodore 128 (40-col)</option><option value="c128-80">Commodore 128 (80-col)</option><option value="plus4">Commodore Plus/4</option></select></div><div class="field" id="displayPaletteField"><label for="workspacePalette">Display palette</label><select id="workspacePalette"><option value="pepto">Pepto PAL</option><option value="colodore">Colodore</option><option value="vice">VICE</option><option value="rgb">RGB</option></select></div><div class="field"><label for="workspaceCellAspect">Cell shape</label><select id="workspaceCellAspect"><option value="square">Square cells</option><option value="crt">CRT proportion</option></select></div><p class="note" id="machineHelp">System setting for the host computer, editor chrome, and VIC display RGB. Cell inks stay put when only the display palette changes. Drawing colors live under Colors. Cell shape applies to the editor and to PNG, SVG, GIF, and video. Native programs stay hardware-true.</p></div></details>
 </div>
 <div class="header-project" role="group" aria-label="Project">
-<details id="projectMenu"><summary>Project</summary><div class="project-menu"><div class="row"><button id="newProject">New Project</button></div><fieldset id="projectSaveGroup"><legend>Save editable project</legend><div class="field"><label for="projectFilename">Project name</label><div class="project-name"><input id="projectFilename" type="text" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="projectExtension"><span id="projectExtension">.json</span><button id="regenerateProjectName" class="tool-icon" aria-label="Generate new project name" title="Generate new project name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5 M4 17v-5h5 M19 12a7 7 0 0 0-12-5L4 10 M5 12a7 7 0 0 0 12 5l3-3"/></svg></button></div></div><div class="row"><button id="saveProject">Download editable project</button></div><div class="row"><button id="shareProject" hidden>Share / Save project</button></div><p class="save-hint" id="projectSaveHint"></p></fieldset><p class="note" id="editorVersion" aria-label="Application version"></p><fieldset id="projectOpenGroup"><legend>Open artwork</legend><div class="row"><button id="loadProject">Open project</button></div><input id="projectFile" type="file" accept=".json,application/json" hidden>
+<details id="projectMenu"><summary>Project</summary><div class="project-menu"><div class="row"><button id="newProject">New Project</button></div><fieldset id="projectSaveGroup"><legend>Save editable project</legend><div class="field"><label for="projectFilename">Project name</label><div class="project-name"><input id="projectFilename" type="text" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="projectExtension"><span id="projectExtension">.json</span><button id="regenerateProjectName" class="tool-icon" aria-label="Generate new project name" title="Generate new project name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5 M4 17v-5h5 M19 12a7 7 0 0 0-12-5L4 10 M5 12a7 7 0 0 0 12 5l3-3"/></svg></button></div></div><div class="row"><button id="saveProject">Download editable project</button></div><div class="row"><button id="shareProject" hidden>Share / Save project</button></div><p class="save-hint" id="projectSaveHint"></p></fieldset><p class="note" id="editorVersion" aria-label="Application version"></p><p class="note" id="buildStamp" aria-label="Published build"></p><fieldset id="projectOpenGroup"><legend>Open artwork</legend><div class="row"><button id="loadProject">Open project</button></div><input id="projectFile" type="file" accept=".json,application/json" hidden>
 <div class="row"><button id="openTextGrid">Open text grid</button></div><input id="textGridFile" type="file" accept=".txt,text/plain" hidden>
 <div class="row"><button id="openReferenceImage" type="button">Reference image…</button></div><input id="referenceImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/*" hidden>
 <p class="note">Text grids replace the drawing and can be undone. You can also paste a grid under <strong>Download artwork → Raw bytes &amp; text</strong>. A <strong>reference image</strong> is a temporary overlay for approximate import (not a saved layer). Project files keep editable art and replay. Changes also autosave on this device.</p></fieldset>
@@ -152,6 +152,10 @@
 <script>
 (async()=>{
 const {APP_VERSION}=await import('./app-version.js');
+const {BUILD_INFO}=await import('./build-info.js');
+const {buildStampLabel}=await import('./build-stamp.js');
+const {c64PlaybackExtras}=await import('./c64-playback.js');
+const {initHelpPopovers}=await import('./editor/help-popovers.js');
 const {validateProject,normalizeAnimation,ANIMATION_CYCLES,FIELD_RAMPS,FIELD_RAMP_LABELS,DEPTH_EFFECTS,INTRO_MOTIONS,WIPE_PATTERNS,WAVE_AMPLITUDES,WAVE_LENGTHS,WAVE_SHAPES,WAVE_DIRECTIONS,DIAGONAL_DIRECTIONS,COLOR_WAVE_DIRECTIONS,SOLID_CAMERA_VALUES}=await import('./project-validation.js');
 const {randomProjectFilename,regenerateProjectFilename,readStoredProjectStem,writeStoredProjectStem,sanitizeProjectStem}=await import('./project-naming.js');
 const {animationRasterFilename,nativeProgramFilename,stillPngFilename,preferredVideoExtension}=await import('./export-filename.js');
@@ -204,7 +208,7 @@ const inkFill=(ink,colorPalette='pepto-pal')=>{
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d'),frame=$('frame'),palette=$('palette'),out=$('output');
 const versionLabel='Version '+APP_VERSION;
-$('appVersion').textContent=versionLabel;$('editorVersion').textContent=versionLabel;
+$('appVersion').textContent=versionLabel;$('editorVersion').textContent=versionLabel;$('buildStamp').textContent=buildStampLabel(BUILD_INFO);
 function syncCycleSelectOptions(){for(const id of ['animationCycles','animationColorCycles','animationBackgroundCycles']){const select=$(id);select.replaceChildren(...ANIMATION_CYCLES.map(n=>new Option(n+'×',String(n))))}}
 function setCycleSelectValue(select,value){const text=String(value??1);if([...select.options].some(o=>o.value===text))select.value=text;else select.value='1'}
 function syncFieldRampOptions(){const select=$('fieldRamp'),saved=select.value;select.replaceChildren(...FIELD_RAMPS.map(v=>new Option(FIELD_RAMP_LABELS[v],v)));if(FIELD_RAMPS.includes(saved))select.value=saved;else select.value='cycle'}
@@ -1424,7 +1428,8 @@ $('exportC64').onclick=async()=>{
    const mod=await import('./c64-export.js');if(task.cancelled)throw Error('Export canceled');
    createD64Disk=mod.createD64Disk;
    const motionSource=needsGlyphBits?null:motionSourceForExport(s);
-   result=mod.createC64AdaptiveProgram({machine,columns:s.W,rows:s.H,charset:0,background:s.colors.background,ink:s.colors.ink,frames,repetitions,allowTimingOverrun,...(needsGlyphBits?{glyphBits}:{}) ,...(motionSource?{motionSource}:{})});
+   const extras=needsGlyphBits?{}:c64PlaybackExtras(s,{moving});
+   result=mod.createC64AdaptiveProgram({machine,columns:s.W,rows:s.H,charset:0,background:s.colors.background,ink:s.colors.ink,frames,repetitions,allowTimingOverrun,...(needsGlyphBits?{glyphBits}:{}) ,...(motionSource?{motionSource}:{}),...extras});
   }
   const bytes=format==='d64'?createD64Disk(result.bytes,moving?'ANIMATION':'PICTURE'):result.bytes;
   const file={key,url:URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),name:nativeProgramFilename(name,machine,s,{moving,columns:s.W,rows:s.H,extension:format})},old=animationDownloads.c64;
@@ -1602,14 +1607,15 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  // Text entry also lives in the fixed footer on tablet/desktop, so choosing Text does not resize the canvas.
  const placeStageFooter=()=>{if(footerQuery.matches)stageFooter.append(selectionDock,textDock,$('stageHint'));else{frame.after(textDock);frame.after(selectionDock);stageFooter.after($('stageHint'))}};
  placeStageFooter();footerQuery.addEventListener('change',placeStageFooter);selectionDock.append(selectionBar);selectionBar.classList.add('selection-actions');
+ const shortLandscapeQuery=matchMedia('(max-height:500px) and (max-width:1000px) and (orientation:landscape)');
+ const projectSlot=document.createElement('div');projectSlot.id='projectMenuSlot';$('sidebar').prepend(projectSlot);
+ const placeProjectMenu=()=>{const menu=$('projectMenu');if(shortLandscapeQuery.matches){if(menu.parentElement!==projectSlot)projectSlot.append(menu);return}if(menu.nextElementSibling!==$('saveStatusWrap'))$('saveStatusWrap').before(menu)};
+ placeProjectMenu();shortLandscapeQuery.addEventListener('change',placeProjectMenu);window.addEventListener('resize',placeProjectMenu);
  const cancel=document.createElement('button');cancel.id='cancelTool';cancel.textContent='Cancel';cancel.onclick=()=>{cancelToolDrag();if(['move','duplicate'].includes(drawingTool))drawingTool='select';refresh();redraw();canvas.focus()};selectionBar.append(cancel);
  $('tapPoints').onchange=()=>{tapPoints=$('tapPoints').checked;cancelToolDrag();redraw()};
  const originalPalette=updateToolPalette;updateToolPalette=function(){originalPalette();selectionBar.hidden=animationPreview||(!selection&&!toolDrag);for(const id of ['moveSelection','duplicateSelection','deleteSelection','deselect'])$(id).hidden=!selection;cancel.hidden=!toolDrag;stageHint.syncTapEndpointsChrome({slot:$('tapEndpointsSlot'),checkbox:$('tapPoints')},drawingTool,(on)=>{tapPoints=on})};
  const originalPreview=toolPreview;toolPreview=function(p){originalPreview(p);updateToolPalette()};
- const help=document.createElement('section');help.id='contextHelp';help.className='context-help';help.setAttribute('popover','manual');help.setAttribute('role','dialog');help.setAttribute('aria-labelledby','contextHelpTitle');help.innerHTML='<button id="closeHelp" aria-label="Close help">✕</button><h3 id="contextHelpTitle"></h3><div id="contextHelpBody"></div>';document.body.append(help);let helpButton;
- function closeHelp(){if(!help.matches(':popover-open'))return;help.hidePopover();helpButton?.setAttribute('aria-expanded','false');helpButton?.focus({preventScroll:true})}
- $('closeHelp').onclick=closeHelp;
- function helpFor(anchor,title,body){const b=document.createElement('button');b.className='help-trigger';b.textContent='?';b.setAttribute('aria-label','Help about '+title.toLowerCase());b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','contextHelp');b.onclick=()=>{if(helpButton===b&&help.matches(':popover-open')){closeHelp();return}helpButton?.setAttribute('aria-expanded','false');helpButton=b;$('contextHelpTitle').textContent=title;$('contextHelpBody').innerHTML=body;const parent=b.closest('dialog')||document.body;if(help.parentElement!==parent){if(help.matches(':popover-open'))help.hidePopover();parent.append(help)}help.showPopover();b.setAttribute('aria-expanded','true');$('closeHelp').focus({preventScroll:true})};anchor.append(b)}
+ const helpPopovers=initHelpPopovers({$}),{helpFor,closeHelp,help}=helpPopovers;
  const control=(label)=>'<span class="help-control">'+label+'</span>';
  const key=(label)=>'<kbd class="help-key">'+label+'</kbd>';
  const bullet=(label,description)=>'<li><strong>'+label+':</strong> '+description+'</li>';
@@ -1671,7 +1677,7 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  bullet('Ready status','Means export checks passed. It does not guarantee smooth playback on physical Commodore 64 hardware.')
  ])]
  ];
- for(const [id,title,body] of helpSections){const section=$(id),anchor=document.createElement('div');if(section.tagName==='DETAILS'){anchor.className='help-section';section.before(anchor);anchor.append(section)}else{anchor.className='section-heading';const heading=document.createElement('h3');heading.textContent='C64 exports';anchor.append(heading);section.prepend(anchor)}helpFor(anchor,title,body)}
+ for(const [id,title,body] of helpSections)helpPopovers.attachSection($(id),title,body);
  $('animationInfo').parentElement.hidden=true;
  helpFor($('machineHelpAnchor'),'Machine and display',helpList('Host computer, editor chrome, and color index spaces.',[
   bullet('Machine','C64 and C128 (40-col) share VIC color indices and the C64 glyph sheet. Plus/4 uses TED colors and glyphs. C128 80-col adds VDC RGBI drawing colors and a wider canvas.'),
@@ -1710,9 +1716,11 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  function argsFor(s,frames){
   const mixed=frames.some(f=>f.cells.some(g=>g>255));
   const motionSource=mixed?null:motionSourceForExport(s);
+  const moving=$('c64Mode').value==='animation';
+  const extras=mixed?{}:c64PlaybackExtras(s,{moving});
   const base={columns:s.W,rows:s.H,background:s.colors.background,ink:s.colors.ink,frames,repetitions:s.c64Repetitions,...(mixed?{glyphBits:rom?.slice()}:{})};
   if(workspaceMachine===MACHINE.PLUS4||workspaceMachine===MACHINE.C128_80)return base;
-  return {machine:workspaceMachine===MACHINE.C128?MACHINE.C128:MACHINE.C64,charset:0,...base,...(motionSource?{motionSource}:{})};
+  return {machine:workspaceMachine===MACHINE.C128?MACHINE.C128:MACHINE.C64,charset:0,...base,...(motionSource?{motionSource}:{}),...extras};
  }
  async function analyzeExport(args){
   if(workspaceMachine===MACHINE.PLUS4){const {createPlus4AdaptiveProgram}=await import('./plus4-export.js');return createPlus4AdaptiveProgram({...args,analyze:true,allowTimingOverrun:true})}
