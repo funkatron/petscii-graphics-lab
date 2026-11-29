@@ -1,4 +1,7 @@
-/** VIC fine scroll for Scroll movement. GIF frames stay whole cells; the PRG glides 0–7 pixels between them. */
+/** VIC fine scroll for Scroll movement. GIF frames stay whole cells; the PRG glides 0–7 pixels between them.
+ * The cell move is prepared on a spare screen. Color RAM, the VIC bank, and every scroll-register
+ * write happen in the vertical blank, so no frame shows a whole-character jump.
+ */
 
 import {MACHINE} from './machine-modes.js';
 import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from './c64-player-asm.js';
@@ -83,6 +86,47 @@ function axisCost(horizontal, columns, rows) {
 }
 
 /**
+ * Color-move cycles that must finish in the vertical blank.
+ * Each axis is an unrolled LDA/STA per cell (8 cycles) on color RAM only.
+ * The spare screen is filled during the pixel wait, then revealed by a bank switch.
+ * Worst case the wait notices raster 255 on its last cycle. An NTSC machine then has
+ * 7 lines (256–262) plus 48 top-border lines before the picture: 55 × 65 = 3575 cycles.
+ * The scroll-register write needs the rest, so the color move stays under this limit.
+ */
+export const BORDER_SHIFT_LIMIT = 2800;
+
+/** The hard-scroll applied at this commit. Negative commits run after pixel 0; positive after pixel 7. */
+export function commitVector(flags, negative) {
+  let dx = 0;
+  let dy = 0;
+  if (negative) {
+    if ((flags & 5) === 5) dx = -1;
+    if ((flags & 0x0a) === 0x0a) dy = -1;
+  } else {
+    if ((flags & 5) === 1) dx = 1;
+    if ((flags & 0x0a) === 2) dy = 1;
+  }
+  return {dx, dy};
+}
+
+export function borderShiftCycles(columns, rows, dx, dy) {
+  let axes = 0;
+  if (dx !== 0) axes += 1;
+  if (dy !== 0) axes += 1;
+  return columns * rows * axes * 8;
+}
+
+function uniqueCommits(steps, negative) {
+  const map = new Map();
+  for (const step of steps) {
+    const vector = commitVector(step.flags, negative);
+    if (vector.dx === 0 && vector.dy === 0) continue;
+    map.set(vector.dx + ':' + vector.dy, vector);
+  }
+  return [...map.values()];
+}
+
+/**
  * One step per sampled frame. The step's shift is the move into the next frame, wrapping to frame 0.
  * Negative axes hard-scroll after the first pixel wait. Positive axes hard-scroll after the eighth.
  */
@@ -118,6 +162,16 @@ export function planFineScroll({frames, columns, rows, direction}) {
     const nextParts = steps[(index + 1) % steps.length].parts;
     if (positive > 0) worst = Math.max(worst, positive / (nextParts[0] * PAL_CYCLES_PER_JIFFY));
   }
+  for (const step of steps) {
+    const negative = commitVector(step.flags, true);
+    const positive = commitVector(step.flags, false);
+    if (borderShiftCycles(columns, rows, negative.dx, negative.dy) > BORDER_SHIFT_LIMIT) {
+      throw Error('Fine scroll: shift does not fit the vertical blank');
+    }
+    if (borderShiftCycles(columns, rows, positive.dx, positive.dy) > BORDER_SHIFT_LIMIT) {
+      throw Error('Fine scroll: shift does not fit the vertical blank');
+    }
+  }
   return {steps, ticks, worstUpdateRatio: worst};
 }
 
@@ -141,6 +195,168 @@ function pictureOf(frame, columns, rows) {
 
 function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetitions, columns, rows, offset, steps, picture}) {
   const {emit, label, abs, branch, immLabel} = asm;
+  const lowScreen = 0x400 + offset;
+  const highScreen = 0x8400 + offset;
+  const colorBase = 0xd800 + offset;
+
+  function emitLoadAbs(address) {
+    emit(0xad, address & 255, (address >> 8) & 255);
+  }
+  function emitStoreAbs(address) {
+    emit(0x8d, address & 255, (address >> 8) & 255);
+  }
+  function emitLoadWrap() {
+    abs(0xad, 'wrap');
+  }
+  function emitStoreWrap() {
+    abs(0x8d, 'wrap');
+  }
+  function emitMatch(vector, negative, miss) {
+    abs(0xad, 'curFlags');
+    emit(0x29, 0x05);
+    if (negative) {
+      emit(0xc9, 0x05);
+      if (vector.dx < 0) branch(0xd0, miss);
+      else branch(0xf0, miss);
+    } else {
+      emit(0xc9, 0x01);
+      if (vector.dx > 0) branch(0xd0, miss);
+      else branch(0xf0, miss);
+    }
+    abs(0xad, 'curFlags');
+    emit(0x29, 0x0a);
+    if (negative) {
+      emit(0xc9, 0x0a);
+      if (vector.dy < 0) branch(0xd0, miss);
+      else branch(0xf0, miss);
+    } else {
+      emit(0xc9, 0x02);
+      if (vector.dy > 0) branch(0xd0, miss);
+      else branch(0xf0, miss);
+    }
+  }
+  function emitCopyShift(src, dst, dx, dy) {
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < columns; x++) {
+        const sx = (x - dx + columns) % columns;
+        const sy = (y - dy + rows) % rows;
+        emitLoadAbs(src + sy * 40 + sx);
+        emitStoreAbs(dst + y * 40 + x);
+      }
+    }
+  }
+  function emitInPlaceLeft(base) {
+    for (let y = 0; y < rows; y++) {
+      const row = base + y * 40;
+      emitLoadAbs(row);
+      emitStoreWrap();
+      for (let x = 1; x < columns; x++) {
+        emitLoadAbs(row + x);
+        emitStoreAbs(row + x - 1);
+      }
+      emitLoadWrap();
+      emitStoreAbs(row + columns - 1);
+    }
+  }
+  function emitInPlaceRight(base) {
+    for (let y = 0; y < rows; y++) {
+      const row = base + y * 40;
+      emitLoadAbs(row + columns - 1);
+      emitStoreWrap();
+      for (let x = columns - 2; x >= 0; x--) {
+        emitLoadAbs(row + x);
+        emitStoreAbs(row + x + 1);
+      }
+      emitLoadWrap();
+      emitStoreAbs(row);
+    }
+  }
+  function emitInPlaceUp(base) {
+    for (let x = 0; x < columns; x++) {
+      emitLoadAbs(base + x);
+      emitStoreWrap();
+      for (let y = 0; y < rows - 1; y++) {
+        emitLoadAbs(base + (y + 1) * 40 + x);
+        emitStoreAbs(base + y * 40 + x);
+      }
+      emitLoadWrap();
+      emitStoreAbs(base + (rows - 1) * 40 + x);
+    }
+  }
+  function emitInPlaceDown(base) {
+    for (let x = 0; x < columns; x++) {
+      emitLoadAbs(base + (rows - 1) * 40 + x);
+      emitStoreWrap();
+      for (let y = rows - 2; y >= 0; y--) {
+        emitLoadAbs(base + y * 40 + x);
+        emitStoreAbs(base + (y + 1) * 40 + x);
+      }
+      emitLoadWrap();
+      emitStoreAbs(base + x);
+    }
+  }
+  function emitColorShift(vector) {
+    if (vector.dx < 0) emitInPlaceLeft(colorBase);
+    if (vector.dx > 0) emitInPlaceRight(colorBase);
+    if (vector.dy < 0) emitInPlaceUp(colorBase);
+    if (vector.dy > 0) emitInPlaceDown(colorBase);
+  }
+  function emitBuild(name, vectors, negative) {
+    label(name);
+    if (vectors.length === 0) {
+      emit(0x60);
+      return;
+    }
+    for (let index = 0; index < vectors.length; index++) {
+      const vector = vectors[index];
+      const miss = index === vectors.length - 1 ? name + 'Done' : name + 'Next' + index;
+      emitMatch(vector, negative, miss);
+      abs(0xad, 'frontBank');
+      branch(0xd0, name + 'High' + index);
+      abs(0x20, name + 'LowBody' + index);
+      emit(0x60);
+      label(name + 'High' + index);
+      abs(0x20, name + 'HighBody' + index);
+      emit(0x60);
+      if (index !== vectors.length - 1) label(miss);
+    }
+    label(name + 'Done');
+    emit(0x60);
+    for (let index = 0; index < vectors.length; index++) {
+      const vector = vectors[index];
+      label(name + 'LowBody' + index);
+      emitCopyShift(lowScreen, highScreen, vector.dx, vector.dy);
+      emit(0x60);
+      label(name + 'HighBody' + index);
+      emitCopyShift(highScreen, lowScreen, vector.dx, vector.dy);
+      emit(0x60);
+    }
+  }
+  function emitPaint(name, vectors, negative, blankLabel) {
+    label(name);
+    if (vectors.length === 0) {
+      emit(0x60);
+      return;
+    }
+    for (let index = 0; index < vectors.length; index++) {
+      const vector = vectors[index];
+      const miss = index === vectors.length - 1 ? name + 'Done' : name + 'Next' + index;
+      emitMatch(vector, negative, miss);
+      abs(0x20, 'waitBorder');
+      if (index === 0) label(blankLabel);
+      abs(0x20, name + 'Color' + index);
+      abs(0x20, 'flipBank');
+      emit(0x60);
+      if (index !== vectors.length - 1) label(miss);
+    }
+    label(name + 'Done');
+    emit(0x60);
+    for (let index = 0; index < vectors.length; index++) {
+      label(name + 'Color' + index);
+      emitColorShift(vectors[index]);
+      emit(0x60);
+    }
+  }
   for (let z = 0xfb; z <= 0xfe; z++) emit(0xa5, z, 0x48);
   for (const address of registers) {
     abs(0xad, address);
@@ -177,6 +393,17 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x8d, 'plane');
   abs(0x20, 'loadBase');
   abs(0x20, 'copyWindow');
+  // Spare screen at $8400. A VIC bank switch reveals it; the program itself stays in low RAM.
+  emit(0xa9, 0, 0x85, 0xfb, 0xa9, 0x84, 0x85, 0xfc, 0xa9, 32);
+  abs(0x8d, 'fill');
+  abs(0x20, 'clearPlane');
+  immLabel(0xa9, 'glyphs');
+  emit(0x85, 0xfd);
+  immLabel(0xa9, 'glyphs', true);
+  emit(0x85, 0xfe);
+  emit(0xa9, (0x8400 + offset) & 255, 0x85, 0xfb);
+  emit(0xa9, ((0x8400 + offset) >> 8) & 255, 0x85, 0xfc);
+  abs(0x20, 'copyWindow');
   immLabel(0xa9, 'colors');
   emit(0x85, 0xfd);
   immLabel(0xa9, 'colors', true);
@@ -209,6 +436,7 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   label('phaseLoop');
   abs(0x20, 'applyFine');
   abs(0x20, 'readTicks');
+  abs(0x20, 'maybeBuild');
   abs(0x20, 'waitDelay');
   abs(0xad, 'phase');
   branch(0xd0, 'skipNeg');
@@ -237,6 +465,7 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x20, 0xffe1);
   branch(0xd0, 'hold');
   label('exit');
+  abs(0x20, 'showBankZero');
   for (const address of [...registers].reverse()) {
     emit(0x68);
     abs(0x8d, address);
@@ -302,6 +531,7 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   emit(0x60);
 
   label('settle');
+  abs(0x20, 'waitBorder');
   emit(0xa9, 0x08);
   abs(0x8d, 0xd016);
   emit(0xa9, 0x18);
@@ -309,6 +539,7 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   emit(0x60);
 
   label('applyFine');
+  abs(0x20, 'waitBorder');
   emit(0xa9, 0);
   abs(0x8d, 'xFine');
   abs(0x8d, 'yFine');
@@ -354,121 +585,70 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x8d, 0xd011);
   emit(0x60);
 
-  label('shiftNegative');
-  abs(0xad, 'curFlags');
-  emit(0x29, 0x05);
-  emit(0xc9, 0x05);
-  branch(0xd0, 'shiftNegY');
-  abs(0x20, 'shiftLeftBoth');
-  label('shiftNegY');
-  abs(0xad, 'curFlags');
-  emit(0x29, 0x0a);
-  emit(0xc9, 0x0a);
-  branch(0xd0, 'shiftNegDone');
-  abs(0x20, 'shiftUpBoth');
-  label('shiftNegDone');
+  label('maybeBuild');
+  abs(0xad, 'phase');
+  branch(0xd0, 'maybeBuildPos');
+  abs(0x20, 'buildNegative');
+  emit(0x60);
+  label('maybeBuildPos');
+  emit(0xc9, 7);
+  branch(0xd0, 'maybeBuildDone');
+  abs(0x20, 'buildPositive');
+  label('maybeBuildDone');
   emit(0x60);
 
-  label('shiftPositive');
-  abs(0xad, 'curFlags');
-  emit(0x29, 0x05);
-  emit(0xc9, 0x01);
-  branch(0xd0, 'shiftPosY');
-  abs(0x20, 'shiftRightBoth');
-  label('shiftPosY');
-  abs(0xad, 'curFlags');
-  emit(0x29, 0x0a);
-  emit(0xc9, 0x02);
-  branch(0xd0, 'shiftPosDone');
-  abs(0x20, 'shiftDownBoth');
-  label('shiftPosDone');
+  // 25-row blank is raster 251–311 and 0–50. A write already in that blank returns at once,
+  // so the hard-scroll commit and its scroll-register write stay in the same blank.
+  label('waitBorder');
+  abs(0xad, 0xd011);
+  branch(0x30, 'waitBorderDone');
+  abs(0xad, 0xd012);
+  emit(0xc9, 51);
+  branch(0x90, 'waitBorderDone');
+  emit(0xc9, 251);
+  branch(0x90, 'waitBorder');
+  label('waitBorderDone');
   emit(0x60);
 
-  label('shiftLeftBoth');
-  emit(0xa9, 0);
-  abs(0x8d, 'plane');
-  abs(0x20, 'shiftLeftPlane');
-  emit(0xa9, 1);
-  abs(0x8d, 'plane');
-  abs(0x20, 'shiftLeftPlane');
-  emit(0x60);
-  label('shiftRightBoth');
-  emit(0xa9, 0);
-  abs(0x8d, 'plane');
-  abs(0x20, 'shiftRightPlane');
-  emit(0xa9, 1);
-  abs(0x8d, 'plane');
-  abs(0x20, 'shiftRightPlane');
-  emit(0x60);
-  label('shiftUpBoth');
-  emit(0xa9, 0);
-  abs(0x8d, 'plane');
-  abs(0x20, 'shiftUpPlane');
-  emit(0xa9, 1);
-  abs(0x8d, 'plane');
-  abs(0x20, 'shiftUpPlane');
-  emit(0x60);
-  label('shiftDownBoth');
-  emit(0xa9, 0);
-  abs(0x8d, 'plane');
-  abs(0x20, 'shiftDownPlane');
-  emit(0xa9, 1);
-  abs(0x8d, 'plane');
-  abs(0x20, 'shiftDownPlane');
+  // Bank 0 ($0400) and bank 2 ($8400) share one $D018 value. Toggle $DD00 bit 1.
+  label('flipBank');
+  abs(0xad, 0xdd00);
+  emit(0x49, 0x02);
+  abs(0x8d, 0xdd00);
+  abs(0xad, 'frontBank');
+  emit(0x49, 0x01);
+  abs(0x8d, 'frontBank');
   emit(0x60);
 
-  label('shiftLeftPlane');
-  abs(0x20, 'loadBase');
-  abs(0xad, 'rows');
-  abs(0x8d, 'rowsLeft');
-  label('shiftLeftRow');
-  abs(0x20, 'shiftRowLeft');
-  abs(0x20, 'add40');
-  abs(0xce, 'rowsLeft');
-  branch(0xd0, 'shiftLeftRow');
-  emit(0x60);
-  label('shiftRightPlane');
-  abs(0x20, 'loadBase');
-  abs(0xad, 'rows');
-  abs(0x8d, 'rowsLeft');
-  label('shiftRightRow');
-  abs(0x20, 'shiftRowRight');
-  abs(0x20, 'add40');
-  abs(0xce, 'rowsLeft');
-  branch(0xd0, 'shiftRightRow');
+  label('showBankZero');
+  abs(0xad, 'frontBank');
+  branch(0xf0, 'showBankDone');
+  emit(0xa9, 0, 0x85, 0xfb, 0xa9, 0x04, 0x85, 0xfc);
+  emit(0xa9, 0, 0x85, 0xfd, 0xa9, 0x84, 0x85, 0xfe);
+  emit(0xa2, 3);
+  label('showBankPage');
+  emit(0xa0, 0);
+  label('showBankByte');
+  emit(0xb1, 0xfd, 0x91, 0xfb, 0xc8);
+  branch(0xd0, 'showBankByte');
+  emit(0xe6, 0xfc, 0xe6, 0xfe, 0xca);
+  branch(0xd0, 'showBankPage');
+  emit(0xa0, 0);
+  label('showBankTail');
+  emit(0xc0, 232);
+  branch(0xf0, 'showBankDone');
+  emit(0xb1, 0xfd, 0x91, 0xfb, 0xc8);
+  branch(0xd0, 'showBankTail');
+  label('showBankDone');
   emit(0x60);
 
-  label('shiftRowLeft');
-  emit(0xa0, 0, 0xb1, 0xfb);
-  abs(0x8d, 'wrap');
-  abs(0xae, 'columns');
-  emit(0xca);
-  branch(0xf0, 'shiftRowLeftPlace');
-  label('shiftRowLeftMove');
-  emit(0xc8, 0xb1, 0xfb, 0x88, 0x91, 0xfb, 0xc8, 0xca);
-  branch(0xd0, 'shiftRowLeftMove');
-  label('shiftRowLeftPlace');
-  abs(0xad, 'wrap');
-  emit(0x91, 0xfb, 0x60);
-
-  label('shiftRowRight');
-  abs(0xac, 'columns');
-  emit(0x88, 0xb1, 0xfb);
-  abs(0x8d, 'wrap');
-  emit(0xc0, 0);
-  branch(0xf0, 'shiftRowRightPlace');
-  label('shiftRowRightMove');
-  emit(0x88, 0xb1, 0xfb, 0xc8, 0x91, 0xfb, 0x88);
-  branch(0xd0, 'shiftRowRightMove');
-  label('shiftRowRightPlace');
-  abs(0xad, 'wrap');
-  emit(0xa0, 0, 0x91, 0xfb, 0x60);
+  emitBuild('buildNegative', uniqueCommits(steps, true), true);
+  emitBuild('buildPositive', uniqueCommits(steps, false), false);
+  emitPaint('shiftNegative', uniqueCommits(steps, true), true, 'blankNegative');
+  emitPaint('shiftPositive', uniqueCommits(steps, false), false, 'blankPositive');
 
   label('add40');
   emit(0x18, 0xa5, 0xfb, 0x69, 40, 0x85, 0xfb, 0xa5, 0xfc, 0x69, 0, 0x85, 0xfc, 0x60);
-  label('sub40');
-  emit(0x38, 0xa5, 0xfb, 0xe9, 40, 0x85, 0xfb, 0xa5, 0xfc, 0xe9, 0, 0x85, 0xfc, 0x60);
-
   label('loadBase');
   abs(0xad, 'plane');
   branch(0xd0, 'loadColor');
@@ -483,76 +663,6 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   emit(0x85, 0xfb, 0xa9, 0xd8);
   abs(0x6d, 'offsetHi');
   emit(0x85, 0xfc, 0x60);
-
-  label('shiftUpPlane');
-  emit(0xa9, 0);
-  abs(0x8d, 'colIndex');
-  label('shiftUpCol');
-  abs(0x20, 'loadBase');
-  emit(0x18, 0xa5, 0xfb);
-  abs(0x6d, 'colIndex');
-  emit(0x85, 0xfb, 0xa5, 0xfc, 0x69, 0, 0x85, 0xfc);
-  emit(0xa0, 0, 0xb1, 0xfb);
-  abs(0x8d, 'wrap');
-  abs(0xad, 'rows');
-  abs(0x8d, 'rowsLeft');
-  label('shiftUpMove');
-  abs(0xad, 'rowsLeft');
-  emit(0xc9, 2);
-  branch(0x90, 'shiftUpPlace');
-  emit(0x18, 0xa5, 0xfb, 0x69, 40, 0x85, 0xfd, 0xa5, 0xfc, 0x69, 0, 0x85, 0xfe);
-  emit(0xa0, 0, 0xb1, 0xfd, 0x91, 0xfb);
-  emit(0xa5, 0xfd, 0x85, 0xfb, 0xa5, 0xfe, 0x85, 0xfc);
-  abs(0xce, 'rowsLeft');
-  branch(0xd0, 'shiftUpMove');
-  label('shiftUpPlace');
-  abs(0xad, 'wrap');
-  emit(0xa0, 0, 0x91, 0xfb);
-  abs(0xee, 'colIndex');
-  abs(0xad, 'colIndex');
-  abs(0xcd, 'columns');
-  branch(0xd0, 'shiftUpCol');
-  emit(0x60);
-
-  label('shiftDownPlane');
-  emit(0xa9, 0);
-  abs(0x8d, 'colIndex');
-  label('shiftDownCol');
-  abs(0x20, 'loadBase');
-  emit(0x18, 0xa5, 0xfb);
-  abs(0x6d, 'colIndex');
-  emit(0x85, 0xfb, 0xa5, 0xfc, 0x69, 0, 0x85, 0xfc);
-  abs(0xad, 'rows');
-  abs(0x8d, 'rowsLeft');
-  label('shiftDownWalk');
-  abs(0xad, 'rowsLeft');
-  emit(0xc9, 1);
-  branch(0xf0, 'shiftDownReady');
-  abs(0x20, 'add40');
-  abs(0xce, 'rowsLeft');
-  branch(0xd0, 'shiftDownWalk');
-  label('shiftDownReady');
-  emit(0xa0, 0, 0xb1, 0xfb);
-  abs(0x8d, 'wrap');
-  abs(0xad, 'rows');
-  abs(0x8d, 'rowsLeft');
-  label('shiftDownMove');
-  abs(0xad, 'rowsLeft');
-  emit(0xc9, 2);
-  branch(0x90, 'shiftDownPlace');
-  emit(0x38, 0xa5, 0xfb, 0xe9, 40, 0x85, 0xfd, 0xa5, 0xfc, 0xe9, 0, 0x85, 0xfe);
-  emit(0xa0, 0, 0xb1, 0xfd, 0x91, 0xfb);
-  emit(0xa5, 0xfd, 0x85, 0xfb, 0xa5, 0xfe, 0x85, 0xfc);
-  abs(0xce, 'rowsLeft');
-  branch(0xd0, 'shiftDownMove');
-  label('shiftDownPlace');
-  abs(0xad, 'wrap');
-  emit(0xa0, 0, 0x91, 0xfb);
-  abs(0xee, 'colIndex');
-  abs(0xad, 'colIndex');
-  abs(0xcd, 'columns');
-  branch(0xd0, 'shiftDownCol');
-  emit(0x60);
 
   label('copyWindow');
   abs(0xad, 'rows');
@@ -591,7 +701,7 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   label('clearDone');
   emit(0x60);
 
-  for (const name of ['remaining', 'lastTick', 'delay', 'delayHigh', 'phase', 'phaseLo', 'phaseHi', 'flagLo', 'flagHi', 'leftLo', 'leftHi', 'curFlags', 'plane', 'rowsLeft', 'colIndex', 'wrap', 'fill', 'xFine', 'yFine']) {
+  for (const name of ['remaining', 'lastTick', 'delay', 'delayHigh', 'phase', 'phaseLo', 'phaseHi', 'flagLo', 'flagHi', 'leftLo', 'leftHi', 'curFlags', 'plane', 'rowsLeft', 'colIndex', 'wrap', 'fill', 'xFine', 'yFine', 'frontBank']) {
     label(name);
     emit(0);
   }
@@ -649,6 +759,8 @@ export function createFineScrollProgram(input) {
     asm, c128, registers, vicMem, background, ink, repetitions, columns, rows, offset, steps: plan.steps, picture,
   }));
   const body = [...stub, ...program.bytes];
+  const programEnd = origin + body.length;
+  if (origin < 0x87e8 && programEnd > 0x8400) throw Error('Fine scroll: program overlaps the spare screen');
   const limit = c128 ? 58109 : 38911;
   return {
     bytes: Uint8Array.from([origin & 255, origin >> 8, ...body]),
@@ -662,6 +774,14 @@ export function createFineScrollProgram(input) {
     },
     durationTicks: plan.ticks.reduce((sum, ticks) => sum + ticks, 0),
     frameCount: input.frames.length,
-    debugSymbols: {entry, exit: program.labels.exit, hold: program.labels.hold},
+    debugSymbols: {
+      entry,
+      exit: program.labels.exit,
+      hold: program.labels.hold,
+      applyFine: program.labels.applyFine,
+      fineStore: program.labels.fineStore,
+      blankNegative: program.labels.blankNegative,
+      blankPositive: program.labels.blankPositive,
+    },
   };
 }

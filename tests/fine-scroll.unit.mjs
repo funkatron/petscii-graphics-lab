@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {createC64AdaptiveProgram} from '../c64-export.js';
-import {planFineScroll, splitPhaseTicks} from '../c64-fine-scroll.js';
+import {BORDER_SHIFT_LIMIT, borderShiftCycles, planFineScroll, splitPhaseTicks} from '../c64-fine-scroll.js';
 
 function scrollFrames(direction, columns, rows) {
   const cells = Array.from({length: columns * rows}, (_, index) => (index % 3 === 1 ? 32 : 160));
@@ -38,9 +38,9 @@ function scrollFrames(direction, columns, rows) {
   return frames;
 }
 
-function emulate(bytes, stopAfterTicks) {
+function emulate(bytes, stopAfterTicks, extra) {
   const run = spawnSync('python3', ['tests/c64-emulate.py'], {
-    input: JSON.stringify({prg: [...bytes], stopAfterTicks, maxSteps: 12000000}),
+    input: JSON.stringify({prg: [...bytes], stopAfterTicks, maxSteps: 12000000, ...extra}),
     encoding: 'utf8',
     maxBuffer: 8e6,
   });
@@ -112,4 +112,61 @@ test('left scroll glides in the scroll register and right scroll waits for the c
       assert.ok(gap > 8);
     }
   }
+});
+
+test('the cell move starts in the bottom border and the scroll register follows in that blank', () => {
+  const frames = scrollFrames('up', 8, 8).map(frame => ({...frame, durationMs: 500}));
+  const program = createC64AdaptiveProgram({
+    columns: 8, rows: 8, background: 0, ink: 5, repetitions: 1, frames, charset: 0,
+    fineScroll: {direction: 'up', effect: 'scroll-y'},
+  });
+  assert.equal(program.diagnostics.renderer, 'fine-scroll');
+  assert.equal(borderShiftCycles(8, 8, 0, -1), 512);
+  assert.ok(borderShiftCycles(8, 8, 0, -1) <= BORDER_SHIFT_LIMIT);
+  const result = emulate(program.bytes, 70, {
+    observe: {
+      blank: program.debugSymbols.blankNegative,
+      fine: program.debugSymbols.applyFine,
+      store: program.debugSymbols.fineStore,
+    },
+  });
+  assert.ok(result.observations.blank.length >= 1);
+  for (const hit of result.observations.blank) {
+    const line = Math.floor(hit.cycles / 63) % 312;
+    const inBlank = line >= 251 || line < 51;
+    assert.ok(inBlank, 'color move starts in the vertical blank, saw line ' + line);
+    const fine = result.observations.fine.find(item => item.cycles > hit.cycles);
+    assert.ok(fine, 'scroll register is written after the color move');
+    assert.ok(fine.cycles - hit.cycles < BORDER_SHIFT_LIMIT);
+  }
+  assert.ok(result.observations.store.length >= 8);
+  for (const hit of result.observations.store) {
+    const line = Math.floor(hit.cycles / 63) % 312;
+    const inBlank = line >= 251 || line < 51;
+    assert.ok(inBlank, 'scroll register changes in the vertical blank, saw line ' + line);
+  }
+  const shifted = result.snapshots.find(shot => shot.screen[8 * 40 + 16] !== frames[0].cells[0]);
+  assert.ok(shifted);
+  assert.equal(shifted.registers[2] & 7, 7);
+});
+
+test('a hard scroll that cannot finish in the blank stays on the whole-cell player', () => {
+  const frames = scrollFrames('up', 20, 20).map(frame => ({...frame, durationMs: 600}));
+  assert.ok(borderShiftCycles(20, 20, 0, -1) > BORDER_SHIFT_LIMIT);
+  assert.throws(() => planFineScroll({frames, columns: 20, rows: 20, direction: 'up'}), /vertical blank/);
+  const program = createC64AdaptiveProgram({
+    columns: 20, rows: 20, background: 0, ink: 5, repetitions: 1, frames, charset: 0,
+    fineScroll: {direction: 'up', effect: 'scroll-y'},
+  });
+  assert.notEqual(program.diagnostics.renderer, 'fine-scroll');
+});
+
+test('a 16 by 16 horizontal scroll still glides', () => {
+  const frames = scrollFrames('left', 16, 16).map(frame => ({...frame, durationMs: 250}));
+  const program = createC64AdaptiveProgram({
+    columns: 16, rows: 16, background: 6, ink: 14, repetitions: 1, frames, charset: 0,
+    fineScroll: {direction: 'left', effect: 'scroll-x'},
+  });
+  assert.equal(program.diagnostics.renderer, 'fine-scroll');
+  assert.ok(borderShiftCycles(16, 16, -1, 0) <= BORDER_SHIFT_LIMIT);
 });

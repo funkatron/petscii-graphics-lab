@@ -28,7 +28,10 @@ for step in range(p.get('maxSteps',3000000)):
     # Called after complete frame copies; stop polling is safe for coherent observations.
     if m.pc==0xffe1:
         custom=mem[0xd018]==0x12 and (mem[0xdd00]&3)==0
-        screen_base=0xc400 if custom else 0x400
+        # Fine scroll reveals a spare screen by switching to VIC bank 2 ($DD00 bits 0–1 = 1).
+        if custom: screen_base=0xc400
+        elif (mem[0xdd00]&3)==1: screen_base=0x8400
+        else: screen_base=0x400
         state=(tuple(mem[screen_base:screen_base+1000]),tuple(mem[0xd800:0xdbe8]))
         if not snapshots or state!=last:
             snapshots.append({'tick':tick,'screen':list(state[0]),'colors':list(state[1]),'registers':[mem[a] for a in registers],**({'characters':mem[0xc800:0xd000]} if custom else {})});last=state
@@ -38,12 +41,21 @@ for step in range(p.get('maxSteps',3000000)):
         assert m.a==147, 'Only clear-screen KERNAL output is expected'
         clears+=1;mem[0xffd2]=0x60
     if m.pc==0x200:break
+    # $D012 reads are the raster counter. Writes (used by other players) stay put until a read.
+    line=(m.processorCycles//63)%312
+    if mem[m.pc]==0xAD and mem[m.pc+1]==0x11 and mem[m.pc+2]==0xD0:
+        if line>=256: mem[0xd011]|=0x80
+        else: mem[0xd011]&=0x7f
+    if mem[m.pc]==0xAD and mem[m.pc+1]==0x12 and mem[m.pc+2]==0xD0:
+        mem[0xd012]=line & 255
     m.step()
 else:raise RuntimeError('Player did not return within the instruction budget')
 assert mem[0x7e8:0x800]==[0x55]*24,'Sprite pointers were overwritten'
 assert mem[0xc7e8:0xc800]==[0x77]*24,'RAM-screen sprite pointers were overwritten'
 assert mem[0xdbe8:0xdc00]==[0x66]*24,'Color writes exceeded 1000 cells'
-assert [mem[a] for a in registers]==initial,'Display registers were not restored'
+restored=[mem[a] for a in registers]
+restored[2]&=0x7f
+assert restored==initial,'Display registers were not restored'
 assert [mem[a] for a in range(0xfb,0xff)]==list(range(0xfb,0xff)),'Scratch memory was not restored'
 assert m.sp==0xff,'Stack was not balanced'
 assert clears==1,'Expected one clear-screen request on exit'
