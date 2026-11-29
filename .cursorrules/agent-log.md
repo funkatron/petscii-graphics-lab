@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-11-29 — Fine-scroll color move starts in the bottom border (0.37.2)
+
+**What:** 0.37.1 still let the color move begin in the top border. On a 16×16 scroll that copy is 2048 cycles, so it sometimes ran into the picture and the bank flip showed for part of a frame. The color move now waits until raster 251 or later. Register writes still use the blank, and they leave raster 48–50 alone so they do not slip onto the first picture line. Re-export after 0.37.2.
+**Tested:** `node --test tests/fine-scroll.unit.mjs tests/backdrop-bands.unit.mjs tests/c128-export.unit.mjs` (16 pass). The new test runs a 16×16 upward scroll at 750 ms per cell and checks every color move starts at raster 251 or later. VICE 3.7.1 PAL on the coral-cedar 16×16 up project: 240 IRQ samples moved by 0 pixels (199) or 1 pixel (40). Window recording: `vice-coral-zoom.mp4`. Physical C64 remains an owner follow-up.
+
 ## 2026-11-28 — Fine scroll stays in the vertical blank (0.37.1)
 
 **What:** The 0.37.0 Scroll glide wrote the scroll register at a random raster line, and the character copy could land on a drawn frame. One frame leapt about a character and the next snapped back. The player now builds the next picture on a spare screen at `$8400`. Color RAM, the VIC bank flip, and every `$D011`/`$D016` write happen in the vertical blank. A color move over 2800 cycles stays on the whole-cell player. An 8×8 or 16×16 one-direction scroll still glides. GIF and preview stay whole-cell. Re-export after 0.37.1; an older disk keeps the leap.
