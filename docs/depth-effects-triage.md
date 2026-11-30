@@ -1,6 +1,6 @@
 # Depth effects triage (floor, road, tunnel)
 
-**Status:** Shipped in the Movement menu; this note records **export and adaptive C64** behavior on representative art so we can polish or defer without guessing.
+**Status:** Shipped in the Movement menu. Export behavior is below. A still-frame visual review on 2026-11-30 keeps all three.
 
 ## What to compare
 
@@ -27,11 +27,23 @@ Chromium attaches `depth-triage-report.json` (frame counts, C64 `renderer`, `fit
 
 All three remain **sampled-frame** adaptive exports (no procedural shortcut). Timing/memory warnings on dense 40×24 combined art still follow the global capacity rules (`c64-capacity.spec.cjs`).
 
-## Product decision (provisional)
+## Visual review (2026-11-30)
 
-- **Keep** all three: distinct motion language vs **Space warp**; regression coverage is strong.
-- **Polish later:** on-device readability at default scale on iPad (road vs tunnel silhouette).
-- **Do not** block menu on native procedural players unless a bounded table-driven design is written (`native-player-rewrite.md`).
+Sampled `depthSurfaceFrame` stills, six phases, Travel toward, Height 100%, Wavelength 50%. Artwork was horizontal color bands with a two-cell center stripe, plus a checker. Grids were 40×25 and 16×16. This is not a live preview and not an iPad session.
+
+| Effect | What reads | Limit |
+| --- | --- | --- |
+| **Perspective floor** | A full-width plane. Bands squash toward the top edge and the center stripe stays vertical. Between phase 0 and 0.08, about 96% of a 40×25 frame changes ink. | Only 10 of 25 rows are unique on 40×25, so the horizon is stair-stepped. A 16×16 plane still reads, with fewer repeated rows (12 of 16). |
+| **Curved road** | A widening band, about 44% of the screen left empty as roadside. The center stripe bends, and the near third changes more than the far third (74% vs 38% at the same step). Distinct from the floor. | On 16×16 the bend jumps by whole cells. Still recognizable. |
+| **Tunnel flight** | Rings around a small center hole (about 1% empty on 40×25). A checker shows the ring; banded art shows the rings more clearly. A vertical stripe in the artwork becomes a spoke, because angle samples texture columns. | The hole is only a few cells. The middle of a busy picture looks noisy. |
+
+Away travel reverses the texture step. Native export is still sampled frames, the same class as the 2026-11-17 table.
+
+## Product decision
+
+- **Keep** all three. Each has a different silhouette from the others and from Space warp.
+- **Drawing note:** broad bands and a simple stripe read. A fine checker becomes noise inside the tunnel.
+- **Still open:** readability on a physical iPad, and any native player beyond sampled frames. Do not block the menu on a procedural player unless a bounded design is written (`native-player-rewrite.md`).
 
 ## Related
 
