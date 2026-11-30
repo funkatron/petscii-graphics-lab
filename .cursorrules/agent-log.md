@@ -5,6 +5,11 @@
 **What:** Up-left and down-right were copying color twice in one blank, so a 16×16 picture fell back to a whole-character jump. The color window is now one cycle walk, the same size as a single axis. All four diagonal directions of a 16×16 picture use fine scroll. A 20×20 one-axis picture still does not fit the blank.
 **Tested:** `node --test tests/fine-scroll.unit.mjs` (15 pass). New tests: 16×16 up-left and down-right plan as `fine-scroll` with `scrollStep` 1; a 4×4 commit moves glyphs and inks together; the 16×16 up-left color move starts at raster 251 or later and the scroll register stays in that blank.
 
+## 2026-11-30 — Depth surface visual review
+
+**What:** Still frames of Perspective floor, Curved road, and Tunnel flight at six phases, on 40×25 and 16×16, with banded art and a checker. Decision: keep all three. The floor horizon repeats rows (10 unique of 25). The road is a widening bend and changes more in the near third. The tunnel is rings around a small hole; a busy texture looks noisy. iPad and native smoothness stay open.
+**Tested:** Sampler stills only, via `depthSurfaceFrame`. No browser, GIF, or C64 export was re-run for this note. The 2026-11-17 export table is unchanged.
+
 ## 2026-11-29 — Cycle counts in animation filenames
 
 **What:** Export names append a cycle count above one trip on each active effect: `scroll-y-4x_color-cycle-8x`. One trip stays unmarked. Backdrop uses the same rule. GIF, video, frame ZIP, and native PRG/D64 share the slug. Video file repetitions stay after the pixel size.
