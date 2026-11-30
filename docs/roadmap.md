@@ -386,6 +386,7 @@ Show letters & numbers reveals both cases. There is no whole-drawing character-s
 - [x] The fine-scroll color move starts in the bottom border, so a 16×16 scroll finishes before the picture (**0.37.2**).
 - [x] Scroll hops four pixels when a cell has two to seven jiffies, and every step of a cell is held for the same number of television frames. One jiffy stays on the whole-cell player (**0.37.3**).
 - [x] Four trips of a 12-second 16-row scroll still glide. Every step in the loop shares one frame count (**0.37.4**).
+- [x] Up-left and down-right of a 16×16 picture copy color in one pass and stay on fine scroll (**0.37.5**).
 - [ ] Evaluate the remaining raster and procedural ideas (VSP/FLI/AGSP stay documentation-only). See [native player rewrite](native-player-rewrite.md).
 
 The fragmented full-screen benchmark now copies in at most 6 clock ticks (about 0.1 seconds), down from 18 ticks on PAL. Raster synchronization alone cannot fit that work into one screen refresh; further work needs faster decoding, staged updates, or native effects. See [VICE performance checks](vice-validation.md#full-screen-performance).
