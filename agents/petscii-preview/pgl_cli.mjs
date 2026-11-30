@@ -63,6 +63,7 @@ const commands = {
       parallaxSpreads: validation.PARALLAX_SPREADS,
       parallaxTravels: validation.PARALLAX_TRAVELS,
       depthTravels: ['toward', 'away'],
+      floorHorizons: validation.FLOOR_HORIZONS,
       machines: Object.fromEntries(Object.values(MACHINES).map((m) => [m.id, {
         label: m.label,
         maxColumns: m.maxColumns,

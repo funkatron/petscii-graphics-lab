@@ -248,6 +248,7 @@ See the [depth-effects plan](depth-effects.md) for artwork mapping, projection, 
 - [x] Record live browser preview cadence for all four effects in Chromium and both iPad WebKit layouts; see [browser results](depth-performance.md#recorded-browser-result).
 - [ ] Measure full browser rendering and physical-device cost before changing sampling limits.
 - [x] Validate Perspective floor prototype: repeated artwork texture moves toward/away from a horizon. Still-frame review on 2026-11-30 keeps it; the horizon is stair-stepped (10 unique rows on 40×25). See [depth effects triage](depth-effects-triage.md).
+- [x] Still horizon on Perspective floor: top edge, 1/8, 1/4, 3/8, or 1/2 of the picture height stays as drawn. The floor starts under that line.
 - [x] Evaluate Curved road and Tunnel flight against the floor. Both stay: the road is a bending band, the tunnel is rings around a small hole. A 16×16 road bend is whole cells. iPad readability remains open.
 - [ ] Preserve shared preview/export frames, independent color effects, source artwork and existing C64 limits; validate phone/iPad readability and sampling cost.
 

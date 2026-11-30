@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-11-30 — Still horizon on Perspective floor (0.37.6)
+
+**What:** Perspective floor can keep a top band as drawn. Still horizon offers the top edge, 1/8, 1/4, 3/8, or 1/2 of the picture height. The row count is that fraction times the height, rounded down. The floor starts on the next row and repeats only the rows below the band. Top edge matches the previous full-height floor. A one-row picture stays a full floor. Road, tunnel, and space warp do not show the control.
+**Tested:** `node --test tests/depth-surfaces.unit.mjs tests/project-validation.unit.mjs tests/depth-phase.unit.mjs` (40 pass). `npx playwright test tests/floor-horizon.spec.cjs --project=chromium` passed: the white sky band stays white on every GIF frame, the floor below moves and is not sky-colored, ZIP timing stores `floorHorizon`, save/reload matches, 0.2 is rejected, and Curved road hides the control. CI then failed the same spec on iPad portrait because the sidebar starts closed there. The check now opens the sidebar before looking for Still horizon.
+
 ## 2026-11-30 — Diagonal color move is one pass (0.37.5)
 
 **What:** Up-left and down-right were copying color twice in one blank, so a 16×16 picture fell back to a whole-character jump. The color window is now one cycle walk, the same size as a single axis. All four diagonal directions of a 16×16 picture use fine scroll. A 20×20 one-axis picture still does not fit the blank.

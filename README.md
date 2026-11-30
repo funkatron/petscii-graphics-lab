@@ -221,7 +221,7 @@ The canvas is read-only during playback and while paused. All drawing tools are 
 | **Sine scroller** | Scroll the whole drawing while bending it along a sine wave. Choose any of eight directions. Diagonal travel crosses one canvas width and height per cycle, bending perpendicular to that path. Movement → Height controls the bend; Wavelength controls its spacing. Glyphs and their inks move together. |
 | **Bouncing logo** | Move the occupied part of the drawing around the canvas. Leave empty margins for travel. Movement → Travel sets how far it moves. |
 | **Stretching logo** | Squeeze and release the occupied area horizontally and vertically. Movement → Squeeze sets the amount. Whole C64 glyphs stay intact; shrinking can skip cells. |
-| **Perspective floor** | Repeat the drawing from the top edge and move it through depth. |
+| **Perspective floor** | Repeat the drawing through depth. **Still horizon** keeps the top of the picture as you drew it: top edge, 1/8, 1/4, 3/8, or 1/2 of its height. The floor starts under that line and repeats the rows below it. Leave those top rows empty for open sky. |
 | **Curved road** | Texture a widening road with looping bends; the sides stay empty. |
 | **Tunnel flight** | Wrap artwork around a tunnel and move through its depth; the central opening stays empty. |
 | **Rotating cube** | Wrap the drawing around six faces of a tumbling cube. |

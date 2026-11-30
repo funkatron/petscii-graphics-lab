@@ -48,6 +48,7 @@ export const ANIMATION_DEFAULTS = Object.freeze({
   scrollDirection: 'left', waveDirection: 'up', waveShape: 'sine', waveAmplitude: 100, waveLength: 50,
   colorWaveDirection: 'up-left', colorWaveShape: 'sawtooth', colorWaveAmplitude: 100, colorWaveLength: 50,
   fieldBrightness: 100, wipePattern: 'diagonal', depthTravel: 'toward', depthWaveShape: 'sawtooth',
+  floorHorizon: 0,
   fieldRamp: 'cycle', fieldDirection: 'forward', fieldLead: 1,
   parallaxGroup: 'ink', parallaxSpread: 1, parallaxTravel: 'same',
 });
