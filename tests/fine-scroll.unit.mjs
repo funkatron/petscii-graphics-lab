@@ -293,6 +293,82 @@ test('one-pixel steps are held for the same number of television frames', () => 
   }
 });
 
+function windowColors(shot, columns, rows) {
+  const offset = Math.floor((25 - rows) / 2) * 40 + Math.floor((40 - columns) / 2);
+  const colors = [];
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < columns; x++) colors.push(shot.colors[offset + y * 40 + x]);
+  }
+  return colors;
+}
+
+test('up-left and down-right copy color once, so a 16 by 16 picture still glides', () => {
+  assert.equal(borderShiftCycles(16, 16, -1, -1), (256 + 16) * 8);
+  assert.equal(borderShiftCycles(16, 16, 1, 1), (256 + 16) * 8);
+  assert.ok(borderShiftCycles(16, 16, -1, -1) <= BORDER_SHIFT_LIMIT);
+  assert.ok(borderShiftCycles(16, 16, 1, 1) <= BORDER_SHIFT_LIMIT);
+  for (const direction of ['up-left', 'down-right']) {
+    const frames = scrollFrames(direction, 16, 16).map(frame => ({...frame, durationMs: 750}));
+    const plan = planFineScroll({frames, columns: 16, rows: 16, direction});
+    assert.equal(plan.pixelStep, 1, direction);
+    const program = createC64AdaptiveProgram({
+      columns: 16, rows: 16, background: 6, ink: 14, repetitions: 1, frames, charset: 0,
+      fineScroll: {direction, effect: 'scroll-diagonal'},
+    });
+    assert.equal(program.diagnostics.renderer, 'fine-scroll', direction);
+    assert.equal(program.diagnostics.scrollStep, 1, direction);
+  }
+});
+
+test('a diagonal commit moves glyphs and inks together', () => {
+  for (const direction of ['up-left', 'down-right']) {
+    const frames = scrollFrames(direction, 4, 4);
+    const program = createC64AdaptiveProgram({
+      columns: 4, rows: 4, background: 6, ink: 14, repetitions: 1, frames, charset: 0,
+      fineScroll: {direction, effect: 'scroll-diagonal'},
+    });
+    assert.equal(program.diagnostics.renderer, 'fine-scroll');
+    const result = emulate(program.bytes, 40);
+    const shots = result.snapshots;
+    assert.ok(shots.length >= 2, direction);
+    assert.deepEqual(windowCells(shots[0], 4, 4), frames[0].cells);
+    assert.deepEqual(windowColors(shots[0], 4, 4), frames[0].inks);
+    assert.equal(shots[0].registers[3] & 7, 0);
+    assert.equal(shots[0].registers[2] & 7, 0);
+    assert.deepEqual(windowCells(shots[1], 4, 4), frames[1].cells, direction);
+    assert.deepEqual(windowColors(shots[1], 4, 4), frames[1].inks, direction);
+    if (direction === 'up-left') {
+      assert.equal(shots[1].registers[3] & 7, 7);
+      assert.equal(shots[1].registers[2] & 7, 7);
+    } else {
+      assert.equal(shots[1].registers[3] & 7, 0);
+      assert.equal(shots[1].registers[2] & 7, 0);
+    }
+  }
+});
+
+test('a 16 by 16 up-left color move still starts in the bottom border', () => {
+  const frames = scrollFrames('up-left', 16, 16).map(frame => ({...frame, durationMs: 750}));
+  const program = createC64AdaptiveProgram({
+    columns: 16, rows: 16, background: 6, ink: 14, repetitions: 1, frames, charset: 0,
+    fineScroll: {direction: 'up-left', effect: 'scroll-diagonal'},
+  });
+  const result = emulate(program.bytes, 80, {
+    observe: {blank: program.debugSymbols.blankNegative, store: program.debugSymbols.fineStore},
+  });
+  assert.ok(result.observations.blank.length >= 1);
+  for (const hit of result.observations.blank) {
+    const line = Math.floor(hit.cycles / 63) % 312;
+    assert.ok(line >= 251, 'color move starts in the bottom border, saw line ' + line);
+    const store = result.observations.store.find(item => item.cycles > hit.cycles);
+    assert.ok(store, 'scroll register follows the color move');
+    assert.ok(store.cycles - hit.cycles < BORDER_SHIFT_LIMIT);
+    const storeLine = Math.floor(store.cycles / 63) % 312;
+    const storeInBlank = storeLine >= 251 || storeLine < 48;
+    assert.ok(storeInBlank, 'scroll register stays in that blank, saw line ' + storeLine);
+  }
+});
+
 test('a 16 by 16 horizontal scroll still glides', () => {
   const frames = scrollFrames('left', 16, 16).map(frame => ({...frame, durationMs: 250}));
   const program = createC64AdaptiveProgram({

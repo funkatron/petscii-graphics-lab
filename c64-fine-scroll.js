@@ -116,13 +116,30 @@ function updateCycles(columns, rows, flags) {
 
 /**
  * Color-move cycles that must finish in the vertical blank.
- * Each axis is an unrolled LDA/STA per cell (8 cycles) on color RAM only.
+ * Each cell is an unrolled LDA/STA (8 cycles) on color RAM only. A diagonal is one
+ * walk of that window, the same order of size as a single axis, not two passes.
  * The spare screen is filled during the pixel wait, then revealed by a bank switch.
  * The color move starts at raster 251 or later. Worst case that is the last bottom-border
  * line, so only the top border remains: 51 lines × 65 NTSC cycles = 3315. The scroll-register
  * write needs the rest, so the color move stays under this limit.
  */
 export const BORDER_SHIFT_LIMIT = 2800;
+
+function greatestDivisor(a, b) {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const next = x % y;
+    x = y;
+    y = next;
+  }
+  return x;
+}
+
+function leastCommonMultiple(a, b) {
+  if (a === 0 || b === 0) return 0;
+  return Math.abs(a * b) / greatestDivisor(a, b);
+}
 
 /** The hard-scroll applied at this commit. Negative commits run after pixel 0; positive after pixel 7. */
 export function commitVector(flags, negative) {
@@ -139,10 +156,17 @@ export function commitVector(flags, negative) {
 }
 
 export function borderShiftCycles(columns, rows, dx, dy) {
-  let axes = 0;
-  if (dx !== 0) axes += 1;
-  if (dy !== 0) axes += 1;
-  return columns * rows * axes * 8;
+  if (dx === 0 && dy === 0) return 0;
+  const cells = columns * rows;
+  if (dx !== 0 && dy !== 0) {
+    const across = columns / greatestDivisor(dx, columns);
+    const down = rows / greatestDivisor(dy, rows);
+    const cycleLength = leastCommonMultiple(across, down);
+    const cycles = cells / cycleLength;
+    // One saved byte per cycle, then a move for every cell.
+    return (cells + cycles) * 8;
+  }
+  return cells * 8;
 }
 
 function uniqueCommits(steps, negative) {
@@ -339,7 +363,40 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
       emitStoreAbs(base + x);
     }
   }
+  function emitColorDiagonal(dx, dy) {
+    const visited = new Set();
+    const key = (x, y) => y * columns + x;
+    const addr = (x, y) => colorBase + y * 40 + x;
+    for (let startY = 0; startY < rows; startY++) {
+      for (let startX = 0; startX < columns; startX++) {
+        if (visited.has(key(startX, startY))) continue;
+        let x = startX;
+        let y = startY;
+        emitLoadAbs(addr(x, y));
+        emitStoreWrap();
+        visited.add(key(x, y));
+        let guard = 0;
+        while (guard < columns * rows) {
+          guard += 1;
+          const sx = (x - dx + columns) % columns;
+          const sy = (y - dy + rows) % rows;
+          if (sx === startX && sy === startY) break;
+          emitLoadAbs(addr(sx, sy));
+          emitStoreAbs(addr(x, y));
+          visited.add(key(sx, sy));
+          x = sx;
+          y = sy;
+        }
+        emitLoadWrap();
+        emitStoreAbs(addr(x, y));
+      }
+    }
+  }
   function emitColorShift(vector) {
+    if (vector.dx !== 0 && vector.dy !== 0) {
+      emitColorDiagonal(vector.dx, vector.dy);
+      return;
+    }
     if (vector.dx < 0) emitInPlaceLeft(colorBase);
     if (vector.dx > 0) emitInPlaceRight(colorBase);
     if (vector.dy < 0) emitInPlaceUp(colorBase);
