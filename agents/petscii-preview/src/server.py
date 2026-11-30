@@ -101,6 +101,7 @@ def _animation_model() -> type[BaseModel]:
         "wipePattern": optional(L["wipePatterns"], "Wipe intro pattern."),
         "depthTravel": optional(L["depthTravels"], "Depth effects: travel toward or away."),
         "depthWaveShape": optional(L["waveShapes"], "Depth effects: waveform."),
+        "floorHorizon": optional(L["floorHorizons"], "Perspective floor: fraction of picture height that stays as drawn."),
         "parallaxGroup": optional(L["parallaxGroups"], "Parallax layers by ink or glyph."),
         "parallaxSpread": optional(L["parallaxSpreads"], "Parallax speed spread."),
         "parallaxTravel": optional(L["parallaxTravels"], "Parallax layer direction."),

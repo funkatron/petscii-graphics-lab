@@ -49,6 +49,7 @@ DEFAULT_ANIMATION = {
     "wipePattern": "diagonal",
     "depthTravel": "toward",
     "depthWaveShape": "sawtooth",
+    "floorHorizon": 0,
 }
 
 

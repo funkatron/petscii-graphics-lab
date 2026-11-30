@@ -90,3 +90,9 @@ The depth waveform picker uses the same labels and order as other waveform contr
 Depth effects expose the existing movement Height and Wavelength percentages (10/25/50/75/100), independently of color settings. Defaults 100% height and 50% wavelength preserve previous depth geometry. Height reduces perspective distortion toward an undistorted plane/placement; it also scales the road bend. Wavelength changes spatial texture spacing for surfaces and the depth span for Space warp; 100% doubles the Space warp span, while surface coordinates use 50/length. Travel phase, timeline and cycle rates remain independent. These definitions are specific to depth projection and are explained in the contextual help.
 
 Local tests check that each control independently changes all four effects, defaults are preserved and all percentage combinations close at the cycle boundary. Browser regressions preserve Height/Wavelength across save/reload and check that color controls and loop timing remain unchanged.
+
+### Still horizon
+
+Perspective floor adds **Still horizon**. It is a fraction of the picture height: top edge, 1/8, 1/4, 3/8, or 1/2. Top edge is the previous floor: the whole picture moves. Any other choice keeps that many rows, rounded down, exactly as you drew them. The moving floor starts on the next row. Depth is measured from that line, and the floor repeats only the rows below it. A one-row picture stays a full floor, because the floor needs a row. Curved road, Tunnel flight, and Space warp do not use this control.
+
+Missing `floorHorizon` means top edge, so older projects look the same. A value outside that list rejects the project. Preview, GIF, video, frame ZIP, and C64 frames share the same picture.

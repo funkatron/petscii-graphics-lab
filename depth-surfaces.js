@@ -11,19 +11,42 @@ function perspectiveStrength(distance, heightPercent) {
   return 1 + (distance - 1) * heightPercent;
 }
 
+/**
+ * Rows of a Perspective floor that stay as drawn.
+ * `floorHorizon` is a fraction of picture height. Zero keeps the old full-height floor.
+ */
+function stillHorizonRows(source) {
+  if (source.effect !== 'perspective-floor') {
+    return 0;
+  }
+  const fraction = source.floorHorizon ?? 0;
+  if (typeof fraction !== 'number' || !Number.isFinite(fraction) || fraction <= 0) {
+    return 0;
+  }
+  return Math.min(source.H - 1, Math.floor(fraction * source.H));
+}
+
 /** Repeating whole-cell depth textures (floor, road, tunnel); glyphs stay unscaled. */
 export function depthSurfaceFrame(phase, source) {
   const travel = depthPhase(phase, source.depthWaveShape);
   const alongDepth = (source.depthTravel === 'away' ? -1 : 1) * travel;
   const heightPercent = (source.waveAmplitude ?? 100) / 100;
   const spacing = 50 / (source.waveLength ?? 50);
+  const stillRows = stillHorizonRows(source);
+  const floorRows = source.H - stillRows;
   const cells = Array(source.W * source.H).fill('');
   const inks = source.inks.slice();
 
   for (let y = 0; y < source.H; y++) {
     for (let x = 0; x < source.W; x++) {
+      const destination = y * source.W + x;
+      if (y < stillRows) {
+        cells[destination] = source.grid[destination];
+        inks[destination] = source.inks[destination];
+        continue;
+      }
       const u = (x + 0.5) / source.W;
-      const v = (y + 0.5) / source.H;
+      const v = (y - stillRows + 0.5) / floorRows;
       let textureX;
       let textureY;
 
@@ -56,12 +79,13 @@ export function depthSurfaceFrame(phase, source) {
         }
 
         textureX = (0.5 + lateral * depth * spacing) * source.W;
-        textureY = (depth * spacing + alongDepth) * source.H;
+        textureY = (depth * spacing + alongDepth) * floorRows;
       }
 
-      const sourceIndex = wrapIndex(Math.floor(textureY), source.H) * source.W
+      const rowCount = stillRows > 0 ? floorRows : source.H;
+      const rowOffset = stillRows > 0 ? stillRows : 0;
+      const sourceIndex = (rowOffset + wrapIndex(Math.floor(textureY), rowCount)) * source.W
         + wrapIndex(Math.floor(textureX), source.W);
-      const destination = y * source.W + x;
       cells[destination] = source.grid[sourceIndex];
       inks[destination] = source.inks[sourceIndex];
     }

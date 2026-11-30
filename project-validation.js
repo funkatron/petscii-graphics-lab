@@ -6,6 +6,8 @@ import {SCREEN_LOOKS} from './screen-look.js';
 
 export const ANIMATION_CYCLES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16];
 export const DEPTH_EFFECTS = ['space-warp', 'perspective-floor', 'curved-road', 'tunnel-flight'];
+/** Perspective floor: fraction of picture height that stays as drawn. 0 is the top edge. */
+export const FLOOR_HORIZONS = [0, 0.125, 0.25, 0.375, 0.5];
 export const INTRO_MOTIONS = ['logo-bounce', 'logo-stretch', 'starfield', 'wipe'];
 export const WIPE_PATTERNS = ['diagonal', 'checkerboard', 'blinds'];
 /** Backdrop walks the shared background along these ramps (`cycle`/`glow` are legacy ids). */
@@ -283,6 +285,9 @@ function validateAnimationField(data) {
     throw Error('Invalid animation settings');
   }
   if (animation.depthTravel !== undefined && !['toward', 'away'].includes(animation.depthTravel)) {
+    throw Error('Invalid animation settings');
+  }
+  if (animation.floorHorizon !== undefined && !FLOOR_HORIZONS.includes(animation.floorHorizon)) {
     throw Error('Invalid animation settings');
   }
   for (const key of ['waveLength', 'colorWaveLength', 'fieldWaveLength']) {

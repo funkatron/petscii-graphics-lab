@@ -64,6 +64,13 @@ test('wave motion accepts diagonal waveDirection',()=>{
  assert.throws(()=>validateProject({...base,animation:{...anim,waveDirection:'up-left',effect:'scroll-x'}}),/animation settings/);
 });
 
+test('perspective floor horizon is a fraction of picture height',()=>{
+ const anim={effect:'perspective-floor',seconds:2,scale:1,background:'dark'};
+ for(const floorHorizon of [0,0.125,0.25,0.375,0.5])assert.doesNotThrow(()=>validateProject({...base,animation:{...anim,floorHorizon}}));
+ assert.doesNotThrow(()=>validateProject({...base,animation:anim}));
+ for(const floorHorizon of [0.2,1,'1/4',-1])assert.throws(()=>validateProject({...base,animation:{...anim,floorHorizon}}),/animation settings/);
+});
+
 test('missing machine validates inks against fallbackMachine',()=>{
  const tedInks={
   ...base,
