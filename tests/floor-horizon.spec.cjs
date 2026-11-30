@@ -15,7 +15,8 @@ test('still horizon keeps the top of a floor and persists',async({page})=>{
  const cellColors=Array.from({length:columns*rows},(_,i)=>Math.floor(i/columns)<4?1:(i+Math.floor(i/columns))%2?2:5);
  const loaded=project(grid,columns,rows,{cellColors,animation:{effect:'perspective-floor',floorHorizon:0.5,colorEffect:'none',seconds:2,scale:1,background:'dark'}});
  await loadProject(page,loaded);
- await page.locator('#animationDetails').evaluate(el=>{el.open=true});
+ // Portrait starts with the sidebar closed, so open it the same way other settings checks do.
+ await ui(page,'#floorHorizon','focus');
  await expect(page.locator('#floorHorizon')).toBeVisible();
  await expect(page.locator('#floorHorizon option')).toHaveText(['Top edge','1/8','1/4','3/8','1/2']);
  await expect(page.locator('#floorHorizon')).toHaveValue('0.5');

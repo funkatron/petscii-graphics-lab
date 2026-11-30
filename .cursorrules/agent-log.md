@@ -3,7 +3,7 @@
 ## 2026-11-30 — Still horizon on Perspective floor (0.37.6)
 
 **What:** Perspective floor can keep a top band as drawn. Still horizon offers the top edge, 1/8, 1/4, 3/8, or 1/2 of the picture height. The row count is that fraction times the height, rounded down. The floor starts on the next row and repeats only the rows below the band. Top edge matches the previous full-height floor. A one-row picture stays a full floor. Road, tunnel, and space warp do not show the control.
-**Tested:** `node --test tests/depth-surfaces.unit.mjs tests/project-validation.unit.mjs tests/depth-phase.unit.mjs` (40 pass). `npx playwright test tests/floor-horizon.spec.cjs --project=chromium` passed: the white sky band stays white on every GIF frame, the floor below moves and is not sky-colored, ZIP timing stores `floorHorizon`, save/reload matches, 0.2 is rejected, and Curved road hides the control. WebKit was not installed in this workspace, so the iPad projects did not run here.
+**Tested:** `node --test tests/depth-surfaces.unit.mjs tests/project-validation.unit.mjs tests/depth-phase.unit.mjs` (40 pass). `npx playwright test tests/floor-horizon.spec.cjs --project=chromium` passed: the white sky band stays white on every GIF frame, the floor below moves and is not sky-colored, ZIP timing stores `floorHorizon`, save/reload matches, 0.2 is rejected, and Curved road hides the control. CI then failed the same spec on iPad portrait because the sidebar starts closed there. The check now opens the sidebar before looking for Still horizon.
 
 ## 2026-11-30 — Diagonal color move is one pass (0.37.5)
 
