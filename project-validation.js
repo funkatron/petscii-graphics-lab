@@ -2,6 +2,7 @@ import {isDisplayPaletteId} from './c64-colors.js';
 import {MACHINE, isMachineId, isValidInkForMachine, maxColumnsForMachine} from './machine-modes.js';
 import {sanitizeProjectStem} from './project-naming.js';
 import {SOLID_EFFECTS} from './solid-motion.js';
+import {MELT_DIRECTIONS, MELT_PATTERNS, SCREEN_MELT_EFFECT} from './screen-melt.js';
 import {SCREEN_LOOKS} from './screen-look.js';
 
 export const ANIMATION_CYCLES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16];
@@ -51,10 +52,12 @@ export const FLD_BLINDS_EFFECT = 'fld-blinds';
  * Native export uses the sampled-frame player (same frames as the GIF).
  */
 export const DIAGONAL_WAVE_EFFECT = 'diagonal-wave';
+export {MELT_PATTERNS, SCREEN_MELT_EFFECT};
 
 export const MOTION_EFFECTS = [
   'none', 'bonfire', 'replay', 'scroll-x', 'scroll-y', 'scroll-diagonal',
   'wave', DIAGONAL_WAVE_EFFECT, 'sine-scroll', COLUMN_WAVE_EFFECT, FLD_BLINDS_EFFECT, 'ripple', 'parallax',
+  SCREEN_MELT_EFFECT,
   ...DEPTH_EFFECTS,
   ...SOLID_EFFECTS,
   ...INTRO_MOTIONS,
@@ -258,6 +261,9 @@ function scrollDirectionChoices(effect) {
   if (effect === COLUMN_WAVE_EFFECT) {
     return ['left', 'right'];
   }
+  if (effect === SCREEN_MELT_EFFECT) {
+    return MELT_DIRECTIONS;
+  }
   if (effect === 'scroll-diagonal') {
     return DIAGONAL_DIRECTIONS;
   }
@@ -296,6 +302,9 @@ function validateAnimationField(data) {
     }
   }
   if (animation.wipePattern !== undefined && !WIPE_PATTERNS.includes(animation.wipePattern)) {
+    throw Error('Invalid animation settings');
+  }
+  if (animation.meltPattern !== undefined && !MELT_PATTERNS.includes(animation.meltPattern)) {
     throw Error('Invalid animation settings');
   }
   if (animation.fieldRamp !== undefined && !FIELD_RAMPS.includes(animation.fieldRamp)) {

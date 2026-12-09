@@ -99,6 +99,7 @@ def _animation_model() -> type[BaseModel]:
         "fieldWaveAmplitude": optional(L["waveAmplitudes"], "Backdrop wave amplitude percent."),
         "fieldWaveLength": optional(L["waveLengths"], "Backdrop wavelength percent."),
         "wipePattern": optional(L["wipePatterns"], "Wipe intro pattern."),
+        "meltPattern": optional(L["meltPatterns"], "Screen melt: which columns leave first (drips, sweep, center, edges)."),
         "depthTravel": optional(L["depthTravels"], "Depth effects: travel toward or away."),
         "depthWaveShape": optional(L["waveShapes"], "Depth effects: waveform."),
         "floorHorizon": optional(L["floorHorizons"], "Perspective floor: fraction of picture height that stays as drawn."),

@@ -2,6 +2,7 @@ import {bonfireFrame, bonfireHeat, BONFIRE_COLORS} from './bonfire.js';
 import {spaceWarpFrame} from './space-warp.js';
 import {depthSurfaceFrame} from './depth-surfaces.js';
 import {solidMotionFrame, SOLID_EFFECTS} from './solid-motion.js';
+import {screenMeltFrame, SCREEN_MELT_EFFECT} from './screen-melt.js';
 import {isTedMachine, isVdcMachine} from './machine-modes.js';
 import {
   DEPTH_EFFECTS,
@@ -256,6 +257,11 @@ function samplesPerMotionCycle(source) {
   if (source.effect === 'fld-blinds') {
     return 24;
   }
+  if (source.effect === SCREEN_MELT_EFFECT) {
+    // The melt and the return each take under half a cycle; give each about half a row per sample.
+    // At 20 or more samples per cycle, at least one lands in the empty gap.
+    return Math.max(32, Math.ceil(source.H * 1.25));
+  }
   if (source.effect === 'wave' || source.effect === 'ripple') {
     return 24;
   }
@@ -273,7 +279,7 @@ function minimumFrameCount(source, motionCycles, cellColorSteps, colorCycles, ba
       || source.effect === 'starfield'
       || DEPTH_EFFECTS.includes(source.effect)
       || SOLID_EFFECTS.includes(source.effect);
-    const intro = INTRO_MOTIONS.includes(source.effect);
+    const intro = INTRO_MOTIONS.includes(source.effect) || source.effect === SCREEN_MELT_EFFECT;
     const waveLike = ['wave', 'ripple', 'replay', 'sine-scroll', 'column-wave', 'fld-blinds', DIAGONAL_WAVE_EFFECT].includes(source.effect);
     if (needsManySamples) {
       motionMinimum = 12;
@@ -992,6 +998,10 @@ export function animationCells(frame, source) {
     inks.splice(0, inks.length, ...picture.inks);
   } else if (INTRO_MOTIONS.includes(normalized.effect)) {
     const picture = introMotionFrame(phase, normalized);
+    cells.splice(0, cells.length, ...picture.cells);
+    inks.splice(0, inks.length, ...picture.inks);
+  } else if (normalized.effect === SCREEN_MELT_EFFECT) {
+    const picture = screenMeltFrame(phase, normalized);
     cells.splice(0, cells.length, ...picture.cells);
     inks.splice(0, inks.length, ...picture.inks);
   } else if (normalized.effect === 'fld-blinds') {
