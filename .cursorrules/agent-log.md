@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-12-08 — Screen melt movement (0.37.7)
+
+**What:** New Movement **Screen melt** (`screen-melt`, module `screen-melt.js`). Columns slide out of the picture one after another with gravity, the screen is empty briefly, then the columns fall back in from the other edge and settle. **Drip pattern** (`meltPattern`: Drips, Sweep, Center first, Edges first) sets the start order; **Melt direction** is Down or Up (`scrollDirection`); **Stagger** reuses `waveAmplitude`. `meltPattern` is validated and saved only while Screen melt is selected, so other projects save exactly as before. Native PRG/D64 use the sampled-frame player. MCP list-effects, defaults and the settings model know the new field.
+**Tested:** `node --test tests/*.unit.mjs` (288 pass, with py65 installed). Chromium (local Chrome for Testing 1243) ran the CI-selected focused set: layout, theme and tool-mode screenshots, c64-only, animation-controls, machine-modes, animation, intro-motion, depth-exports, column-wave, fld-blinds, diagonal-wave-longitudinal, screen-melt; 109 passed, then `animation.spec` failed because `meltPattern` was always saved. After saving it only for Screen melt, animation, animation-controls and screen-melt passed (28). MCP `python -m pytest tests` 74 pass. iPad WebKit not run locally (no WebKit build); CI is the WebKit evidence. Capacity (`analyze: true`): dense 40×25 is 212.7% of timing at 2 s and 79.8% at 4 s; sparse 40×25 fits at 2 s (73.9%). No VICE or hardware run.
+
 ## 2026-11-30 — Still horizon on Perspective floor (0.37.6)
 
 **What:** Perspective floor can keep a top band as drawn. Still horizon offers the top edge, 1/8, 1/4, 3/8, or 1/2 of the picture height. The row count is that fraction times the height, rounded down. The floor starts on the next row and repeats only the rows below the band. Top edge matches the previous full-height floor. A one-row picture stays a full floor. Road, tunnel, and space warp do not show the control.

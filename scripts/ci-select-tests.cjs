@@ -32,6 +32,7 @@ const PY65_SPECS = new Set([
   'tests/d64.spec.cjs',
   'tests/diagonal-wave-longitudinal.spec.cjs',
   'tests/fine-scroll.spec.cjs',
+  'tests/screen-melt.spec.cjs',
   'tests/backdrop-bands.spec.cjs',
   'tests/unified.spec.cjs',
 ]);
@@ -84,6 +85,10 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/column-wave.spec.cjs');
     set.add('tests/fld-blinds.spec.cjs');
     set.add('tests/diagonal-wave-longitudinal.spec.cjs');
+    set.add('tests/screen-melt.spec.cjs');
+  }
+  if (changed(/^screen-melt\.js$/)) {
+    set.add('tests/screen-melt.spec.cjs');
   }
   // Machine modes drive chrome, palettes, Plus/4 inks and export gates from index.html.
   if (changed(/^(machine-modes|plus4-colors)\.js$/)) {

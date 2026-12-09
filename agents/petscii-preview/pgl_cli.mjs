@@ -50,6 +50,7 @@ const commands = {
       waveLengths: validation.WAVE_LENGTHS,
       colorWaveDirections: validation.COLOR_WAVE_DIRECTIONS,
       wipePatterns: validation.WIPE_PATTERNS,
+      meltPatterns: validation.MELT_PATTERNS,
       depthEffects: validation.DEPTH_EFFECTS,
       introMotions: validation.INTRO_MOTIONS,
       solidEffects: SOLID_EFFECTS,

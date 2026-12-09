@@ -221,6 +221,14 @@ Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md).
 
 **Research (2026-11-16):** [New animation types research](animation-types-research.md) maps shipped effects to C64 demoscene references and ranks next prototypes. Open checklist items below still apply.
 
+### Screen melt — implemented, device review pending
+
+- [x] Add Movement **Screen melt**: columns melt out with gravity, a brief empty screen, then fall back in. Drip pattern (Drips, Sweep, Center first, Edges first), Melt direction (Down, Up) and Stagger.
+- [x] Share preview, GIF, frame ZIP, video and sampled-frame C64 PRG/D64; save `meltPattern` with the project and reject unknown values.
+- [x] Unit checks for loop closure, whole-column motion, gravity, direction mirroring and sampling; Chromium browser checks for controls, export parity, persistence and rejection.
+- [ ] iPad WebKit run in CI; physical iPad readability; VICE PAL/NTSC spot-check of a melt PRG.
+- [ ] Optional procedural native player (per-column offsets with clipping) so dense full-screen melts fit a 2-second loop.
+
 ### Bonfire — implementation, validation pending
 
 - [x] Add Bonfire movement: rising, tapering flames made from source glyph/ink texture without altering artwork.
