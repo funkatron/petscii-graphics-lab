@@ -7,13 +7,23 @@ import {MACHINE} from './machine-modes.js';
 
 export {basicSysStub};
 
-// Standard 35-track D64, with one closed PRG and no appended error table.
+// Standard 35-track D64 with closed PRG files and no appended error table.
 // Layout: https://vice-emu.sourceforge.io/vice_17.html (D64 disk image format).
 export function createD64Disk(prg,filename='PICTURE'){
- if(!(prg instanceof Uint8Array)||prg.length<3)throw Error('A PRG with a load address and program data is required');
- if(!/^[A-Z0-9 -]{1,16}$/.test(filename))throw Error('Invalid C64 disk filename');
- const blocks=Math.ceil(prg.length/254);
- if(blocks>664)throw Error('Program exceeds the 35-track D64 disk capacity');
+ return createD64Files([{name:filename,bytes:prg}]);
+}
+/** One directory sector (up to 8 PRG files), allocated in order with the standard ten-sector interleave. */
+export function createD64Files(files){
+ if(!Array.isArray(files)||!files.length||files.length>8)throw Error('A disk holds 1 to 8 program files');
+ const names=new Set();
+ for(const {name,bytes} of files){
+  if(!(bytes instanceof Uint8Array)||bytes.length<3)throw Error('A PRG with a load address and program data is required');
+  if(!/^[A-Z0-9 -]{1,16}$/.test(name))throw Error('Invalid C64 disk filename');
+  if(names.has(name))throw Error('Duplicate C64 disk filename');
+  names.add(name);
+ }
+ const sizes=files.map(f=>Math.ceil(f.bytes.length/254)),total=sizes.reduce((a,b)=>a+b,0);
+ if(total>664)throw Error(files.length===1?'Program exceeds the 35-track D64 disk capacity':'Files exceed the 35-track D64 disk capacity');
  const disk=new Uint8Array(174848),offsets=[0],counts=[0];let offset=0;
  for(let t=1;t<=35;t++){offsets[t]=offset;counts[t]=t<=17?21:t<=24?19:t<=30?18:17;offset+=counts[t]*256}
  const bam=disk.subarray(offsets[18],offsets[18]+256);
@@ -24,16 +34,22 @@ export function createD64Disk(prg,filename='PICTURE'){
  bam.fill(0xa0,0x90,0xab);
  bam.set(new TextEncoder().encode('PETSCII LAB'),0x90);bam.set([0x50,0x4c],0xa2);bam.set([0x32,0x41],0xa5);
  // Allocate near the directory first, with the standard ten-sector interleave.
- const chain=[];
+ const slots=[];
  for(const t of [...Array.from({length:17},(_,i)=>17-i),...Array.from({length:17},(_,i)=>19+i)]){
   const used=new Set();let s=0;
-  while(used.size<counts[t]&&chain.length<blocks){while(used.has(s))s=(s+1)%counts[t];used.add(s);chain.push([t,s]);allocate(t,s);s=(s+10)%counts[t]}
-  if(chain.length===blocks)break;
+  while(used.size<counts[t]&&slots.length<total){while(used.has(s))s=(s+1)%counts[t];used.add(s);slots.push([t,s]);allocate(t,s);s=(s+10)%counts[t]}
+  if(slots.length===total)break;
  }
  const directory=disk.subarray(offsets[18]+256,offsets[18]+512);
- directory.set([0,255,0x82,...chain[0]]);directory.fill(0xa0,5,21);directory.set(new TextEncoder().encode(filename),5);
- directory[30]=blocks&255;directory[31]=blocks>>8;
- chain.forEach(([t,s],i)=>{const pos=offsets[t]+s*256,start=i*254,length=Math.min(254,prg.length-start),next=chain[i+1];disk[pos]=next?next[0]:0;disk[pos+1]=next?next[1]:length+1;disk.set(prg.subarray(start,start+length),pos+2)});
+ directory.set([0,255]);
+ let next=0;
+ files.forEach(({name,bytes},f)=>{
+  const chain=slots.slice(next,next+sizes[f]);next+=sizes[f];
+  const entry=directory.subarray(f*32+2,f*32+32);
+  entry.set([0x82,...chain[0]]);entry.fill(0xa0,3,19);entry.set(new TextEncoder().encode(name),3);
+  entry[28]=sizes[f]&255;entry[29]=sizes[f]>>8;
+  chain.forEach(([t,s],i)=>{const pos=offsets[t]+s*256,start=i*254,length=Math.min(254,bytes.length-start),link=chain[i+1];disk[pos]=link?link[0]:0;disk[pos+1]=link?link[1]:length+1;disk.set(bytes.subarray(start,start+length),pos+2)});
+ });
  return disk;
 }
 

@@ -72,6 +72,10 @@ The extra memory is empty at power-on, so frame data must come from disk. Both t
 
 Phase 3 compares raw pictures against the existing delta stream stored in bank 1, because 48 KB of raw pictures holds only 24 full-screen frames.
 
+## Phase 1 status (2026-12-10)
+
+Implemented in `c64-reu-export.js` (`encodeReuPictures`, `createC64ReuProgram`, `createC64ReuDisk`) and `createD64Files()` in `c64-export.js` (`createD64Disk()` now calls it; single-file disks are byte-identical). Single-bank artwork only. The player is about 1.25 KB plus 5 bytes per frame; the load buffer starts on the page after it and runs to `$9FFF`. `tests/c64-emulate.py` gains REU DMA emulation and KERNAL `SETLFS`/`SETNAM`/`LOAD` stubs (`reu`, `files`, `expectClears` inputs). Tests: `tests/c64-reu-export.unit.mjs`. Not yet in the editor UI; no VICE or hardware run.
+
 ## Phases
 
 1. **REU player core (C64).** Multi-file D64 writer; raw-picture encoder with frame deduplication; REU detect/load/DMA player; py65 harness gains REU register emulation and a KERNAL `LOAD` stub that serves D64 files. Unit and emulator tests. No UI yet.
