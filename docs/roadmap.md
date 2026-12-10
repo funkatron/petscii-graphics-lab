@@ -221,6 +221,13 @@ Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md).
 
 **Research (2026-11-16):** [New animation types research](animation-types-research.md) maps shipped effects to C64 demoscene references and ranks next prototypes. Open checklist items below still apply.
 
+### Kaleidoscope — implemented, device review pending
+
+- [x] Add Movement **Kaleidoscope**: the drawing scrolls in one segment and is mirrored with partner glyphs. Mirrors (Four-way, Left and right, Top and bottom) and eight directions.
+- [x] Share preview, GIF, frame ZIP, video and sampled-frame C64 PRG/D64; save `kaleidoLayout` and reject unknown values.
+- [ ] Procedural native player (per-row source offsets plus mirror lookup) so full 40 × 25 kaleidoscopes fit; the sampled player fits about 32 × 20.
+- [ ] VICE PAL/NTSC and physical iPad review.
+
 ### Screen melt — implemented, device review pending
 
 - [x] Add Movement **Screen melt**: columns melt out with gravity, a brief empty screen, then fall back in. Drip pattern (Drips, Sweep, Center first, Edges first), Melt direction (Down, Up) and Stagger.

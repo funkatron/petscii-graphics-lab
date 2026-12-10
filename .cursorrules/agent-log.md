@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-12-10 — Kaleidoscope movement (0.37.8)
+
+**What:** New Movement **Kaleidoscope** (`kaleidoscope`, module `kaleidoscope.js`). The drawing scrolls, wrapping, in one segment; the other segments mirror it with partner glyphs from `glyph-mirror.js` (`source.mirrorTables`, added to `animationSource()` in index.html and `pgl-shared.mjs`). **Mirrors** (`kaleidoLayout`: four, sides, stack) is validated and saved only while Kaleidoscope is selected. Eight directions. Native PRG/D64 use the sampled-frame player; every cell changes each frame, so it fits up to about 32 × 20 (40 × 25 needs about 70 KB against 38,911 bytes).
+**Tested:** `node --test tests/*.unit.mjs` 293 pass. Chromium (local Chrome for Testing) on the CI-selected set of 14 specs, including `kaleidoscope.spec.cjs`: 113 passed. MCP `pytest tests` 74 pass. No local WebKit; no VICE or hardware run.
+
 ## 2026-12-08 — Screen melt movement (0.37.7)
 
 **What:** New Movement **Screen melt** (`screen-melt`, module `screen-melt.js`). Columns slide out of the picture one after another with gravity, the screen is empty briefly, then the columns fall back in from the other edge and settle. **Drip pattern** (`meltPattern`: Drips, Sweep, Center first, Edges first) sets the start order; **Melt direction** is Down or Up (`scrollDirection`); **Stagger** reuses `waveAmplitude`. `meltPattern` is validated and saved only while Screen melt is selected, so other projects save exactly as before. Native PRG/D64 use the sampled-frame player. MCP list-effects, defaults and the settings model know the new field.

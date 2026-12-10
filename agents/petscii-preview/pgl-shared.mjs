@@ -22,6 +22,7 @@ const {
   MACHINE, CELL_ASPECT, getMachine, isTedMachine, isVdcMachine, cellAspectUnits, isCellAspectId,
 } = await load('machine-modes.js');
 const { backdropExportActive, prepareNativeBackdropFrames } = await load('native-backdrop-export.js');
+const { buildMirrorTables } = await load('glyph-mirror.js');
 
 export { animationPlan, animationCount, validateProject };
 
@@ -47,7 +48,7 @@ export const ANIMATION_DEFAULTS = Object.freeze({
   cameraDistance: 4, cameraOrbit: 0, cameraElevation: 0, cameraMotion: 0,
   scrollDirection: 'left', waveDirection: 'up', waveShape: 'sine', waveAmplitude: 100, waveLength: 50,
   colorWaveDirection: 'up-left', colorWaveShape: 'sawtooth', colorWaveAmplitude: 100, colorWaveLength: 50,
-  fieldBrightness: 100, wipePattern: 'diagonal', meltPattern: 'drips', depthTravel: 'toward', depthWaveShape: 'sawtooth',
+  fieldBrightness: 100, wipePattern: 'diagonal', meltPattern: 'drips', kaleidoLayout: 'four', depthTravel: 'toward', depthWaveShape: 'sawtooth',
   floorHorizon: 0,
   fieldRamp: 'cycle', fieldDirection: 'forward', fieldLead: 1,
   parallaxGroup: 'ink', parallaxSpread: 1, parallaxTravel: 'same',
@@ -89,6 +90,13 @@ function replayFields(data, colors) {
   return { base: Array(cellCount).fill(''), events, baseColors: inks.slice(), eventColors };
 }
 
+const mirrorTableCache = new Map();
+/** index.html activeMirrorTables(): glyph-mirror.js tables for one glyph sheet, built once. */
+function mirrorTablesFor(sheet) {
+  if (!mirrorTableCache.has(sheet)) mirrorTableCache.set(sheet, buildMirrorTables(glyphBits(sheet)));
+  return mirrorTableCache.get(sheet);
+}
+
 /** index.html animationSource(): project fields + machine + display palette + animation. */
 export function animationSource(data, settings = {}) {
   const machine = getMachine(data.machine ?? MACHINE.C64);
@@ -117,6 +125,8 @@ export function animationSource(data, settings = {}) {
     machine: machine.id,
     palette: projectPalette(data),
     ...anim,
+    // index.html animationSource(): mirrored partners for the machine's glyph sheet (Kaleidoscope).
+    mirrorTables: mirrorTablesFor(glyphSheet(machine.id)),
   };
 }
 
