@@ -3,7 +3,7 @@
 ## 2026-12-10 — Expanded memory phase 2: REU in the editor and MCP (0.37.9)
 
 **What:** Native program tab gains **Expanded memory**: None (default), REU, and C128 bank 1 (disabled until phase 3). REU is enabled on Machine C64 only (the phase-1 player runs in C64 mode); it forces and locks Disk image (.d64) and downloads `<project>-c64-reu-…d64` from `createC64ReuDisk` with the same frames and repetitions as the standard player. The readiness panel shows REU bytes, required REU size, disk blocks, player bytes and data files. The setting is export-panel state, not a project field (like file format), so project validation is unchanged. MCP `export_native(expanded_memory="reu")` mirrors it; editor parity compares the REU disk byte for byte.
-**Tested:** see PR.
+**Tested:** `node --test tests/*.unit.mjs` 300 pass. Chromium 59 passed: new `c64-reu.spec.cjs` (UI download, independent D64 reader, py65 player with a 128 KB REU matched against the editor's planned frames; C128/Plus/4 gating) plus layout, screenshots, d64, c64-native, c64-paired, c64-timing-override, machine-modes, export-copy, download-actions, export-format-sync. MCP unittest 76 pass; editor parity 29 comparisons, 0 mismatches. No local WebKit; no VICE or hardware run.
 
 ## 2026-12-10 — Kaleidoscope movement (0.37.8)
 
