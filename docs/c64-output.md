@@ -23,7 +23,7 @@ Export readiness compares program payload size (excluding the 2-byte PRG load he
 | Commodore 128 (80-col) | **58,109** | Same `FRE(0)`; VDC charset is not in bank 0 |
 | Commodore Plus/4 | **60,671** | Boot: `60671 BYTES FREE` |
 
-The C128 power-on banner **`122365 BYTES FREE`** is a static total of bank 0 + bank 1. Bank 1 (`FRE(1)` ≈ 64,256) holds BASIC variables and needs MMU banking; today’s linear player does not use it. Optional C128 bank-1 / REU-class capacity is a future expansion track (see the roadmap).
+The C128 power-on banner **`122365 BYTES FREE`** is a static total of bank 0 + bank 1. Bank 1 (`FRE(1)` ≈ 64,256) holds BASIC variables and needs MMU banking; today’s linear player does not use it. Optional C128 bank-1 and REU capacity is planned in [Expanded memory](expanded-memory.md).
 
 The program includes a small 6502 player (tiny BASIC `SYS` stub) and your character/color data.
 
