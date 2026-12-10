@@ -1,5 +1,3 @@
-const {pathToFileURL} = require('node:url');
-const {join} = require('node:path');
 const {GifReader} = require('omggif');
 const AdmZip = require('adm-zip');
 const {PNG} = require('pngjs');
@@ -35,12 +33,26 @@ function art(animation = {}) {
   });
 }
 
-async function plannedFrames(drawing) {
-  const shared = await import(pathToFileURL(join(__dirname, '..', 'agents', 'petscii-preview', 'pgl-shared.mjs')).href);
-  const {animationCells, animationCount} = await import(pathToFileURL(join(__dirname, '..', 'animation-frames.js')).href);
-  const source = shared.animationSource(drawing);
-  const count = animationCount(source);
-  return {count, frames: Array.from({length: count}, (_, i) => animationCells(i, source))};
+// Frames planned in the page, with partner tables built from the published C64 glyph sheet
+// the same way pgl-shared.mjs glyphBits() reads it.
+async function plannedFrames(page, drawing) {
+  return page.evaluate(async ({columns, rows, animation, grid, cellColors}) => {
+    const {animationCells, animationCount} = await import('./animation-frames.js');
+    const {buildMirrorTables} = await import('./glyph-mirror.js');
+    const text = await (await fetch('./assets/c64-glyphs.svg')).text();
+    const bits = new Uint8Array(4096);
+    for (const [, bank, code, body] of text.matchAll(/<symbol id="c64-(\d)-(\d+)"[^>]*>([\s\S]*?)<\/symbol>/g)) {
+      for (const rect of body.matchAll(/<rect\s+x="(\d+)"\s+y="(\d+)"\s+width="(\d+)"\s+height="(\d+)"\s*\/>/g)) {
+        const [x, y, w, h] = rect.slice(1).map(Number);
+        for (let yy = y; yy < y + h; yy += 1) {
+          for (let xx = x; xx < x + w; xx += 1) bits[Number(bank) * 2048 + Number(code) * 8 + yy] |= 128 >> xx;
+        }
+      }
+    }
+    const source = {W: columns, H: rows, grid, inks: cellColors, colors: {ink: 14, background: 6}, mirrorTables: buildMirrorTables(bits), ...animation};
+    const count = animationCount(source);
+    return {count, frames: Array.from({length: count}, (_, i) => animationCells(i, source))};
+  }, {columns: drawing.columns, rows: drawing.rows, animation: drawing.animation, grid: drawing.grid, cellColors: drawing.cellColors});
 }
 
 function cellBlock(pixels, width, x, y) {
@@ -88,7 +100,7 @@ test('6×6 GIF, ZIP, and C64 program share one kaleidoscope timeline with flippe
   const drawing = art();
   await loadProject(page, drawing);
   await expect(page.locator('#animationEffect')).toHaveValue('kaleidoscope');
-  const planned = await plannedFrames(drawing);
+  const planned = await plannedFrames(page, drawing);
   // Frame 0: the corner glyph and its three mirrored partners.
   expect([0, 5, 30, 35].map((i) => planned.frames[0].cells[i])).toEqual([85, 73, 74, 75]);
   // The letter flips left↔right only where the sheet has a partner; it has no top↔bottom partner.
