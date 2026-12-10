@@ -128,7 +128,7 @@ Hardware scroll/VIC register tricks (DYCP, FLD, VSP, FLI, raster IRQ, and simila
 
 ## Recommended sequence (research → build)
 
-1. **Close validation debt** on shipped effects (sine scroller, bonfire iPad, depth performance on device) — overlaps priority **#2** but unblocks honest comparisons.
+1. **Close validation debt** on shipped effects (sine scroller, bonfire iPad, depth performance on device) — overlaps priority **#3** but unblocks honest comparisons.
 2. **Depth triage** — sparse vs dense matrix in [`depth-effects-triage.md`](depth-effects-triage.md) + `tests/depth-triage.spec.cjs`; keep floor/road/tunnel (provisional; polish on device later).
 3. **Diagonal wave** — shipped 2026-11-28 as Movement **Diagonal wave** (`diagonal-wave`), longitudinal sampling, sampled-frame C64 player. See [diagonal-wave-wipe-prep.md](diagonal-wave-wipe-prep.md).
 4. **Diagonal wipe** — closed 2026-11-28 with no new pattern. Patterned wipe’s **Diagonal** pattern and eight directions already sweep from a corner. See [diagonal-wave-wipe-prep.md](diagonal-wave-wipe-prep.md).

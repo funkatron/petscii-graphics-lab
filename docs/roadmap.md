@@ -56,32 +56,35 @@ Reviewed **2026-11-16** after PETSCII editor landscape research, the real-hardwa
 | # | Track | One-line intent |
 | ---: | --- | --- |
 | 1 | **New animation types** | Next movement/color prototypes with **native PRG/D64** on real hardware |
-| 2 | **Animation & C64 follow-ups** | Capacity, VICE, physical checks, optional **player rewrite** |
-| 3 | **Cross-editor UX & naming** | Petmate/Wizard/Marq workflows and familiar labels ([editor borrowings](editor-borrowings.md)) |
-| 4 | **UI validation** | Physical iPad reach and larger text (automated pass largely done) |
-| 5 | **Drawing & import** | Everyday tools beyond what #3 lifts from other editors |
-| 6 | **Machine modes** | Extra VIC palettes; modes are shipped |
-| 7 | **Editor modularization** | Split `index.html` for maintainability |
-| 8 | **Canvas shaders** | Screen look on raster exports only |
+| 2 | **REU support** | Optional RAM Expansion Unit export so large animations (full-screen Kaleidoscope, dense Screen melt) fit on real hardware ([section](#c64-memory-expansion--reu-support--priority-2)) |
+| 3 | **Animation & C64 follow-ups** | Capacity, VICE, physical checks, optional **player rewrite** |
+| 4 | **Cross-editor UX & naming** | Petmate/Wizard/Marq workflows and familiar labels ([editor borrowings](editor-borrowings.md)) |
+| 5 | **UI validation** | Physical iPad reach and larger text (automated pass largely done) |
+| 6 | **Drawing & import** | Everyday tools beyond what #3 lifts from other editors |
+| 7 | **Machine modes** | Extra VIC palettes; modes are shipped |
+| 8 | **Editor modularization** | Split `index.html` for maintainability |
+| 9 | **Canvas shaders** | Screen look on raster exports only |
 
-1. **New animation types:** Backdrop and Parallax shipped; **deep research** for the next movement/color prototypes is in [animation types research](animation-types-research.md) (demoscene references + ranked candidates) and [other PETSCII editors](petscii-editors-landscape.md) (competitive context). **Ship only what can run as native PRG/D64** on real hardware ([product gate](animation-types-research.md#product-gate--real-hardware)); prioritize new creative effects over raw C64 capacity work. UX polish from other editors belongs in priority **#3**, not here.
-2. **Animation and C64 follow-ups:** capacity optimization, broader PAL/NTSC VICE validation, native export hardening, physical C64/storage checks, and—when a prototype needs hardware fidelity—a **native player rewrite** ([design note](native-player-rewrite.md)). Run **in parallel with #1** once prototypes are chosen (validation debt for shipped effects overlaps here).
-3. **Cross-editor UX and naming:** adopt high-value ideas from [editor borrowings](editor-borrowings.md) and [PETSCII editors landscape](petscii-editors-landscape.md)—glyph-only/ink-only paint, reference overlay import, low-risk label changes (Movement, Backdrop effect, Native program (PRG)), animation glossary (procedural effects vs cel frames), scroller export copy. See [Cross-editor UX and naming](#cross-editor-ux-and-naming--priority-3).
-4. **UI validation:** physical iPad finger reach and larger-text checks after the compact cleanup (Apple Pencil is out of scope). Overlaps the nomenclature pass in **#3** on device.
-5. **Drawing and import usability:** typed entry and text-file import are implemented; line/rect/fill and replace-ink called out in **#3** land here when not tied to cross-editor parity. Evaluate further everyday drawing improvements (stamps, selection/move, motifs per [AGENTS.md](../AGENTS.md)).
-6. **Machine modes / display palettes:** C64, C128 (40-col), C128 80-col, and Plus/4 are shipped. Extra VIC palettes (DeeKay, Frodo, CCS64, Pepto NTSC) stay later. See [machine modes](machine-modes.md).
-7. **Editor modularization:** peel the large `index.html` script into native ES modules without a bundler or build step (static `import` for GitHub Pages). See [Editor modularization](#editor-modularization--planned).
-8. **Canvas shaders (lowest):** the screen look is our own Monitor, Television, Green, and Amber treatment. Raster exports match the canvas. SVG, PRG, and D64 stay clean. See [Canvas shaders](#canvas-shaders--exploration).
+1. **New animation types:** Backdrop and Parallax shipped; **deep research** for the next movement/color prototypes is in [animation types research](animation-types-research.md) (demoscene references + ranked candidates) and [other PETSCII editors](petscii-editors-landscape.md) (competitive context). **Ship only what can run as native PRG/D64** on real hardware ([product gate](animation-types-research.md#product-gate--real-hardware)); prioritize new creative effects over raw C64 capacity work. UX polish from other editors belongs in priority **#4**, not here.
+2. **REU support:** moved up by the owner on 2026-12-10. Many new movements change every cell on every frame, so the standard player runs out of memory (for example, a 40 × 25 Kaleidoscope needs about 70 KB against 38,911 bytes). An optional REU-aware export keeps frames in expansion RAM and DMA-copies them into screen and color memory. Standard exports stay the default. See [C64 memory expansion / REU support](#c64-memory-expansion--reu-support--priority-2).
+3. **Animation and C64 follow-ups:** capacity optimization, broader PAL/NTSC VICE validation, native export hardening, physical C64/storage checks, and—when a prototype needs hardware fidelity—a **native player rewrite** ([design note](native-player-rewrite.md)). Run **in parallel with #1** once prototypes are chosen (validation debt for shipped effects overlaps here).
+4. **Cross-editor UX and naming:** adopt high-value ideas from [editor borrowings](editor-borrowings.md) and [PETSCII editors landscape](petscii-editors-landscape.md)—glyph-only/ink-only paint, reference overlay import, low-risk label changes (Movement, Backdrop effect, Native program (PRG)), animation glossary (procedural effects vs cel frames), scroller export copy. See [Cross-editor UX and naming](#cross-editor-ux-and-naming--priority-4).
+5. **UI validation:** physical iPad finger reach and larger-text checks after the compact cleanup (Apple Pencil is out of scope). Overlaps the nomenclature pass in **#4** on device.
+6. **Drawing and import usability:** typed entry and text-file import are implemented; line/rect/fill and replace-ink called out in **#4** land here when not tied to cross-editor parity. Evaluate further everyday drawing improvements (stamps, selection/move, motifs per [AGENTS.md](../AGENTS.md)).
+7. **Machine modes / display palettes:** C64, C128 (40-col), C128 80-col, and Plus/4 are shipped. Extra VIC palettes (DeeKay, Frodo, CCS64, Pepto NTSC) stay later. See [machine modes](machine-modes.md).
+8. **Editor modularization:** peel the large `index.html` script into native ES modules without a bundler or build step (static `import` for GitHub Pages). See [Editor modularization](#editor-modularization--planned).
+9. **Canvas shaders (lowest):** the screen look is our own Monitor, Television, Green, and Amber treatment. Raster exports match the canvas. SVG, PRG, and D64 stay clean. See [Canvas shaders](#canvas-shaders--exploration).
 
-### How the top three relate
+### How the top four relate
 
 - **#1** chooses *what moves* on the grid; every shipped effect needs a native story ([product gate](animation-types-research.md#product-gate--real-hardware)).
-- **#2** keeps *exports honest* on silicon (timing, bytes, VICE, physical)—and funds a [player rewrite](native-player-rewrite.md) when replay is not enough.
-- **#3** makes the editor *feel familiar* to Petmate/Wizard refugees without diluting glyph authenticity or v3 project ids.
+- **#2** gives large animations room on hardware with an optional REU, without changing standard exports.
+- **#3** keeps *exports honest* on silicon (timing, bytes, VICE, physical)—and funds a [player rewrite](native-player-rewrite.md) when replay is not enough.
+- **#4** makes the editor *feel familiar* to Petmate/Wizard refugees without diluting glyph authenticity or v3 project ids.
 
-Research PRs may land documentation for #1–#3 together; implementation order should still respect the numbers above unless the owner reorders.
+Research PRs may land documentation for #1–#4 together; implementation order should still respect the numbers above unless the owner reorders.
 
-## Cross-editor UX and naming — priority #3
+## Cross-editor UX and naming — priority #4
 
 **Source of truth:** [editor-borrowings.md](editor-borrowings.md) (features, naming table, tier list). **Survey:** [petscii-editors-landscape.md](petscii-editors-landscape.md). **UI placement rules:** [ui-review.md](ui-review.md) follow-up #3.
 
@@ -313,7 +316,7 @@ Wave height shipped in PR #24; doubled movement range and independent color-wave
 - [ ] Verify physical finger reach on an iPad at default text size.
 - [x] iPad layout regressions at default browser text size (portrait and landscape). **Browser/OS 200% page text scaling is not a design target**; editor **canvas** zoom through 300% remains supported.
 
-## C64 animation capacity — priority #2 follow-ups
+## C64 animation capacity — priority #3 follow-ups
 
 Current animation behavior meets the owner’s needs for daily use. Capacity optimization and broader machine validation sit under **roadmap priority #2** (not #1). Fix reported regressions as needed.
 
@@ -415,9 +418,9 @@ See the [C64 output guide](c64-output.md) for loading instructions, timing, memo
 
 The [UI review](ui-review.md#follow-ups-to-evaluate) tracks layout experiments. [AGENTS.md](../AGENTS.md#future-features-to-explore) lists other possible editing features.
 
-## C64 memory expansion / REU support — lowest priority
+## C64 memory expansion / REU support — priority #2
 
-New animation types take priority over this optional hardware feature.
+Moved up from lowest priority on 2026-12-10. This is an optional export mode; it must never replace the standard player.
 
 - [ ] Investigate an optional REU-aware export/player mode for larger animations, with expansion detection, loading and DMA transfers into main memory.
 - [ ] When designing expansion-aware players, also consider **C128 bank 1** (`FRE(1)` ≈ 64,256) via MMU banking. The C128 boot banner’s **122,365** is bank 0 + bank 1; today’s linear `$1C01` player only budgets bank-0 `FRE(0)` (58,109). Bank-1/REU capacity is optional and must not replace standard bank-0 exports.

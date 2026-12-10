@@ -157,7 +157,7 @@ Short **Glossary** block (or expand **About replay & speed**):
 
 ## Roadmap hooks
 
-**This document is roadmap priority #3.** Checklist: [Cross-editor UX and naming](roadmap.md#cross-editor-ux-and-naming--priority-3).
+**This document is roadmap priority #4.** Checklist: [Cross-editor UX and naming](roadmap.md#cross-editor-ux-and-naming--priority-4).
 
 | Borrowing item | Tie to roadmap / issues |
 | --- | --- |

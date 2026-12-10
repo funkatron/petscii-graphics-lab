@@ -1,4 +1,4 @@
-# Tier A UX — OODA plans (priority #3)
+# Tier A UX — OODA plans (priority #4)
 
 Review **one section at a time** before implementation. Housekeeping on the roadmap tracks completion of issue #66 and this queue.
 
