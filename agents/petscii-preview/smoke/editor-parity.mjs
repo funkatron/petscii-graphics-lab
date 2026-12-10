@@ -103,7 +103,8 @@ try {
       if (output === 'png') bytes = await download(page, '#png', { stillFormat: 'png', pngScale: '1', pngBg: 'canvas' });
       else if (output === 'svg') bytes = await download(page, '#svg', { stillFormat: 'svg', pngBg: 'canvas' });
       else if (output === 'gif') bytes = await download(page, '#exportGif', { animationFormat: 'gif' });
-      else if (output === 'prg') bytes = await download(page, '#exportC64', { c64Mode: item.nativeMode ?? 'still', c64Format: 'prg' });
+      else if (output === 'prg') bytes = await download(page, '#exportC64', { c64Mode: item.nativeMode ?? 'still', c64Memory: 'none', c64Format: 'prg' });
+      else if (output === 'reu') bytes = await download(page, '#exportC64', { c64Mode: item.nativeMode ?? 'still', c64Repeats: '0', c64Memory: 'reu' });
       const file = join(outDir, `${item.name}.${output}`);
       writeFileSync(file, bytes);
       written[output] = file;

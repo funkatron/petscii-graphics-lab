@@ -426,7 +426,7 @@ Design: [Expanded memory: REU and C128 bank 1](expanded-memory.md). The owner as
 
 - [x] Design note: targets, frame format, multi-file D64, player flow, capacity, phases.
 - [x] Phase 1: REU player core for C64 (multi-file D64, raw-picture encoder, detect/load/DMA player, py65 REU emulation). Single-bank artwork; not in the UI yet.
-- [ ] Phase 2: editor and MCP option **Expanded memory** (None / REU / C128 bank 1).
+- [x] Phase 2: editor and MCP option **Expanded memory** (None / REU; C128 bank 1 shown disabled). REU on Machine C64; forces D64.
 - [ ] Phase 3: C128 bank-1 player (MMU banking, `SETBNK` loading, common-RAM copier).
 - [ ] Phase 4: VICE (`-reu`) and physical hardware validation.
 

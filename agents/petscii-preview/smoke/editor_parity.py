@@ -5,7 +5,7 @@ Run from the repository root (needs the MCP venv, Node, and the pre-installed Pl
     agents/petscii-preview/.venv/bin/python agents/petscii-preview/smoke/editor_parity.py
 
 Projects are built with the MCP drawing tools, then exported twice: once by the MCP and once by
-index.html in Chromium (PNG at 16 px/cell, SVG, GIF, native PRG). Exit status 1 on any mismatch.
+index.html in Chromium (PNG at 16 px/cell, SVG, GIF, native PRG, REU D64). Exit status 1 on any mismatch.
 """
 
 from __future__ import annotations
@@ -113,6 +113,21 @@ def main() -> int:
                         mine["gif"] = pgl_export.render_animation_gif(str(project), None, 1, str(folder / f"mcp-{name}.gif"), aspect)["saved_to"]
                     local[name] = {key: Path(value) for key, value in mine.items()}
                     cases.append({"name": name, "project": json.loads(project.read_text()), "cellAspect": aspect, "outputs": outputs})
+        # Expanded memory → REU (C64 only, one character set): bank-0 strokes, animated, D64.
+        reu_project = build(folder, "c64", None)
+        reu_data = json.loads(reu_project.read_text())
+        bank0 = lambda g: g if g == "" or g < 256 else g - 256  # noqa: E731
+        reu_data["grid"] = [bank0(g) for g in reu_data["grid"]]
+        if reu_data.get("drawingReplay"):
+            replay = reu_data["drawingReplay"]
+            replay["base"] = [bank0(g) for g in replay["base"]]
+            replay["events"] = [[e[0], bank0(e[1]), *e[2:]] for e in replay["events"]]
+        reu_path = folder / "c64-reu.json"
+        reu_path.write_text(json.dumps(reu_data))
+        result = pgl_export.export_native(str(reu_path), mode="animation", repetitions=0, expanded_memory="reu", save_path=str(folder / "mcp-c64-reu.d64"))
+        assert result["ok"] and result["format"] == "d64", result
+        local["c64-reu"] = {"reu": Path(result["saved_to"])}
+        cases.append({"name": "c64-reu", "project": reu_data, "cellAspect": "square", "outputs": ["reu"], "nativeMode": "animation"})
         cases_path = folder / "cases.json"
         cases_path.write_text(json.dumps(cases))
         editor_dir = folder / "editor"
@@ -145,6 +160,9 @@ def main() -> int:
                     elif a != b:
                         bad = [i * 10 for i, (x, y) in enumerate(zip(a, b)) if x != y]
                         failures.append(f"{name}.gif pictures differ at {bad[:10]} ms")
+                elif kind == "reu":
+                    if editor_path.read_bytes() != mcp_path.read_bytes():
+                        failures.append(f"{name}.d64 (REU) differs: editor {editor_path.stat().st_size} bytes, mcp {mcp_path.stat().st_size} bytes")
                 elif kind == "prg":
                     if editor_path.read_bytes() != mcp_path.read_bytes():
                         failures.append(f"{name}.prg differs: editor {editor_path.stat().st_size} bytes, mcp {mcp_path.stat().st_size} bytes")

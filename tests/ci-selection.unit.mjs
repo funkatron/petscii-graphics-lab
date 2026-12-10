@@ -57,6 +57,8 @@ test('tool installs follow selected video and native specs',()=>{
   assert.equal(toolNeeds(select(['project-validation.js'])).py65,false);
   assert.equal(toolNeeds(select(['tests/video.spec.cjs'])).ffmpeg,true);
   assert.equal(toolNeeds(select(['tests/d64.spec.cjs'])).py65,true);
+  assert.ok(select(['c64-reu-export.js']).specs.includes('tests/c64-reu.spec.cjs'));
+  assert.equal(toolNeeds(select(['c64-reu-export.js'])).py65,true);
   assert.equal(toolNeeds(select(['tests/c64.spec.cjs'])).py65,true);
   assert.equal(toolNeeds(select(['tests/c64-procedural-playback.spec.cjs'])).py65,true);
   assert.equal(toolNeeds(select(['tests/unified.spec.cjs'])).py65,true);

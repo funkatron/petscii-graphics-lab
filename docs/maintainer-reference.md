@@ -301,6 +301,8 @@ For any ID above 255, snapshot the runtime 4096-byte source atlas and pass it as
 - Snapshot source/settings before lazy importing the exporter. Share the active export guard, disabled actions, cancellation during loading, cached completed-file identity, and 60-second replaced-URL grace period with other animation exports. Failed/canceled work must not replace the last completed file.
 - Tests use pinned development dependency `py65==1.2.0`, installed in CI, to execute actual downloaded PRG machine code. Documented KERNAL STOP/CHROUT calls and the clock are stubbed. Assert screen/color RAM, both banks, inverse/code-zero values, row stride, loop order and timing at PAL/NTSC CPU speeds, low-byte wrap, scratch/register restoration, sprite-pointer boundaries, stack balance, and exit. This does not emulate VIC-II/CIA chips, IRQ latency, actual KERNAL ROM, disk loading, or physical hardware. The separate `npm run test:vice` suite checks real ROM/chips and D64 loading on PAL/NTSC, with host-only debug symbols, including optional **procedural-v2** column-wave and fld-blinds loops (`tests/vice.integration.mjs`). `npm run test:vice:hosts` is the smaller Plus/4 and C128 80-col smoke (one still PRG each, TED or VDC memory, STOP poke at `$91`, `READY.`). See [VICE validation](vice-validation.md) for setup, 16 C64 scenarios, the host smoke, and STOP-injection limits. Physical hardware checks remain open.
 
+**Expanded memory (REU).** `c64-reu-export.js` (`createC64ReuDisk`) is a separate player; see [Expanded memory](expanded-memory.md). The editor's `#c64Memory` select (`none`, `reu`, disabled `c128-bank1`) is export-panel state, not a project field. `reuExportSelected()` is true only on Machine C64; `syncExpandedMemory()` (called from `updateNativeExportLabels()`) disables the select outside VIC machines, resets an unavailable choice to `none`, and forces and locks `#c64Format` to `d64` while REU is selected. The export key includes `reu`. Export uses the same `buildNativeExportFrames()` frames and repetitions as the standard player, with no timing override (DMA copy time is fixed). The readiness panel calls `createC64ReuProgram({analyze:true})`. Covered by `tests/c64-reu.spec.cjs` (py65 with `reu`, `files`).
+
 KERNAL call contracts: [STOP `$FFE1`](https://www.devili.iki.fi/Computers/Commodore/C64/Programmers_Reference/Chapter_5/page_301.html) returns Z set for RUN/STOP; [CHROUT `$FFD2`](https://www.devili.iki.fi/Computers/Commodore/C64/Programmers_Reference/Chapter_5/page_278.html) sends the clear-screen character after STOP restores default channels. The normal IRQ calls UDTIM; the player must not increment the clock itself.
 
 ## CI environment
@@ -492,7 +494,7 @@ Change these together with `index.html`; `smoke/editor_parity.py` catches drift.
 | `exportFrameTimes()` | `animationExportFrames()` (10 ms rounding) |
 | `glyphBits()` / `glyphSheet()` | `loadGlyphSheet()`, `selectActiveRom()` |
 | `cellShape()` | `exportCellSize()` |
-| `nativeProgram()` / `motionSourceForExport()` | `$('exportC64').onclick`, `buildNativeExportFrames()`, `motionSourceForExport()` |
+| `nativeProgram()` / `motionSourceForExport()` | `$('exportC64').onclick`, `buildNativeExportFrames()`, `motionSourceForExport()`; `expandedMemory: 'reu'` ↔ `reuExportSelected()` |
 
 Animation overrides passed to tools are merged over `project.animation` and checked with `validateProject`, like a saved project. Settings whose plan has a warning are refused (no silent loop lengthening); `plan` reports `suggestedSeconds`.
 

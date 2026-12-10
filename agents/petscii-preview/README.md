@@ -68,7 +68,7 @@ New canvases start in the machine's boot-screen colors. Any image or video can u
 | Plan | `illustration_brief`, `plan_animation`, `read_catalog` |
 | Look | `render_still` (PNG/SVG + preview), `render_animation` (GIF + preview), `render_petscii_screen` |
 | Keep settings | `update_project` (name, palette, colors, animation, size) |
-| Export | `export_video`, `export_png_frames_zip`, `export_native` (PRG/D64), `export_binary`, `export_text_grid` |
+| Export | `export_video`, `export_png_frames_zip`, `export_native` (PRG/D64; `expanded_memory="reu"` for a C64 REU disk), `export_binary`, `export_text_grid` |
 
 Reference lists the agent reads before drawing:
 

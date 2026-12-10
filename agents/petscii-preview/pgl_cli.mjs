@@ -223,12 +223,23 @@ const commands = {
     const data = loadProject(flag('project'));
     const format = flag('format') || 'prg';
     const mode = flag('mode') || 'still';
-    const { machine, result, createD64Disk, moving } = await nativeProgram(data, {
+    const expandedMemory = flag('expanded-memory') || 'none';
+    const { machine, result, createD64Disk, moving, disk } = await nativeProgram(data, {
       mode,
       settings: settingsFlag(),
       repetitions: Number(flag('repetitions') ?? 1),
       allowTimingOverrun: flag('allow-timing-overrun') === '1',
+      expandedMemory,
     });
+    if (disk) {
+      const d = result.diagnostics;
+      writeOut(flag('out'), Buffer.from(disk));
+      return {
+        ok: true, out: flag('out'), machine, format: 'd64', mode, expandedMemory, frameCount: result.frameCount, bytes: disk.length,
+        reuBytes: d.reuBytes, reuSize: d.reuSize, pictures: d.pictures, dataFiles: d.chunks, diskBlocks: d.diskBlocks, playerBytes: d.programBytes,
+        readiness: 'ready',
+      };
+    }
     const bytes = format === 'd64' ? createD64Disk(result.bytes, moving ? 'ANIMATION' : 'PICTURE') : result.bytes;
     writeOut(flag('out'), Buffer.from(bytes));
     return { ok: true, out: flag('out'), machine, format, mode, frameCount: result.frameCount, bytes: bytes.length, readiness: 'ready' };

@@ -236,7 +236,7 @@ export function renderPlan(data, { mode = 'still', settings = {}, cellAspect = '
 }
 
 /** index.html $('exportC64').onclick: PRG bytes for the project's machine. */
-export async function nativeProgram(data, { mode = 'still', settings = {}, repetitions = 1, allowTimingOverrun = false } = {}) {
+export async function nativeProgram(data, { mode = 'still', settings = {}, repetitions = 1, allowTimingOverrun = false, expandedMemory = 'none' } = {}) {
   const source = animationSource(data, settings);
   const moving = mode === 'animation';
   if (moving && animationPlan(source).warning && !allowTimingOverrun) {
@@ -249,9 +249,17 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
   } else {
     frames = moving ? timed() : [{ cells: source.grid, inks: source.inks, durationMs: 1000 / 60 }];
   }
+  const reps = moving ? repetitions : 1;
+  if (expandedMemory === 'reu') {
+    // index.html reuExportSelected(): the REU player runs in C64 mode and always writes a D64.
+    if (source.machine !== MACHINE.C64) throw Error('REU export needs Machine C64; the player runs in C64 mode.');
+    const reuMod = await load('c64-reu-export.js');
+    const out = reuMod.createC64ReuDisk({ columns: source.W, rows: source.H, background: source.colors.background, frames, repetitions: reps });
+    return { machine: source.machine, result: { bytes: out.bytes, frameCount: frames.length, diagnostics: out.diagnostics }, disk: out.disk, moving };
+  }
+  if (expandedMemory !== 'none') throw Error(`Unsupported expanded memory: ${expandedMemory}`);
   const needsGlyphBits = frames.some((frame) => frame.cells.some((glyph) => glyph > 255));
   const bits = needsGlyphBits ? { glyphBits: glyphBits(glyphSheet(source.machine)) } : {};
-  const reps = moving ? repetitions : 1;
   const common = {
     columns: source.W, rows: source.H, background: source.colors.background, ink: source.colors.ink,
     frames, repetitions: reps, allowTimingOverrun: moving && allowTimingOverrun, ...bits,

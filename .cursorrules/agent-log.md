@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-12-10 — Expanded memory phase 2: REU in the editor and MCP (0.37.9)
+
+**What:** Native program tab gains **Expanded memory**: None (default), REU, and C128 bank 1 (disabled until phase 3). REU is enabled on Machine C64 only (the phase-1 player runs in C64 mode); it forces and locks Disk image (.d64) and downloads `<project>-c64-reu-…d64` from `createC64ReuDisk` with the same frames and repetitions as the standard player. The readiness panel shows REU bytes, required REU size, disk blocks, player bytes and data files. The setting is export-panel state, not a project field (like file format), so project validation is unchanged. MCP `export_native(expanded_memory="reu")` mirrors it; editor parity compares the REU disk byte for byte.
+**Tested:** see PR.
+
 ## 2026-12-10 — Kaleidoscope movement (0.37.8)
 
 **What:** New Movement **Kaleidoscope** (`kaleidoscope`, module `kaleidoscope.js`). The drawing scrolls, wrapping, in one segment; the other segments mirror it with partner glyphs from `glyph-mirror.js` (`source.mirrorTables`, added to `animationSource()` in index.html and `pgl-shared.mjs`). **Mirrors** (`kaleidoLayout`: four, sides, stack) is validated and saved only while Kaleidoscope is selected. Eight directions. Native PRG/D64 use the sampled-frame player; every cell changes each frame, so it fits up to about 32 × 20 (40 × 25 needs about 70 KB against 38,911 bytes).

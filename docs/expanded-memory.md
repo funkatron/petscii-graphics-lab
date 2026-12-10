@@ -76,6 +76,15 @@ Phase 3 compares raw pictures against the existing delta stream stored in bank 1
 
 Implemented in `c64-reu-export.js` (`encodeReuPictures`, `createC64ReuProgram`, `createC64ReuDisk`) and `createD64Files()` in `c64-export.js` (`createD64Disk()` now calls it; single-file disks are byte-identical). Single-bank artwork only. The player is about 1.25 KB plus 5 bytes per frame; the load buffer starts on the page after it and runs to `$9FFF`. `tests/c64-emulate.py` gains REU DMA emulation and KERNAL `SETLFS`/`SETNAM`/`LOAD` stubs (`reu`, `files`, `expectClears` inputs). Tests: `tests/c64-reu-export.unit.mjs`. Not yet in the editor UI; no VICE or hardware run.
 
+## Phase 2 status (2026-12-10)
+
+- Editor: **Download artwork → Native program (PRG) → Expanded memory**: None (default) / REU / C128 bank 1 (always disabled until phase 3). The control is disabled outside C64 and C128 40-col. REU is enabled only on Machine C64, because the phase-1 player runs in C64 mode; on C128 40-col it is disabled with a note. REU forces and locks **Disk image (.d64)**.
+- Where the setting lives: export-panel state, like file format and repetitions. It is not saved in projects or device preferences, so project files and validation are unchanged. The export cache key includes it.
+- The readiness panel shows frames, unique pictures, REU bytes, the smallest REU that holds them, disk blocks, player bytes and data files; mixed character sets and over-full disks show as **Needs adjustment**.
+- Download name: `<project>-c64-reu-<effects>-<W>x<H>.d64`.
+- MCP: `export_native(expanded_memory="reu")` (`pgl_cli.mjs export-native --expanded-memory=reu`, `nativeProgram({expandedMemory})` in `pgl-shared.mjs`) writes the same disk; `smoke/editor_parity.py` compares it byte for byte with the editor's download.
+- Tests: `tests/c64-reu.spec.cjs` downloads an REU disk from the editor, reads every directory entry and sector chain, runs the player under py65 with a 128 KB REU, and compares each change on screen with the editor's planned frames.
+
 ## Phases
 
 1. **REU player core (C64).** Multi-file D64 writer; raw-picture encoder with frame deduplication; REU detect/load/DMA player; py65 harness gains REU register emulation and a KERNAL `LOAD` stub that serves D64 files. Unit and emulator tests. No UI yet.

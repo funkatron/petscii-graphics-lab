@@ -83,6 +83,22 @@ A D64 is a file representing a 1541 floppy disk. It contains one program, named 
 
 A physical 1541 cannot read a D64 file directly: it needs a compatible tool to write the image to an actual floppy. Loading through VICE’s emulated 1541-II drive has passed; transfer to physical storage remains to be checked. This option packages one drawing; it does not add a multi-picture disk menu or stream animation from disk.
 
+### Use a RAM Expansion Unit (REU)
+
+**Expanded memory → REU** writes a disk with a small player, `ANIMATION`, and frame files `F00`, `F01`, …. The player checks for an REU, loads each frame file with the KERNAL from the drive it was loaded from (device 8 by default), copies it into the REU, and then plays each frame by DMA into screen and color memory. Repetitions, RUN/STOP and the exit path match the standard player.
+
+1. Attach the REU. In VICE, start `x64sc -reu -reusize 512` (any size the readiness panel names or larger), or turn on **Settings → Cartridge → RAM Expansion Module**.
+2. Attach the `.d64` as device 8.
+3. Type `LOAD "ANIMATION",8` and press Return, then `RUN`.
+4. Wait while the frame files load (a real 1541 reads about 400 bytes per second with the KERNAL). Playback starts after the last file.
+
+| Message | Meaning |
+| --- | --- |
+| `REU NOT FOUND` | No REU answered at `$DF00`. Attach one and RUN again. |
+| `LOAD ERROR` | A frame file could not be loaded. Check the disk and the drive number. |
+
+Limits: C64 machine only (the player runs in C64 mode; a C128 can use it after `GO64`), one character set, up to 40 × 25 cells, at most 7 frame files and 664 blocks on one D64. Verified so far only in the py65 CPU harness with an emulated REU; VICE `-reu` and physical checks are open. Design and phases: [Expanded memory](expanded-memory.md).
+
 Start from ordinary C64 BASIC. The first player does not target cartridge environments, alternative KERNAL firmware, accelerators, or other Commodore models.
 
 ## Supported effects and limits
