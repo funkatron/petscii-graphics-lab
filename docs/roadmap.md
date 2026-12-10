@@ -422,6 +422,14 @@ The [UI review](ui-review.md#follow-ups-to-evaluate) tracks layout experiments. 
 
 Moved up from lowest priority on 2026-12-10. This is an optional export mode; it must never replace the standard player.
 
+Design: [Expanded memory: REU and C128 bank 1](expanded-memory.md). The owner asked on 2026-12-10 to cover the C128's extra RAM (bank 1) alongside the REU.
+
+- [x] Design note: targets, frame format, multi-file D64, player flow, capacity, phases.
+- [x] Phase 1: REU player core for C64 (multi-file D64, raw-picture encoder, detect/load/DMA player, py65 REU emulation). Single-bank artwork; not in the UI yet.
+- [x] Phase 2: editor and MCP option **Expanded memory** (None / REU; C128 bank 1 shown disabled). REU on Machine C64; forces D64.
+- [x] Phase 3: C128 extra RAM player (banks 1 and 0 above `$4000`, 97,792 bytes; MMU banking, `SETBNK` loading, common-RAM copier). Raw pictures chosen after measuring against the delta stream.
+- [ ] Phase 4: VICE (`-reu`) and physical hardware validation.
+
 - [ ] Investigate an optional REU-aware export/player mode for larger animations, with expansion detection, loading and DMA transfers into main memory.
 - [ ] When designing expansion-aware players, also consider **C128 bank 1** (`FRE(1)` ≈ 64,256) via MMU banking. The C128 boot banner’s **122,365** is bank 0 + bank 1; today’s linear `$1C01` player only budgets bank-0 `FRE(0)` (58,109). Bank-1/REU capacity is optional and must not replace standard bank-0 exports.
 - [ ] Validate capacity, timing, glyph/color accuracy and RUN/STOP behavior in VICE with REU emulation before physical-hardware testing.

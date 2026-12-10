@@ -396,15 +396,24 @@ def export_native(
     settings: dict[str, Any] | None = None,
     allow_timing_overrun: bool = False,
     save_path: str | None = None,
+    expanded_memory: str = "none",
 ) -> dict:
-    """PRG or D64 for the project's machine: C64, C128 40-col, C128 80-col (VDC) or Plus/4 (TED)."""
+    """PRG or D64 for the project's machine: C64, C128 40-col, C128 80-col (VDC) or Plus/4 (TED).
+
+    expanded_memory="reu" (C64) or "c128-bank1" (C128 40-col) writes a D64 with an expanded-memory
+    player and frame files; format is forced to d64.
+    """
     path, data = load_project_data(project_path)
     _check_choice(mode, ("still", "animation"), "mode")
     _check_choice(format, ("prg", "d64"), "format")
+    _check_choice(expanded_memory, ("none", "reu", "c128-bank1"), "expanded_memory")
+    if expanded_memory != "none":
+        format = "d64"
     if isinstance(repetitions, bool) or not isinstance(repetitions, int) or not 0 <= repetitions <= 100:
         raise ProjectError("repetitions must be a whole number from 0 to 100 (0 loops forever)")
     machine = data.get("machine", "c64")
-    out = write_target(save_path, f"{path.stem}-{machine}-{mode}.{format}")
+    suffix = {"reu": "-reu", "c128-bank1": "-bank1"}.get(expanded_memory, "")
+    out = write_target(save_path, f"{path.stem}-{machine}{suffix}-{mode}.{format}")
     args = [
         "export-native",
         f"--project={path}",
@@ -415,6 +424,8 @@ def export_native(
     ]
     if allow_timing_overrun:
         args.append("--allow-timing-overrun=1")
+    if expanded_memory != "none":
+        args.append(f"--expanded-memory={expanded_memory}")
     if settings:
         args.append(f"--settings={json.dumps(settings)}")
     payload = parse_json_stdout(run_node(PGL_CLI, args, check=False))

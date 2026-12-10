@@ -30,6 +30,7 @@ const PY65_SPECS = new Set([
   'tests/c64-procedural-playback.spec.cjs',
   'tests/c64-shared.spec.cjs',
   'tests/d64.spec.cjs',
+  'tests/c64-reu.spec.cjs',
   'tests/diagonal-wave-longitudinal.spec.cjs',
   'tests/fine-scroll.spec.cjs',
   'tests/screen-melt.spec.cjs',
@@ -104,6 +105,10 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   if (changed(/^(c64-export|plus4-export|c128-vdc-export)\.js$/)) {
     set.add('tests/machine-modes.spec.cjs');
     set.add('tests/research-motion-capacity.spec.cjs');
+  }
+  // Expanded memory (REU, C128 bank 1): the players, the multi-file disk writer and its emulator.
+  if (changed(/^(c64-reu-export|c64-export|c64-player-asm)\.js$|^tests\/c(64|128)-emulate\.py$/)) {
+    set.add('tests/c64-reu.spec.cjs');
   }
   if (changed(/^c64-(fine-scroll|backdrop-bands|playback|player-asm)\.js$/)) {
     set.add('tests/fine-scroll.spec.cjs');

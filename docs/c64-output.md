@@ -23,7 +23,7 @@ Export readiness compares program payload size (excluding the 2-byte PRG load he
 | Commodore 128 (80-col) | **58,109** | Same `FRE(0)`; VDC charset is not in bank 0 |
 | Commodore Plus/4 | **60,671** | Boot: `60671 BYTES FREE` |
 
-The C128 power-on banner **`122365 BYTES FREE`** is a static total of bank 0 + bank 1. Bank 1 (`FRE(1)` ≈ 64,256) holds BASIC variables and needs MMU banking; today’s linear player does not use it. Optional C128 bank-1 / REU-class capacity is a future expansion track (see the roadmap).
+The C128 power-on banner **`122365 BYTES FREE`** is a static total of bank 0 + bank 1. Bank 1 (`FRE(1)` ≈ 64,256) holds BASIC variables and needs MMU banking; today’s linear player does not use it. Optional C128 bank-1 and REU capacity is planned in [Expanded memory](expanded-memory.md).
 
 The program includes a small 6502 player (tiny BASIC `SYS` stub) and your character/color data.
 
@@ -82,6 +82,33 @@ A D64 is a file representing a 1541 floppy disk. It contains one program, named 
 4. Type `RUN` and press Return.
 
 A physical 1541 cannot read a D64 file directly: it needs a compatible tool to write the image to an actual floppy. Loading through VICE’s emulated 1541-II drive has passed; transfer to physical storage remains to be checked. This option packages one drawing; it does not add a multi-picture disk menu or stream animation from disk.
+
+### Use a RAM Expansion Unit (REU)
+
+**Expanded memory → REU** writes a disk with a small player, `ANIMATION`, and frame files `F00`, `F01`, …. The player checks for an REU, loads each frame file with the KERNAL from the drive it was loaded from (device 8 by default), copies it into the REU, and then plays each frame by DMA into screen and color memory. Repetitions, RUN/STOP and the exit path match the standard player.
+
+1. Attach the REU. In VICE, start `x64sc -reu -reusize 512` (any size the readiness panel names or larger), or turn on **Settings → Cartridge → RAM Expansion Module**.
+2. Attach the `.d64` as device 8.
+3. Type `LOAD "ANIMATION",8` and press Return, then `RUN`.
+4. Wait while the frame files load (a real 1541 reads about 400 bytes per second with the KERNAL). Playback starts after the last file.
+
+| Message | Meaning |
+| --- | --- |
+| `REU NOT FOUND` | No REU answered at `$DF00`. Attach one and RUN again. |
+| `LOAD ERROR` | A frame file could not be loaded. Check the disk and the drive number. |
+
+Limits: C64 machine only (the player runs in C64 mode; a C128 can use it after `GO64`), one character set, up to 40 × 25 cells, at most 7 frame files and 664 blocks on one D64. Verified so far only in the py65 CPU harness with an emulated REU; VICE `-reu` and physical checks are open. Design and phases: [Expanded memory](expanded-memory.md).
+
+### Use the C128's extra RAM
+
+On **Machine → C128** (40-col), **Expanded memory → C128 extra RAM** stores every frame in the C128's own second 64 KB (bank 1) and in the bank-0 RAM under its ROMs. No cartridge is needed. It holds 97,792 bytes: 48 different full-screen 40 × 25 pictures, or more for a smaller canvas.
+
+1. Download the disk. It holds `ANIMATION` and frame files `F00`, `F01`, … (16 KB each).
+2. On the C128 in native 40-column mode, attach the disk as device 8 (VICE: `x128`, then attach the `.d64`).
+3. Type `DLOAD "ANIMATION"` (or `LOAD "ANIMATION",8`) and press Return, then `RUN`.
+4. Wait while the frame files load into banks 1 and 0, then the animation plays. RUN/STOP exits.
+
+Use it when the standard program reports that the animation does not fit, for example a full-screen **Kaleidoscope**. For sparse animations, **None** is smaller and loads faster. Copying a full-screen picture takes about 50 ms, so frames shorter than that play late; the readiness panel says so. Start from a fresh BASIC session: the frames overwrite BASIC variable memory. Verified in the py65 CPU harness with MMU banking; VICE `x128` and physical checks are open.
 
 Start from ordinary C64 BASIC. The first player does not target cartridge environments, alternative KERNAL firmware, accelerators, or other Commodore models.
 

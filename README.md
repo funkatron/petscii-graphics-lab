@@ -355,12 +355,36 @@ Frame durations can differ, especially during the final hold in replay. Use `tim
 2. Set **C64 program** to **Still drawing** or **Selected animation**.
 3. For animation, set **C64 repetitions**: 0 repeats continuously; 1–100 plays that many loops and holds the last frame.
 4. Choose **C64 file format**: **Program (.prg)** for a direct program, or **Disk image (.d64)** for a virtual 1541 floppy containing that program.
-5. Use the Download button. Load the program in a standard C64 emulator or transfer it to your C64, then `RUN`. For a D64, attach the disk as device 8, type `LOAD "*",8,1`, then `RUN`.
-6. Press **RUN/STOP** to exit.
+5. Leave **Expanded memory** at **None** for the standard player. See [Use a RAM Expansion Unit](#use-a-ram-expansion-unit) for large animations.
+6. Use the Download button. Load the program in a standard C64 emulator or transfer it to your C64, then `RUN`. For a D64, attach the disk as device 8, type `LOAD "*",8,1`, then `RUN`.
+7. Press **RUN/STOP** to exit.
 
 The program uses your cell colors and canvas background. **Scroll** with original colors and no backdrop can glide one pixel at a time, or hop four pixels when the loop is faster. Every step in the loop stays up for the same number of television frames. One trip of a 12-second loop runs for about 12.8 seconds on the C64, and four trips of that loop still glide one pixel. The character move starts in the bottom border. Up left and down right copy color in one pass, so a 16×16 picture in those directions uses this player too. A canvas whose color move does not fit that blank, or whose loop is faster still, stays on the whole-cell program. **Backdrop** animation can change the border and background in bands down the screen. Other effects keep the whole-frame player. Graphics-only source-bank-0 artwork uses the C64’s own character ROM. Mixed-bank artwork includes a RAM character set containing the patterns it needs. C64 output allows at most **256 distinct patterns across the entire animation, including a blank**. This limit does not apply to images or videos. Drawings must fit within 40×25 cells. Smaller drawings and animations are centered on the C64 screen. Large or very fast animations may exceed memory or processing limits; the exporter explains what to change.
 
 The player has automated CPU checks. The original ROM-backed path also has full PAL/NTSC VICE checks for representative stills, animation, and disk loading; full-machine verification of the new mixed-bank RAM path and physical C64 checks remain open. See the [C64 output guide](docs/c64-output.md) for loading instructions and timing limits.
+
+### Use a RAM Expansion Unit
+
+A **RAM Expansion Unit (REU)** is a Commodore cartridge with extra memory (1700, 1764, 1750, or a compatible device such as an Ultimate cartridge or VICE’s emulated REU). With **Expanded memory → REU**, every frame is stored in the REU, so animations that are too large for the standard player, such as a full-screen **Kaleidoscope**, can still play.
+
+1. Set **Machine** to **C64**. The REU player runs in C64 mode, so a C128 can run it after `GO64`.
+2. In **Download artwork → Native program (PRG)**, set **Expanded memory** to **REU**. The file format switches to **Disk image (.d64)**, because the frames load from disk.
+3. Check the readiness panel. It lists the REU bytes, the smallest REU that holds them, and the disk blocks used (664 fit on one disk).
+4. Download the disk. It holds `ANIMATION` and frame files `F00`, `F01`, ….
+5. With the REU attached, type `LOAD "ANIMATION",8` and `RUN`. The player loads the frame files into the REU, then plays. Without an REU it prints `REU NOT FOUND` and returns to BASIC.
+
+Limits: one character set per animation (mixed sets need the standard player), up to 40 × 25 cells, one D64 disk. Tested so far in an emulated CPU with an emulated REU; VICE and real-hardware checks are still to come. See [C64 output](docs/c64-output.md#use-a-ram-expansion-unit-reu).
+
+### Use the C128's extra RAM
+
+A C128 has 128 KB of RAM. **Expanded memory → C128 extra RAM** puts every frame in the RAM the standard program does not use, with no cartridge. It holds 48 different full-screen pictures, so a full-screen **Kaleidoscope** plays on a stock C128.
+
+1. Set **Machine** to **C128** (40-col).
+2. In **Download artwork → Native program (PRG)**, set **Expanded memory** to **C128 extra RAM**. The format switches to **Disk image (.d64)**.
+3. Check the readiness panel: bytes used of 96 KB, copy time per frame, and disk blocks.
+4. Download the disk, then on the C128 type `DLOAD "ANIMATION"` and `RUN`.
+
+Keep **None** for animations that already fit: the standard program is smaller for them. Same limits as the REU option, and the same testing status (emulated CPU only so far). See [C64 output](docs/c64-output.md#use-the-c128s-extra-ram).
 
 ## C64 terms and data
 

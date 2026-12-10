@@ -14,6 +14,7 @@ sys.path.insert(0, str(SRC))
 import drawing  # noqa: E402
 import pgl_export  # noqa: E402
 import project_io  # noqa: E402
+from project_store import ProjectError  # noqa: E402
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 SAMPLE = EXAMPLES / "pgl-wordmark.json"
@@ -111,6 +112,60 @@ class PglMcpSmokeTests(unittest.TestCase):
             )
             self.assertTrue(result.get("ok"), result)
             self.assertTrue(Path(result["saved_to"]).is_file())
+
+    def test_c64_reu_disk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "c64.json"
+            project_io.create_project(16, 10, save_path=str(project))
+            drawing.set_tool_state(str(project), {"glyph": 1, "ink": 1})
+            drawing.place_text(str(project), "OK", 1, 1)
+            result = pgl_export.export_native(
+                str(project),
+                mode="animation",
+                format="prg",
+                settings={"effect": "scroll-x", "seconds": 1},
+                expanded_memory="reu",
+                save_path=str(Path(tmp) / "out-reu.d64"),
+            )
+            self.assertTrue(result.get("ok"), result)
+            self.assertEqual(result["format"], "d64")
+            self.assertEqual(Path(result["saved_to"]).stat().st_size, 174848)
+            self.assertEqual(result["reuSize"], 131072)
+            self.assertGreaterEqual(result["dataFiles"], 1)
+            with self.assertRaises(ProjectError):
+                pgl_export.export_native(str(project), expanded_memory="georam")
+
+    def test_c128_bank1_disk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "c128.json"
+            project_io.create_project(16, 10, save_path=str(project), machine="c128")
+            drawing.set_tool_state(str(project), {"glyph": 1, "ink": 1})
+            drawing.place_text(str(project), "OK", 1, 1)
+            result = pgl_export.export_native(
+                str(project),
+                mode="animation",
+                settings={"effect": "scroll-x", "seconds": 1},
+                expanded_memory="c128-bank1",
+                save_path=str(Path(tmp) / "out-bank1.d64"),
+            )
+            self.assertTrue(result.get("ok"), result)
+            self.assertEqual(result["format"], "d64")
+            # Banks 1 and 0 above $4000: up to 97,792 bytes, in whole 16 x 10 pictures (320 bytes).
+            self.assertEqual(result["bank1Limit"], 97280)
+            self.assertLessEqual(result["bank1Bytes"], result["bank1Limit"])
+            c64 = Path(tmp) / "c64.json"
+            project_io.create_project(8, 4, save_path=str(c64))
+            refused = pgl_export.export_native(str(c64), expanded_memory="c128-bank1", save_path=str(Path(tmp) / "x.d64"))
+            self.assertFalse(refused.get("ok"), refused)
+            self.assertIn("C128", refused["error"])
+
+    def test_reu_needs_c64(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "plus4.json"
+            project_io.create_project(8, 4, save_path=str(project), machine="plus4")
+            result = pgl_export.export_native(str(project), expanded_memory="reu", save_path=str(Path(tmp) / "x.d64"))
+            self.assertFalse(result.get("ok"), result)
+            self.assertIn("C64", result["error"])
 
 
 if __name__ == "__main__":
