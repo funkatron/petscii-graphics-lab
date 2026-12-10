@@ -44,6 +44,7 @@ Architecture: [`animation-frames.js`](../animation-frames.js) plans and samples 
 | Space warp, Perspective floor, Curved road, Tunnel flight | `DEPTH_EFFECTS` | [depth-effects.md](depth-effects.md) |
 | Rotating cube, Spinning globe, Rolling drum | `SOLID_EFFECTS` | Texture on solids |
 | Bouncing / Stretching logo, Starfield, Patterned wipe | `INTRO_MOTIONS` + `wipePattern` | Intro-style motion |
+| Kaleidoscope | `kaleidoscope` + `kaleidoLayout` | Scrolling segment mirrored with partner glyphs. Sampled-frame native player (about 32 × 20 max) |
 | Screen melt | `screen-melt` + `meltPattern` | Column melt and return (DOOM-style wipe). Sampled-frame native player |
 
 ### Color (independent of movement)

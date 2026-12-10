@@ -33,6 +33,7 @@ const PY65_SPECS = new Set([
   'tests/diagonal-wave-longitudinal.spec.cjs',
   'tests/fine-scroll.spec.cjs',
   'tests/screen-melt.spec.cjs',
+  'tests/kaleidoscope.spec.cjs',
   'tests/backdrop-bands.spec.cjs',
   'tests/unified.spec.cjs',
 ]);
@@ -86,6 +87,10 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/fld-blinds.spec.cjs');
     set.add('tests/diagonal-wave-longitudinal.spec.cjs');
     set.add('tests/screen-melt.spec.cjs');
+    set.add('tests/kaleidoscope.spec.cjs');
+  }
+  if (changed(/^kaleidoscope\.js$|^glyph-mirror\.js$/)) {
+    set.add('tests/kaleidoscope.spec.cjs');
   }
   if (changed(/^screen-melt\.js$/)) {
     set.add('tests/screen-melt.spec.cjs');

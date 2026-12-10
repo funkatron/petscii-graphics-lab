@@ -3,6 +3,7 @@ import {spaceWarpFrame} from './space-warp.js';
 import {depthSurfaceFrame} from './depth-surfaces.js';
 import {solidMotionFrame, SOLID_EFFECTS} from './solid-motion.js';
 import {screenMeltFrame, SCREEN_MELT_EFFECT} from './screen-melt.js';
+import {kaleidoscopeFrame, kaleidoscopeSamples, KALEIDOSCOPE_EFFECT} from './kaleidoscope.js';
 import {isTedMachine, isVdcMachine} from './machine-modes.js';
 import {
   DEPTH_EFFECTS,
@@ -256,6 +257,9 @@ function samplesPerMotionCycle(source) {
   }
   if (source.effect === 'fld-blinds') {
     return 24;
+  }
+  if (source.effect === KALEIDOSCOPE_EFFECT) {
+    return kaleidoscopeSamples(source);
   }
   if (source.effect === SCREEN_MELT_EFFECT) {
     // The melt and the return each take under half a cycle; give each about half a row per sample.
@@ -998,6 +1002,10 @@ export function animationCells(frame, source) {
     inks.splice(0, inks.length, ...picture.inks);
   } else if (INTRO_MOTIONS.includes(normalized.effect)) {
     const picture = introMotionFrame(phase, normalized);
+    cells.splice(0, cells.length, ...picture.cells);
+    inks.splice(0, inks.length, ...picture.inks);
+  } else if (normalized.effect === KALEIDOSCOPE_EFFECT) {
+    const picture = kaleidoscopeFrame(phase, normalized);
     cells.splice(0, cells.length, ...picture.cells);
     inks.splice(0, inks.length, ...picture.inks);
   } else if (normalized.effect === SCREEN_MELT_EFFECT) {
