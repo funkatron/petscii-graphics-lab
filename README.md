@@ -373,7 +373,18 @@ A **RAM Expansion Unit (REU)** is a Commodore cartridge with extra memory (1700,
 4. Download the disk. It holds `ANIMATION` and frame files `F00`, `F01`, ….
 5. With the REU attached, type `LOAD "ANIMATION",8` and `RUN`. The player loads the frame files into the REU, then plays. Without an REU it prints `REU NOT FOUND` and returns to BASIC.
 
-Limits: one character set per animation (mixed sets need the standard player), up to 40 × 25 cells, one D64 disk. **C128 bank 1** is listed but not available yet. Tested so far in an emulated CPU with an emulated REU; VICE and real-hardware checks are still to come. See [C64 output](docs/c64-output.md#use-a-ram-expansion-unit-reu).
+Limits: one character set per animation (mixed sets need the standard player), up to 40 × 25 cells, one D64 disk. Tested so far in an emulated CPU with an emulated REU; VICE and real-hardware checks are still to come. See [C64 output](docs/c64-output.md#use-a-ram-expansion-unit-reu).
+
+### Use the C128's extra RAM
+
+A C128 has 128 KB of RAM. **Expanded memory → C128 extra RAM** puts every frame in the RAM the standard program does not use, with no cartridge. It holds 48 different full-screen pictures, so a full-screen **Kaleidoscope** plays on a stock C128.
+
+1. Set **Machine** to **C128** (40-col).
+2. In **Download artwork → Native program (PRG)**, set **Expanded memory** to **C128 extra RAM**. The format switches to **Disk image (.d64)**.
+3. Check the readiness panel: bytes used of 96 KB, copy time per frame, and disk blocks.
+4. Download the disk, then on the C128 type `DLOAD "ANIMATION"` and `RUN`.
+
+Keep **None** for animations that already fit: the standard program is smaller for them. Same limits as the REU option, and the same testing status (emulated CPU only so far). See [C64 output](docs/c64-output.md#use-the-c128s-extra-ram).
 
 ## C64 terms and data
 

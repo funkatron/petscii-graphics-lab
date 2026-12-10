@@ -236,7 +236,10 @@ const commands = {
       writeOut(flag('out'), Buffer.from(disk));
       return {
         ok: true, out: flag('out'), machine, format: 'd64', mode, expandedMemory, frameCount: result.frameCount, bytes: disk.length,
-        reuBytes: d.reuBytes, reuSize: d.reuSize, pictures: d.pictures, dataFiles: d.chunks, diskBlocks: d.diskBlocks, playerBytes: d.programBytes,
+        pictures: d.pictures, dataFiles: d.chunks, diskBlocks: d.diskBlocks, playerBytes: d.programBytes,
+        ...(expandedMemory === 'reu'
+          ? { reuBytes: d.reuBytes, reuSize: d.reuSize }
+          : { bank1Bytes: d.bank1Bytes, bank1Limit: d.bank1Limit, copyMs: d.copyMs, copyTooSlow: d.copyTooSlow }),
         readiness: 'ready',
       };
     }

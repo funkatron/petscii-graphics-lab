@@ -400,18 +400,19 @@ def export_native(
 ) -> dict:
     """PRG or D64 for the project's machine: C64, C128 40-col, C128 80-col (VDC) or Plus/4 (TED).
 
-    expanded_memory="reu" (C64 only) writes a D64 with an REU player and frame files; format is forced to d64.
+    expanded_memory="reu" (C64) or "c128-bank1" (C128 40-col) writes a D64 with an expanded-memory
+    player and frame files; format is forced to d64.
     """
     path, data = load_project_data(project_path)
     _check_choice(mode, ("still", "animation"), "mode")
     _check_choice(format, ("prg", "d64"), "format")
-    _check_choice(expanded_memory, ("none", "reu"), "expanded_memory")
-    if expanded_memory == "reu":
+    _check_choice(expanded_memory, ("none", "reu", "c128-bank1"), "expanded_memory")
+    if expanded_memory != "none":
         format = "d64"
     if isinstance(repetitions, bool) or not isinstance(repetitions, int) or not 0 <= repetitions <= 100:
         raise ProjectError("repetitions must be a whole number from 0 to 100 (0 loops forever)")
     machine = data.get("machine", "c64")
-    suffix = "-reu" if expanded_memory == "reu" else ""
+    suffix = {"reu": "-reu", "c128-bank1": "-bank1"}.get(expanded_memory, "")
     out = write_target(save_path, f"{path.stem}-{machine}{suffix}-{mode}.{format}")
     args = [
         "export-native",

@@ -99,6 +99,17 @@ A physical 1541 cannot read a D64 file directly: it needs a compatible tool to w
 
 Limits: C64 machine only (the player runs in C64 mode; a C128 can use it after `GO64`), one character set, up to 40 × 25 cells, at most 7 frame files and 664 blocks on one D64. Verified so far only in the py65 CPU harness with an emulated REU; VICE `-reu` and physical checks are open. Design and phases: [Expanded memory](expanded-memory.md).
 
+### Use the C128's extra RAM
+
+On **Machine → C128** (40-col), **Expanded memory → C128 extra RAM** stores every frame in the C128's own second 64 KB (bank 1) and in the bank-0 RAM under its ROMs. No cartridge is needed. It holds 97,792 bytes: 48 different full-screen 40 × 25 pictures, or more for a smaller canvas.
+
+1. Download the disk. It holds `ANIMATION` and frame files `F00`, `F01`, … (16 KB each).
+2. On the C128 in native 40-column mode, attach the disk as device 8 (VICE: `x128`, then attach the `.d64`).
+3. Type `DLOAD "ANIMATION"` (or `LOAD "ANIMATION",8`) and press Return, then `RUN`.
+4. Wait while the frame files load into banks 1 and 0, then the animation plays. RUN/STOP exits.
+
+Use it when the standard program reports that the animation does not fit, for example a full-screen **Kaleidoscope**. For sparse animations, **None** is smaller and loads faster. Copying a full-screen picture takes about 50 ms, so frames shorter than that play late; the readiness panel says so. Start from a fresh BASIC session: the frames overwrite BASIC variable memory. Verified in the py65 CPU harness with MMU banking; VICE `x128` and physical checks are open.
+
 Start from ordinary C64 BASIC. The first player does not target cartridge environments, alternative KERNAL firmware, accelerators, or other Commodore models.
 
 ## Supported effects and limits

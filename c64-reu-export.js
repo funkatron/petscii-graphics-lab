@@ -7,6 +7,12 @@
  * DMA fetch per canvas row into screen RAM and one into color RAM, so copy time does
  * not depend on how much changed. Timing, repetitions, RUN/STOP and the exit path
  * match the standard players. See docs/expanded-memory.md.
+ *
+ * The same player also targets the C128's own extra RAM (`createC128Bank1Disk`): BASIC 7
+ * stub at `$1C01`, frame files loaded by the KERNAL (`SETBNK`) into bank 1 and into the
+ * bank-0 RAM under the ROMs ($4000-$FEFF of each, 97,792 bytes), and a CPU copier that maps
+ * the picture's bank in (all RAM, no ROM or I/O) only while copying one row with IRQs masked.
+ * The bottom 16 KB is made common RAM so the player and screen stay visible in every bank.
  */
 import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from './c64-player-asm.js';
 import {createD64Files} from './c64-export.js';
@@ -17,6 +23,26 @@ const REU = {command: 0xdf01, c64: 0xdf02, reu: 0xdf04, length: 0xdf07, control:
 const STASH = 0x90;
 const FETCH = 0x91;
 const REGISTERS = [0xdd00, 0xdd02, 0xd011, 0xd016, 0xd018, 0xd020, 0xd021, 0x00cc, 0x0288];
+// C128: editor VIC shadow and IRQ-editor switch (as the standard player), plus the RAM configuration register.
+const C128_REGISTERS = [...REGISTERS, 0x00d8, 0x0a2c, 0xd506];
+const C128_ORIGIN = 0x1c01;
+/** C128 RAM the player uses in each bank: above 16 KB of common RAM, below the MMU registers at $FF00. */
+export const BANK1_START = 0x4000;
+export const BANK1_END = 0xff00;
+const REGION_BYTES = BANK1_END - BANK1_START;
+// $FF00 values that map one bank as all RAM, including $D000-$DFFF (I/O would hide frame data there).
+// Bank 1 first (no expansion needed), then bank 0 under the BASIC/KERNAL ROMs.
+const C128_REGIONS = [{bank: 1, mmu: 0x7f}, {bank: 0, mmu: 0x3f}];
+export const BANK1_BYTES = REGION_BYTES * C128_REGIONS.length;
+const SETBNK = 0xff68;
+// Copy cost: screen rows ~15 cycles/byte + ~90/row; color rows go through a common-RAM
+// buffer (bank 1 read with I/O off, then written to color RAM with I/O on), ~29 cycles/byte + ~110/row.
+const PAL_CYCLES_PER_TICK = 985248 / 60;
+export function bank1CopyCycles(columns, rows) {
+  return rows * (44 * columns + 200) + 200;
+}
+const REU_HOST = {kind: 'reu', origin: ORIGIN, registers: REGISTERS, c128: false};
+const BANK1_HOST = {kind: 'bank1', origin: C128_ORIGIN, registers: C128_REGISTERS, c128: true};
 /** Common REU sizes, smallest first, for the "needs at least" label. */
 export const REU_SIZES = [128, 256, 512, 1024, 2048, 4096, 8192, 16384].map((kb) => kb * 1024);
 export const REU_MISSING_TEXT = 'REU NOT FOUND';
@@ -103,7 +129,7 @@ export function createC64ReuProgram(input) {
     for (let at = 0; at < reuBytes; at += chunkSize) chunks.push({offset: at, length: Math.min(chunkSize, reuBytes - at)});
     const stub = basicSysStub(ORIGIN);
     program = assemble(stub.entry, (asm) => emitPlayer(asm, {
-      background, charset: encoded.charset, repetitions, chunks, buffer: planned, columns, rows,
+      host: REU_HOST, background, charset: encoded.charset, repetitions, chunks, buffer: planned, columns, rows,
       screenOffset, cellCount, frameCount, ticks, frameSlots: encoded.frameSlots, pictureBytes: encoded.pictureBytes,
     }));
     program.stub = stub;
@@ -150,7 +176,7 @@ export function createC64ReuDisk(input) {
 }
 
 function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
-  const {background, charset, repetitions, chunks, buffer, columns, rows, screenOffset, cellCount, frameCount, ticks, frameSlots, pictureBytes} = plan;
+  const {host, background, charset, repetitions, chunks, buffer, columns, rows, screenOffset, cellCount, frameCount, ticks, frameSlots, pictureBytes} = plan;
   const lda = (v) => emit(0xa9, v & 255);
   const sta = (a) => abs(0x8d, a);
   // Branch anywhere: the opposite branch skips a JMP (BNE↔BEQ, BCC↔BCS differ in bit 5).
@@ -161,11 +187,16 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
 
   // Save scratch zero page and display registers, as the standard players do.
   for (let z = 0xfb; z <= 0xfe; z++) emit(0xa5, z, 0x48);
-  for (const address of REGISTERS) {
+  for (const address of host.registers) {
     abs(0xad, address);
     emit(0x48);
   }
   emit(0xd8);
+  if (host.kind === 'bank1') {
+    abs(0xad, 0xff00);
+    sta('mmu');
+    abs(0x4c, 'loadFiles');
+  }
   // Detect: the REU's C64-address registers hold what was written; open I/O reads differ.
   for (const [address, value] of [[0xdf02, 0x55], [0xdf03, 0xaa], [0xdf02, 0xaa], [0xdf03, 0x55]]) {
     lda(value);
@@ -178,8 +209,14 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   emit(0xc9, 0x55);
   far(0xd0, 'noReu');
 
-  // Load each data file into the buffer and stash it in REU RAM.
+  // Load each data file into the buffer and stash it in REU RAM (C128: straight into bank 1).
+  label('loadFiles');
   chunks.forEach((chunk, index) => {
+    if (host.kind === 'bank1') {
+      lda(chunk.bank);
+      emit(0xa2, 0);
+      abs(0x20, SETBNK);
+    }
     lda(1);
     emit(0xa6, 0xba);
     branch(0xd0, `dev${index}`);
@@ -192,11 +229,13 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     immLabel(0xa0, `name${index}`, true);
     abs(0x20, 0xffbd);
     lda(0);
-    emit(0xa2, buffer & 255, 0xa0, buffer >> 8);
+    const target = host.kind === 'bank1' ? chunk.address : buffer;
+    emit(0xa2, target & 255, 0xa0, target >> 8);
     abs(0x20, 0xffd5);
     branch(0x90, `loaded${index}`);
     abs(0x4c, 'loadError');
     label(`loaded${index}`);
+    if (host.kind === 'bank1') return;
     for (const [address, value] of [
       [0xdf02, buffer & 255], [0xdf03, buffer >> 8],
       [0xdf04, chunk.offset & 255], [0xdf05, (chunk.offset >> 8) & 255], [0xdf06, chunk.offset >> 16],
@@ -207,6 +246,15 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     }
   });
 
+  if (host.kind === 'bank1') {
+    // Loads done: default load bank again, then share the bottom 16 KB (player, screen) with bank 1.
+    lda(0);
+    emit(0xaa);
+    abs(0x20, SETBNK);
+    abs(0xad, 0xd506);
+    emit(0x09, 0x07);
+    sta(0xd506);
+  }
   // Display setup: VIC bank 0, ROM character set, canvas surround cleared.
   abs(0xad, 0xdd02);
   emit(0x09, 3);
@@ -218,6 +266,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   for (const [address, value] of [
     [0xd011, 0x1b], [0xd016, 8], [0xd018, charset ? 0x17 : 0x15],
     [0xd020, background], [0xd021, background], [0xcc, 1], [0x0288, 4],
+    ...(host.c128 ? [[0x00d8, 255], [0x0a2c, charset ? 0x17 : 0x15]] : []),
   ]) {
     lda(value);
     sta(address);
@@ -258,6 +307,15 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     emit(0xb1, 0xfb);
     sta(target);
     emit(0xc8);
+  }
+  if (host.kind === 'bank1') {
+    // The CPU copy takes a few jiffies: start the clock before the first picture, not after it.
+    abs(0xad, 'started');
+    branch(0xd0, 'clockRunning');
+    abs(0xee, 'started');
+    emit(0xa5, 0xa2);
+    sta('lastTick');
+    label('clockRunning');
   }
   abs(0x20, 'drawFrame');
   emit(0x18, 0xa5, 0xfb, 0x69, 5, 0x85, 0xfb);
@@ -327,6 +385,11 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   emit(0xe8);
   branch(0xd0, 'noReuText');
   label('loadError');
+  if (host.kind === 'bank1') {
+    lda(0);
+    emit(0xaa);
+    abs(0x20, SETBNK);
+  }
   emit(0xa2, 0);
   label('loadErrorText');
   abs(0xbd, 'loadErrorMessage');
@@ -337,7 +400,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
 
   label('exitNoReset');
   // Nothing on screen was changed; restore and return without clearing so the message stays.
-  for (const address of [...REGISTERS].reverse()) {
+  for (const address of [...host.registers].reverse()) {
     emit(0x68);
     sta(address);
   }
@@ -345,7 +408,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   emit(0x60);
 
   label('exit');
-  for (const address of [...REGISTERS].reverse()) {
+  for (const address of [...host.registers].reverse()) {
     emit(0x68);
     sta(address);
   }
@@ -354,8 +417,117 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   abs(0x20, 0xffd2);
   emit(0x60);
 
-  // Copy one picture: per row, one DMA into screen RAM and one into color RAM.
   label('drawFrame');
+  if (host.kind === 'bank1') emitBank1Copy({emit, label, abs, branch}, plan, {lda, sta});
+  else emitReuCopy({emit, label, abs, branch}, plan, {lda, sta});
+
+  // Variables.
+  for (const name of ['remaining', 'started', 'lastTick', 'delay', 'delayHigh', 'source', 'sourceMid', 'sourceHigh',
+    'dest', 'destHigh', 'from', 'fromMid', 'fromHigh', 'left', 'leftHigh', ...(host.kind === 'bank1' ? ['mmu'] : [])]) {
+    label(name);
+    emit(0);
+  }
+  label('missingText');
+  for (const c of REU_MISSING_TEXT) emit(c.charCodeAt(0));
+  emit(13, 0);
+  label('loadErrorMessage');
+  for (const c of REU_LOAD_ERROR_TEXT) emit(c.charCodeAt(0));
+  emit(13, 0);
+  chunks.forEach((_, index) => {
+    label(`name${index}`);
+    for (const c of chunkName(index)) emit(c.charCodeAt(0));
+  });
+  label('records');
+  frameSlots.forEach((slot, i) => {
+    if (host.kind === 'bank1') {
+      // C128: picture address, then the $FF00 value that maps its bank.
+      const {address, mmu} = plan.places[slot];
+      emit(ticks[i] & 255, ticks[i] >> 8, address & 255, address >> 8, mmu);
+      return;
+    }
+    const address = slot * pictureBytes;
+    emit(ticks[i] & 255, ticks[i] >> 8, address & 255, (address >> 8) & 255, address >> 16);
+  });
+}
+
+// C128 banks 0/1: per row, map the picture's bank (all RAM; record byte 5 holds its $FF00 value) with IRQs masked and copy with LDA abs,Y / STA abs,Y
+// (operands patched in place; the code is in common RAM), then restore the caller's MMU setup.
+// Screen RAM ($0400) is common, so screen rows copy directly. Color RAM is I/O, so a color row is
+// read into a common-RAM buffer first and written to $D800 after the caller's setup is back.
+function emitBank1Copy({emit, label, abs, branch}, plan, {lda, sta}) {
+  const {columns, rows, screenOffset, cellCount} = plan;
+  const operand = (name) => {
+    label(name);
+    emit(0);
+    label(name + 'High');
+    emit(0);
+  };
+  for (const [part, base, extra] of [['screen', 0x0400, 0], ['color', 0xd800, cellCount]]) {
+    lda((base + screenOffset) & 255);
+    sta(`${part}To`);
+    lda((base + screenOffset) >> 8);
+    sta(`${part}ToHigh`);
+    emit(0x18);
+    abs(0xad, 'source');
+    emit(0x69, extra & 255);
+    sta(`${part}From`);
+    abs(0xad, 'sourceMid');
+    emit(0x69, (extra >> 8) & 255);
+    sta(`${part}FromHigh`);
+    emit(0xa2, rows);
+    label(`${part}Row`);
+    emit(0x78);
+    abs(0xad, 'sourceHigh');
+    sta(0xff00);
+    emit(0xa0, columns - 1);
+    label(`${part}Byte`);
+    emit(0xb9);
+    operand(`${part}From`);
+    if (part === 'screen') {
+      emit(0x99);
+      operand(`${part}To`);
+    } else {
+      abs(0x99, 'rowBuffer');
+    }
+    emit(0x88);
+    branch(0x10, `${part}Byte`);
+    abs(0xad, 'mmu');
+    sta(0xff00);
+    emit(0x58);
+    if (part === 'color') {
+      emit(0xa0, columns - 1);
+      label('colorWrite');
+      abs(0xb9, 'rowBuffer');
+      emit(0x99);
+      operand('colorTo');
+      emit(0x88);
+      branch(0x10, 'colorWrite');
+    }
+    emit(0x18);
+    abs(0xad, `${part}To`);
+    emit(0x69, 40);
+    sta(`${part}To`);
+    branch(0x90, `${part}ToSame`);
+    abs(0xee, `${part}ToHigh`);
+    label(`${part}ToSame`);
+    emit(0x18);
+    abs(0xad, `${part}From`);
+    emit(0x69, columns);
+    sta(`${part}From`);
+    branch(0x90, `${part}FromSame`);
+    abs(0xee, `${part}FromHigh`);
+    label(`${part}FromSame`);
+    emit(0xca);
+    branch(0xd0, `${part}Row`);
+  }
+  emit(0x60);
+  label('rowBuffer');
+  for (let i = 0; i < 40; i++) emit(0);
+}
+
+// Copy one picture: per row, one DMA into screen RAM and one into color RAM.
+function emitReuCopy({emit, label, abs, branch}, plan, {lda, sta}) {
+  const {columns, rows, screenOffset, cellCount} = plan;
   for (const [part, base, extra] of [['screen', 0x0400, 0], ['color', 0xd800, cellCount]]) {
     // destination = base + screenOffset; source = picture + extra
     lda((base + screenOffset) & 255);
@@ -405,26 +577,91 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     branch(0xd0, `${part}Row`);
   }
   emit(0x60);
+}
 
-  // Variables.
-  for (const name of ['remaining', 'started', 'lastTick', 'delay', 'delayHigh', 'source', 'sourceMid', 'sourceHigh',
-    'dest', 'destHigh', 'from', 'fromMid', 'fromHigh', 'left', 'leftHigh']) {
-    label(name);
-    emit(0);
+/**
+ * C128 (40-col) extra RAM: player PRG at $1C01 plus frame data files that load into bank 1 and
+ * into bank-0 RAM above $4000. Same input as createC64ReuProgram. Needs no expansion; holds
+ * BANK1_BYTES (97,792) of pictures. A picture never straddles the two banks.
+ */
+export function createC128Bank1Program(input) {
+  const {columns, rows, background, frames, repetitions = 0} = input;
+  if (!Number.isInteger(background) || background < 0 || background > 15) throw Error('Invalid C128 extra RAM display settings');
+  if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
+    throw Error('C128 extra RAM repetitions must be a whole number from 0 to 100 (0 loops continuously)');
   }
-  label('missingText');
-  for (const c of REU_MISSING_TEXT) emit(c.charCodeAt(0));
-  emit(13, 0);
-  label('loadErrorMessage');
-  for (const c of REU_LOAD_ERROR_TEXT) emit(c.charCodeAt(0));
-  emit(13, 0);
-  chunks.forEach((_, index) => {
-    label(`name${index}`);
-    for (const c of chunkName(index)) emit(c.charCodeAt(0));
+  const encoded = encodeReuPictures({columns, rows, frames});
+  const ticks = cumulativeJiffies(frames, 'C128 extra RAM');
+  const size = encoded.pictureBytes;
+  const perRegion = Math.floor(REGION_BYTES / size);
+  const maxPictures = perRegion * C128_REGIONS.length;
+  const bank1Bytes = encoded.pictures.length * size;
+  const fits = encoded.pictures.length <= maxPictures;
+  const regions = C128_REGIONS.map((region) => ({...region, data: [], used: 0}));
+  const places = encoded.pictures.map((picture, slot) => {
+    const region = regions[Math.floor(slot / perRegion)];
+    if (!region) return {address: 0, mmu: 0};
+    const address = BANK1_START + region.used;
+    region.data.push(picture);
+    region.used += size;
+    return {address, mmu: region.mmu};
   });
-  label('records');
-  frameSlots.forEach((slot, i) => {
-    const address = slot * pictureBytes;
-    emit(ticks[i] & 255, ticks[i] >> 8, address & 255, (address >> 8) & 255, address >> 16);
-  });
+  // 16 KB data files: at most three per bank, so the disk directory (8 entries) always has room.
+  const chunks = [];
+  for (const region of regions) {
+    const data = new Uint8Array(region.used);
+    region.data.forEach((picture, i) => data.set(picture, i * size));
+    for (let at = 0; at < data.length; at += 0x4000) {
+      chunks.push({bank: region.bank, address: BANK1_START + at, bytes: data.subarray(at, Math.min(at + 0x4000, data.length))});
+    }
+  }
+  const stub = basicSysStub(C128_ORIGIN);
+  const program = assemble(stub.entry, (asm) => emitPlayer(asm, {
+    host: BANK1_HOST, background, charset: encoded.charset, repetitions, chunks, buffer: BANK1_START, columns, rows,
+    screenOffset: centeredScreenOffset(columns, rows), cellCount: columns * rows, frameCount: frames.length, ticks,
+    frameSlots: encoded.frameSlots, pictureBytes: size, places,
+  }));
+  const end = stub.entry + program.bytes.length;
+  const prg = new Uint8Array([C128_ORIGIN & 255, C128_ORIGIN >> 8, ...stub.stub, ...program.bytes]);
+  const files = [{name: 'ANIMATION', bytes: prg}, ...chunks.map((chunk, index) => {
+    const bytes = new Uint8Array(chunk.bytes.length + 2);
+    bytes[0] = chunk.address & 255;
+    bytes[1] = chunk.address >> 8;
+    bytes.set(chunk.bytes, 2);
+    return {name: chunkName(index), bytes, bank: chunk.bank};
+  })];
+  const diskBlocks = files.reduce((sum, file) => sum + Math.ceil(file.bytes.length / 254), 0);
+  const copyCycles = bank1CopyCycles(columns, rows);
+  const shortestTicks = Math.min(...ticks);
+  const diagnostics = {
+    renderer: 'c128-bank1',
+    programBytes: prg.length - 2,
+    programEnd: end,
+    bank1Bytes,
+    bank1Limit: maxPictures * size,
+    banksUsed: regions.filter((region) => region.used).map((region) => region.bank),
+    pictures: encoded.pictures.length,
+    maxPictures,
+    frames: frames.length,
+    chunks: chunks.length,
+    diskBlocks,
+    diskLimit: 664,
+    charset: encoded.charset,
+    copyMs: Math.round(copyCycles / 985.248),
+    // The jiffy clock catches up after a long copy, but frames shorter than the copy play late.
+    copyTooSlow: copyCycles > shortestTicks * PAL_CYCLES_PER_TICK,
+  };
+  if (!input.analyze) {
+    if (!fits) {
+      throw Error(`This animation needs ${bank1Bytes.toLocaleString('en-US')} bytes of pictures; C128 extra RAM holds ${diagnostics.bank1Limit.toLocaleString('en-US')} (${maxPictures} different ${columns} × ${rows} pictures). Use a shorter loop or a smaller canvas.`);
+    }
+    if (end > BANK1_START) throw Error('This animation has too many frames for the C128 extra RAM player tables. Use a shorter loop.');
+  }
+  return {bytes: prg, files, diagnostics};
+}
+
+/** D64 with the C128 extra RAM player and its data files. */
+export function createC128Bank1Disk(input) {
+  const program = createC128Bank1Program(input);
+  return {...program, disk: createD64Files(program.files.map(({name, bytes}) => ({name, bytes})))};
 }

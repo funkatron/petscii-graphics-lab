@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-12-10 — Expanded memory phase 3: C128 extra RAM (0.37.10)
+
+**What:** **Expanded memory → C128 extra RAM** (value `c128-bank1`, Machine C128 40-col) downloads `<project>-c128-ram-…d64`: a BASIC 7 player at `$1C01` plus 16 KB frame files that `SETBNK`/`LOAD` into bank 1 and into bank-0 RAM above `$4000` (97,792 bytes, 48 full-screen pictures). The copier runs from 16 KB bottom common RAM, maps the picture's bank as all RAM (`$7F`/`$3F`) with IRQs masked one row at a time, and stages color rows through a buffer. Measured first: bank 1 alone is smaller than the standard player's bank-0 budget, so both banks are used; sparse animations should stay on None. A 40 × 25 Kaleidoscope fails the standard C128 player and fits here (80,000 bytes). C64 REU output is byte-identical to 0.37.9. New `tests/c128-emulate.py` (py65 with MMU banking). MCP `expanded_memory="c128-bank1"`.
+**Tested:** `node --test tests/*.unit.mjs` 307 pass (7 new in `c128-bank1-export.unit.mjs`). Chromium 60 passed (CI-selected set plus d64, c64-native, c64-paired, c64-timing-override, machine-modes, export-copy, download-actions, export-format-sync; `c64-reu.spec` now runs an extra RAM disk under `c128-emulate.py`). MCP unittest 77 pass; editor parity 30 comparisons, 0 mismatches. No local WebKit; no VICE `x128` or hardware run.
+
 ## 2026-12-10 — Expanded memory phase 2: REU in the editor and MCP (0.37.9)
 
 **What:** Native program tab gains **Expanded memory**: None (default), REU, and C128 bank 1 (disabled until phase 3). REU is enabled on Machine C64 only (the phase-1 player runs in C64 mode); it forces and locks Disk image (.d64) and downloads `<project>-c64-reu-…d64` from `createC64ReuDisk` with the same frames and repetitions as the standard player. The readiness panel shows REU bytes, required REU size, disk blocks, player bytes and data files. The setting is export-panel state, not a project field (like file format), so project validation is unchanged. MCP `export_native(expanded_memory="reu")` mirrors it; editor parity compares the REU disk byte for byte.

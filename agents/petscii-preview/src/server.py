@@ -774,13 +774,13 @@ def export_native(
     allow_timing_overrun: bool = False,
     save_path: Optional[str] = None,
     expanded_memory: Annotated[
-        Literal["none", "reu"],
-        Field(description="reu: C64 only. Frames go to a RAM Expansion Unit; always writes a .d64 with ANIMATION and F00… files."),
+        Literal["none", "reu", "c128-bank1"],
+        Field(description="reu: C64 only, frames in a RAM Expansion Unit. c128-bank1: C128 40-col only, frames in the C128's bank 1 (about 48 KB). Both always write a .d64 with ANIMATION and F00… files."),
     ] = "none",
 ) -> dict:
     """
     Native .prg or .d64 for the project's machine, using the editor's exporters: C64 and C128 40-col
-    (VIC), C128 80-col (VDC), Plus/4 (TED). expanded_memory="reu" matches the editor's Expanded memory → REU.
+    (VIC), C128 80-col (VDC), Plus/4 (TED). expanded_memory matches the editor's Expanded memory (REU, C128 bank 1).
     """
     return pgl_export.export_native(
         project_path, mode=mode, format=format, repetitions=repetitions, settings=_settings(animation),

@@ -1,5 +1,6 @@
-// Expanded memory → REU: the editor downloads a multi-file D64 whose player, run under py65
-// with an emulated REU, shows the editor's own planned frames in order.
+// Expanded memory: the editor downloads a multi-file D64 whose player shows the editor's own
+// planned frames in order — REU under py65 with an emulated REU (c64-emulate.py), and C128 bank 1
+// (extra RAM) under py65 with MMU banking (c128-emulate.py).
 const {test,expect,ui,download,contents,loadProject,project}=require('./helpers.cjs');
 const {spawnSync}=require('node:child_process');
 
@@ -73,7 +74,42 @@ test('REU reports mixed character sets, and other machines cannot choose it',asy
  await ui(page,'#exportC64');await expect(page.locator('#status')).toContainText('C64 export failed');await expect(page.locator('#status')).toContainText('character sets');
  await expect(page.locator('#c64Memory option[value="c128-bank1"]')).toBeDisabled();
  await loadProject(page,project([160],1,1,{machine:'c128'}));
- await expect(page.locator('#c64Memory')).toHaveValue('none');await expect(page.locator('#c64Memory')).toBeEnabled();await expect(page.locator('#c64Memory option[value="reu"]')).toBeDisabled();await expect(page.locator('#c64Format')).toBeEnabled();
+ await expect(page.locator('#c64Memory')).toHaveValue('none');await expect(page.locator('#c64Memory')).toBeEnabled();await expect(page.locator('#c64Memory option[value="reu"]')).toBeDisabled();await expect(page.locator('#c64Memory option[value="c128-bank1"]')).toBeEnabled();await expect(page.locator('#c64Format')).toBeEnabled();
  await loadProject(page,project([160],1,1,{machine:'plus4'}));
  await expect(page.locator('#c64Memory')).toBeDisabled();await expect(page.locator('#c64Memory')).toHaveValue('none');
+});
+
+test('Expanded memory C128 extra RAM downloads a disk whose player shows the planned frames',async({page})=>{
+ const W=16,H=4,grid=Array.from({length:W*H},(_,i)=>i%7===0?'':[160,102,81,87,90,78,77][i%7]),cellColors=grid.map((_,i)=>(i*5)%16);
+ await loadProject(page,project(grid,W,H,{machine:'c128',cellColors,animation:{effect:'scroll-x',colorEffect:'color-wave',motionCycles:1,colorCycles:1,seconds:1,scale:1,background:'dark'}}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','2');
+ await ui(page,'#c64Memory','selectOption','c128-bank1');
+ await expect(page.locator('#c64Format')).toHaveValue('d64');await expect(page.locator('#c64Format')).toBeDisabled();
+ await expect(page.locator('#exportC64')).toHaveText('Download C128 extra RAM disk (.d64)');
+ await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');
+ await expect(page.locator('#c64Readiness')).toContainText('bytes in banks 0 and 1');
+ const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
+ expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-c128-ram-.*-'+W+'x'+H+'\\.d64$'));
+ await expect(page.locator('#status')).toContainText('C128 extra RAM disk:');
+ const files=readFiles(await contents(file));
+ expect(files.map(f=>f.name)).toEqual(['ANIMATION','F00']);
+ expect([...files[0].bytes.subarray(0,2)]).toEqual([0x01,0x1c]);expect([...files[1].bytes.subarray(0,2)]).toEqual([0x00,0x40]);
+ const planned=await page.evaluate(()=>window.reuPlannedFrames(true));expect(planned.length).toBeGreaterThan(2);
+ const changes=planned.filter((f,k)=>k===0||JSON.stringify([f.cells,f.inks])!==JSON.stringify([planned[k-1].cells,planned[k-1].inks]));
+ const run=spawnSync('python3',['tests/c128-emulate.py'],{input:JSON.stringify({prg:[...files[0].bytes],files:{F00:[...files[1].bytes]},stopAfterTicks:200}),encoding:'utf8',maxBuffer:1e8});
+ expect(run.status,run.stderr).toBe(0);const out=JSON.parse(run.stdout);
+ expect(out.loads).toEqual([{name:'F00',address:0x4000,length:files[1].bytes.length-2,bank:1}]);
+ // Two repetitions, then the last frame holds until RUN/STOP.
+ expect(out.snapshots.length).toBeGreaterThanOrEqual(changes.length);
+ changes.forEach((frame,k)=>expectPicture(out.snapshots[k],frame,W,H,'frame '+k));
+ expectPicture(out.snapshots.at(-1),planned.at(-1),W,H,'held frame');
+ // A full-screen 40 × 25 scroll (40 different pictures, 80,000 bytes) fits in banks 0 and 1.
+ const dense=Array.from({length:40*25},(_,i)=>(i*7)%128);
+ await loadProject(page,project(dense,40,25,{machine:'c128',animation:{effect:'scroll-x',motionCycles:2,seconds:8,scale:1,background:'dark'}}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
+ await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('80,000 / 96,000 bytes in banks 0 and 1');
+ // A color wave that does not line up with the scroll makes more than 48 different pictures.
+ await loadProject(page,project(dense,40,25,{machine:'c128',cellColors:dense.map((_,i)=>i%16),animation:{effect:'scroll-x',colorEffect:'color-wave',motionCycles:2,colorCycles:3,seconds:8,scale:1,background:'dark'}}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
+ await expect(page.locator('#c64Readiness')).toContainText('Needs adjustment');await expect(page.locator('#c64Readiness')).toContainText('C128 extra RAM holds 96,000');
 });
