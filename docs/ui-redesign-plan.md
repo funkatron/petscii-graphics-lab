@@ -17,7 +17,7 @@ The mockups are the design canvas “PETSCII Graphics Lab redesign” (six board
 │ Pick │                    the picture                        │  stage
 │ Fill │                                                       │
 │ Line │                                                       │
-│ Box  │                                                       │
+│ Rect │                                                       │
 │Select│          ┌── tray rises here (glyphs or motion) ──┐   │
 │ Type │          │                                        │   │
 │ Undo │          └────────────────────────────────────────┘   │
@@ -38,19 +38,21 @@ The mockups are the design canvas “PETSCII Graphics Lab redesign” (six board
 
 **Terms.** A *mode* is a state where the same action gives a different result. A *quasimode* is a mode held by a physical action, such as holding a finger down; letting go ends it. *Brush keys* are the two dock buttons, **Glyph** and **Ink**, that say which parts of a cell the brush changes.
 
-## Decisions needed before coding
+## Decisions (owner, 11 December 2026)
 
-Each row changes a rule in [AGENTS.md](../AGENTS.md) or an earlier owner decision. The plan assumes the **Default** column unless the owner says otherwise.
+Each row changes a rule in [AGENTS.md](../AGENTS.md) or an earlier owner decision.
 
-| # | Question | Default in this plan | Affects |
+| # | Question | Decision | Affects |
 | --- | --- | --- | --- |
-| D1 | Rename visible tool names: Paint → **Draw**, Eraser → **Erase**, Rectangle → **Box**? | Yes. Element IDs stay (`#paint`, `#erase`, `#tool-rectangle`). | Phase 2, README, tests that match visible text |
-| D2 | Pick currently has a third option, **Pick background from canvas**. Keep it? | Remove. Background is set from the dock’s Background button. | Phase 1 |
-| D3 | Pick currently copies ink *or* glyph, never both. With both keys on, Pick copies both. Accept? | Yes. | Phase 1 |
-| D4 | One neutral dark chrome for every machine, or keep the three machine themes (C64C ivory, C128 gray, Plus/4 charcoal)? | Keep the theme system; add the new layout to all three. Dark neutral becomes a fourth `data-ui-theme` chosen in Commands. | Phase 3, [styles/README.md](../styles/README.md) |
-| D5 | Remove the read-only animation preview in favor of the Motion monitor? | Yes, but only after the Phase 6 spike passes on a real iPad. | Phase 6, AGENTS.md “Animation” decision |
-| D6 | **Tap endpoints** stays opt-in (owner decision, November 2026). Move the switch to the Commands sheet? | Yes. | Phase 5 |
-| D7 | Add a left-handed layout (rail on the right)? | Yes, as a Commands setting. | Phase 3 |
+| D1 | Visible tool names | Paint → **Draw**, Eraser → **Erase**, Rectangle → **Rect**. Element IDs stay (`#paint`, `#erase`, `#tool-rectangle`). | Phase 2, README, tests that match visible text |
+| D2 | **Pick background from canvas** | Removed. Background is set from the dock’s Background button. | Phase 1 |
+| D3 | Pick with both keys on | Copies glyph and ink together. | Phase 1 |
+| D4 | Erase and the brush keys | Erase ignores the keys and always empties the cell. | Phase 1 |
+| D5 | Themes | Keep the three machine themes. Add dark neutral as a fourth `data-ui-theme`, chosen in Commands. | Phase 3, [styles/README.md](../styles/README.md) |
+| D6 | Read-only animation preview | Replace it with the Motion monitor if the Phase 6 iPad test passes. Otherwise keep today’s preview inside the new tray. | Phase 6, AGENTS.md “Animation” decision |
+| D7 | **Tap endpoints** | Stays opt-in. The switch moves to the Commands sheet. | Phase 5 |
+| D8 | Left-handed layout | Yes, as a Commands setting (rail on the right). | Phase 3 |
+| D9 | Filled rectangle | New. An **Outline / Filled** switch in a fixed dock slot, active only while Rect is selected and dimmed otherwise. | Phase 2 (switch in the current strip), Phase 3 (moves to the dock) |
 
 ## Phase overview
 
@@ -101,6 +103,7 @@ Every phase also needs: an `app-version.js` bump, a changelog entry, README cont
    - If `brushGlyphOn`: run the existing glyph branch (empty cell selects Erase; otherwise set `glyph`, update `recentGlyphs`, call `saveGlyphBrowser()`).
    - Status text: “Picked glyph and ink”, “Picked glyph” or “Picked ink”.
    - Delete the `'background'` branch (decision D2).
+   - Erase always empties the cell and ignores the keys (decision D4): in the `onCell` callback of `createPainter`, the erasing branch no longer reads the mode.
 6. **Auto-on rule.** In `chooseGlyph(code)` set `brushGlyphOn = true`. In the ink swatch click handler (built by `rebuildInkPalettes()`) set `brushInkOn = true`. Call `brushKeysUi.refresh()` after each.
 7. **Markup.** Put the two keys in the drawing strip immediately after `#inkQuick`. Each key is a `<button aria-pressed>` at least 44 px tall containing a preview (a 24 px canvas for the glyph, a swatch for the ink), the word **Glyph** or **Ink**, and a state word: “On”, or “Off · kept”.
 8. **Off state.** Give an off key a dashed empty preview. Do not rely on color alone.
@@ -142,7 +145,7 @@ Every phase also needs: an `app-version.js` bump, a changelog entry, README cont
 | Pick | Eyedropper | A second pencil shape |
 | Fill | Tilted bucket with a drop | A shape that reads as a trash can |
 | Line | Diagonal with two end dots | Bare diagonal |
-| Box | Rectangle outline | Unchanged idea |
+| Rect | Rectangle outline | Unchanged idea |
 | Select | Dashed rectangle | Four corner brackets (reads as “full screen”) |
 | Type | Letter A beside a cursor | Lone text cursor |
 
@@ -152,13 +155,15 @@ Every phase also needs: an `app-version.js` bump, a changelog entry, README cont
 2. **Markup.** Each tool button becomes `<button id="…" class="tool-key" aria-pressed>` + `toolIconSvg(id)` + `<span class="tool-word">Draw</span>`. Remove the glyph characters from `toolNames` (`'╱ Line'` becomes `'Line'`).
 3. **Geometry** in `styles/shell.css`: `.tool-key` is 68 × 60 px, column layout, 12 px label. This replaces the 38 px compact icon rule in AGENTS.md; update that sentence in Phase 8.
 4. **Renames** (decision D1): change visible text only. Keep IDs and accessible names consistent with the visible word.
-5. **Phone width** (below 700 px): the strip scrolls sideways; labels stay.
+5. **Filled rectangle** (decision D9): add `let rectFilled = false` and a two-button switch `#rectStyle` (**Outline**, **Filled**) in a fixed slot at the end of the tool group. Use `inert` and dimming when the tool is not Rect; never remove it from layout. In `applyToolPreview` (`editor/drawing-tools.js`) the rectangle branch fills every cell inside the dragged rectangle when `filled` is true. The fill obeys the brush keys. One drag is one Undo step. Save `rectFilled` in `petscii-workspace-prefs`.
+6. **Phone width** (below 700 px): the strip scrolls sideways; labels stay.
 
 ### Tests
 
 - `tests/drawing-tools.spec.cjs`: each tool button has non-empty visible text equal to its accessible name.
 - A layout test at 1180 × 820 and 820 × 1180: all ten buttons are at least 44 × 44 px and none overlap.
 - Update specs that locate tools by old visible text (`Paint`, `Eraser`, `Rectangle`).
+- Filled Rect: drag from (1,1) to (3,3) with Filled on changes nine cells; with Outline, eight. One Undo restores all.
 
 ### Done when
 
@@ -193,7 +198,7 @@ Every phase also needs: an `app-version.js` bump, a changelog entry, README cont
 7. **Canvas fit.** `fit()` in `editor/canvas-view.js` already measures the frame through `computeFitLayout({ availableW, availableH, … })`. Confirm it reads the stage box, not the window. Remove the monitor bezel padding if it costs more than 8 px per side.
 8. **Stage hint.** Keep `#stageHint` as an overlay at the bottom of the stage, so it takes no layout height.
 9. **Selection bar.** `selectionBar` (Move, Duplicate, Delete, Deselect) becomes an overlay anchored above the selection rectangle. It must not change the canvas size.
-10. **Left-handed layout** (D7): a `leftHanded` boolean in `petscii-workspace-prefs`; when true, swap the grid columns.
+10. **Left-handed layout** (D8): a `leftHanded` boolean in `petscii-workspace-prefs`; when true, swap the grid columns.
 11. **Phone** (`tests/phone-workspace.spec.cjs`, 390 px wide): same order as portrait; the rail scrolls sideways; the dock shows the brush keys, All glyphs and a single scrolling ink row.
 
 ### Tests
@@ -282,7 +287,7 @@ Every phase also needs: an `app-version.js` bump, a changelog entry, README cont
 
 ## Phase 6: Motion tray and monitor
 
-**Goal.** Animation settings move to a tray. The animation plays in a small monitor while the picture stays editable. This removes the read-only preview mode (decision D5).
+**Goal.** Animation settings move to a tray. The animation plays in a small monitor while the picture stays editable. This removes the read-only preview mode (decision D6).
 
 **Do the spike first. Do not start the steps until it passes.**
 
@@ -364,6 +369,7 @@ Every phase also needs: an `app-version.js` bump, a changelog entry, README cont
 | Storage key | New fields | Phase | Default when missing |
 | --- | --- | --- | --- |
 | `petscii-workspace-prefs` | `brushGlyph`, `brushInk` | 1 | `true`, `true` |
+| `petscii-workspace-prefs` | `rectFilled` | 2 | `false` |
 | `petscii-workspace-prefs` | `leftHanded` | 3 | `false` |
 | `petscii-glyph-browser` | `pinned` | 4 | `false` in landscape, `true` in portrait |
 | `petscii-workspace-prefs` | `motionPinned` | 6 | `false` |
