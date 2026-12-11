@@ -49,6 +49,7 @@ DEFAULT_ANIMATION = {
     "wipePattern": "diagonal",
     "meltPattern": "drips",
     "reassembleStyle": "scatter",
+    "lifeRule": "conway",
     "kaleidoLayout": "four",
     "depthTravel": "toward",
     "depthWaveShape": "sawtooth",

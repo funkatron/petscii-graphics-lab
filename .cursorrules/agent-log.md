@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-12-11 — Game of Life movement (0.37.14)
+
+**What:** New Movement **Game of Life** (`life.js`), Edward's pick from the new-effect ideas. Life is not reversible, so the loop plays generations 0…G and back (palindrome; always ends on the drawing). Blank glyphs (atlas 32, 96, 288, 352) count as dead, so typed art with space-filled gaps erodes instead of dying of overcrowding (caught on the PGL wordmark preview). Births copy the most common neighbouring (glyph, ink). `lifeRule` conway / highlife / maze; Generations via `waveAmplitude` (4–32). Wired through validation, frames, editor controls/help/persistence, MCP, CI selection, README, maintainer reference, roadmap.
+**Tested:** `node --test tests/*.unit.mjs` 324 pass (7 new in `life.unit.mjs`). Chromium 119 passed (CI-selected set + `life.spec.cjs` + `reassemble.spec.cjs`). MCP unittest OK; editor parity 30/0; MCP native export of all three rules OK, unknown rule rejected. Capacity: a 40 × 25 screen (35% filled, Conway, 32 generations, 80 frames) fits the standard C64 player; REU/C128 extra RAM also OK.
+
 ## 2026-12-10 — Reassemble movement; roadmap: C128 80-col expanded memory (0.37.13)
 
 **What:** New Movement **Reassemble** (`reassemble.js`): glyphs leave their places (Scatter / Explode / Gather), rest apart, then fly home and settle; Stagger spreads departures. Wired through validation (`reassembleStyle`), frames and sampling, editor controls/help/persistence, MCP (`reassembleStyle`), CI selection, README, maintainer reference, roadmap. Roadmap: REU support marked done (VICE accepted by owner); new item **C128 80-column expanded memory** (owner request).

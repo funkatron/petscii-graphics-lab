@@ -52,6 +52,7 @@ const commands = {
       wipePatterns: validation.WIPE_PATTERNS,
       meltPatterns: validation.MELT_PATTERNS,
       reassembleStyles: validation.REASSEMBLE_STYLES,
+      lifeRules: validation.LIFE_RULES,
       kaleidoLayouts: validation.KALEIDO_LAYOUTS,
       depthEffects: validation.DEPTH_EFFECTS,
       introMotions: validation.INTRO_MOTIONS,
