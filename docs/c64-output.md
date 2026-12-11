@@ -110,6 +110,16 @@ On **Machine → C128** (40-col), **Expanded memory → C128 extra RAM** stores 
 
 Use it when the standard program reports that the animation does not fit, for example a full-screen **Kaleidoscope**. For sparse animations, **None** is smaller and loads faster. Copying a full-screen picture takes about 50 ms, so frames shorter than that play late; the readiness panel says so. Start from a fresh BASIC session: the frames overwrite BASIC variable memory. Verified in the py65 CPU harness with MMU banking and in VICE 3.7.1 `x128` (PAL and NTSC, emulated 1541-II); physical C128 checks are open.
 
+#### In 80 columns
+
+On **Machine → C128 80-col**, **Expanded memory → C128 extra RAM** uses the same banks (97,792 bytes: 24 different 80 × 25 pictures) and copies each frame to the VDC screen at 2 MHz.
+
+1. Download the disk and attach it as device 8 (VICE: `x128 -80col`).
+2. Type `DLOAD "ANIMATION"`, press Return, then `RUN`. From 40 columns the player switches to 80 columns and back at exit.
+3. RUN/STOP exits.
+
+Only changed rows are copied, and screen codes and colors are tracked separately. In VICE a full 80 × 25 copy takes 137.5 ms (PAL) and 149.6 ms (NTSC); the readiness panel's estimate adds a margin (about 158 ms), and warns when frames are shorter. One character set per animation. Verified in the py65 harness with a VDC register model and in VICE 3.7.1 `x128 -80col` (PAL and NTSC); physical C128 checks are open.
+
 Start from ordinary C64 BASIC. The first player does not target cartridge environments, alternative KERNAL firmware, accelerators, or other Commodore models.
 
 ## Supported effects and limits
