@@ -53,6 +53,8 @@ const commands = {
       meltPatterns: validation.MELT_PATTERNS,
       reassembleStyles: validation.REASSEMBLE_STYLES,
       lifeRules: validation.LIFE_RULES,
+      flipAxes: validation.FLIP_AXES,
+      flipBacks: validation.FLIP_BACKS,
       kaleidoLayouts: validation.KALEIDO_LAYOUTS,
       depthEffects: validation.DEPTH_EFFECTS,
       introMotions: validation.INTRO_MOTIONS,
