@@ -7,7 +7,7 @@ test('holding Alt picks from the canvas and releasing returns to the previous to
  await page.keyboard.down('Alt');
  await expect(page.locator('#tool-picker')).toHaveClass(/active/);
  await page.locator('#canvas').click({position:{x:10,y:10}});
- await expect(page.locator('#status')).toContainText('Brush ink');
+ await expect(page.locator('#status')).toContainText('Picked glyph and Green ink');
  await page.keyboard.up('Alt');
  await expect(page.locator('#tool-line')).toHaveAttribute('aria-pressed','true');
 });

@@ -9,22 +9,23 @@ const SHORT_MODE = Object.freeze({
   glyph: 'Glyph only',
   ink: 'Ink only',
 });
-const PICK_MODE = Object.freeze({ ink: 'Ink', glyph: 'Glyph', background: 'Background' });
 
 function joinHint(parts) {
   return parts.filter(Boolean).join(' · ');
 }
 
-export function fillHintText(fillMode, _modes, inkLabelText = '') {
-  return joinHint(['Fill', SHORT_MODE[fillMode] ?? SHORT_MODE.both, fillMode === 'glyph' ? '' : inkLabelText, 'Tap a matching region']);
+/** `brushMode` is 'both', 'glyph' or 'ink', from the two brush keys. */
+export function fillHintText(brushMode, inkLabelText = '') {
+  return joinHint(['Fill', SHORT_MODE[brushMode] ?? SHORT_MODE.both, brushMode === 'glyph' ? '' : inkLabelText, 'Tap a matching region']);
 }
 
-export function paintHintText(paintMode, _modes, inkLabelText = '') {
-  return joinHint(['Paint', SHORT_MODE[paintMode] ?? SHORT_MODE.both, paintMode === 'glyph' ? '' : inkLabelText, 'Drag to draw']);
+export function paintHintText(brushMode, inkLabelText = '') {
+  return joinHint(['Paint', SHORT_MODE[brushMode] ?? SHORT_MODE.both, brushMode === 'glyph' ? '' : inkLabelText, 'Drag to draw']);
 }
 
-export function pickerHintText(pickerMode) {
-  return joinHint(['Pick', PICK_MODE[pickerMode] ?? PICK_MODE.ink, 'Tap a cell']);
+/** Pick copies the same parts the brush puts down. */
+export function pickerHintText(brushMode) {
+  return joinHint(['Pick', SHORT_MODE[brushMode] ?? SHORT_MODE.both, 'Tap a cell']);
 }
 
 export function symmetryHintSuffix(symmetryValue, symmetryOptionText, mirrorGlyphs = false) {
@@ -50,12 +51,7 @@ function plainToolName(toolNames, tool) {
  * @param {object | null} state.toolDrag
  * @param {boolean} state.tapPoints
  * @param {Record<string, string>} state.toolNames
- * @param {string} state.fillMode
- * @param {readonly {id: string, label: string}[]} state.fillModes
- * @param {string} state.paintMode
- * @param {readonly {id: string, label: string}[]} state.paintModes
- * @param {string} state.pickerMode
- * @param {readonly {id: string, label: string}[]} state.pickerModes
+ * @param {'both' | 'glyph' | 'ink'} state.brushMode From the two brush keys
  * @param {string} state.symmetryValue
  * @param {string} state.symmetryOptionText
  * @param {boolean} [state.mirrorGlyphs]
@@ -71,9 +67,9 @@ export function buildDrawingHintText(state) {
   const tool = state.drawingTool;
 
   if (tool === 'erase' || (tool === 'paint' && state.erasing)) return joinHint(['Eraser', 'Drag to erase']) + sym + pan;
-  if (tool === 'paint') return paintHintText(state.paintMode, state.paintModes, ink) + sym + pan;
-  if (tool === 'fill') return fillHintText(state.fillMode, state.fillModes, ink) + pan;
-  if (tool === 'picker') return pickerHintText(state.pickerMode) + pan;
+  if (tool === 'paint') return paintHintText(state.brushMode, ink) + sym + pan;
+  if (tool === 'fill') return fillHintText(state.brushMode, ink) + pan;
+  if (tool === 'picker') return pickerHintText(state.brushMode) + pan;
 
   const name = plainToolName(state.toolNames, tool);
   if (['line', 'rectangle'].includes(tool)) {

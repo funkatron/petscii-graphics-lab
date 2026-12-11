@@ -103,4 +103,17 @@ function project(grid,columns=grid.length,rows=1,extra={}){
 }
 // Brush ink has one control: the drawing-strip Ink popover (Raskin M3).
 async function chooseInk(page,index){await ui(page,'#inkQuick');await page.locator('#quickInkPalette button[data-ink="'+index+'"]').click()}
-module.exports={chooseInk,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project};
+/**
+ * Set the two brush keys. `mode` is 'both', 'glyph' or 'ink'.
+ * Keys that must be on are switched first, because the editor never allows both off.
+ */
+async function setBrush(page, mode) {
+  const want = { brushGlyphKey: mode !== 'ink', brushInkKey: mode !== 'glyph' };
+  const ids = Object.keys(want).sort((a, b) => Number(want[b]) - Number(want[a]));
+  for (const id of ids) {
+    const key = page.locator('#' + id);
+    const on = (await key.getAttribute('aria-pressed')) === 'true';
+    if (on !== want[id]) await key.click();
+  }
+}
+module.exports={chooseInk,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};

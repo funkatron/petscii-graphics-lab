@@ -298,7 +298,10 @@ export function readWorkspacePrefs() {
     const cellAspect = isCellAspectId(saved?.cellAspect) ? saved.cellAspect : CELL_ASPECT.SQUARE;
     const canvasZoom = isCanvasZoom(saved?.canvasZoom) ? Number(saved.canvasZoom) : 1;
     const centerGuides = saved?.centerGuides === true;
-    return {machine, palette, cellAspect, canvasZoom, centerGuides};
+    // Brush keys default to on; only an explicit false is kept.
+    const brushGlyph = saved?.brushGlyph !== false;
+    const brushInk = saved?.brushInk !== false;
+    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk};
   } catch {
     return {
       machine: MACHINE.C64,
@@ -306,11 +309,13 @@ export function readWorkspacePrefs() {
       cellAspect: CELL_ASPECT.SQUARE,
       canvasZoom: 1,
       centerGuides: false,
+      brushGlyph: true,
+      brushInk: true,
     };
   }
 }
 
-export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides}) {
+export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk}) {
   try {
     localStorage.setItem(
       WORKSPACE_PREFS_KEY,
@@ -320,6 +325,8 @@ export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, c
         cellAspect: isCellAspectId(cellAspect) ? cellAspect : CELL_ASPECT.SQUARE,
         canvasZoom: isCanvasZoom(canvasZoom) ? Number(canvasZoom) : 1,
         centerGuides: centerGuides === true,
+        brushGlyph: brushGlyph !== false,
+        brushInk: brushInk !== false,
       }),
     );
   } catch {

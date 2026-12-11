@@ -1,5 +1,11 @@
 # Agent log
 
+## 2026-12-11 — Brush keys replace tool option menus (0.38.0)
+
+**What:** Redesign phase 1 (`docs/ui-redesign-plan.md`). The hidden three-way menus on Paint, Pick and Fill are gone. Two visible keys, joined to **Glyphs** and **Ink**, say what the brush changes; Paint, Fill and Pick all follow them (`editor/brush-keys.js`). Owner decisions: Pick with both keys on copies glyph and ink; **Pick background from canvas** is removed; Eraser ignores the keys and always empties the cell. Keys persist in `petscii-workspace-prefs`. The ink popover now clamps to its measured width. Removed the Pick/Fill menu screenshot spec, smoke script and workflow.
+
+**Tested:** see the pull request for the commands and counts.
+
 ## 2026-12-11 — Page flip movement (0.37.15)
 
 **What:** New Movement **Page flip** (`page-flip.js`), the last of Edward's new-effect picks. Rows or columns turn over like cards in a wave to a back face and back again; edge-on strips are line glyphs (64 ─ / 93 │) in the drawing's character set and the strip's main ink. `flipAxis` rows/columns; `flipBack` inverse (screen code XOR 128, gaps → the bank's solid block so one character set is kept for REU) or mirror (strip order reversed; glyph shapes unchanged). Stagger via `waveAmplitude`. Wired through validation, frames, editor, MCP, CI selection, README, maintainer reference, roadmap.
