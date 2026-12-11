@@ -56,7 +56,7 @@ Reviewed **2026-11-16** after PETSCII editor landscape research, the real-hardwa
 | # | Track | One-line intent |
 | ---: | --- | --- |
 | 1 | **New animation types** | Next movement/color prototypes with **native PRG/D64** on real hardware |
-| 2 | **REU support** | Optional RAM Expansion Unit export so large animations (full-screen Kaleidoscope, dense Screen melt) fit on real hardware ([section](#c64-memory-expansion--reu-support--priority-2)) |
+| 2 | **REU support** — done 0.37.12 | C64 + REU and C128 extra RAM export, VICE-validated; next: C128 80-col expanded memory ([section](#c64-memory-expansion--reu-support--priority-2)) |
 | 3 | **Animation & C64 follow-ups** | Capacity, VICE, physical checks, optional **player rewrite** |
 | 4 | **Cross-editor UX & naming** | Petmate/Wizard/Marq workflows and familiar labels ([editor borrowings](editor-borrowings.md)) |
 | 5 | **UI validation** | Physical iPad reach and larger text (automated pass largely done) |
@@ -230,6 +230,13 @@ Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md).
 - [x] Share preview, GIF, frame ZIP, video and sampled-frame C64 PRG/D64; save `kaleidoLayout` and reject unknown values.
 - [ ] Procedural native player (per-row source offsets plus mirror lookup) so full 40 × 25 kaleidoscopes fit; the sampled player fits about 32 × 20.
 - [ ] VICE PAL/NTSC and physical iPad review.
+
+### Reassemble — implemented, device review pending
+
+- [x] Add Movement **Reassemble**: every glyph leaves its place, rests apart, then flies home and settles. Scatter style **Scatter** (random cells on the canvas), **Explode** (out past the edges), **Gather** (into a center cluster); **Stagger** spreads departures and landings.
+- [x] Share preview, GIF, frame ZIP, video and sampled-frame C64 PRG/D64; save `reassembleStyle` and reject unknown values. MCP `reassembleStyle`.
+- [x] Unit checks (loop closure, whole-cell moves without duplicates, per-style apart states, stagger) and Chromium checks (controls, GIF/ZIP/PRG/D64 parity under py65, persistence, rejection).
+- [ ] iPad WebKit in CI; physical iPad review; VICE spot-check. Dense full-screen pictures may need **Expanded memory**.
 
 ### Screen melt — implemented, device review pending
 
@@ -428,7 +435,8 @@ Design: [Expanded memory: REU and C128 bank 1](expanded-memory.md). The owner as
 - [x] Phase 1: REU player core for C64 (multi-file D64, raw-picture encoder, detect/load/DMA player, py65 REU emulation). Single-bank artwork; not in the UI yet.
 - [x] Phase 2: editor and MCP option **Expanded memory** (None / REU; C128 bank 1 shown disabled). REU on Machine C64; forces D64.
 - [x] Phase 3: C128 extra RAM player (banks 1 and 0 above `$4000`, 97,792 bytes; MMU banking, `SETBNK` loading, common-RAM copier). Raw pictures chosen after measuring against the delta stream.
-- [ ] Phase 4 (VICE PAL/NTSC done 2026-12-10; hardware open): VICE (`-reu`) and physical hardware validation.
+- [x] Phase 4: VICE PAL/NTSC validation (`npm run test:vice:expanded`, 2026-12-10). The owner accepted VICE as done; physical hardware stays optional.
+- [ ] **C128 80-column expanded memory** (owner request 2026-12-10): play frames on the VDC screen from expanded memory. The VDC has 16 KB or 64 KB of its own RAM and a block-copy engine, so frames could be stored in VDC RAM (or C128 banks 0/1 / REU) and copied to the visible screen without the CPU moving every byte. Needs a VDC player design, capacity measurement for 16 KB vs 64 KB VDC, and `x128 -80col` VICE checks.
 
 - [ ] Investigate an optional REU-aware export/player mode for larger animations, with expansion detection, loading and DMA transfers into main memory.
 - [ ] When designing expansion-aware players, also consider **C128 bank 1** (`FRE(1)` ≈ 64,256) via MMU banking. The C128 boot banner’s **122,365** is bank 0 + bank 1; today’s linear `$1C01` player only budgets bank-0 `FRE(0)` (58,109). Bank-1/REU capacity is optional and must not replace standard bank-0 exports.
