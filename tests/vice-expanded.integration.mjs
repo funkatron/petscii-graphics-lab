@@ -1,0 +1,173 @@
+// Optional full-machine checks for the expanded-memory players (docs/expanded-memory.md, phase 4).
+// C64 + REU in x64sc (-reu) and C128 extra RAM in x128, PAL and NTSC, D64s through the
+// emulated 1541-II drive (true drive, no virtual device). ROMs and VICE stay outside this repo.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {dirname,join,resolve} from 'node:path';
+import {ViceMonitor,freePort} from './vice-monitor.mjs';
+
+const {createC64ReuDisk,createC128Bank1Disk,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
+const executable=process.env.VICE_EXECUTABLE;
+const data=process.env.VICE_DATA_DIR;
+assert.ok(executable&&data,'Set VICE_EXECUTABLE and VICE_DATA_DIR; see docs/vice-validation.md');
+const x128=process.env.C128_EXECUTABLE||join(dirname(executable),'x128');
+const rom=async relative=>{try{return await readFile(join(data,relative))}catch(e){throw Error('Missing '+join(data,relative)+' ('+e.code+'). See docs/vice-validation.md')}};
+for(const path of ['C64/kernal-901227-03.bin','C64/basic-901226-01.bin','C64/chargen-901225-01.bin','DRIVES/dos1541ii-251968-03.bin',
+ 'C128/kernal-318020-05.bin','C128/basiclo-318018-04.bin','C128/basichi-318019-04.bin','C128/chargen-390059-01.bin','C128/kernal64-901227-03.bin','C128/basic64-901226-01.bin'])await rom(path);
+const READY=Buffer.from([18,5,1,4,25,46]);
+const PAL_TICK_HZ=60;
+
+const drive=['-dos1541II',join(data,'DRIVES/dos1541ii-251968-03.bin'),'-drive8type','1542','-drive8truedrive','+virtualdev8'];
+const machines={
+ c64:model=>[executable,['-model',model,'-kernal',join(data,'C64/kernal-901227-03.bin'),'-basic',join(data,'C64/basic-901226-01.bin'),'-chargen',join(data,'C64/chargen-901225-01.bin')]],
+ c128:model=>[x128,['-model',model,'-40col','-kernal',join(data,'C128/kernal-318020-05.bin'),'-basiclo',join(data,'C128/basiclo-318018-04.bin'),'-basichi',join(data,'C128/basichi-318019-04.bin'),
+  '-chargen',join(data,'C128/chargen-390059-01.bin'),'-kernal64',join(data,'C128/kernal64-901227-03.bin'),'-basic64',join(data,'C128/basic64-901226-01.bin'),
+  // x128 loads every national ROM at start-up; point them at the international images (only those run here).
+  ...['de','fi','fr','it','no','se','ch'].flatMap(n=>['-kernal'+n,join(data,'C128/kernal-318020-05.bin')]),
+  ...['de','fr','se','ch','no'].flatMap(n=>['-charg'+n,join(data,'C128/chargen-390059-01.bin')])]],
+};
+
+// The disk is attached at launch and LOAD/RUN are typed through the monitor's keyboard feed.
+// (VICE disk autostart keeps resuming the machine after breakpoints, so it is not used here.)
+async function launch(t,machine,model,disk,extra=[]){
+ const dir=await mkdtemp(join(tmpdir(),'petscii-vice-xm-')),port=await freePort(),image=join(dir,'animation.d64');
+ await writeFile(image,disk);
+ const [bin,args]=machines[machine](model);
+ const child=spawn(bin,['-console','-default','-directory',resolve(data),...args,...drive,'-autostartprgmode','1',
+  '+sound','-warp','-binarymonitor','-binarymonitoraddress','127.0.0.1:'+port,'-8',image,...extra]);
+ let log='';child.on('error',e=>{log+=e.message});child.stdout.on('data',b=>{log+=b});child.stderr.on('data',b=>{log+=b});
+ let monitor;
+ t.after(async()=>{monitor?.close();child.kill('SIGKILL');await rm(dir,{recursive:true,force:true})});
+ try{monitor=await ViceMonitor.connect(port,child)}catch(e){throw Error(e.message+'\n'+log)}
+ const banks=await monitor.banks();
+ monitor.bank=name=>{if(!banks.has(name))throw Error('VICE bank '+name+' not in '+[...banks.keys()].join(', '));return banks.get(name)};
+ return {monitor,dir};
+}
+// Stop at an address. VICE 3.7 resumes the machine as soon as a checkpoint is created, so wait for
+// the hit instead of sending another resume (a late resume would restart the stopped machine).
+async function at(m,address,timeout=30000){
+ await m.checkpoint(address);
+ const end=Date.now()+timeout;let nudged=false;
+ while(!m.hits.length){
+  if(Date.now()>end)throw Error('VICE did not reach breakpoint $'+address.toString(16));
+  // If this build stayed stopped after the checkpoint, resume once.
+  if(!nudged&&Date.now()>end-timeout+2000){nudged=true;const {body}=await m.command(0x31,Buffer.from([0]));if(body.length&&!m.hits.length)await m.command(0xaa)}
+  await new Promise(r=>setTimeout(r,5));
+ }
+ const pc=m.hits.shift();assert.equal(pc,address,'Stopped at $'+address.toString(16));
+ assert.equal((await m.registers()).get('PC'),address,'Still stopped at $'+address.toString(16));
+}
+async function type(m,text){const b=Buffer.from(text,'latin1');await m.command(0x72,Buffer.concat([Buffer.from([b.length]),b]))}
+async function resource(m,name){const text=Buffer.from(name);const {body}=await m.command(0x51,Buffer.concat([Buffer.from([text.length]),text]));return body[0]===1?body.readUIntLE(2,body[1]):body.subarray(2,2+body[1]).toString()}
+async function tick(m){const b=await m.memory(0xa0,0xa2);return b[0]*65536+b[1]*256+b[2]}
+const ioRead=async(m,a)=>(await m.memory(a,a,m.bank('io')))[0];
+
+function frames(W,H,count,durationMs){
+ return Array.from({length:count},(_,f)=>({
+  cells:Array.from({length:W*H},(_,i)=>((i*7+f)%17?((i*3+f*5)%250):'')),
+  inks:Array.from({length:W*H},(_,i)=>(i+f*3)%16),durationMs}));
+}
+async function expectPicture(m,frame,W,H,label){
+ const screen=Buffer.alloc(1000,32),colors=Buffer.alloc(1000);
+ const offset=Math.floor((25-H)/2)*40+Math.floor((40-W)/2);
+ const shown=await m.memory(0x400,0x7e7,m.bank('ram')),color=(await m.memory(0xd800,0xdbe7,m.bank('io'))).map(v=>v&15);
+ for(let i=0;i<W*H;i++){const at=offset+Math.floor(i/W)*40+i%W;screen[at]=frame.cells[i]===''?32:frame.cells[i];colors[at]=frame.inks[i]}
+ for(let at=0;at<1000;at++){
+  const inside=(()=>{const y=Math.floor(at/40)-Math.floor((25-H)/2),x=at%40-Math.floor((40-W)/2);return x>=0&&x<W&&y>=0&&y<H})();
+  assert.equal(shown[at],screen[at],`${label}: screen code at cell ${at}`);
+  if(inside)assert.equal(color[at],colors[at],`${label}: color at cell ${at}`);
+ }
+}
+async function start(m,debugSymbols,origin,prg){
+ // Wait for BASIC's input loop (KERNAL CHRIN), then type the commands a user would.
+ await at(m,0xffcf,60000);
+ await type(m,'LOAD"ANIMATION",8\rRUN\r');
+ await at(m,debugSymbols.entry,300000);
+ assert.equal(await resource(m,'Drive8TrueEmulation'),1);assert.equal(await resource(m,'VirtualDevice8'),0);
+ assert.deepEqual(await m.memory(origin,origin+prg.length-3,m.bank('ram')),Buffer.from(prg.slice(2)),'Drive and KERNAL loaded the exact player');
+ const sp=(await m.registers()).get('SP'),ret=await m.memory(0x100+sp+1,0x100+sp+2);
+ return {sp,returnAddress:ret.readUInt16LE()+1,scratch:await m.memory(0xfb,0xfe)};
+}
+async function play(m,planned,W,H,debugSymbols,count){
+ const durationTicks=planned[0].durationMs*PAL_TICK_HZ/1000;let first,lateMin=Infinity,lateMax=-Infinity;
+ for(let k=0;k<count;k++){
+  await at(m,debugSymbols.drawn,180000);
+  const now=await tick(m);first??=now;
+  await expectPicture(m,planned[k%planned.length],W,H,'frame '+k);
+  const late=now-first-Math.round(k*durationTicks);lateMin=Math.min(lateMin,late);lateMax=Math.max(lateMax,late);
+ }
+ // Every picture is complete within one jiffy of its schedule, with no drift over the loop.
+ assert.ok(lateMax-lateMin<=1,`Frame timing drift: ${lateMin}..${lateMax} jiffies`);
+ return {lateMin,lateMax};
+}
+async function stopAndReturn(m,debugSymbols,before,registers){
+ const saved=await Promise.all(registers.map(([a,bank])=>m.memory(a,a,m.bank(bank)).then(b=>b[0])));
+ await m.write(0x91,Buffer.from([0x7f]));await at(m,debugSymbols.exit);
+ await at(m,before.returnAddress);
+ assert.equal((await m.registers()).get('SP'),before.sp+2,'SYS stack balanced');
+ assert.deepEqual(await m.memory(0xfb,0xfe),before.scratch,'Scratch bytes restored');
+ return saved;
+}
+async function ready(m,screenStart=0x400){
+ await at(m,0xffcf,60000);
+ assert.ok((await m.memory(screenStart,screenStart+999,m.bank('ram'))).includes(READY),'BASIC printed READY.');
+}
+
+for(const model of ['c64','ntsc']){
+ test(`C64 ${model} + 512 KB REU: full-screen D64 loads through the 1541-II, plays every frame, RUN/STOP returns to BASIC`,{timeout:600000},async t=>{
+  const planned=frames(40,25,12,100),out=createC64ReuDisk({columns:40,rows:25,background:6,frames:planned,repetitions:0});
+  const {monitor:m}=await launch(t,'c64',model,out.disk,['-reu','-reusize','512']);
+  assert.equal(await resource(m,'REU'),1);
+  const before=await start(m,out.debugSymbols,0x801,out.bytes);
+  const displayBefore=await Promise.all([0xd011,0xd016,0xd018,0xd020,0xd021,0xdd00].map(a=>ioRead(m,a)));
+  const timing=await play(m,planned,40,25,out.debugSymbols,planned.length*2+2);
+  t.diagnostic(`${planned.length*2+2} frames checked; picture ready ${timing.lateMin}..${timing.lateMax} jiffies after its scheduled start`);
+  await stopAndReturn(m,out.debugSymbols,before,[]);
+  const displayAfter=await Promise.all([0xd011,0xd016,0xd018,0xd020,0xd021,0xdd00].map(a=>ioRead(m,a)));
+  assert.deepEqual(displayAfter.map((v,i)=>i===0?v&127:v),displayBefore.map((v,i)=>i===0?v&127:v),'Display registers restored');
+  await ready(m);
+ });
+}
+
+test('C64 without an REU: prints REU NOT FOUND and returns to BASIC without clearing',{timeout:300000},async t=>{
+ const planned=frames(8,2,2,100),out=createC64ReuDisk({columns:8,rows:2,background:0,frames:planned,repetitions:0});
+ const {monitor:m}=await launch(t,'c64','c64',out.disk,['+reu']);
+ const before=await start(m,out.debugSymbols,0x801,out.bytes);
+ await at(m,out.debugSymbols.noReu);
+ await at(m,before.returnAddress);
+ assert.equal((await m.registers()).get('SP'),before.sp+2,'SYS stack balanced');
+ const screen=await m.memory(0x400,0x7e7,m.bank('ram'));
+ const message=Buffer.from([...REU_MISSING_TEXT].map(c=>c===' '?32:c.charCodeAt(0)-64));
+ assert.ok(screen.includes(message),'REU NOT FOUND is on screen');
+ await ready(m);
+});
+
+for(const model of ['c128','c128dcr','ntsc']){
+ if(model==='c128dcr')continue; // PAL and NTSC are enough; the DCR differs only in drive and case.
+ test(`C128 ${model} extra RAM: loads into banks 1 and 0 under ROM, plays every frame, RUN/STOP returns to BASIC`,{timeout:900000},async t=>{
+  // 30 full-screen pictures: 24 in bank 1, 6 in bank 0 above $4000.
+  const planned=frames(40,25,30,100),out=createC128Bank1Disk({columns:40,rows:25,background:6,frames:planned,repetitions:0});
+  const {monitor:m}=await launch(t,'c128',model,out.disk);
+  assert.deepEqual(out.diagnostics.banksUsed,[1,0]);
+  const before=await start(m,out.debugSymbols,0x1c01,out.bytes);
+  const io=[[0xd011,'io'],[0xd016,'io'],[0xd018,'io'],[0xd020,'io'],[0xd021,'io'],[0xd506,'io']];
+  const ramRegs=[[0xd8,'ram'],[0x0a2c,'ram']];
+  const regsBefore=await Promise.all([...io,...ramRegs].map(([a,b])=>m.memory(a,a,m.bank(b)).then(x=>x[0])));
+  const mmuBefore=(await m.memory(0xff00,0xff00,m.bank('cpu')))[0];
+  const timing=await play(m,planned,40,25,out.debugSymbols,planned.length*2+2);
+  t.diagnostic(`${planned.length*2+2} frames checked; picture ready ${timing.lateMin}..${timing.lateMax} jiffies after its scheduled start`);
+  // Frame files are where the player put them: bank 1 and bank-0 RAM under the ROMs.
+  for(const file of out.files.slice(1)){
+   const address=file.bytes[0]+file.bytes[1]*256,bank=m.bank(file.bank===1?'ram01':'ram00');
+   assert.deepEqual(await m.memory(address,address+file.bytes.length-3,bank),Buffer.from(file.bytes.subarray(2)),`${file.name} in bank ${file.bank}`);
+  }
+  await stopAndReturn(m,out.debugSymbols,before,[]);
+  const regsAfter=await Promise.all([...io,...ramRegs].map(([a,b])=>m.memory(a,a,m.bank(b)).then(x=>x[0])));
+  assert.deepEqual(regsAfter.map((v,i)=>i===0?v&127:v),regsBefore.map((v,i)=>i===0?v&127:v),'Display, $D506, $D8 and $0A2C restored');
+  assert.equal((await m.memory(0xff00,0xff00,m.bank('cpu')))[0],mmuBefore,'$FF00 restored');
+  await ready(m);
+ });
+}

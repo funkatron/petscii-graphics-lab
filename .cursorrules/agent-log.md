@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-12-10 — Expanded memory phase 4: VICE validation (0.37.11)
+
+**What:** New optional suite `npm run test:vice:expanded` (`tests/vice-expanded.integration.mjs`): C64 + 512 KB REU (PAL, NTSC), C64 without an REU, C128 extra RAM (`x128 -40col`, PAL, NTSC). Disks attach at start-up and load through the emulated 1541-II; LOAD/RUN are typed via the monitor keyboard feed. The REU and C128 players now return host-only `debugSymbols` (program bytes unchanged, verified by hash). Docs: VICE validation section, expanded-memory phase 4 status, c64-output and README status lines.
+**Tested:** VICE 3.7.1 (Ubuntu `vice` package, ROMs from the VICE source tree, outside the repo): 5/5 pass in ~28 s; every copied picture matches with no timing drift; files verified in bank 1 and bank-0 RAM under ROM; registers, `$FF00`, `$D506`, stack restored; `READY.`. Mutation (expect next frame) fails at frame 0 on both machines. `node --test tests/*.unit.mjs` 307 pass; Chromium `c64-reu.spec.cjs` + `d64.spec.cjs` 9 passed. Not covered: physical hardware, RESTORE during a C128 row copy.
+
 ## 2026-12-10 — Expanded memory phase 3: C128 extra RAM (0.37.10)
 
 **What:** **Expanded memory → C128 extra RAM** (value `c128-bank1`, Machine C128 40-col) downloads `<project>-c128-ram-…d64`: a BASIC 7 player at `$1C01` plus 16 KB frame files that `SETBNK`/`LOAD` into bank 1 and into bank-0 RAM above `$4000` (97,792 bytes, 48 full-screen pictures). The copier runs from 16 KB bottom common RAM, maps the picture's bank as all RAM (`$7F`/`$3F`) with IRQs masked one row at a time, and stages color rows through a buffer. Measured first: bank 1 alone is smaller than the standard player's bank-0 budget, so both banks are used; sparse animations should stay on None. A 40 × 25 Kaleidoscope fails the standard C128 player and fits here (80,000 bytes). C64 REU output is byte-identical to 0.37.9. New `tests/c128-emulate.py` (py65 with MMU banking). MCP `expanded_memory="c128-bank1"`.
