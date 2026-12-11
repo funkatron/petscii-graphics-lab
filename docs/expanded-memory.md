@@ -116,12 +116,18 @@ Decision: keep raw pictures (fixed copy time, simple player) and store them in *
 
 **Tests.** `tests/c128-emulate.py` runs the PRG in py65 with MMU banking (`$FF00`, `$D506` common RAM, I/O and ROM areas, `SETBNK` loads). It checks that any non-caller MMU setup runs only with IRQs masked and only from common RAM, that RAM outside `$4000`–`$FEFF` is untouched, and that registers, `$FF00`, `$D506` and the stack are restored. `tests/c128-bank1-export.unit.mjs` (7 tests): full-screen playback across both banks with steady timing, deduplication and held last frame, RUN/STOP, missing file, capacity errors, short-frame warning, disk layout. The editor spec `tests/c64-reu.spec.cjs` downloads an extra RAM disk, runs it and compares every frame with the editor's planned frames. Editor/MCP parity compares the disk byte for byte. No VICE `x128` or hardware run yet (phase 4).
 
+## Phase 4 status (2026-12-10)
+
+`npm run test:vice:expanded` (`tests/vice-expanded.integration.mjs`) passes 5 of 5 in VICE 3.7.1: C64 + 512 KB REU (PAL, NTSC), C64 without an REU, and C128 extra RAM (PAL, NTSC). Disks load through the emulated 1541-II with the real KERNAL and drive ROMs. Each copied picture matches the plan with no timing drift; files land in bank 1 and in bank-0 RAM under the ROMs; RUN/STOP restores the machine and returns to `READY.`. Details: [VICE validation](vice-validation.md#expanded-memory-c64--reu-and-c128-extra-ram). The players now also return host-only `debugSymbols`; program bytes are unchanged.
+
+Still open: physical C64 + REU and C128, real RUN/STOP and RESTORE keys.
+
 ## Phases
 
 1. **REU player core (C64).** Multi-file D64 writer; raw-picture encoder with frame deduplication; REU detect/load/DMA player; py65 harness gains REU register emulation and a KERNAL `LOAD` stub that serves D64 files. Unit and emulator tests. No UI yet.
 2. **Editor and MCP.** Native program panel adds **Expanded memory: None / REU / C128 bank 1** (C64 and C128 40-col only), shows size against the chosen target, and exports a D64. Validation, snapshot and MCP fields.
 3. **C128 extra RAM player.** MMU banking, `SETBNK` loading, common-RAM copier; raw vs delta storage measured. Done: banks 1 and 0, raw pictures.
-4. **Hardware validation.** VICE `x64sc -reu -reusize 512` and `x128 -reu`, PAL and NTSC; then a physical 1764/Ultimate and C128.
+4. **Hardware validation.** VICE `x64sc -reu -reusize 512` and `x128`, PAL and NTSC: done 2026-12-10 ([VICE validation](vice-validation.md#expanded-memory-c64--reu-and-c128-extra-ram)). Remaining: a physical 1764/Ultimate and C128, RESTORE during a C128 row copy.
 
 ## Later
 

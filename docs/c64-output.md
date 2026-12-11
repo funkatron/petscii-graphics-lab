@@ -97,7 +97,7 @@ A physical 1541 cannot read a D64 file directly: it needs a compatible tool to w
 | `REU NOT FOUND` | No REU answered at `$DF00`. Attach one and RUN again. |
 | `LOAD ERROR` | A frame file could not be loaded. Check the disk and the drive number. |
 
-Limits: C64 machine only (the player runs in C64 mode; a C128 can use it after `GO64`), one character set, up to 40 × 25 cells, at most 7 frame files and 664 blocks on one D64. Verified so far only in the py65 CPU harness with an emulated REU; VICE `-reu` and physical checks are open. Design and phases: [Expanded memory](expanded-memory.md).
+Limits: C64 machine only (the player runs in C64 mode; a C128 can use it after `GO64`), one character set, up to 40 × 25 cells, at most 7 frame files and 664 blocks on one D64. Verified in the py65 CPU harness and in VICE 3.7.1 (`x64sc -reu`, PAL and NTSC, emulated 1541-II); physical hardware checks are open. Design and phases: [Expanded memory](expanded-memory.md).
 
 ### Use the C128's extra RAM
 
@@ -108,7 +108,7 @@ On **Machine → C128** (40-col), **Expanded memory → C128 extra RAM** stores 
 3. Type `DLOAD "ANIMATION"` (or `LOAD "ANIMATION",8`) and press Return, then `RUN`.
 4. Wait while the frame files load into banks 1 and 0, then the animation plays. RUN/STOP exits.
 
-Use it when the standard program reports that the animation does not fit, for example a full-screen **Kaleidoscope**. For sparse animations, **None** is smaller and loads faster. Copying a full-screen picture takes about 50 ms, so frames shorter than that play late; the readiness panel says so. Start from a fresh BASIC session: the frames overwrite BASIC variable memory. Verified in the py65 CPU harness with MMU banking; VICE `x128` and physical checks are open.
+Use it when the standard program reports that the animation does not fit, for example a full-screen **Kaleidoscope**. For sparse animations, **None** is smaller and loads faster. Copying a full-screen picture takes about 50 ms, so frames shorter than that play late; the readiness panel says so. Start from a fresh BASIC session: the frames overwrite BASIC variable memory. Verified in the py65 CPU harness with MMU banking and in VICE 3.7.1 `x128` (PAL and NTSC, emulated 1541-II); physical C128 checks are open.
 
 Start from ordinary C64 BASIC. The first player does not target cartridge environments, alternative KERNAL firmware, accelerators, or other Commodore models.
 

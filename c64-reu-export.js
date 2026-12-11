@@ -41,6 +41,10 @@ const PAL_CYCLES_PER_TICK = 985248 / 60;
 export function bank1CopyCycles(columns, rows) {
   return rows * (44 * columns + 200) + 200;
 }
+// Test-only breakpoint addresses (host metadata; no program bytes), as in c64-export.js debugSymbols.
+function debugSymbols(entry, labels) {
+  return {entry, drawn: labels.drawn, hold: labels.hold, exit: labels.exit, loadError: labels.loadError, noReu: labels.noReu};
+}
 const REU_HOST = {kind: 'reu', origin: ORIGIN, registers: REGISTERS, c128: false};
 const BANK1_HOST = {kind: 'bank1', origin: C128_ORIGIN, registers: C128_REGISTERS, c128: true};
 /** Common REU sizes, smallest first, for the "needs at least" label. */
@@ -166,7 +170,7 @@ export function createC64ReuProgram(input) {
     charset: encoded.charset,
   };
   if (!input.analyze && diskBlocks > 664) throw Error('This animation does not fit on one D64 disk. Use a shorter loop or a smaller canvas.');
-  return {bytes: prg, files, diagnostics};
+  return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(program.stub.entry, program.labels)};
 }
 
 /** D64 with the REU player and its data files. */
@@ -318,6 +322,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     label('clockRunning');
   }
   abs(0x20, 'drawFrame');
+  label('drawn'); // test-only breakpoint: one picture fully copied
   emit(0x18, 0xa5, 0xfb, 0x69, 5, 0x85, 0xfb);
   branch(0x90, 'recordSame');
   emit(0xe6, 0xfc);
@@ -657,7 +662,7 @@ export function createC128Bank1Program(input) {
     }
     if (end > BANK1_START) throw Error('This animation has too many frames for the C128 extra RAM player tables. Use a shorter loop.');
   }
-  return {bytes: prg, files, diagnostics};
+  return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels)};
 }
 
 /** D64 with the C128 extra RAM player and its data files. */

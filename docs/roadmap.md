@@ -428,7 +428,7 @@ Design: [Expanded memory: REU and C128 bank 1](expanded-memory.md). The owner as
 - [x] Phase 1: REU player core for C64 (multi-file D64, raw-picture encoder, detect/load/DMA player, py65 REU emulation). Single-bank artwork; not in the UI yet.
 - [x] Phase 2: editor and MCP option **Expanded memory** (None / REU; C128 bank 1 shown disabled). REU on Machine C64; forces D64.
 - [x] Phase 3: C128 extra RAM player (banks 1 and 0 above `$4000`, 97,792 bytes; MMU banking, `SETBNK` loading, common-RAM copier). Raw pictures chosen after measuring against the delta stream.
-- [ ] Phase 4: VICE (`-reu`) and physical hardware validation.
+- [ ] Phase 4 (VICE PAL/NTSC done 2026-12-10; hardware open): VICE (`-reu`) and physical hardware validation.
 
 - [ ] Investigate an optional REU-aware export/player mode for larger animations, with expansion detection, loading and DMA transfers into main memory.
 - [ ] When designing expansion-aware players, also consider **C128 bank 1** (`FRE(1)` ≈ 64,256) via MMU banking. The C128 boot banner’s **122,365** is bank 0 + bank 1; today’s linear `$1C01` player only budgets bank-0 `FRE(0)` (58,109). Bank-1/REU capacity is optional and must not replace standard bank-0 exports.
