@@ -121,8 +121,9 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/machine-modes.spec.cjs');
     set.add('tests/research-motion-capacity.spec.cjs');
   }
-  // Expanded memory (REU, C128 bank 1): the players, the multi-file disk writer and its emulator.
-  if (changed(/^(c64-reu-export|c64-export|c64-player-asm)\.js$|^tests\/c(64|128)-emulate\.py$/)) {
+  // Expanded memory (REU, C128 extra RAM in 40 and 80 columns): the players, the multi-file disk
+  // writer, the VDC frame mapping they share, and the emulators.
+  if (changed(/^(c64-reu-export|c64-export|c64-player-asm|c128-vdc-export)\.js$|^tests\/c(64|128)-emulate\.py$/)) {
     set.add('tests/c64-reu.spec.cjs');
   }
   if (changed(/^c64-(fine-scroll|backdrop-bands|playback|player-asm)\.js$/)) {

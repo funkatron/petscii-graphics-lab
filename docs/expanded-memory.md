@@ -122,6 +122,52 @@ Decision: keep raw pictures (fixed copy time, simple player) and store them in *
 
 Still open: physical C64 + REU and C128, real RUN/STOP and RESTORE keys.
 
+## Phase 5 status (2026-12-11): C128 80-column
+
+**Expanded memory → C128 extra RAM** now also works on **Machine → C128 80-col**. Pictures are stored raw in banks 1 and 0 above `$4000` (the same 97,792 bytes as the 40-column player) and copied to the VDC (the C128's 80-column video chip) with the CPU at 2 MHz.
+
+### Why this design
+
+| Option | Result |
+| --- | --- |
+| Frames in VDC RAM, VDC block copy | Rejected for now: a stock C128 has 16 KB of VDC RAM, and the screen, attributes and both character sets already use it. Only 64 KB VDC machines (C128DCR, upgraded C128) would gain space. |
+| Frames in banks 1 and 0, CPU writes to the VDC | Chosen: works on every C128; reuses the 40-column loader, frame records and jiffy clock. |
+
+### How it works
+
+| Step | Code | Detail |
+| --- | --- | --- |
+| Map cells | `prepareVdcFrames()` (`c128-vdc-export.js`, the ROM path of `prepareFrames`) | One screen code per cell (`glyph & 127`); attribute = lowercase set (bit 7) + reverse (bit 6) + ink. Blank cells are screen code 32. One character set per animation. |
+| Store pictures | `createC128VdcExtraProgram()` (`c64-reu-export.js`) | Identical pictures are stored once; `layoutC128Pictures()` places them in 16 KB files `F00`…`F05` (bank 1, then bank 0). 24 different 80 × 25 pictures fit (4,000 bytes each). |
+| Mark changed rows | `rowMasks` in the same function | Per frame, 8 mask bytes after the 5-byte record: bytes 0–3 are screen rows, bytes 4–7 attribute rows, one bit per row, most significant bit first. Compared with the previous frame (the last frame for frame 0). |
+| Start | `emitVdcSetup()` | Calls `SWAPPER` (`$FF5F`) if `MODE` (`$D7`) bit 7 says 40 columns; clears; with IRQs masked saves and hides the cursor (VDC register 10) and sets the background (register 26); sets FAST (`$D030` bit 0); first picture drawn in full (`fullDraw`). |
+| Copy a frame | `emitVdcCopy()` | Per row with a mask bit: IRQs masked, `$FF00` set to the picture's bank (record byte 5), screen and attribute rows staged into common-RAM buffers; then register 18/19 (address) and 31 (data, auto-increment) writes, waiting on `$D600` bit 7. IRQs stay masked during VDC writes because the screen editor's IRQ also selects VDC registers. |
+| Exit | player exit | Restores register 10 and 26 (IRQs masked), `$D030`, `$D506`, `$FF00`, clears, and calls `SWAPPER` again if it switched modes. |
+
+### Timing (VICE-calibrated)
+
+VICE 3.7.1 `x128` (FAST, 40 copies per size): the CPU spends most of each byte waiting on the VDC ready bit.
+
+| Copy | PAL | NTSC |
+| --- | --- | --- |
+| 80 × 25 (4,000 bytes) | 137.5 ms | 149.6 ms |
+| 40 × 25 | 72.1 ms | 81.3 ms |
+| 80 × 10 | 55.8 ms | 62.1 ms |
+
+`vdcCopyMs(columns, touchedRows, screenRows, attributeRows, rows)` fits the slower NTSC figures (0.012 ms a staged cell, 0.0282 ms a written byte, 0.517 ms a row) plus 5%. Diagnostics `copyMs` (worst frame, using its changed rows) and `fullCopyMs` come from it, and `copyTooSlow` compares each frame's copy with its own duration. So a full-screen scroll needs frames of about 160 ms or longer; a color wave that leaves glyphs alone copies attributes only.
+
+### Tests
+
+| Check | Where |
+| --- | --- |
+| Every frame's VDC screen codes and attributes, timing, 2 MHz, restored mode/`$D030`/`$D506`/VDC registers 10 and 26, untouched character sets, IRQ-masked register selects | `tests/c128-vdc-extra-export.unit.mjs` with the VDC model in `tests/c128-emulate.py` (`display: 'vdc'`, `mode80`) |
+| Only changed screen rows / attribute rows written | same file (VDC register-select counts) |
+| Editor download → disk → playback matches the editor's frames; readiness; 40/80 enablement | `tests/c64-reu.spec.cjs` |
+| MCP `export_native(expanded_memory="c128-bank1")` on C128 80-col; editor/MCP bytes equal | `tests/test_pgl_mcp_smoke.py`, `smoke/editor_parity.py` (`c128-80-bank1`) |
+| Real drive load, every frame in VDC RAM, PAL and NTSC timing, restore, `READY.`; color-only change copies within one jiffy | `tests/vice-expanded.integration.mjs` (`x128 -80col`) |
+
+Still open: physical C128 timing (the estimate is VICE-based), 64 KB VDC block-copy storage, run-length fills (VDC fill mode) for uniform rows.
+
 ## Phases
 
 1. **REU player core (C64).** Multi-file D64 writer; raw-picture encoder with frame deduplication; REU detect/load/DMA player; py65 harness gains REU register emulation and a KERNAL `LOAD` stub that serves D64 files. Unit and emulator tests. No UI yet.
@@ -131,7 +177,7 @@ Still open: physical C64 + REU and C128, real RUN/STOP and RESTORE keys.
 
 ## Later
 
-- C128 80-column (VDC has 16/64 KB of its own RAM; VDC block copy can play frames without the CPU). On the roadmap since 2026-12-10 (owner request).
+- C128 80-column: done (phase 5 above). Follow-ups: VDC block-copy storage on 64 KB VDC machines; VDC fill mode for uniform rows.
 - Plus/4 (no REU; 64 KB machine already uses most RAM).
 - GeoRAM, D71/D81 disks, faster loaders.
 

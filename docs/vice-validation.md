@@ -133,17 +133,21 @@ Run this when `c64-reu-export.js` changes (see [Expanded memory](expanded-memory
 VICE_EXECUTABLE=/path/to/x64sc VICE_DATA_DIR=/path/to/vice/data npm run test:vice:expanded
 ```
 
-Each scenario writes the D64, attaches it at start-up (`-8`), waits for BASIC, and types `LOAD"ANIMATION",8` and `RUN` through the monitor's keyboard feed. Loading uses the emulated 1541-II (true drive on, virtual device off). Breakpoints use the players' host-only `debugSymbols` (`entry`, `drawn`, `noReu`, `exit`).
+Each scenario writes the D64, attaches it at start-up (`-8`), waits for BASIC, and types `LOAD"ANIMATION",8` and `RUN` through the monitor's keyboard feed. Loading uses the emulated 1541-II (true drive on, virtual device off). Breakpoints use the players' host-only `debugSymbols` (`entry`, `copy`, `drawn`, `noReu`, `exit`).
 
 | Scenario | Checks |
 | --- | --- |
 | C64 PAL and NTSC, `-reu -reusize 512`, 12 full-screen pictures | Player loaded byte-exactly; all 1,000 screen codes and every artwork color after each of 26 copies (two loops plus two); no timing drift; RUN/STOP; display registers, scratch bytes and SYS stack restored; `READY.` |
 | C64 PAL, `+reu` | `REU NOT FOUND` on screen, no clear, stack balanced, `READY.` |
+| C128 PAL and NTSC (`x128 -80col`), 24 full 80 × 25 pictures, 200 ms frames | Frame files byte-exactly in `ram01`/`ram00`; VDC screen codes and attributes (monitor bank `vdc`) after each of 50 copies; at most one jiffy of jitter, no drift; 2 MHz during playback; RUN/STOP; `$D030`, `$D506`, `$D7` (80-column mode), `$FF00`, scratch and stack restored; `READY.` on the VDC screen |
+| C128 PAL `x128 -80col`, one color row changing per frame | Each later copy finishes within the jiffy it starts (attribute row only); every picture in VDC RAM |
 | C128 PAL and NTSC (`x128 -40col`), 30 full-screen pictures | Player loaded at `$1C01`; frame files found byte-exactly in bank 1 (`ram01`) and in bank-0 RAM under the ROMs (`ram00`); every picture after each of 62 copies; no timing drift; RUN/STOP; display registers, `$D506`, `$D8`, `$0A2C`, `$FF00`, scratch and stack restored; `READY.` |
 
 `x128` loads every national KERNAL and character ROM at start-up, so the suite points those options at the international images. Two VICE 3.7.1 monitor details are handled in `at()`: creating a checkpoint resumes the machine, and a second resume would restart a machine that has already stopped, so the suite waits for the hit and confirms the PC.
 
 **Result (2026-12-10, VICE 3.7.1 console mode, Ubuntu `vice` package with ROMs from the VICE source tree):** 5 of 5 passed in about 28 s. Every picture was complete within the same jiffy offset of its schedule on every frame (no drift). A deliberate mutation (expecting the next frame) failed at frame 0 on both machines.
+
+**Result (2026-12-11, same setup):** 8 of 8 passed, including the three 80-column scenarios. The 80-column copy timing in [Expanded memory](expanded-memory.md#timing-vice-calibrated) was measured here (40 copies per size, PAL and NTSC).
 
 Not covered: physical keys (RUN/STOP is injected at `$91` as in the C64 suite), RESTORE/NMI during a C128 row copy, display pixels and tearing, 1571 or 1581 drives, real hardware.
 

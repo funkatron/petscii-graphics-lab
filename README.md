@@ -389,6 +389,8 @@ A C128 has 128 KB of RAM. **Expanded memory → C128 extra RAM** puts every fram
 
 Keep **None** for animations that already fit: the standard program is smaller for them. Same limits as the REU option, and the same testing status (VICE PAL and NTSC; real hardware still to come). See [C64 output](docs/c64-output.md#use-the-c128s-extra-ram).
 
+**In 80 columns:** on **Machine → C128 80-col**, the same option stores up to 24 different 80 × 25 pictures and copies changed rows to the 80-column screen. A full-screen copy takes about 160 ms, so full-screen movement needs slow frames; the readiness panel warns when frames are shorter. Color-only changes copy much faster. Type `DLOAD "ANIMATION"` and `RUN`; the player switches to 80 columns if needed and back at exit.
+
 ## C64 terms and data
 
 You can skip this section for ordinary drawing and image downloads.

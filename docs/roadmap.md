@@ -56,7 +56,7 @@ Reviewed **2026-11-16** after PETSCII editor landscape research, the real-hardwa
 | # | Track | One-line intent |
 | ---: | --- | --- |
 | 1 | **New animation types** | Next movement/color prototypes with **native PRG/D64** on real hardware |
-| 2 | **REU support** — done 0.37.12 | C64 + REU and C128 extra RAM export, VICE-validated; next: C128 80-col expanded memory ([section](#c64-memory-expansion--reu-support--priority-2)) |
+| 2 | **REU support** — done 0.37.12 | C64 + REU and C128 extra RAM export, VICE-validated; C128 80-col extra RAM done 0.37.16 ([section](#c64-memory-expansion--reu-support--priority-2)) |
 | 3 | **Animation & C64 follow-ups** | Capacity, VICE, physical checks, optional **player rewrite** |
 | 4 | **Cross-editor UX & naming** | Petmate/Wizard/Marq workflows and familiar labels ([editor borrowings](editor-borrowings.md)) |
 | 5 | **UI validation** | Physical iPad reach and larger text (automated pass largely done) |
@@ -452,7 +452,7 @@ Design: [Expanded memory: REU and C128 bank 1](expanded-memory.md). The owner as
 - [x] Phase 2: editor and MCP option **Expanded memory** (None / REU; C128 bank 1 shown disabled). REU on Machine C64; forces D64.
 - [x] Phase 3: C128 extra RAM player (banks 1 and 0 above `$4000`, 97,792 bytes; MMU banking, `SETBNK` loading, common-RAM copier). Raw pictures chosen after measuring against the delta stream.
 - [x] Phase 4: VICE PAL/NTSC validation (`npm run test:vice:expanded`, 2026-12-10). The owner accepted VICE as done; physical hardware stays optional.
-- [ ] **C128 80-column expanded memory** (owner request 2026-12-10): play frames on the VDC screen from expanded memory. The VDC has 16 KB or 64 KB of its own RAM and a block-copy engine, so frames could be stored in VDC RAM (or C128 banks 0/1 / REU) and copied to the visible screen without the CPU moving every byte. Needs a VDC player design, capacity measurement for 16 KB vs 64 KB VDC, and `x128 -80col` VICE checks.
+- [x] **C128 80-column expanded memory** (owner request 2026-12-10; done 0.37.16): frames in banks 1 and 0, changed screen/attribute rows copied to the VDC at 2 MHz; VICE `x128 -80col` PAL/NTSC checks pass ([phase 5](expanded-memory.md#phase-5-status-2026-12-11-c128-80-column)). Follow-ups: 64 KB VDC block-copy storage, VDC fill mode for uniform rows, physical C128 timing.
 
 - [ ] Investigate an optional REU-aware export/player mode for larger animations, with expansion detection, loading and DMA transfers into main memory.
 - [ ] When designing expansion-aware players, also consider **C128 bank 1** (`FRE(1)` ≈ 64,256) via MMU banking. The C128 boot banner’s **122,365** is bank 0 + bank 1; today’s linear `$1C01` player only budgets bank-0 `FRE(0)` (58,109). Bank-1/REU capacity is optional and must not replace standard bank-0 exports.

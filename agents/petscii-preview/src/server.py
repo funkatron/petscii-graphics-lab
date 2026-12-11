@@ -779,7 +779,7 @@ def export_native(
     save_path: Optional[str] = None,
     expanded_memory: Annotated[
         Literal["none", "reu", "c128-bank1"],
-        Field(description="reu: C64 only, frames in a RAM Expansion Unit. c128-bank1: C128 40-col only, frames in the C128's bank 1 (about 48 KB). Both always write a .d64 with ANIMATION and F00… files."),
+        Field(description="reu: C64 only, frames in a RAM Expansion Unit. c128-bank1: C128 40-col or 80-col, frames in the C128's banks 1 and 0 (about 96 KB; 80-col copies changed rows to the VDC at 2 MHz). Both always write a .d64 with ANIMATION and F00… files."),
     ] = "none",
 ) -> dict:
     """

@@ -159,6 +159,26 @@ class PglMcpSmokeTests(unittest.TestCase):
             self.assertFalse(refused.get("ok"), refused)
             self.assertIn("C128", refused["error"])
 
+    def test_c128_80_extra_ram_disk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "c128-80.json"
+            project_io.create_project(64, 10, save_path=str(project), machine="c128-80")
+            drawing.set_tool_state(str(project), {"glyph": 1, "ink": 1})
+            drawing.place_text(str(project), "OK", 1, 1)
+            result = pgl_export.export_native(
+                str(project),
+                mode="animation",
+                settings={"effect": "scroll-x", "seconds": 4},
+                expanded_memory="c128-bank1",
+                save_path=str(Path(tmp) / "out-80-ram.d64"),
+            )
+            self.assertTrue(result.get("ok"), result)
+            self.assertEqual(result["format"], "d64")
+            # Banks 1 and 0 above $4000 in whole 64 x 10 pictures (1,280 bytes).
+            self.assertEqual(result["bank1Limit"], 97280)
+            self.assertLessEqual(result["bank1Bytes"], result["bank1Limit"])
+            self.assertFalse(result["copyTooSlow"])
+
     def test_reu_needs_c64(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp) / "plus4.json"

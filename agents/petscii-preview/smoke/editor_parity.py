@@ -136,6 +136,14 @@ def main() -> int:
         assert result["ok"] and result["format"] == "d64", result
         local["c128-bank1"] = {"bank1": Path(result["saved_to"])}
         cases.append({"name": "c128-bank1", "project": bank1_data, "cellAspect": "square", "outputs": ["bank1"], "nativeMode": "animation"})
+        # The same artwork on C128 80-col: extra RAM player copying changed rows to the VDC.
+        vdc_data = {**reu_data, "machine": "c128-80"}
+        vdc_path = folder / "c128-80-bank1.json"
+        vdc_path.write_text(json.dumps(vdc_data))
+        result = pgl_export.export_native(str(vdc_path), mode="animation", repetitions=0, expanded_memory="c128-bank1", save_path=str(folder / "mcp-c128-80-bank1.d64"))
+        assert result["ok"] and result["format"] == "d64", result
+        local["c128-80-bank1"] = {"bank1": Path(result["saved_to"])}
+        cases.append({"name": "c128-80-bank1", "project": vdc_data, "cellAspect": "square", "outputs": ["bank1"], "nativeMode": "animation"})
         cases_path = folder / "cases.json"
         cases_path.write_text(json.dumps(cases))
         editor_dir = folder / "editor"
