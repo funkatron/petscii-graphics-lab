@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-12-11 — Page flip movement (0.37.15)
+
+**What:** New Movement **Page flip** (`page-flip.js`), the last of Edward's new-effect picks. Rows or columns turn over like cards in a wave to a back face and back again; edge-on strips are line glyphs (64 ─ / 93 │) in the drawing's character set and the strip's main ink. `flipAxis` rows/columns; `flipBack` inverse (screen code XOR 128, gaps → the bank's solid block so one character set is kept for REU) or mirror (strip order reversed; glyph shapes unchanged). Stagger via `waveAmplitude`. Wired through validation, frames, editor, MCP, CI selection, README, maintainer reference, roadmap.
+**Tested:** `node --test tests/*.unit.mjs` 330 pass (6 new). Chromium 122 passed (CI-selected set incl. new `page-flip.spec.cjs`; its center-pixel check is glyph-aware: block → ink, space/gap → background, edge line skipped; GIF/ZIP/PRG/D64 still compared exactly). MCP unittest OK; editor parity 30/0; MCP export of all four combinations OK, unknown back rejected. Capacity: 40 × 25 full screen fits the standard C64 player (rows 63 frames, columns 100).
+
 ## 2026-12-11 — Game of Life movement (0.37.14)
 
 **What:** New Movement **Game of Life** (`life.js`), Edward's pick from the new-effect ideas. Life is not reversible, so the loop plays generations 0…G and back (palindrome; always ends on the drawing). Blank glyphs (atlas 32, 96, 288, 352) count as dead, so typed art with space-filled gaps erodes instead of dying of overcrowding (caught on the PGL wordmark preview). Births copy the most common neighbouring (glyph, ink). `lifeRule` conway / highlife / maze; Generations via `waveAmplitude` (4–32). Wired through validation, frames, editor controls/help/persistence, MCP, CI selection, README, maintainer reference, roadmap.

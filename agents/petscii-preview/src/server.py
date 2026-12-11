@@ -102,6 +102,8 @@ def _animation_model() -> type[BaseModel]:
         "kaleidoLayout": optional(L["kaleidoLayouts"], "Kaleidoscope: mirrored segments (four, sides, stack)."),
         "meltPattern": optional(L["meltPatterns"], "Screen melt: which columns leave first (drips, sweep, center, edges)."),
         "reassembleStyle": optional(L["reassembleStyles"], "Reassemble: where glyphs go before flying home (scatter, explode, gather)."),
+        "flipAxis": optional(L["flipAxes"], "Page flip: which strips turn over (rows, columns)."),
+        "flipBack": optional(L["flipBacks"], "Page flip: back face (inverse = reverse video, mirror = drawing reflected across the flip)."),
         "lifeRule": optional(L["lifeRules"], "Game of Life: rule (conway, highlife, maze); waveAmplitude sets generations (10-100% = 4-32)."),
         "depthTravel": optional(L["depthTravels"], "Depth effects: travel toward or away."),
         "depthWaveShape": optional(L["waveShapes"], "Depth effects: waveform."),

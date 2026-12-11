@@ -231,6 +231,14 @@ Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md).
 - [ ] Procedural native player (per-row source offsets plus mirror lookup) so full 40 × 25 kaleidoscopes fit; the sampled player fits about 32 × 20.
 - [ ] VICE PAL/NTSC and physical iPad review.
 
+### Page flip — implemented, device review pending
+
+- [x] Add Movement **Page flip**: rows or columns turn over like cards in a wave to a back face, then turn back; edge-on strips show as line glyphs (64 ─ / 93 │).
+- [x] **Flip** Rows / Columns; **Back** Inverse (reverse video) / Mirror (reflected across the axis); **Stagger** spreads the wave.
+- [x] Shared preview, GIF, frame ZIP, video and sampled-frame C64 PRG/D64; `flipAxis` and `flipBack` saved and validated; MCP fields.
+- [x] Unit checks (loop closure, inverse and mirror backs, one character set, edge frames for every strip, stagger) and Chromium checks (controls, GIF/ZIP/PRG/D64 parity under py65, persistence, rejection).
+- [ ] iPad WebKit in CI; physical iPad review; VICE spot-check. Mirror could later use glyph-mirror tables to flip each glyph's shape too.
+
 ### Game of Life — implemented, device review pending
 
 - [x] Add Movement **Game of Life**: the drawing erodes under Life rules, then the same generations play backwards (palindrome loop, always ends on the drawing). Blank glyphs count as dead, so typed art with space-filled gaps erodes instead of dying of overcrowding.

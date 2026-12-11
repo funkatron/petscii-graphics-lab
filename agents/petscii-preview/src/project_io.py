@@ -50,6 +50,8 @@ DEFAULT_ANIMATION = {
     "meltPattern": "drips",
     "reassembleStyle": "scatter",
     "lifeRule": "conway",
+    "flipAxis": "rows",
+    "flipBack": "inverse",
     "kaleidoLayout": "four",
     "depthTravel": "toward",
     "depthWaveShape": "sawtooth",

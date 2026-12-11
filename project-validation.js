@@ -5,6 +5,7 @@ import {SOLID_EFFECTS} from './solid-motion.js';
 import {MELT_DIRECTIONS, MELT_PATTERNS, SCREEN_MELT_EFFECT} from './screen-melt.js';
 import {REASSEMBLE_EFFECT, REASSEMBLE_STYLES} from './reassemble.js';
 import {LIFE_EFFECT, LIFE_RULES} from './life.js';
+import {FLIP_AXES, FLIP_BACKS, PAGE_FLIP_EFFECT} from './page-flip.js';
 import {KALEIDO_LAYOUTS, KALEIDOSCOPE_EFFECT} from './kaleidoscope.js';
 import {SCREEN_LOOKS} from './screen-look.js';
 
@@ -55,12 +56,12 @@ export const FLD_BLINDS_EFFECT = 'fld-blinds';
  * Native export uses the sampled-frame player (same frames as the GIF).
  */
 export const DIAGONAL_WAVE_EFFECT = 'diagonal-wave';
-export {MELT_PATTERNS, SCREEN_MELT_EFFECT, KALEIDO_LAYOUTS, KALEIDOSCOPE_EFFECT, REASSEMBLE_EFFECT, REASSEMBLE_STYLES, LIFE_EFFECT, LIFE_RULES};
+export {MELT_PATTERNS, SCREEN_MELT_EFFECT, KALEIDO_LAYOUTS, KALEIDOSCOPE_EFFECT, REASSEMBLE_EFFECT, REASSEMBLE_STYLES, LIFE_EFFECT, LIFE_RULES, PAGE_FLIP_EFFECT, FLIP_AXES, FLIP_BACKS};
 
 export const MOTION_EFFECTS = [
   'none', 'bonfire', 'replay', 'scroll-x', 'scroll-y', 'scroll-diagonal',
   'wave', DIAGONAL_WAVE_EFFECT, 'sine-scroll', COLUMN_WAVE_EFFECT, FLD_BLINDS_EFFECT, 'ripple', 'parallax',
-  SCREEN_MELT_EFFECT, KALEIDOSCOPE_EFFECT, REASSEMBLE_EFFECT, LIFE_EFFECT,
+  SCREEN_MELT_EFFECT, KALEIDOSCOPE_EFFECT, REASSEMBLE_EFFECT, LIFE_EFFECT, PAGE_FLIP_EFFECT,
   ...DEPTH_EFFECTS,
   ...SOLID_EFFECTS,
   ...INTRO_MOTIONS,
@@ -314,6 +315,12 @@ function validateAnimationField(data) {
     throw Error('Invalid animation settings');
   }
   if (animation.lifeRule !== undefined && !LIFE_RULES.includes(animation.lifeRule)) {
+    throw Error('Invalid animation settings');
+  }
+  if (animation.flipAxis !== undefined && !FLIP_AXES.includes(animation.flipAxis)) {
+    throw Error('Invalid animation settings');
+  }
+  if (animation.flipBack !== undefined && !FLIP_BACKS.includes(animation.flipBack)) {
     throw Error('Invalid animation settings');
   }
   if (animation.kaleidoLayout !== undefined && !KALEIDO_LAYOUTS.includes(animation.kaleidoLayout)) {
