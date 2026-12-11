@@ -35,6 +35,7 @@ const PY65_SPECS = new Set([
   'tests/fine-scroll.spec.cjs',
   'tests/screen-melt.spec.cjs',
   'tests/reassemble.spec.cjs',
+  'tests/life.spec.cjs',
   'tests/kaleidoscope.spec.cjs',
   'tests/backdrop-bands.spec.cjs',
   'tests/unified.spec.cjs',
@@ -91,9 +92,13 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/screen-melt.spec.cjs');
     set.add('tests/kaleidoscope.spec.cjs');
     set.add('tests/reassemble.spec.cjs');
+    set.add('tests/life.spec.cjs');
   }
   if (changed(/^kaleidoscope\.js$|^glyph-mirror\.js$/)) {
     set.add('tests/kaleidoscope.spec.cjs');
+  }
+  if (changed(/^life\.js$/)) {
+    set.add('tests/life.spec.cjs');
   }
   if (changed(/^reassemble\.js$/)) {
     set.add('tests/reassemble.spec.cjs');

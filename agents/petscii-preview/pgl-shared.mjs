@@ -48,7 +48,7 @@ export const ANIMATION_DEFAULTS = Object.freeze({
   cameraDistance: 4, cameraOrbit: 0, cameraElevation: 0, cameraMotion: 0,
   scrollDirection: 'left', waveDirection: 'up', waveShape: 'sine', waveAmplitude: 100, waveLength: 50,
   colorWaveDirection: 'up-left', colorWaveShape: 'sawtooth', colorWaveAmplitude: 100, colorWaveLength: 50,
-  fieldBrightness: 100, wipePattern: 'diagonal', meltPattern: 'drips', reassembleStyle: 'scatter', kaleidoLayout: 'four', depthTravel: 'toward', depthWaveShape: 'sawtooth',
+  fieldBrightness: 100, wipePattern: 'diagonal', meltPattern: 'drips', reassembleStyle: 'scatter', lifeRule: 'conway', kaleidoLayout: 'four', depthTravel: 'toward', depthWaveShape: 'sawtooth',
   floorHorizon: 0,
   fieldRamp: 'cycle', fieldDirection: 'forward', fieldLead: 1,
   parallaxGroup: 'ink', parallaxSpread: 1, parallaxTravel: 'same',

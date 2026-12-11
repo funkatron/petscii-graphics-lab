@@ -231,6 +231,14 @@ Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md).
 - [ ] Procedural native player (per-row source offsets plus mirror lookup) so full 40 × 25 kaleidoscopes fit; the sampled player fits about 32 × 20.
 - [ ] VICE PAL/NTSC and physical iPad review.
 
+### Game of Life — implemented, device review pending
+
+- [x] Add Movement **Game of Life**: the drawing erodes under Life rules, then the same generations play backwards (palindrome loop, always ends on the drawing). Blank glyphs count as dead, so typed art with space-filled gaps erodes instead of dying of overcrowding.
+- [x] **Life rule** Conway / HighLife / Maze; **Generations** (10–100% → 4–32); births copy the most common neighbouring glyph and ink.
+- [x] Shared preview, GIF, frame ZIP, video and sampled-frame C64 PRG/D64; `lifeRule` saved and validated; MCP `lifeRule`.
+- [x] Unit checks (rules, blinker/block, births, edges, blank glyphs, loop closure, generation sampling) and Chromium checks (controls, GIF/ZIP/PRG/D64 parity under py65, persistence, rejection).
+- [ ] iPad WebKit in CI; physical iPad review; VICE spot-check. Dense full-screen pictures may need **Expanded memory**.
+
 ### Reassemble — implemented, device review pending
 
 - [x] Add Movement **Reassemble**: every glyph leaves its place, rests apart, then flies home and settles. Scatter style **Scatter** (random cells on the canvas), **Explode** (out past the edges), **Gather** (into a center cluster); **Stagger** spreads departures and landings.

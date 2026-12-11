@@ -4,6 +4,7 @@ import {depthSurfaceFrame} from './depth-surfaces.js';
 import {solidMotionFrame, SOLID_EFFECTS} from './solid-motion.js';
 import {screenMeltFrame, SCREEN_MELT_EFFECT} from './screen-melt.js';
 import {reassembleFrame, REASSEMBLE_EFFECT} from './reassemble.js';
+import {lifeFrame, lifeSamples, LIFE_EFFECT} from './life.js';
 import {kaleidoscopeFrame, kaleidoscopeSamples, KALEIDOSCOPE_EFFECT} from './kaleidoscope.js';
 import {isTedMachine, isVdcMachine} from './machine-modes.js';
 import {
@@ -267,6 +268,10 @@ function samplesPerMotionCycle(source) {
   if (source.effect === KALEIDOSCOPE_EFFECT) {
     return kaleidoscopeSamples(source);
   }
+  if (source.effect === LIFE_EFFECT) {
+    // One frame per generation while eroding and regrowing.
+    return lifeSamples(source);
+  }
   if (source.effect === REASSEMBLE_EFFECT) {
     // Glyphs cross up to the whole canvas (explode: beyond it) in under a third of a cycle;
     // keep steps to about two cells so flights read as motion, not jumps.
@@ -294,7 +299,7 @@ function minimumFrameCount(source, motionCycles, cellColorSteps, colorCycles, ba
       || source.effect === 'starfield'
       || DEPTH_EFFECTS.includes(source.effect)
       || SOLID_EFFECTS.includes(source.effect);
-    const intro = INTRO_MOTIONS.includes(source.effect) || source.effect === SCREEN_MELT_EFFECT || source.effect === REASSEMBLE_EFFECT;
+    const intro = INTRO_MOTIONS.includes(source.effect) || source.effect === SCREEN_MELT_EFFECT || source.effect === REASSEMBLE_EFFECT || source.effect === LIFE_EFFECT;
     const waveLike = ['wave', 'ripple', 'replay', 'sine-scroll', 'column-wave', 'fld-blinds', DIAGONAL_WAVE_EFFECT].includes(source.effect);
     if (needsManySamples) {
       motionMinimum = 12;
@@ -1028,6 +1033,10 @@ export function animationCells(frame, source) {
     inks.splice(0, inks.length, ...picture.inks);
   } else if (normalized.effect === KALEIDOSCOPE_EFFECT) {
     const picture = kaleidoscopeFrame(phase, normalized);
+    cells.splice(0, cells.length, ...picture.cells);
+    inks.splice(0, inks.length, ...picture.inks);
+  } else if (normalized.effect === LIFE_EFFECT) {
+    const picture = lifeFrame(phase, normalized);
     cells.splice(0, cells.length, ...picture.cells);
     inks.splice(0, inks.length, ...picture.inks);
   } else if (normalized.effect === REASSEMBLE_EFFECT) {
