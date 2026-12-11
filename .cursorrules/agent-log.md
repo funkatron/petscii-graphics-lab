@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-12-10 — Reassemble movement; roadmap: C128 80-col expanded memory (0.37.13)
+
+**What:** New Movement **Reassemble** (`reassemble.js`): glyphs leave their places (Scatter / Explode / Gather), rest apart, then fly home and settle; Stagger spreads departures. Wired through validation (`reassembleStyle`), frames and sampling, editor controls/help/persistence, MCP (`reassembleStyle`), CI selection, README, maintainer reference, roadmap. Roadmap: REU support marked done (VICE accepted by owner); new item **C128 80-column expanded memory** (owner request).
+**Tested:** `node --test tests/*.unit.mjs` 317 pass (6 new in `reassemble.unit.mjs`). Chromium 86 passed (CI-selected set plus `reassemble.spec.cjs`: controls, GIF/ZIP/PRG/D64 parity with py65 playback, persistence, rejection). MCP unittest OK; editor parity 30/0; MCP export of all three styles OK. Capacity: 20 × 12 full fits the standard C64 player; 40 × 25 needs Expanded memory (REU or C128 extra RAM: 60 frames, 88,000 bytes) because the standard player cannot copy that many changes per frame.
+
 ## 2026-12-10 — Machine-correct color ramps: Bonfire on C128 80-col and Plus/4 (0.37.12)
 
 **What:** Edward reported Bonfire looking wrong on C128 and Plus/4. C64 color ramps are VIC numbers; on the C128 80-col VDC they were used raw (fire came out blue/green/gray), and the Plus/4 fire ramp came from a generic C64→TED expansion that turned light red into yellow-green and white into a gray ladder. Fix: `colorRampInk()` runs VIC ramps in VIC numbers and maps the result with `vicInkToVdc()` on VDC (all color effects, not only Bonfire); `fieldBaseRamp()` maps backdrop ramps the same way; new hand-built `PLUS4_BONFIRE_RAMP` (TED red L0–L3, orange L3–L6, yellow L7, orange L7, white) used for `plus4-bonfire` and for a C64 `bonfire` id on Plus/4. C64 and C128 40-col output unchanged (same VIC chip).

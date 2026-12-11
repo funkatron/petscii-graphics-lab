@@ -48,6 +48,7 @@ DEFAULT_ANIMATION = {
     "fieldBrightness": 100,
     "wipePattern": "diagonal",
     "meltPattern": "drips",
+    "reassembleStyle": "scatter",
     "kaleidoLayout": "four",
     "depthTravel": "toward",
     "depthWaveShape": "sawtooth",

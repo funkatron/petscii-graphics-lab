@@ -131,7 +131,7 @@ Still open: physical C64 + REU and C128, real RUN/STOP and RESTORE keys.
 
 ## Later
 
-- C128 80-column (VDC has 16/64 KB of its own RAM; VDC block copy can play frames without the CPU).
+- C128 80-column (VDC has 16/64 KB of its own RAM; VDC block copy can play frames without the CPU). On the roadmap since 2026-12-10 (owner request).
 - Plus/4 (no REU; 64 KB machine already uses most RAM).
 - GeoRAM, D71/D81 disks, faster loaders.
 

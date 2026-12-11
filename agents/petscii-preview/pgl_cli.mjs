@@ -51,6 +51,7 @@ const commands = {
       colorWaveDirections: validation.COLOR_WAVE_DIRECTIONS,
       wipePatterns: validation.WIPE_PATTERNS,
       meltPatterns: validation.MELT_PATTERNS,
+      reassembleStyles: validation.REASSEMBLE_STYLES,
       kaleidoLayouts: validation.KALEIDO_LAYOUTS,
       depthEffects: validation.DEPTH_EFFECTS,
       introMotions: validation.INTRO_MOTIONS,

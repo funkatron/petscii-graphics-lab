@@ -3,6 +3,7 @@ import {MACHINE, isMachineId, isValidInkForMachine, maxColumnsForMachine} from '
 import {sanitizeProjectStem} from './project-naming.js';
 import {SOLID_EFFECTS} from './solid-motion.js';
 import {MELT_DIRECTIONS, MELT_PATTERNS, SCREEN_MELT_EFFECT} from './screen-melt.js';
+import {REASSEMBLE_EFFECT, REASSEMBLE_STYLES} from './reassemble.js';
 import {KALEIDO_LAYOUTS, KALEIDOSCOPE_EFFECT} from './kaleidoscope.js';
 import {SCREEN_LOOKS} from './screen-look.js';
 
@@ -53,12 +54,12 @@ export const FLD_BLINDS_EFFECT = 'fld-blinds';
  * Native export uses the sampled-frame player (same frames as the GIF).
  */
 export const DIAGONAL_WAVE_EFFECT = 'diagonal-wave';
-export {MELT_PATTERNS, SCREEN_MELT_EFFECT, KALEIDO_LAYOUTS, KALEIDOSCOPE_EFFECT};
+export {MELT_PATTERNS, SCREEN_MELT_EFFECT, KALEIDO_LAYOUTS, KALEIDOSCOPE_EFFECT, REASSEMBLE_EFFECT, REASSEMBLE_STYLES};
 
 export const MOTION_EFFECTS = [
   'none', 'bonfire', 'replay', 'scroll-x', 'scroll-y', 'scroll-diagonal',
   'wave', DIAGONAL_WAVE_EFFECT, 'sine-scroll', COLUMN_WAVE_EFFECT, FLD_BLINDS_EFFECT, 'ripple', 'parallax',
-  SCREEN_MELT_EFFECT, KALEIDOSCOPE_EFFECT,
+  SCREEN_MELT_EFFECT, KALEIDOSCOPE_EFFECT, REASSEMBLE_EFFECT,
   ...DEPTH_EFFECTS,
   ...SOLID_EFFECTS,
   ...INTRO_MOTIONS,
@@ -306,6 +307,9 @@ function validateAnimationField(data) {
     throw Error('Invalid animation settings');
   }
   if (animation.meltPattern !== undefined && !MELT_PATTERNS.includes(animation.meltPattern)) {
+    throw Error('Invalid animation settings');
+  }
+  if (animation.reassembleStyle !== undefined && !REASSEMBLE_STYLES.includes(animation.reassembleStyle)) {
     throw Error('Invalid animation settings');
   }
   if (animation.kaleidoLayout !== undefined && !KALEIDO_LAYOUTS.includes(animation.kaleidoLayout)) {

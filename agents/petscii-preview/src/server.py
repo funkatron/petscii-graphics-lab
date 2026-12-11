@@ -101,6 +101,7 @@ def _animation_model() -> type[BaseModel]:
         "wipePattern": optional(L["wipePatterns"], "Wipe intro pattern."),
         "kaleidoLayout": optional(L["kaleidoLayouts"], "Kaleidoscope: mirrored segments (four, sides, stack)."),
         "meltPattern": optional(L["meltPatterns"], "Screen melt: which columns leave first (drips, sweep, center, edges)."),
+        "reassembleStyle": optional(L["reassembleStyles"], "Reassemble: where glyphs go before flying home (scatter, explode, gather)."),
         "depthTravel": optional(L["depthTravels"], "Depth effects: travel toward or away."),
         "depthWaveShape": optional(L["waveShapes"], "Depth effects: waveform."),
         "floorHorizon": optional(L["floorHorizons"], "Perspective floor: fraction of picture height that stays as drawn."),
