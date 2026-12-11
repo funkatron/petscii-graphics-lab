@@ -19,7 +19,7 @@ import {
   c64InkToTed,
   isPlus4ColorEffect,
 } from './plus4-colors.js';
-import {VDC_COLORS} from './vdc-colors.js';
+import {VDC_COLORS, vdcInkToVic, vicInkToVdc} from './vdc-colors.js';
 import {backdropInkBrightness, paletteColors} from './c64-colors.js';
 
 const COLOR_CYCLES = {
@@ -90,7 +90,12 @@ function fieldRampCycleKey(source) {
 
 function fieldBaseRamp(source) {
   const key = fieldRampCycleKey(source);
-  return COLOR_CYCLES[key] ?? COLOR_CYCLES['color-cycle'];
+  const ramp = COLOR_CYCLES[key] ?? COLOR_CYCLES['color-cycle'];
+  if (!isVdcMachine(source.machine)) {
+    return ramp;
+  }
+  // C128 80-column: VIC ramp numbers become VDC cousins; drop repeats that two VIC colors share.
+  return ramp.map(vicInkToVdc).filter((ink, i, all) => i === 0 || ink !== all[i - 1]);
 }
 
 function fieldSequence(source) {
@@ -830,7 +835,17 @@ function applyInversePass(colorPhase, source, cells) {
   }
 }
 
+// C64 color ramps are VIC palette numbers. The C128 80-column VDC has its own RGBI order, so
+// VIC ramps run in VIC numbers there and the result maps to its VDC cousin (Plus/4 ramps are TED).
 function colorRampInk(index, effect, phase, source, startInk, cellInk, spatialBackdrop = false) {
+  if (isVdcMachine(source.machine) && !isPlus4ColorEffect(effect) && COLOR_CYCLES[effect]) {
+    const vicStart = startInk === undefined ? undefined : vdcInkToVic(startInk);
+    return vicInkToVdc(vicColorRampInk(index, effect, phase, source, vicStart, vdcInkToVic(cellInk), spatialBackdrop));
+  }
+  return vicColorRampInk(index, effect, phase, source, startInk, cellInk, spatialBackdrop);
+}
+
+function vicColorRampInk(index, effect, phase, source, startInk, cellInk, spatialBackdrop = false) {
   const family = colorFamily(effect);
   const ramp = COLOR_CYCLES[effect];
   if (!ramp) {
@@ -902,7 +917,8 @@ function colorRampInk(index, effect, phase, source, startInk, cellInk, spatialBa
 
   if (family === 'bonfire') {
     const heat = bonfireHeat(index % source.W, Math.floor(index / source.W), source.W, source.H, phase);
-    const fireRamp = ted ? ramp : BONFIRE_COLORS;
+    // Plus/4 always uses its own fire ramp, even for a C64 Bonfire id (older or MCP projects).
+    const fireRamp = ted || isTedMachine(source.machine) ? COLOR_CYCLES['plus4-bonfire'] : BONFIRE_COLORS;
     return fireRamp[Math.min(fireRamp.length - 1, Math.floor(heat * fireRamp.length))];
   }
 

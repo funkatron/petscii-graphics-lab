@@ -1,5 +1,10 @@
 # Agent log
 
+## 2026-12-10 — Machine-correct color ramps: Bonfire on C128 80-col and Plus/4 (0.37.12)
+
+**What:** Edward reported Bonfire looking wrong on C128 and Plus/4. C64 color ramps are VIC numbers; on the C128 80-col VDC they were used raw (fire came out blue/green/gray), and the Plus/4 fire ramp came from a generic C64→TED expansion that turned light red into yellow-green and white into a gray ladder. Fix: `colorRampInk()` runs VIC ramps in VIC numbers and maps the result with `vicInkToVdc()` on VDC (all color effects, not only Bonfire); `fieldBaseRamp()` maps backdrop ramps the same way; new hand-built `PLUS4_BONFIRE_RAMP` (TED red L0–L3, orange L3–L6, yellow L7, orange L7, white) used for `plus4-bonfire` and for a C64 `bonfire` id on Plus/4. C64 and C128 40-col output unchanged (same VIC chip).
+**Tested:** new `tests/machine-color-ramps.unit.mjs` (4 tests; 3 fail on the old code). `node --test tests/*.unit.mjs` 311 pass. Chromium 48 passed (backdrop-bands, backdrop-parallax, bonfire, cell-colors, color-animation, color-text, colors, machine-modes, stacked-backdrop). Editor parity 30 comparisons, 0 mismatches. `backdrop-parallax.unit` VDC test updated: VIC orange and brown share VDC brown, so the first step can hold a frame.
+
 ## 2026-12-10 — Expanded memory phase 4: VICE validation (0.37.11)
 
 **What:** New optional suite `npm run test:vice:expanded` (`tests/vice-expanded.integration.mjs`): C64 + 512 KB REU (PAL, NTSC), C64 without an REU, C128 extra RAM (`x128 -40col`, PAL, NTSC). Disks attach at start-up and load through the emulated 1541-II; LOAD/RUN are typed via the monitor keyboard feed. The REU and C128 players now return host-only `debugSymbols` (program bytes unchanged, verified by hash). Docs: VICE validation section, expanded-memory phase 4 status, c64-output and README status lines.
