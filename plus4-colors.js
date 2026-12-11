@@ -115,6 +115,13 @@ function buildPlus4Colors() {
 
 export const PLUS4_COLORS = buildPlus4Colors();
 
+/** Plus/4 fire, coolest to hottest (TED chroma 2 red, 8 orange, 7 yellow, 1 white). */
+export const PLUS4_BONFIRE_RAMP = Object.freeze([
+  tedIndex(2, 0), tedIndex(2, 1), tedIndex(2, 2), tedIndex(2, 3),
+  tedIndex(8, 3), tedIndex(8, 4), tedIndex(8, 5), tedIndex(8, 6),
+  tedIndex(7, 7), tedIndex(8, 7), tedIndex(1, 7),
+]);
+
 export function plus4Hex(index) {
   return PLUS4_COLORS[index][1];
 }
@@ -265,9 +272,8 @@ export const PLUS4_COLOR_CYCLES = Object.freeze({
   'plus4-plasma': Object.freeze(
     expandC64RampFillingTedGaps(C64_COLOR_RAMPS.plasma, {lumaTravel: 'up'}),
   ),
-  'plus4-bonfire': Object.freeze(
-    expandC64RampFillingTedGaps(C64_COLOR_RAMPS.bonfire, {
-      lumas: [0, 1, 2, 3, 4, 5, 6, 7],
-    }),
-  ),
+  // Hand-built fire using TED's luma steps (the generic C64 expansion turned light red into
+  // yellow-green and white into a gray ladder): dark red L0-L3, orange L3-L6, bright yellow,
+  // pale yellow, white.
+  'plus4-bonfire': PLUS4_BONFIRE_RAMP,
 });

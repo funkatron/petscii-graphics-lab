@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {animationCells} from '../animation-frames.js';
+import {animationCells, animationCount} from '../animation-frames.js';
 import {validateProject} from '../project-validation.js';
 
 const cycle = [0, 11, 12, 15, 1, 7, 13, 5, 3, 14, 6, 4, 2, 10, 8, 9];
@@ -150,9 +150,16 @@ test('backdrop keeps cells and walks the chosen ramp', () => {
 });
 
 test('VDC backdrop border matches the background', () => {
-  const frame = animationCells(1, picture({backgroundEffect: 'field', machine: 'c128-80', fieldLead: 4}));
-  assert.equal(frame.border, frame.background);
-  assert.notEqual(frame.background, 6);
+  const source = picture({backgroundEffect: 'field', machine: 'c128-80', fieldLead: 4});
+  const backgrounds = new Set();
+  for (let f = 0; f < animationCount(source); f++) {
+    const frame = animationCells(f, source);
+    assert.equal(frame.border, frame.background);
+    backgrounds.add(frame.background);
+  }
+  // The VIC cycle ramp maps to VDC cousins; orange and brown share VDC brown (6).
+  assert.ok(backgrounds.size >= 12, [...backgrounds].join(','));
+  assert.ok([...backgrounds].every((ink) => Number.isInteger(ink) && ink >= 0 && ink <= 15));
 });
 
 test('parallax spread, travel, and glyph groups', () => {
