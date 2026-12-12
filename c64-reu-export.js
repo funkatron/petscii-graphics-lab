@@ -13,9 +13,15 @@
  * bank-0 RAM under the ROMs ($4000-$FEFF of each, 97,792 bytes), and a CPU copier that maps
  * the picture's bank in (all RAM, no ROM or I/O) only while copying one row with IRQs masked.
  * The bottom 16 KB is made common RAM so the player and screen stay visible in every bank.
+ *
+ * The C128 80-column variant (`createC128VdcExtraDisk`) keeps the same storage and loading but
+ * draws on the VDC: each changed row is staged from bank 0/1 into common-RAM buffers, then written
+ * to VDC screen ($0000) and attribute ($0800) RAM through $D600/$D601 with IRQs masked. Frame
+ * records carry a changed-row mask so unchanged rows are skipped; playback runs in FAST (2 MHz).
  */
 import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from './c64-player-asm.js';
 import {createD64Files} from './c64-export.js';
+import {prepareVdcFrames} from './c128-vdc-export.js';
 
 const ORIGIN = 0x0801;
 const BUFFER_END = 0xa000;
@@ -43,10 +49,19 @@ export function bank1CopyCycles(columns, rows) {
 }
 // Test-only breakpoint addresses (host metadata; no program bytes), as in c64-export.js debugSymbols.
 function debugSymbols(entry, labels) {
-  return {entry, drawn: labels.drawn, hold: labels.hold, exit: labels.exit, loadError: labels.loadError, noReu: labels.noReu};
+  return {entry, copy: labels.copy, drawn: labels.drawn, hold: labels.hold, exit: labels.exit, loadError: labels.loadError, noReu: labels.noReu};
 }
 const REU_HOST = {kind: 'reu', origin: ORIGIN, registers: REGISTERS, c128: false};
 const BANK1_HOST = {kind: 'bank1', origin: C128_ORIGIN, registers: C128_REGISTERS, c128: true};
+// C128 80-column: only the RAM configuration and the speed register change; the VDC registers the
+// player touches (cursor 10, colors 26) are saved separately and the 40/80 mode is put back on exit.
+const VDC_HOST = {kind: 'vdc', origin: C128_ORIGIN, registers: [0xd506, 0xd030], c128: true};
+const SWAPPER = 0xff5f;
+const MODE = 0xd7;
+const VDC_SCREEN = 0x0000;
+const VDC_ATTRS = 0x0800;
+/** Changed-row mask bytes per frame record (25 rows). */
+const VDC_MASK_BYTES = 8; // 4 screen-row mask bytes, then 4 attribute-row mask bytes
 /** Common REU sizes, smallest first, for the "needs at least" label. */
 export const REU_SIZES = [128, 256, 512, 1024, 2048, 4096, 8192, 16384].map((kb) => kb * 1024);
 export const REU_MISSING_TEXT = 'REU NOT FOUND';
@@ -196,7 +211,8 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     emit(0x48);
   }
   emit(0xd8);
-  if (host.kind === 'bank1') {
+  const banked = host.kind === 'bank1' || host.kind === 'vdc';
+  if (banked) {
     abs(0xad, 0xff00);
     sta('mmu');
     abs(0x4c, 'loadFiles');
@@ -216,7 +232,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   // Load each data file into the buffer and stash it in REU RAM (C128: straight into bank 1).
   label('loadFiles');
   chunks.forEach((chunk, index) => {
-    if (host.kind === 'bank1') {
+    if (banked) {
       lda(chunk.bank);
       emit(0xa2, 0);
       abs(0x20, SETBNK);
@@ -233,13 +249,13 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     immLabel(0xa0, `name${index}`, true);
     abs(0x20, 0xffbd);
     lda(0);
-    const target = host.kind === 'bank1' ? chunk.address : buffer;
+    const target = banked ? chunk.address : buffer;
     emit(0xa2, target & 255, 0xa0, target >> 8);
     abs(0x20, 0xffd5);
     branch(0x90, `loaded${index}`);
     abs(0x4c, 'loadError');
     label(`loaded${index}`);
-    if (host.kind === 'bank1') return;
+    if (banked) return;
     for (const [address, value] of [
       [0xdf02, buffer & 255], [0xdf03, buffer >> 8],
       [0xdf04, chunk.offset & 255], [0xdf05, (chunk.offset >> 8) & 255], [0xdf06, chunk.offset >> 16],
@@ -250,7 +266,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     }
   });
 
-  if (host.kind === 'bank1') {
+  if (banked) {
     // Loads done: default load bank again, then share the bottom 16 KB (player, screen) with bank 1.
     lda(0);
     emit(0xaa);
@@ -259,6 +275,9 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     emit(0x09, 0x07);
     sta(0xd506);
   }
+  if (host.kind === 'vdc') {
+    emitVdcSetup({emit, label, abs, branch}, plan, {lda, sta});
+  } else {
   // Display setup: VIC bank 0, ROM character set, canvas surround cleared.
   abs(0xad, 0xdd02);
   emit(0x09, 3);
@@ -286,6 +305,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   emit(0xe8);
   emit(0xe0, 250);
   branch(0xd0, 'clear');
+  }
 
   lda(repetitions);
   sta('remaining');
@@ -307,12 +327,16 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
 
   label('frame');
   emit(0xa0, 0);
-  for (const target of ['delay', 'delayHigh', 'source', 'sourceMid', 'sourceHigh']) {
+  const recordTargets = ['delay', 'delayHigh', 'source', 'sourceMid', 'sourceHigh'];
+  if (host.kind === 'vdc') {
+    for (let m = 0; m < VDC_MASK_BYTES; m++) recordTargets.push(`mask${m}`);
+  }
+  for (const target of recordTargets) {
     emit(0xb1, 0xfb);
     sta(target);
     emit(0xc8);
   }
-  if (host.kind === 'bank1') {
+  if (banked) {
     // The CPU copy takes a few jiffies: start the clock before the first picture, not after it.
     abs(0xad, 'started');
     branch(0xd0, 'clockRunning');
@@ -321,9 +345,10 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     sta('lastTick');
     label('clockRunning');
   }
+  label('copy'); // test-only breakpoint: picture copy starts
   abs(0x20, 'drawFrame');
   label('drawn'); // test-only breakpoint: one picture fully copied
-  emit(0x18, 0xa5, 0xfb, 0x69, 5, 0x85, 0xfb);
+  emit(0x18, 0xa5, 0xfb, 0x69, recordTargets.length, 0x85, 0xfb);
   branch(0x90, 'recordSame');
   emit(0xe6, 0xfc);
   label('recordSame');
@@ -390,7 +415,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   emit(0xe8);
   branch(0xd0, 'noReuText');
   label('loadError');
-  if (host.kind === 'bank1') {
+  if (banked) {
     lda(0);
     emit(0xaa);
     abs(0x20, SETBNK);
@@ -413,6 +438,17 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   emit(0x60);
 
   label('exit');
+  if (host.kind === 'vdc') {
+    // Put back the VDC cursor and colors before the registers (FAST off, common RAM back).
+    emit(0x78);
+    abs(0xad, 'savedCursor');
+    emit(0xa2, 10);
+    abs(0x20, 'vdcWrite');
+    abs(0xad, 'savedColors');
+    emit(0xa2, 26);
+    abs(0x20, 'vdcWrite');
+    emit(0x58);
+  }
   for (const address of [...host.registers].reverse()) {
     emit(0x68);
     sta(address);
@@ -420,15 +456,26 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   for (let z = 0xfe; z >= 0xfb; z--) emit(0x68, 0x85, z);
   lda(147);
   abs(0x20, 0xffd2);
+  if (host.kind === 'vdc') {
+    // Back to 40 columns only if the user started there.
+    emit(0xa5, MODE, 0x29, 0x80);
+    abs(0xcd, 'savedMode');
+    branch(0xf0, 'modeRestored');
+    abs(0x20, SWAPPER);
+    label('modeRestored');
+  }
   emit(0x60);
 
   label('drawFrame');
   if (host.kind === 'bank1') emitBank1Copy({emit, label, abs, branch}, plan, {lda, sta});
+  else if (host.kind === 'vdc') emitVdcCopy({emit, label, abs, branch}, plan, {lda, sta});
   else emitReuCopy({emit, label, abs, branch}, plan, {lda, sta});
 
   // Variables.
   for (const name of ['remaining', 'started', 'lastTick', 'delay', 'delayHigh', 'source', 'sourceMid', 'sourceHigh',
-    'dest', 'destHigh', 'from', 'fromMid', 'fromHigh', 'left', 'leftHigh', ...(host.kind === 'bank1' ? ['mmu'] : [])]) {
+    'dest', 'destHigh', 'from', 'fromMid', 'fromHigh', 'left', 'leftHigh', ...(banked ? ['mmu'] : []),
+    ...(host.kind === 'vdc' ? ['savedMode', 'savedCursor', 'savedColors', 'fullDraw', 'rowIndex', 'maskBits', 'attrBits', 'rowFlags',
+      'vdcScreen', 'vdcScreenHigh', 'vdcAttr', 'vdcAttrHigh', ...Array.from({length: VDC_MASK_BYTES}, (_, m) => `mask${m}`)] : [])]) {
     label(name);
     emit(0);
   }
@@ -444,10 +491,11 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   });
   label('records');
   frameSlots.forEach((slot, i) => {
-    if (host.kind === 'bank1') {
-      // C128: picture address, then the $FF00 value that maps its bank.
+    if (banked) {
+      // C128: picture address, then the $FF00 value that maps its bank (80-col: then the changed-row mask).
       const {address, mmu} = plan.places[slot];
       emit(ticks[i] & 255, ticks[i] >> 8, address & 255, address >> 8, mmu);
+      if (host.kind === 'vdc') emit(...plan.rowMasks[i]);
       return;
     }
     const address = slot * pictureBytes;
@@ -528,6 +576,184 @@ function emitBank1Copy({emit, label, abs, branch}, plan, {lda, sta}) {
   emit(0x60);
   label('rowBuffer');
   for (let i = 0; i < 40; i++) emit(0);
+}
+
+// C128 80-column setup: switch to 80 columns if needed (SWAPPER), clear the screen, hide the VDC
+// cursor (reg 10 bits 6-5 = %01), set the VDC background (reg 26 low nibble), then FAST (2 MHz).
+function emitVdcSetup({emit, label, abs, branch}, plan, {lda, sta}) {
+  emit(0xa5, MODE, 0x29, 0x80);
+  sta('savedMode');
+  branch(0xd0, 'wide');
+  abs(0x20, SWAPPER);
+  label('wide');
+  lda(147);
+  abs(0x20, 0xffd2);
+  emit(0x78);
+  emit(0xa2, 10);
+  abs(0x20, 'vdcRead');
+  sta('savedCursor');
+  emit(0x29, 0x1f, 0x09, 0x20);
+  emit(0xa2, 10);
+  abs(0x20, 'vdcWrite');
+  emit(0xa2, 26);
+  abs(0x20, 'vdcRead');
+  sta('savedColors');
+  emit(0x29, 0xf0, 0x09, plan.background & 0x0f);
+  emit(0xa2, 26);
+  abs(0x20, 'vdcWrite');
+  emit(0x58);
+  abs(0xad, 0xd030);
+  emit(0x09, 0x01);
+  sta(0xd030);
+  lda(1);
+  sta('fullDraw');
+}
+
+// C128 80-column copy. Per row whose mask bit is set (every row on the first picture):
+//   1. IRQs masked, the picture's bank mapped as all RAM (record byte 5), the screen and attribute
+//      rows copied into common-RAM buffers with self-modified LDA abs,Y; caller's setup restored.
+//   2. Still masked (the screen editor's IRQ also selects VDC registers 18/19/31): set the VDC
+//      update address (reg 18 high, reg 19 low), select reg 31 once, then write each byte after
+//      the ready bit (bit 7 of $D600). Same for the attribute row at $0800 + offset. IRQs back on.
+// Mask bits are read MSB first from mask0..mask3, one bit per canvas row.
+function emitVdcCopy({emit, label, abs, branch}, plan, {lda, sta}) {
+  const {columns, rows, screenOffset, cellCount} = plan;
+  const operand = (name) => {
+    label(name);
+    emit(0);
+    label(name + 'High');
+    emit(0);
+  };
+  lda((VDC_SCREEN + screenOffset) & 255);
+  sta('vdcScreen');
+  lda((VDC_SCREEN + screenOffset) >> 8);
+  sta('vdcScreenHigh');
+  lda((VDC_ATTRS + screenOffset) & 255);
+  sta('vdcAttr');
+  lda((VDC_ATTRS + screenOffset) >> 8);
+  sta('vdcAttrHigh');
+  abs(0xad, 'source');
+  sta('screenFrom');
+  emit(0x18);
+  emit(0x69, cellCount & 255);
+  sta('attrFrom');
+  abs(0xad, 'sourceMid');
+  sta('screenFromHigh');
+  emit(0x69, (cellCount >> 8) & 255);
+  sta('attrFromHigh');
+  lda(0);
+  sta('rowIndex');
+
+  label('vdcRow');
+  // Next screen and attribute mask bytes every eight rows.
+  abs(0xad, 'rowIndex');
+  emit(0x29, 0x07);
+  branch(0xd0, 'vdcMaskReady');
+  abs(0xad, 'rowIndex');
+  emit(0x4a, 0x4a, 0x4a, 0xaa);
+  abs(0xbd, 'mask0');
+  sta('maskBits');
+  abs(0xbd, 'mask4');
+  sta('attrBits');
+  label('vdcMaskReady');
+  // rowFlags bit 1 = copy the screen row, bit 0 = copy the attribute row.
+  lda(0);
+  sta('rowFlags');
+  abs(0x0e, 'maskBits');
+  abs(0x2e, 'rowFlags');
+  abs(0x0e, 'attrBits');
+  abs(0x2e, 'rowFlags');
+  abs(0xad, 'fullDraw');
+  branch(0xf0, 'vdcPartial');
+  lda(3);
+  sta('rowFlags');
+  label('vdcPartial');
+  abs(0xad, 'rowFlags');
+  branch(0xd0, 'vdcDraw');
+  abs(0x4c, 'vdcNext');
+
+  label('vdcDraw');
+  emit(0x78);
+  abs(0xad, 'sourceHigh');
+  sta(0xff00);
+  emit(0xa0, columns - 1);
+  label('vdcStage');
+  emit(0xb9);
+  operand('screenFrom');
+  abs(0x99, 'screenRow');
+  emit(0xb9);
+  operand('attrFrom');
+  abs(0x99, 'attrRow');
+  emit(0x88);
+  branch(0x10, 'vdcStage');
+  abs(0xad, 'mmu');
+  sta(0xff00);
+  for (const [address, buffer, flag] of [['vdcScreen', 'screenRow', 2], ['vdcAttr', 'attrRow', 1]]) {
+    abs(0xad, 'rowFlags');
+    emit(0x29, flag);
+    branch(0xf0, buffer + 'Skip');
+    abs(0xad, address + 'High');
+    emit(0xa2, 18);
+    abs(0x20, 'vdcWrite');
+    abs(0xad, address);
+    emit(0xa2, 19);
+    abs(0x20, 'vdcWrite');
+    emit(0xa2, 31);
+    abs(0x8e, 0xd600);
+    emit(0xa0, 0);
+    label(buffer + 'Put');
+    abs(0xb9, buffer);
+    label(buffer + 'Wait');
+    abs(0x2c, 0xd600);
+    branch(0x10, buffer + 'Wait');
+    abs(0x8d, 0xd601);
+    emit(0xc8);
+    emit(0xc0, columns);
+    branch(0xd0, buffer + 'Put');
+    label(buffer + 'Skip');
+  }
+  emit(0x58);
+
+  label('vdcNext');
+  for (const [name, step] of [['screenFrom', columns], ['attrFrom', columns], ['vdcScreen', 80], ['vdcAttr', 80]]) {
+    emit(0x18);
+    abs(0xad, name);
+    emit(0x69, step);
+    sta(name);
+    branch(0x90, name + 'Same');
+    abs(0xee, name + 'High');
+    label(name + 'Same');
+  }
+  abs(0xee, 'rowIndex');
+  abs(0xad, 'rowIndex');
+  emit(0xc9, rows);
+  branch(0xf0, 'vdcDone');
+  abs(0x4c, 'vdcRow');
+  label('vdcDone');
+  lda(0);
+  sta('fullDraw');
+  emit(0x60);
+
+  // X = register, A = value. Ready bit 7 of $D600 before the data access.
+  label('vdcWrite');
+  abs(0x8e, 0xd600);
+  label('vdcWriteWait');
+  abs(0x2c, 0xd600);
+  branch(0x10, 'vdcWriteWait');
+  abs(0x8d, 0xd601);
+  emit(0x60);
+  // X = register -> A = value.
+  label('vdcRead');
+  abs(0x8e, 0xd600);
+  label('vdcReadWait');
+  abs(0x2c, 0xd600);
+  branch(0x10, 'vdcReadWait');
+  abs(0xad, 0xd601);
+  emit(0x60);
+  label('screenRow');
+  for (let i = 0; i < 80; i++) emit(0);
+  label('attrRow');
+  for (let i = 0; i < 80; i++) emit(0);
 }
 
 // Copy one picture: per row, one DMA into screen RAM and one into color RAM.
@@ -668,5 +894,164 @@ export function createC128Bank1Program(input) {
 /** D64 with the C128 extra RAM player and its data files. */
 export function createC128Bank1Disk(input) {
   const program = createC128Bank1Program(input);
+  return {...program, disk: createD64Files(program.files.map(({name, bytes}) => ({name, bytes})))};
+}
+
+// Banks 1 and 0 above $4000 for C128 pictures; a picture never straddles the two banks.
+function layoutC128Pictures(pictures, size) {
+  const perRegion = Math.floor(REGION_BYTES / size);
+  const maxPictures = perRegion * C128_REGIONS.length;
+  const regions = C128_REGIONS.map((region) => ({...region, data: [], used: 0}));
+  const places = pictures.map((picture, slot) => {
+    const region = regions[Math.floor(slot / perRegion)];
+    if (!region) return {address: 0, mmu: 0};
+    const address = BANK1_START + region.used;
+    region.data.push(picture);
+    region.used += size;
+    return {address, mmu: region.mmu};
+  });
+  const chunks = [];
+  for (const region of regions) {
+    const data = new Uint8Array(region.used);
+    region.data.forEach((picture, i) => data.set(picture, i * size));
+    for (let at = 0; at < data.length; at += 0x4000) {
+      chunks.push({bank: region.bank, address: BANK1_START + at, bytes: data.subarray(at, Math.min(at + 0x4000, data.length))});
+    }
+  }
+  return {places, chunks, maxPictures, banksUsed: regions.filter((region) => region.used).map((region) => region.bank)};
+}
+
+// Copy time in milliseconds, calibrated in VICE 3.7.1 x128 (80 columns, FAST) with 40 copies per size:
+//   size      PAL       NTSC
+//   80 × 25   137.5 ms  149.6 ms
+//   40 × 25    72.1 ms   81.3 ms
+//   80 × 10    55.8 ms   62.1 ms
+// The CPU spends most of each byte waiting on the VDC ready bit. The model fits the slower NTSC
+// figures (staging 0.012 ms a cell, 0.0282 ms a byte written, 0.517 ms a row) plus 5% margin, so
+// one estimate keeps time on both. Physical C128 timing is not yet measured.
+export function vdcCopyMs(columns, touched, screenRows, attrRows, rows) {
+  return 1.05 * (touched * (0.012 * columns + 0.517) + (screenRows + attrRows) * 0.02817 * columns + rows * 0.02);
+}
+
+/**
+ * C128 80-column (VDC) extra RAM: player PRG at $1C01 plus frame data files that load into bank 1
+ * and bank-0 RAM above $4000, as createC128Bank1Program. Cells use the same mapping as the standard
+ * 80-column player (prepareVdcFrames: screen code + attribute, one character set). Each picture is
+ * W×H screen bytes then W×H attribute bytes. Each frame record carries a changed-row mask relative to
+ * the frame before it in the loop, so only changed rows are copied after the first picture.
+ */
+export function createC128VdcExtraProgram(input) {
+  const {columns, rows, background, ink = 15, frames, repetitions = 0} = input;
+  if (!Number.isInteger(columns) || columns < 1 || columns > 80 || !Number.isInteger(rows) || rows < 1 || rows > 25) {
+    throw Error('C128 80-column programs support up to 80 columns × 25 rows. Resize the canvas first.');
+  }
+  if (![background, ink].every((c) => Number.isInteger(c) && c >= 0 && c <= 15)) {
+    throw Error('Invalid C128 80-column display colors');
+  }
+  if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
+    throw Error('C128 extra RAM repetitions must be a whole number from 0 to 100 (0 loops continuously)');
+  }
+  if (!Array.isArray(frames) || !frames.length) throw Error('No C128 80-column frames to export');
+  for (const frame of frames) {
+    if (!Array.isArray(frame.cells) || !Array.isArray(frame.inks) || frame.cells.length !== columns * rows || frame.inks.length !== columns * rows) {
+      throw Error('Invalid C128 80-column frame dimensions');
+    }
+    if (frame.inks.some((c) => !Number.isInteger(c) || c < 0 || c > 15)) throw Error('Invalid C128 80-column cell colors');
+  }
+  const prepared = prepareVdcFrames(frames, undefined, ink);
+  const ticks = cumulativeJiffies(frames, 'C128 extra RAM');
+  const cellCount = columns * rows;
+  const size = cellCount * 2;
+  const pictureOf = (frame) => Uint8Array.from([...frame.screens, ...frame.attrs]);
+  const pictures = [];
+  const slotByKey = new Map();
+  const frameSlots = prepared.frames.map((frame) => {
+    const picture = pictureOf(frame);
+    const key = picture.join(',');
+    if (!slotByKey.has(key)) {
+      slotByKey.set(key, pictures.length);
+      pictures.push(picture);
+    }
+    return slotByKey.get(key);
+  });
+  // Changed rows relative to the frame shown before (the last frame before the first, for loops).
+  // Changed screen rows (mask bytes 0-3) and attribute rows (bytes 4-7) relative to the frame shown
+  // before (the last frame before the first, for loops). The first picture is always drawn in full.
+  const rowMasks = frameSlots.map((slot, i) => {
+    const before = pictures[frameSlots[(i + frameSlots.length - 1) % frameSlots.length]];
+    const now = pictures[slot];
+    const mask = new Uint8Array(VDC_MASK_BYTES);
+    for (let row = 0; row < rows; row++) {
+      for (const [base, from] of [[0, 0], [4, cellCount]]) {
+        let changed = false;
+        for (let x = 0; x < columns && !changed; x++) changed = now[from + row * columns + x] !== before[from + row * columns + x];
+        if (changed) mask[base + (row >> 3)] |= 0x80 >> (row & 7);
+      }
+    }
+    return [...mask];
+  });
+  const layout = layoutC128Pictures(pictures, size);
+  const fits = pictures.length <= layout.maxPictures;
+  const stub = basicSysStub(C128_ORIGIN);
+  const program = assemble(stub.entry, (asm) => emitPlayer(asm, {
+    host: VDC_HOST, background, charset: prepared.charset, repetitions, chunks: layout.chunks, buffer: BANK1_START,
+    columns, rows, screenOffset: Math.floor((25 - rows) / 2) * 80 + Math.floor((80 - columns) / 2), cellCount,
+    frameCount: frames.length, ticks, frameSlots, pictureBytes: size, places: layout.places, rowMasks,
+  }));
+  const end = stub.entry + program.bytes.length;
+  const prg = new Uint8Array([C128_ORIGIN & 255, C128_ORIGIN >> 8, ...stub.stub, ...program.bytes]);
+  const files = [{name: 'ANIMATION', bytes: prg}, ...layout.chunks.map((chunk, index) => {
+    const bytes = new Uint8Array(chunk.bytes.length + 2);
+    bytes[0] = chunk.address & 255;
+    bytes[1] = chunk.address >> 8;
+    bytes.set(chunk.bytes, 2);
+    return {name: chunkName(index), bytes, bank: chunk.bank};
+  })];
+  const diskBlocks = files.reduce((sum, file) => sum + Math.ceil(file.bytes.length / 254), 0);
+  // Worst frame: its changed rows (all rows for the first picture) against its own duration.
+  const bits = (bytes) => bytes.reduce((sum, byte) => sum + byte.toString(2).split('1').length - 1, 0);
+  const touchedRows = (mask) => {
+    let count = 0;
+    for (let row = 0; row < rows; row++) {
+      const bit = 0x80 >> (row & 7);
+      if ((mask[row >> 3] | mask[4 + (row >> 3)]) & bit) count++;
+    }
+    return count;
+  };
+  const frameMs = rowMasks.map((mask, i) => (i === 0
+    ? vdcCopyMs(columns, rows, rows, rows, rows)
+    : vdcCopyMs(columns, touchedRows(mask), bits(mask.slice(0, 4)), bits(mask.slice(4)), rows)));
+  const worst = Math.max(...frameMs);
+  const copyTooSlow = frameMs.some((ms, i) => ms > ticks[i] * 1000 / 60);
+  const diagnostics = {
+    renderer: 'c128-vdc-extra',
+    programBytes: prg.length - 2,
+    programEnd: end,
+    bank1Bytes: pictures.length * size,
+    bank1Limit: layout.maxPictures * size,
+    banksUsed: layout.banksUsed,
+    pictures: pictures.length,
+    maxPictures: layout.maxPictures,
+    frames: frames.length,
+    chunks: layout.chunks.length,
+    diskBlocks,
+    diskLimit: 664,
+    charset: prepared.charset,
+    copyMs: Math.round(worst),
+    fullCopyMs: Math.round(vdcCopyMs(columns, rows, rows, rows, rows)),
+    copyTooSlow,
+  };
+  if (!input.analyze) {
+    if (!fits) {
+      throw Error(`This animation needs ${diagnostics.bank1Bytes.toLocaleString('en-US')} bytes of pictures; C128 extra RAM holds ${diagnostics.bank1Limit.toLocaleString('en-US')} (${layout.maxPictures} different ${columns} × ${rows} pictures at 80 columns). Use a shorter loop or a smaller canvas.`);
+    }
+    if (end > BANK1_START) throw Error('This animation has too many frames for the C128 extra RAM player tables. Use a shorter loop.');
+  }
+  return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels)};
+}
+
+/** D64 with the C128 80-column extra RAM player and its data files. */
+export function createC128VdcExtraDisk(input) {
+  const program = createC128VdcExtraProgram(input);
   return {...program, disk: createD64Files(program.files.map(({name, bytes}) => ({name, bytes})))};
 }

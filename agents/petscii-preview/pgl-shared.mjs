@@ -251,13 +251,16 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
   }
   const reps = moving ? repetitions : 1;
   if (expandedMemory === 'reu' || expandedMemory === 'c128-bank1') {
-    // index.html expandedMemoryTarget(): REU runs in C64 mode; bank 1 is the C128 (40-col) player. Both write a D64.
+    // index.html expandedMemoryTarget(): REU runs in C64 mode; c128-bank1 is the C128 extra RAM player
+    // (40-col VIC copy, or 80-col VDC copy on C128 80-col). All write a D64.
     const reu = expandedMemory === 'reu';
     if (reu && source.machine !== MACHINE.C64) throw Error('REU export needs Machine C64; the player runs in C64 mode.');
-    if (!reu && source.machine !== MACHINE.C128) throw Error('C128 bank 1 export needs Machine C128 (40-col).');
+    if (!reu && source.machine !== MACHINE.C128 && source.machine !== MACHINE.C128_80) throw Error('C128 extra RAM export needs Machine C128 (40-col or 80-col).');
     const reuMod = await load('c64-reu-export.js');
     const input = { columns: source.W, rows: source.H, background: source.colors.background, frames, repetitions: reps };
-    const out = reu ? reuMod.createC64ReuDisk(input) : reuMod.createC128Bank1Disk(input);
+    const out = reu ? reuMod.createC64ReuDisk(input)
+      : source.machine === MACHINE.C128_80 ? reuMod.createC128VdcExtraDisk({ ...input, ink: source.colors.ink })
+      : reuMod.createC128Bank1Disk(input);
     return { machine: source.machine, result: { bytes: out.bytes, frameCount: frames.length, diagnostics: out.diagnostics }, disk: out.disk, moving };
   }
   if (expandedMemory !== 'none') throw Error(`Unsupported expanded memory: ${expandedMemory}`);

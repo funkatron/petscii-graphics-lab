@@ -23,6 +23,8 @@ import {MACHINE} from './machine-modes.js';
 import {atlasIdToVdcCell, vdcAttr} from './vdc-colors.js';
 
 export {createD64Disk};
+// Shared with the C128 80-column extra-RAM player (c64-reu-export.js) so both encode cells identically.
+export {prepareFrames as prepareVdcFrames};
 
 const ORIGIN = 0x1c01;
 // C128 FRE(0) for bank-0 program text (banner 122365 includes bank 1 variables). VDC charset is not in bank 0.

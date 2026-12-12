@@ -11,14 +11,23 @@ Models what the C128 bank-1 player depends on, not the whole machine:
   display registers, $D506, $D8, $0A2C, $FF00, scratch $FB-$FE and the stack are restored.
 It does not emulate the VIC-II, CIA, IRQ latency, real ROM, the 1571 or physical hardware.
 
-Input: {prg, files:{name:[PRG bytes]}, stopAfterTicks, clockHz, maxSteps, expectClears}.
-Output: {snapshots:[{tick,screen,colors}], printed, loads, exitTick, cycles, maxIrqMaskCycles}.
+- VDC (80 columns): $D600 select/status (always ready), $D601 data; registers 18/19 (update
+  address) and 31 (data with auto-increment) into 64 KB of VDC RAM; other registers stored.
+  SWAPPER $FF5F toggles MODE ($D7) bit 7; CLEAR (CHROUT 147) in 80-column mode fills the VDC
+  screen with spaces. $D030 bit 0 (FAST) halves the time each cycle takes. Every $D600 register
+  select must happen with IRQs masked (the screen editor's IRQ also selects VDC registers).
+It does not emulate VDC timing, the VDC block copy, or the VDC display itself.
+
+Input: {prg, files:{name:[PRG bytes]}, stopAfterTicks, clockHz, maxSteps, expectClears, display:'vic'|'vdc', mode80}.
+Output: {snapshots:[{tick,screen,colors}], printed, loads, exitTick, cycles, maxIrqMaskCycles, fastCycles}.
+For display 'vdc', snapshots hold 2000 VDC screen bytes (from $0000) and 2000 attribute bytes (from $0800).
 """
 import json, sys
 from py65.devices.mpu6502 import MPU
 
 p = json.load(sys.stdin)
-TRAPS = (0xff68, 0xffba, 0xffbd, 0xffd5, 0xffe1, 0xffd2)
+TRAPS = (0xff68, 0xffba, 0xffbd, 0xffd5, 0xffe1, 0xffd2, 0xff5f)
+VDC_DISPLAY = p.get('display') == 'vdc'
 
 
 class Memory:
@@ -29,6 +38,18 @@ class Memory:
         for address in TRAPS:
             self.rom[address] = 0x60
         self.mmu = bytearray(5)  # $FF00-$FF04; $FF00 is the configuration register
+        self.vram = bytearray(65536)
+        self.vregs = bytearray(38)
+        self.vsel = 0
+        self.irq_masked = lambda: True
+        self.selects = 0
+
+    def vdc_address(self):
+        return self.vregs[18] * 256 + self.vregs[19]
+
+    def vdc_step(self):
+        a = (self.vdc_address() + 1) & 0xffff
+        self.vregs[18], self.vregs[19] = a >> 8, a & 255
 
     @property
     def cr(self):
@@ -42,6 +63,8 @@ class Memory:
     def target(self, address, write):
         cr = self.cr
         if 0xd000 <= address <= 0xdfff and not cr & 1:
+            if address in (0xd600, 0xd601):
+                return 'vdc', address
             return self.io, address - 0xd000
         if not write:
             if 0x4000 <= address < 0x8000 and not cr & 2:
@@ -59,6 +82,14 @@ class Memory:
         if 0xff00 <= address <= 0xff04:
             return self.mmu[address - 0xff00]
         area, offset = self.target(address, False)
+        if area == 'vdc':
+            if offset == 0xd600:
+                return 0x80  # ready
+            if self.vsel == 31:
+                value = self.vram[self.vdc_address()]
+                self.vdc_step()
+                return value
+            return self.vregs[self.vsel]
         return area[offset]
 
     def __setitem__(self, address, value):
@@ -70,6 +101,17 @@ class Memory:
             self.mmu[address - 0xff00] = value & 255
             return
         area, offset = self.target(address, True)
+        if area == 'vdc':
+            if offset == 0xd600:
+                assert self.irq_masked(), 'VDC register selected with IRQs enabled'
+                self.vsel = value & 63
+                self.selects += 1
+            elif self.vsel == 31:
+                self.vram[self.vdc_address()] = value & 255
+                self.vdc_step()
+            elif self.vsel < len(self.vregs):
+                self.vregs[self.vsel] = value & 255
+            return
         area[offset] = value & 255
 
     def __len__(self):
@@ -79,6 +121,7 @@ class Memory:
 mem = Memory()
 bank0, bank1, io = mem.ram[0], mem.ram[1], mem.io
 m = MPU(memory=mem)
+mem.irq_masked = lambda: bool(m.p & 4)
 b = p['prg']
 origin = b[0] + b[1] * 256
 assert origin == 0x1c01, 'C128 native programs load at $1C01'
@@ -89,8 +132,13 @@ m.sp = 0xfd
 bank0[0x1fe] = 0xff
 bank0[0x1ff] = 1
 # Display registers in I/O; zero-page/editor registers in bank 0 RAM.
-io_registers = {0xdd00: 0x97, 0xdd02: 0x3f, 0xd011: 0x1b, 0xd016: 8, 0xd018: 0x14, 0xd020: 13, 0xd021: 11, 0xd506: 0x04}
-ram_registers = {0xcc: 0, 0x288: 4, 0xd8: 0, 0xa2c: 0x14}
+io_registers = {0xdd00: 0x97, 0xdd02: 0x3f, 0xd011: 0x1b, 0xd016: 8, 0xd018: 0x14, 0xd020: 13, 0xd021: 11, 0xd506: 0x04, 0xd030: 0xfc}
+ram_registers = {0xcc: 0, 0x288: 4, 0xd8: 0, 0xa2c: 0x14, 0xd7: 0x80 if p.get('mode80') else 0}
+mem.vregs[10] = 0x47  # cursor: blink, start line 7
+mem.vregs[26] = 0xf0  # white foreground, black background
+mem.vram[0:2000] = bytes([0x2a] * 2000)
+mem.vram[0x800:0x800 + 2000] = bytes([0x07] * 2000)
+mem.vram[0x2000:0x4000] = bytes(range(256)) * 32  # character sets stay untouched
 for a, v in io_registers.items():
     io[a - 0xd000] = v
 for a, v in ram_registers.items():
@@ -105,6 +153,9 @@ bank0[0xff05:0x10000] = bytes([0x77] * 251)
 mem.mmu[0] = 0x00  # BASIC runs in bank 15
 
 tick = 0
+elapsed = 0.0
+fast_cycles = 0
+previous_cycles = 0
 last = None
 snapshots = []
 clears = 0
@@ -115,7 +166,13 @@ loads = []
 mask_started = None
 max_mask = 0
 for step in range(p.get('maxSteps', 6000000)):
-    tick = int(m.processorCycles * 60 / p.get('clockHz', 985248))
+    step_cycles = m.processorCycles - previous_cycles
+    previous_cycles = m.processorCycles
+    fast = bool(io[0x30] & 1)
+    if fast:
+        fast_cycles += step_cycles
+    elapsed += step_cycles / (2 if fast else 1)
+    tick = int(elapsed * 60 / p.get('clockHz', 985248))
     bank0[0xa2] = tick & 255
     pc = m.pc
     if mem.cr != 0x00:
@@ -129,17 +186,25 @@ for step in range(p.get('maxSteps', 6000000)):
         mask_started = None
     if pc in TRAPS and mem.cr == 0x00:
         if pc == 0xffe1:
-            screen = bytes(bank0[0x400:0x7e8])
-            colors = bytes(io[0x800:0xbe8])
+            if VDC_DISPLAY:
+                screen = bytes(mem.vram[0:2000])
+                colors = bytes(mem.vram[0x800:0x800 + 2000])
+            else:
+                screen = bytes(bank0[0x400:0x7e8])
+                colors = bytes(io[0x800:0xbe8])
             if (screen, colors) != last:
-                snapshots.append({'tick': tick, 'screen': list(screen), 'colors': [c & 15 for c in colors]})
+                snapshots.append({'tick': tick, 'screen': list(screen), 'colors': list(colors) if VDC_DISPLAY else [c & 15 for c in colors]})
                 last = (screen, colors)
             m.p = (m.p | 2) if tick >= p.get('stopAfterTicks', 120) else (m.p & ~2)
         elif pc == 0xffd2:
             if m.a == 147:
                 clears += 1
+                if bank0[0xd7] & 0x80:
+                    mem.vram[0:2000] = bytes([32] * 2000)
             else:
                 printed.append(m.a)
+        elif pc == 0xff5f:
+            bank0[0xd7] ^= 0x80
         elif pc == 0xff68:
             state['loadBank'] = m.a
             state['nameBank'] = m.x
@@ -184,7 +249,10 @@ for a, v in ram_registers.items():
     assert bank0[a] == v, f'Register ${a:04x} was not restored'
 assert [bank0[a] for a in range(0xfb, 0xff)] == list(range(0xfb, 0xff)), 'Scratch memory was not restored'
 assert m.sp == 0xff, 'Stack was not balanced'
+assert mem.vregs[10] == 0x47 and mem.vregs[26] == 0xf0, 'VDC cursor or colors were not restored'
+assert mem.vram[0x2000:0x4000] == bytes(range(256)) * 32, 'VDC character sets changed'
 assert not m.p & 4, 'Exited with IRQs masked'
 assert clears == p.get('expectClears', 1), 'Unexpected number of clear-screen requests'
 print(json.dumps({'snapshots': snapshots, 'exitTick': tick, 'cycles': m.processorCycles, 'printed': bytes(printed).decode('latin-1'),
-                  'loads': loads, 'maxIrqMaskCycles': max_mask}))
+                  'loads': loads, 'maxIrqMaskCycles': max_mask, 'fastCycles': fast_cycles, 'vdcSelects': mem.selects,
+                  'finalMode80': bool(bank0[0xd7] & 0x80), 'finalD030': io[0x30], 'finalD506': io[0x506]}))

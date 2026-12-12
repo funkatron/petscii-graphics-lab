@@ -120,8 +120,9 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/machine-modes.spec.cjs');
     set.add('tests/research-motion-capacity.spec.cjs');
   }
-  // Expanded memory (REU, C128 bank 1): the players, the multi-file disk writer and its emulator.
-  if (changed(/^(c64-reu-export|c64-export|c64-player-asm)\.js$|^tests\/c(64|128)-emulate\.py$/)) {
+  // Expanded memory (REU, C128 extra RAM in 40 and 80 columns): the players, the multi-file disk
+  // writer, the VDC frame mapping they share, and the emulators.
+  if (changed(/^(c64-reu-export|c64-export|c64-player-asm|c128-vdc-export)\.js$|^tests\/c(64|128)-emulate\.py$/)) {
     set.add('tests/c64-reu.spec.cjs');
   }
   if (changed(/^c64-(fine-scroll|backdrop-bands|playback|player-asm)\.js$/)) {
@@ -175,7 +176,60 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   }
   return {mode:'focused',specs};
 }
-module.exports = {select, toolNeeds, mcpNeeded, FFMPEG_SPECS, PY65_SPECS};
+// WebKit focused set: specs whose results can differ by browser engine (layout and CSS, canvas
+// rendering, pointer and touch input, file open/save/share, image/GIF/video export). Everything
+// else (frame math, colors, native bytes, emulator playback) is engine-neutral JavaScript and runs
+// on Chromium only, except for release tags. tests/ci-selection.unit.mjs lists the neutral specs,
+// so a new spec file must be classified there or here.
+const WEBKIT_SPECS = [
+  'tests/layout.spec.cjs',
+  'tests/interaction.spec.cjs',
+  'tests/canvas-view.spec.cjs',
+  'tests/canvas-space.spec.cjs',
+  'tests/drawing-tools.spec.cjs',
+  'tests/drawing-paint-modes.spec.cjs',
+  'tests/editor.spec.cjs',
+  'tests/builtin.spec.cjs',
+  'tests/glyphs.spec.cjs',
+  'tests/glyph-dock.spec.cjs',
+  'tests/project-save.spec.cjs',
+  'tests/project-naming.spec.cjs',
+  'tests/download-actions.spec.cjs',
+  'tests/download-preview.spec.cjs',
+  'tests/video.spec.cjs',
+  'tests/animation.spec.cjs',
+  'tests/frames.spec.cjs',
+  'tests/workspace.spec.cjs',
+  'tests/phone-workspace.spec.cjs',
+  'tests/menu-hit-targets.spec.cjs',
+  'tests/shortcuts.spec.cjs',
+  'tests/reference-overlay.spec.cjs',
+  'tests/text-file.spec.cjs',
+  'tests/machine-modes.spec.cjs',
+  'tests/ui-theme.spec.cjs',
+  'tests/screen-look.spec.cjs',
+];
+// Browser jobs as {project, shard, total, files} entries (files '' = whole suite).
+// - Chromium desktop and Chromium at iPad sizes: every run; full mode uses 3 shards.
+// - WebKit (iPad) on request (`ci: webkit` label, manual input, weekly schedule): the focused set, 2 shards.
+// - WebKit for release tags (webkit: 'full'): the whole suite, 5 shards.
+const CHROMIUM_PROJECTS = ['chromium', 'chromium-ipad', 'chromium-ipad-portrait'];
+const WEBKIT_PROJECTS = ['ipad-touch', 'ipad-portrait'];
+function browserMatrix(result, {webkit=false}={}) {
+  const jobs = [];
+  const add = (project, total, files) => {
+    for (let shard = 1; shard <= total; shard++) jobs.push({project, shard, total, files});
+  };
+  for (const project of CHROMIUM_PROJECTS)
+    add(project, result.mode === 'full' ? 3 : 1, result.mode === 'full' ? '' : result.specs.join(' '));
+  if (webkit) for (const project of WEBKIT_PROJECTS) {
+    if (webkit === 'full') add(project, 5, '');
+    else add(project, 2, WEBKIT_SPECS.join(' '));
+  }
+  return jobs;
+}
+
+module.exports = {select, toolNeeds, mcpNeeded, browserMatrix, FFMPEG_SPECS, PY65_SPECS, WEBKIT_SPECS};
 if (require.main === module) {
   const files = fs.readFileSync(0,'utf8').split('\n').filter(Boolean);
   const result = select(files,{
@@ -183,9 +237,16 @@ if (require.main === module) {
     motionOnly:process.env.MOTION_ONLY==='true',
     light:process.env.LIGHT_REQUEST==='true',
   });
+  // WEBKIT_REQUEST: '' | 'focused' | 'full'.
+  const webkit = process.env.WEBKIT_REQUEST === 'full' ? 'full' : process.env.WEBKIT_REQUEST === 'focused';
   const tools = toolNeeds(result);
+  if (webkit && result.mode !== 'none') {
+    const extra = toolNeeds(webkit === 'full' ? {mode:'full'} : {mode:'focused', specs:WEBKIT_SPECS});
+    tools.ffmpeg ||= extra.ffmpeg; tools.py65 ||= extra.py65;
+  }
   const mcp = mcpNeeded(files, {full:process.env.FULL_REQUEST==='true'});
   const out = process.env.GITHUB_OUTPUT;
   if (!out) throw new Error('GITHUB_OUTPUT is required');
-  fs.appendFileSync(out,`mode=${result.mode}\nspecs=${result.specs.join(' ')}\nffmpeg=${tools.ffmpeg}\npy65=${tools.py65}\nmcp=${mcp}\n`);
+  const matrix = browserMatrix(result, {webkit});
+  fs.appendFileSync(out,`mode=${result.mode}\nspecs=${result.specs.join(' ')}\nffmpeg=${tools.ffmpeg}\npy65=${tools.py65}\nmcp=${mcp}\nmatrix=${JSON.stringify(matrix)}\n`);
 }

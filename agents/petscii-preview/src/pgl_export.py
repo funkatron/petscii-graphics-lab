@@ -400,7 +400,7 @@ def export_native(
 ) -> dict:
     """PRG or D64 for the project's machine: C64, C128 40-col, C128 80-col (VDC) or Plus/4 (TED).
 
-    expanded_memory="reu" (C64) or "c128-bank1" (C128 40-col) writes a D64 with an expanded-memory
+    expanded_memory="reu" (C64) or "c128-bank1" (C128 40-col or 80-col) writes a D64 with an expanded-memory
     player and frame files; format is forced to d64.
     """
     path, data = load_project_data(project_path)
