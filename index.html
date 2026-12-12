@@ -1242,7 +1242,7 @@ const toolSession=drawingTools.initDrawingTools({
  getRomReady:()=>!!rom,
  isContextHelpOpen:()=>document.querySelector('#contextHelp')?.matches(':popover-open'),
  positionFromEvent:position,
- getPreviewContext:()=>({columns:W,rows:H,grid,cellInks:cellColors,glyph,ink:colors.ink,selection,rectFilled}),
+ getPreviewContext:()=>({columns:W,rows:H,grid,cellInks:cellColors,glyph,ink:colors.ink,selection,rectFilled,brushMode:currentBrushMode()}),
  onPreviewFrame:({cells,inks,rect})=>{renderGrid(cells,inks);if(!animationPreview){paintReferenceOverlay();drawCenterGuides()}toolOutline(rect);updateToolPalette()},
  commitTool,
  afterToolCommit:()=>updateToolPalette(),
@@ -1634,7 +1634,7 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  const bullet=(label,description)=>'<li><strong>'+label+':</strong> '+description+'</li>';
  const helpList=(intro,items,extra='')=>'<p class="help-intro">'+intro+'</p><ul class="help-points">'+items.join('')+'</ul>'+extra;
  const drawingHelp=helpList('Choose a character using '+control('Glyphs')+', select an ink color, and draw directly on the canvas.',[
- bullet('Brush keys','The On / Off key beside Glyphs and the one beside Ink say what the brush changes. Both on: glyph and ink. Glyph off: cells keep their glyph and only change color. Ink off: cells keep their color and only change glyph. Paint, Fill and Pick all follow the keys.'),
+ bullet('Brush keys','The On / Off key beside Glyphs and the one beside Ink say what the brush changes, for Draw, Fill, Pick, Line and Rect. Both on: glyph and ink. Glyph off: cells keep their glyph and only change color. Ink off: cells keep their color and only change glyph. Paint, Fill and Pick all follow the keys.'),
  bullet('Pick','Tap a cell to copy its glyph, its ink, or both into the brush, following the brush keys.'),
  bullet('Fill','Tap a connected region to fill it with the brush, following the brush keys.'),
  bullet('Line &amp; Rect','Drag from end to end for a line, or corner to corner for a rectangle. With '+control('Rect')+' selected, '+control('Outline')+' / '+control('Filled')+' beside the tools chooses the rectangle style. Enable '+control('Tap endpoints')+' to mark two corners without dragging.'),

@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {test,expect,ui,project,loadProject,download,setBrush}=require('./helpers.cjs');
 // Redesign phase 2: every tool is a picture and a word, and Rect has a visible Outline / Filled switch.
 const TOOLS={paint:'Draw',erase:'Erase','tool-picker':'Pick','tool-fill':'Fill','tool-line':'Line','tool-rectangle':'Rect','tool-select':'Select','tool-text':'Text',undo:'Undo',redo:'Redo'};
 async function drag(page,a,b){await page.locator('#canvas').evaluate((c,{a,b})=>{const r=c.getBoundingClientRect(),fire=(type,p)=>c.dispatchEvent(new PointerEvent(type,{pointerId:42,pointerType:'pen',isPrimary:true,bubbles:true,cancelable:true,clientX:r.left+(p[0]+.5)*r.width/4,clientY:r.top+(p[1]+.5)*r.height/4}));fire('pointerdown',a);fire('pointermove',b);fire('pointerup',b)},{a,b})}
@@ -51,4 +51,21 @@ test('the Rect style is remembered on this device',async({page})=>{
  await page.reload();await page.locator('.app[data-ready=true]').waitFor();
  await ui(page,'#tool-rectangle');
  await expect(page.locator('#rectFilled')).toHaveAttribute('aria-pressed','true');
+});
+
+test('Line and Rect follow the brush keys',async({page})=>{
+ // Cell 0 holds glyph 97 in ink 2; the brush is glyph 160 in ink 5; the rest is empty.
+ const inks=Array(16).fill(6);inks[0]=2;
+ const start=()=>loadProject(page,project([97,...Array(15).fill('')],4,4,{cellColors:inks,colors:{ink:5,background:6},selectedGlyph:160}));
+ await start();await ui(page,'#tool-line');await setBrush(page,'glyph');
+ await expect(page.locator('#stageHint')).toHaveText('Line · Glyph only · Drag');
+ await drag(page,[0,0],[2,0]);
+ let p=await saved(page);expect(p.grid.slice(0,3)).toEqual([160,160,160]);expect(p.cellColors[0]).toBe(2);
+ await start();await ui(page,'#tool-line');await setBrush(page,'ink');await drag(page,[0,0],[2,0]);
+ // Ink only recolours the existing glyph and leaves empty cells empty.
+ p=await saved(page);expect(p.grid.slice(0,3)).toEqual([97,'','']);expect(p.cellColors[0]).toBe(5);
+ await start();await ui(page,'#tool-rectangle');await ui(page,'#rectFilled');await setBrush(page,'glyph');await drag(page,[0,0],[1,1]);
+ p=await saved(page);expect([p.grid[0],p.grid[1],p.grid[4],p.grid[5]]).toEqual([160,160,160,160]);expect(p.cellColors[0]).toBe(2);
+ await start();await setBrush(page,'both');await ui(page,'#tool-line');await drag(page,[0,0],[1,0]);
+ p=await saved(page);expect(p.grid.slice(0,2)).toEqual([160,160]);expect(p.cellColors.slice(0,2)).toEqual([5,5]);
 });

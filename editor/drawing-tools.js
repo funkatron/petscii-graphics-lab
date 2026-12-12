@@ -25,6 +25,7 @@ export function normalizeSelectionRect(start, end) {
  * @param {unknown} ctx.ink
  * @param {{ x: number, y: number, w: number, h: number } | null} ctx.selection
  * @param {boolean} [ctx.rectFilled] Rectangle drags fill the whole box instead of its outline
+ * @param {'both' | 'glyph' | 'ink'} [ctx.brushMode] From the brush keys; Line and Rect follow it like Draw
  */
 export function applyToolPreview(drag, pointer, ctx) {
   const W = ctx.columns;
@@ -42,6 +43,18 @@ export function applyToolPreview(drag, pointer, ctx) {
     }
   };
 
+  // Line and Rect put down what the brush keys allow, exactly as Draw does:
+  // glyph only keeps each cell's ink; ink only keeps each glyph and skips empty cells.
+  const brushMode = ctx.brushMode ?? 'both';
+  const brush = (x, y) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const i = y * W + x;
+    if (brushMode === 'glyph') cells[i] = glyph;
+    else if (brushMode === 'ink') {
+      if (cells[i] !== '') inks[i] = ink;
+    } else put(x, y);
+  };
+
   const x0 = Math.min(drag.start[0], pointer[0]);
   const y0 = Math.min(drag.start[1], pointer[1]);
   const x1 = Math.max(drag.start[0], pointer[0]);
@@ -56,12 +69,12 @@ export function applyToolPreview(drag, pointer, ctx) {
     for (let i = 0; i <= n; i++) {
       const x = Math.round(drag.start[0] + ((pointer[0] - drag.start[0]) * i) / n);
       const y = Math.round(drag.start[1] + ((pointer[1] - drag.start[1]) * i) / n);
-      put(x, y);
+      brush(x, y);
     }
   } else if (drag.kind === 'rectangle') {
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
-        if (ctx.rectFilled || x === x0 || x === x1 || y === y0 || y === y1) put(x, y);
+        if (ctx.rectFilled || x === x0 || x === x1 || y === y0 || y === y1) brush(x, y);
       }
     }
   } else if (drag.data && selection) {

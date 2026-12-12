@@ -75,7 +75,9 @@ export function buildDrawingHintText(state) {
   const name = plainToolName(state.toolNames, tool);
   if (['line', 'rectangle'].includes(tool)) {
     const style = tool === 'rectangle' ? (state.rectFilled ? 'Filled' : 'Outline') : '';
-    let hint = joinHint([name, style, ink, state.tapPoints ? 'Tap endpoints' : 'Drag']);
+    // Shapes follow the brush keys; name the option only when it is not the default.
+    const mode = state.brushMode && state.brushMode !== 'both' ? SHORT_MODE[state.brushMode] : '';
+    let hint = joinHint([name, style, mode, state.brushMode === 'glyph' ? '' : ink, state.tapPoints ? 'Tap endpoints' : 'Drag']);
     if (state.toolDrag) hint += ' · Cancel to abandon';
     return hint + pan;
   }

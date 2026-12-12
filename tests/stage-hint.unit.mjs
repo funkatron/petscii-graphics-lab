@@ -72,6 +72,8 @@ test('hint names the tool first for every tool (Raskin review H3)', () => {
     [{ drawingTool: 'line' }, 'Line · Cyan · Drag'],
     [{ drawingTool: 'rectangle', tapPoints: true }, 'Rect · Outline · Cyan · Tap endpoints'],
     [{ drawingTool: 'rectangle', rectFilled: true }, 'Rect · Filled · Cyan · Drag'],
+    [{ drawingTool: 'line', brushMode: 'ink' }, 'Line · Ink only · Cyan · Drag'],
+    [{ drawingTool: 'rectangle', brushMode: 'glyph' }, 'Rect · Outline · Glyph only · Drag'],
     [{ drawingTool: 'select' }, 'Select · Drag'],
     [{ drawingTool: 'move' }, 'Move · Drag destination'],
     [{ drawingTool: 'text' }, 'Text · Cyan · Tap a starting cell'],

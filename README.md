@@ -76,7 +76,7 @@ Glyph codes are hidden by default. Turn on **Character options → Show glyph co
 
 The compact drawing strip uses familiar tool icons with accessible names. The selected tool is highlighted. Undo and Redo stay together. Tap the question mark for drawing instructions.
 
-**Brush keys.** An **On / Off** key sits beside **Glyphs** and another beside **Ink**. They say what the brush changes, and Draw, Fill and Pick all follow them.
+**Brush keys.** An **On / Off** key sits beside **Glyphs** and another beside **Ink**. They say what the brush changes, and Draw, Fill, Pick, Line and Rect all follow them.
 
 | Glyph key | Ink key | The brush changes |
 | --- | --- | --- |
