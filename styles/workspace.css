@@ -23,6 +23,9 @@ header .header-brand{flex:none}
 .strip-view>.preview-banner[hidden]{display:none}
 header #canvasTool{position:relative;display:inline-grid;place-items:center;width:44px;min-width:44px;max-width:44px;padding:10px!important}
 header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;font-size:.55rem;line-height:1;opacity:.7;pointer-events:none}
+/* Give the message slot the room: the second word of Download and the Symmetry word appear only where there is space. */
+@media(max-width:1299px){#downloadOpen .wide-word{display:none}}
+@media(min-width:1080px) and (max-width:1179px){.strip-view .stage-view-symmetry-label{display:none}}
 /* Below one-row width the view controls take a second row whole. */
 @media(max-width:1079px){
  header{height:auto;flex-wrap:wrap}
@@ -85,7 +88,7 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
 .glyph-picker,.glyph-picker.pinned{position:absolute;right:10px;top:10px;bottom:10px;width:min(420px,calc(100% - 20px));border:1px solid var(--case-edge);border-radius:12px;z-index:7;box-shadow:0 10px 45px #0009;flex:none}
 
 /* Brush dock: brush keys, recent glyphs, All glyphs, every ink, Background, Rect style. */
-#brushDock{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;padding:5px 10px;box-sizing:border-box;overflow:hidden;border-bottom:0}
+#brushDock{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;padding:5px 8px;box-sizing:border-box;overflow:hidden;border-bottom:0}
 .brush-key,.dock-key{flex:none;width:var(--dock-key-width);min-width:var(--dock-key-width);height:var(--dock-key-height);min-height:0;padding:4px 2px!important;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.72rem;line-height:1.1;font-weight:600;white-space:nowrap}
 #backgroundKey{width:76px;min-width:76px}
 .brush-key #glyphPreview{width:32px;height:32px;image-rendering:pixelated;flex:none}
@@ -100,7 +103,7 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
 .color-grid.dock-inks{flex:none;grid-template-columns:repeat(8,var(--dock-swatch));grid-auto-rows:var(--dock-swatch);margin:0}
 .color-grid.dock-inks button{width:auto;height:auto;aspect-ratio:auto;font-size:.62rem}
 .color-grid.dock-inks button[hidden]{display:none}
-.ted-luma{flex:none;display:grid;grid-template-columns:repeat(4,36px);grid-auto-rows:var(--dock-swatch);gap:0}
+.ted-luma{flex:none;display:grid;grid-template-columns:repeat(4,32px);grid-auto-rows:var(--dock-swatch);gap:0}
 .ted-luma[hidden]{display:none}
 .ted-luma button{min-width:0;min-height:0;padding:0!important;border-radius:0!important;transform:none!important;font-size:.72rem;font-weight:700}
 #brushDock .rect-style{margin-left:0;flex:none}

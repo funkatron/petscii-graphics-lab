@@ -34,7 +34,7 @@
 <div class="strip-view" role="group" aria-label="Canvas view"><span id="dimensions">16 × 16</span><span id="status" class="status" role="status">Ready to draw</span><div class="stage-canvas-view" id="stageCanvasView"><select id="editorZoom" aria-label="Canvas zoom" title="Editor zoom"></select><label class="stage-view-guides"><input type="checkbox" id="centerGuides" aria-label="Show grid"><span>Grid</span></label><details id="symmetryMenu"><summary aria-label="Symmetry options" id="symmetrySummary">↔<span class="stage-view-symmetry-label" id="symmetryLabel">Symmetry</span></summary><div class="tool-popover"><div class="field"><label for="sym">Symmetry</label><select id="sym"><option value="none">Off</option><option value="horizontal">Left/right</option><option value="vertical">Top/bottom</option><option value="both">Both axes</option></select></div><label class="sym-mirror-row" id="symMirrorRow"><input type="checkbox" id="symMirror"><span>Mirror glyph shapes</span></label></div></details><label class="stage-view-tap tool-slot-inactive" id="tapEndpointsSlot" inert><input type="checkbox" id="tapPoints"><span>Tap endpoints</span></label></div><span id="quickglyph">█</span><div id="previewBanner" class="preview-banner" hidden><span id="previewLabel"></span><button id="editAnimationFromPreview" type="button">Animation settings</button><button id="returnDrawing">Return to drawing</button></div></div>
 <div class="header-actions" role="group" aria-label="Download and preview">
 <button id="canvasTool" class="tool-icon" type="button" popovertarget="canvasPopover" aria-controls="canvasPopover" aria-label="Canvas tools" title="Canvas tools"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 12h18M12 4v16"/></svg></button>
-<button id="downloadOpen">Download artwork</button>
+<button id="downloadOpen" aria-label="Download artwork">Download<span class="wide-word"> artwork</span></button>
 <button id="quickPlay" aria-label="Play animation" aria-pressed="false" title="Play or pause animation">▶</button>
 </div>
 </header>
@@ -604,7 +604,7 @@ function noteLeftPreview(){if(!animationPreview)return;previewLeftByEdit=true;se
 // while that dialog is open.
 const STATUS_FADE_MS=6000,STATUS_PERSIST=/fail|error|could ?n[o']t|can[' ]?no?t|invalid|unsupported|not supported|reject|warn|too (many|large|long|fast)|exceed|unavailable|blocked|first/i;
 let statusFadeTimer=0;
-function setStatus(s){if(previewLeftByEdit){previewLeftByEdit=false;s='Returned to drawing · '+s}$('status').textContent=s;clearTimeout(statusFadeTimer);if(s&&!STATUS_PERSIST.test(s))statusFadeTimer=setTimeout(()=>{if($('status').textContent===s)$('status').textContent=''},STATUS_FADE_MS);if(!animationExportTask&&$('downloadDialog').open)$('downloadStatus').textContent=s}
+function setStatus(s){if(previewLeftByEdit){previewLeftByEdit=false;s='Returned to drawing · '+s}$('status').textContent=s;$('status').title=s;clearTimeout(statusFadeTimer);if(s&&!STATUS_PERSIST.test(s))statusFadeTimer=setTimeout(()=>{if($('status').textContent===s){$('status').textContent='';$('status').title=''}},STATUS_FADE_MS);if(!animationExportTask&&$('downloadDialog').open)$('downloadStatus').textContent=s}
 function romGlyphRows(code){
  if(!rom||!Number.isInteger(code)||code<0||code>511)return null;
  // The C64 4KB ROM has two 2048-byte sets, each with 256 8-byte glyphs.

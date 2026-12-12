@@ -1,5 +1,11 @@
 # Agent log
 
+## 2026-12-12 — Canvas-first shell: top strip, tool rail, brush dock (0.39.0)
+
+**What:** Redesign phase 3 (`docs/ui-redesign-plan.md`, “As built”). New `styles/workspace.css` owns the page grid. `header` is a 48 px top strip holding Machine, Project, the save chip, `.strip-view` (`#dimensions`, `#status`, zoom, Grid, Symmetry, Tap endpoints), Canvas, Download and Play. `nav#toolRail` holds the eight tools, then Undo and Redo. `footer#brushDock` holds the Glyph and Ink brush keys (now whole keys with a preview), `#recentStrip` (six fixed slots), All glyphs, every ink, `#tedLuma` (Plus/4 brightness row), `#backgroundKey` with `#backgroundPopover`, and `#rectStyle`. `#inkQuick`, `#inkPopover`, `.stagebar`, `.stage-footer` and `.brush-pair` are gone. Settings (`#sidebar`) and the glyph picker float over the stage and start closed; the picker never docks. Selection actions float beside the selection; text entry and the preview banner cover the view controls in the top strip. `leftHanded` in `petscii-workspace-prefs` moves the rail to the right. A 40 × 25 canvas is 1011 px wide at 1180 × 820 (was about 500 px).
+
+**Tested:** see the pull request for the commands and counts.
+
 ## 2026-12-11 — Tool keys: a picture and a word; Rect Outline / Filled (0.38.1)
 
 **What:** Redesign phase 2 (`docs/ui-redesign-plan.md`). New `editor/tool-icons.js`; every drawing tool, Undo and Redo is a tool key with a redrawn picture and a visible word. Renamed Paint → Draw, Eraser → Erase, Rectangle → Rect (ids unchanged). All tools share one group; below 1130 px it takes the second strip row. New `#rectStyle` Outline / Filled switch in a fixed slot, inert unless Rect is active; filled rectangles are one Undo step; the choice persists in `petscii-workspace-prefs`. Text keeps its name.
