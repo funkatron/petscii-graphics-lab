@@ -301,7 +301,8 @@ export function readWorkspacePrefs() {
     // Brush keys default to on; only an explicit false is kept.
     const brushGlyph = saved?.brushGlyph !== false;
     const brushInk = saved?.brushInk !== false;
-    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk};
+    const rectFilled = saved?.rectFilled === true;
+    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled};
   } catch {
     return {
       machine: MACHINE.C64,
@@ -311,11 +312,12 @@ export function readWorkspacePrefs() {
       centerGuides: false,
       brushGlyph: true,
       brushInk: true,
+      rectFilled: false,
     };
   }
 }
 
-export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk}) {
+export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled}) {
   try {
     localStorage.setItem(
       WORKSPACE_PREFS_KEY,
@@ -327,6 +329,7 @@ export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, c
         centerGuides: centerGuides === true,
         brushGlyph: brushGlyph !== false,
         brushInk: brushInk !== false,
+        rectFilled: rectFilled === true,
       }),
     );
   } catch {

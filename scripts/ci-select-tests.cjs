@@ -188,6 +188,7 @@ const WEBKIT_SPECS = [
   'tests/canvas-space.spec.cjs',
   'tests/drawing-tools.spec.cjs',
   'tests/drawing-paint-modes.spec.cjs',
+  'tests/tool-keys.spec.cjs',
   'tests/editor.spec.cjs',
   'tests/builtin.spec.cjs',
   'tests/glyphs.spec.cjs',

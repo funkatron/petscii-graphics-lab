@@ -20,7 +20,7 @@ export function fillHintText(brushMode, inkLabelText = '') {
 }
 
 export function paintHintText(brushMode, inkLabelText = '') {
-  return joinHint(['Paint', SHORT_MODE[brushMode] ?? SHORT_MODE.both, brushMode === 'glyph' ? '' : inkLabelText, 'Drag to draw']);
+  return joinHint(['Draw', SHORT_MODE[brushMode] ?? SHORT_MODE.both, brushMode === 'glyph' ? '' : inkLabelText, 'Drag to draw']);
 }
 
 /** Pick copies the same parts the brush puts down. */
@@ -52,6 +52,7 @@ function plainToolName(toolNames, tool) {
  * @param {boolean} state.tapPoints
  * @param {Record<string, string>} state.toolNames
  * @param {'both' | 'glyph' | 'ink'} state.brushMode From the two brush keys
+ * @param {boolean} [state.rectFilled] Rect style switch
  * @param {string} state.symmetryValue
  * @param {string} state.symmetryOptionText
  * @param {boolean} [state.mirrorGlyphs]
@@ -66,14 +67,15 @@ export function buildDrawingHintText(state) {
   const ink = state.inkLabelText;
   const tool = state.drawingTool;
 
-  if (tool === 'erase' || (tool === 'paint' && state.erasing)) return joinHint(['Eraser', 'Drag to erase']) + sym + pan;
+  if (tool === 'erase' || (tool === 'paint' && state.erasing)) return joinHint(['Erase', 'Drag to erase']) + sym + pan;
   if (tool === 'paint') return paintHintText(state.brushMode, ink) + sym + pan;
   if (tool === 'fill') return fillHintText(state.brushMode, ink) + pan;
   if (tool === 'picker') return pickerHintText(state.brushMode) + pan;
 
   const name = plainToolName(state.toolNames, tool);
   if (['line', 'rectangle'].includes(tool)) {
-    let hint = joinHint([name, ink, state.tapPoints ? 'Tap endpoints' : 'Drag']);
+    const style = tool === 'rectangle' ? (state.rectFilled ? 'Filled' : 'Outline') : '';
+    let hint = joinHint([name, style, ink, state.tapPoints ? 'Tap endpoints' : 'Drag']);
     if (state.toolDrag) hint += ' · Cancel to abandon';
     return hint + pan;
   }

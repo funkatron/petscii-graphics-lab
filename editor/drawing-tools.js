@@ -24,6 +24,7 @@ export function normalizeSelectionRect(start, end) {
  * @param {unknown} ctx.glyph
  * @param {unknown} ctx.ink
  * @param {{ x: number, y: number, w: number, h: number } | null} ctx.selection
+ * @param {boolean} [ctx.rectFilled] Rectangle drags fill the whole box instead of its outline
  */
 export function applyToolPreview(drag, pointer, ctx) {
   const W = ctx.columns;
@@ -60,7 +61,7 @@ export function applyToolPreview(drag, pointer, ctx) {
   } else if (drag.kind === 'rectangle') {
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
-        if (x === x0 || x === x1 || y === y0 || y === y1) put(x, y);
+        if (ctx.rectFilled || x === x0 || x === x1 || y === y0 || y === y1) put(x, y);
       }
     }
   } else if (drag.data && selection) {

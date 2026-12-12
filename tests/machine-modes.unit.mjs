@@ -138,10 +138,12 @@ test('workspace prefs round-trip cellAspect with square default', () => {
     assert.equal(readWorkspacePrefs().cellAspect, CELL_ASPECT.SQUARE);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true});
     // Brush keys default to on when they were never saved.
-    assert.deepEqual(readWorkspacePrefs(), {machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true, brushGlyph: true, brushInk: true});
+    assert.deepEqual(readWorkspacePrefs(), {machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true, brushGlyph: true, brushInk: true, rectFilled: false});
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, brushGlyph: false, brushInk: true});
     assert.equal(readWorkspacePrefs().brushGlyph, false);
     assert.equal(readWorkspacePrefs().brushInk, true);
+    writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, rectFilled: true});
+    assert.equal(readWorkspacePrefs().rectFilled, true);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 9, centerGuides: 'yes'});
     assert.equal(readWorkspacePrefs().canvasZoom, 1);
     assert.equal(readWorkspacePrefs().centerGuides, false);

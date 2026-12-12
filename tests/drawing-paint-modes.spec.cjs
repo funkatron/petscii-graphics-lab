@@ -96,5 +96,5 @@ test('key states survive a reload', async ({page}) => {
   await page.locator('.app[data-ready=true]').waitFor();
   await expect(page.locator('#brushGlyphKey')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#brushInkKey')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#stageHint')).toHaveText(/^Paint · Ink only · /);
+  await expect(page.locator('#stageHint')).toHaveText(/^Draw · Ink only · /);
 });
