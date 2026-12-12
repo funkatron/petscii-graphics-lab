@@ -177,7 +177,22 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   }
   return {mode:'focused',specs};
 }
-module.exports = {select, toolNeeds, mcpNeeded, FFMPEG_SPECS, PY65_SPECS};
+// Browser jobs: Chromium desktop and Chromium at iPad sizes on every run; WebKit (iPad) only when
+// requested (`ci: webkit` label, manual run, weekly schedule, release tag). Full runs shard Chromium
+// projects 3 ways and the slower WebKit projects 5 ways.
+const CHROMIUM_PROJECTS = ['chromium', 'chromium-ipad', 'chromium-ipad-portrait'];
+const WEBKIT_PROJECTS = ['ipad-touch', 'ipad-portrait'];
+function browserMatrix(mode, {webkit=false}={}) {
+  const projects = [...CHROMIUM_PROJECTS, ...(webkit ? WEBKIT_PROJECTS : [])];
+  const jobs = [];
+  for (const project of projects) {
+    const total = mode === 'full' ? (WEBKIT_PROJECTS.includes(project) ? 5 : 3) : 1;
+    for (let shard = 1; shard <= total; shard++) jobs.push({project, shard, total});
+  }
+  return jobs;
+}
+
+module.exports = {select, toolNeeds, mcpNeeded, browserMatrix, FFMPEG_SPECS, PY65_SPECS};
 if (require.main === module) {
   const files = fs.readFileSync(0,'utf8').split('\n').filter(Boolean);
   const result = select(files,{
@@ -189,5 +204,6 @@ if (require.main === module) {
   const mcp = mcpNeeded(files, {full:process.env.FULL_REQUEST==='true'});
   const out = process.env.GITHUB_OUTPUT;
   if (!out) throw new Error('GITHUB_OUTPUT is required');
-  fs.appendFileSync(out,`mode=${result.mode}\nspecs=${result.specs.join(' ')}\nffmpeg=${tools.ffmpeg}\npy65=${tools.py65}\nmcp=${mcp}\n`);
+  const matrix = browserMatrix(result.mode, {webkit:process.env.WEBKIT_REQUEST==='true'});
+  fs.appendFileSync(out,`mode=${result.mode}\nspecs=${result.specs.join(' ')}\nffmpeg=${tools.ffmpeg}\npy65=${tools.py65}\nmcp=${mcp}\nmatrix=${JSON.stringify(matrix)}\n`);
 }

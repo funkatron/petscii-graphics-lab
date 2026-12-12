@@ -74,7 +74,7 @@ test('center guides stay visible during rectangle preview drag',async({page})=>{
 });
 
 async function openAnimationGroup(page){
-  if(test.info().project.name==='ipad-portrait'){
+  if(test.info().project.name.endsWith('ipad-portrait')){
     if(await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed')))await ui(page,'#toggle');
   }
   await page.locator('#animationDetails').evaluate(d=>{d.open=true});

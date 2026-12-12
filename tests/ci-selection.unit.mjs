@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import selector from '../scripts/ci-select-tests.cjs';
-const {select,toolNeeds}=selector;
+const {select,toolNeeds,browserMatrix}=selector;
 test('documentation-only changes skip browser and unit jobs',()=>{
   assert.deepEqual(select(['README.md','docs/roadmap.md']),{mode:'none',specs:[]});
 });
@@ -104,4 +104,23 @@ test('MCP-only changes run the MCP job without browser checks',()=>{
   assert.equal(mcpNeeded(['assets/ted-glyphs.svg']),true);
   assert.equal(mcpNeeded(['tests/colors.spec.cjs']),false);
   assert.equal(mcpNeeded(['README.md'],{full:true}),true);
+});
+
+test('every run covers Chromium desktop and Chromium at iPad sizes; WebKit only on request',()=>{
+  const projects=jobs=>[...new Set(jobs.map(job=>job.project))];
+  assert.deepEqual(projects(browserMatrix('focused')),['chromium','chromium-ipad','chromium-ipad-portrait']);
+  assert.deepEqual(browserMatrix('focused').map(job=>[job.shard,job.total]),[[1,1],[1,1],[1,1]]);
+  assert.deepEqual(projects(browserMatrix('focused',{webkit:true})),['chromium','chromium-ipad','chromium-ipad-portrait','ipad-touch','ipad-portrait']);
+  // 'none' still yields a parseable matrix; the job itself is skipped.
+  assert.ok(browserMatrix('none').length>0);
+});
+test('full runs shard Chromium projects 3 ways and WebKit projects 5 ways, without gaps',()=>{
+  const full=browserMatrix('full',{webkit:true});
+  assert.equal(full.length,3*3+2*5);
+  for(const project of ['chromium','chromium-ipad','chromium-ipad-portrait','ipad-touch','ipad-portrait']){
+    const jobs=full.filter(job=>job.project===project),total=project.startsWith('ipad')?5:3;
+    assert.deepEqual(jobs.map(job=>job.shard),Array.from({length:total},(_,i)=>i+1),project);
+    assert.ok(jobs.every(job=>job.total===total),project);
+  }
+  assert.equal(browserMatrix('full').length,9);
 });

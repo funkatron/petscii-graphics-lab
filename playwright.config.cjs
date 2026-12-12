@@ -1,4 +1,5 @@
 const { defineConfig, devices } = require('@playwright/test');
+const chromiumLaunch = process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath:process.env.CHROMIUM_EXECUTABLE_PATH, args:['--no-sandbox'] } : {};
 module.exports = defineConfig({
   testDir: './tests',
   timeout: 30000,
@@ -8,7 +9,11 @@ module.exports = defineConfig({
   projects: [
     // WebKit iPad runs are slower in CI; long multi-step specs hit 30 s there with no
     // stuck element (probe #213). Chromium keeps the stricter 30 s default.
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath:process.env.CHROMIUM_EXECUTABLE_PATH, args:['--no-sandbox'] } : {} } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: chromiumLaunch } },
+    // Every PR: iPad viewports, touch and mobile emulation in Chromium (layout and touch coverage).
+    { name: 'chromium-ipad', use: { ...devices['iPad (gen 7) landscape'], browserName: 'chromium', launchOptions: chromiumLaunch } },
+    { name: 'chromium-ipad-portrait', use: { ...devices['iPad (gen 7)'], browserName: 'chromium', launchOptions: chromiumLaunch } },
+    // WebKit engine checks: on request (`ci: webkit`), weekly, and for release tags (see ci.yml).
     { name: 'ipad-touch', timeout: 60000, use: { ...devices['iPad (gen 7) landscape'], browserName: 'webkit' } },
     { name: 'ipad-portrait', timeout: 60000, use: { ...devices['iPad (gen 7)'], browserName: 'webkit' } },
   ],

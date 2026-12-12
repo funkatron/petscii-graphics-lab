@@ -9,7 +9,11 @@ async function reveal(page,selector){
  const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sidebar:!!e.closest('#sidebar'),canvas:!!e.closest('#canvasPopover'),mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
  const opensCanvas=selector==='#canvasTool';
  if(!location.canvas&&!opensCanvas&&await page.locator('#canvasPopover').evaluate(el=>el.matches(':popover-open')))await page.evaluate(()=>document.getElementById('canvasPopover').hidePopover());
- if(location.dialog){if(!await page.locator('#downloadDialog').evaluate(e=>e.open))await page.locator('#downloadOpen').click()}
+ if(location.dialog){if(!await page.locator('#downloadDialog').evaluate(e=>e.open)){
+  // An open Project menu can cover Download artwork where the header wraps (Chromium at iPad
+  // portrait); dismiss it first, as a user would.
+  await page.locator('#projectMenu').evaluate(e=>{if(e.open)e.open=false});
+  await page.locator('#downloadOpen').click()}}
  else if(await page.locator('#downloadDialog').evaluate(e=>e.open)){
   // Prefer the dialog API: WebKit can keep the ✕ control unstable while the
   // readiness panel reflows and recenters the modal.
