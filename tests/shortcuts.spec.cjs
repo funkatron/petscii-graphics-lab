@@ -47,8 +47,7 @@ test('help buttons have a 40px touch area and animation summaries span their sec
  await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
  const hit=await page.locator('.strip-view .help-trigger').first().evaluate(b=>{const r=b.getBoundingClientRect(),a=getComputedStyle(b,'::after');return r.width-parseFloat(a.left)-parseFloat(a.right)});
  expect(hit).toBeGreaterThanOrEqual(38);
- await page.evaluate(()=>{document.getElementById('animationDetails').open=true});
- await page.locator('#animationEffect').selectOption('scroll');
+ await ui(page,'#animationEffect','selectOption','scroll');
  const note=page.locator('#animationDerivedSummary');await expect(note).toBeVisible();
  const [n,s]=await note.evaluate(e=>[e.getBoundingClientRect().width,e.parentElement.getBoundingClientRect().width]);
  expect(n).toBeGreaterThan(s*.8);

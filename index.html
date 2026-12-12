@@ -324,7 +324,7 @@ function rebuildInkPalettes(){
   label:ted?tedSwatchLabel(index):index.toString(16).toUpperCase(),
   ariaLabel:(ted?'TED color '+index+': ':vdc?'VDC color '+index+': ':'C64 color '+index+': ')+name,
   pressed:colors.background===index,
-  onChoose:(i,n)=>{if(colors.background===i)return;remember();setColors({...colors,background:i});drawPalette();redraw();setStatus(n+' background color selected');$('colorPalette').children[i].focus({preventScroll:true})}
+  onChoose:(i,n)=>{if(colors.background===i)return;remember();setColors({...colors,background:i});drawPalette();redraw();setStatus(n+' background color selected');$('backgroundPopover').hidePopover();$('backgroundKey').focus({preventScroll:true})}
  })));
  // The dock inks only need a rebuild when the machine or display palette changes.
  const quickKey=ted?'ted':vdc?'vdc':workspacePalette;
@@ -659,7 +659,8 @@ function drawRecentStrip(){
   strip.replaceChildren(...Array.from({length:RECENT_STRIP_SLOTS},(_,slot)=>{
    const code=codes[slot],button=document.createElement('button');button.type='button';button.className='glyph recent-glyph';
    const tile=document.createElement('canvas');tile.width=32;tile.height=32;tile.setAttribute('aria-hidden','true');button.append(tile);
-   if(code===undefined){button.disabled=true;button.setAttribute('aria-label','Empty recent glyph slot');return button}
+   // An empty slot keeps its place but is nothing to operate or announce.
+   if(code===undefined){button.disabled=true;button.setAttribute('aria-hidden','true');return button}
    button.dataset.g=String(code);button.title='C64 glyph ID '+code;button.setAttribute('aria-label','Recent glyph ID '+code);
    romCanvasGlyph(tile.getContext('2d'),code,0,0,32,glyphTileInk());
    button.onclick=()=>chooseRecentGlyph(code);

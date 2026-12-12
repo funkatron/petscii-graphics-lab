@@ -53,6 +53,9 @@ async function reveal(page,selector){
 }
 // The settings panel floats over the stage. reveal() closes it before using a control outside it.
 // Call this before drawing on a part of the canvas the panel would cover, as a person would.
+async function openSettings(page){
+ if(await page.locator('#sidebar').evaluate(sidebar=>sidebar.classList.contains('closed')))await page.locator('#toggle').click();
+}
 async function closeSettings(page){
  if(await page.locator('#sidebar').evaluate(sidebar=>!sidebar.classList.contains('closed')))await page.locator('#toggle').click();
 }
@@ -118,6 +121,8 @@ function project(grid,columns=grid.length,rows=1,extra={}){
 // Brush ink has one control: the ink swatches in the dock.
 const TED_LUMA_LEVELS=8;
 async function chooseInk(page,index){
+ // reveal() closes a dialog, popover or the settings panel that would cover the dock.
+ await reveal(page,'#quickInkPalette');
  const swatch=page.locator('#quickInkPalette button[data-ink="'+index+'"]');
  // Plus/4 shows one brightness row at a time; choose the row first, as a person would.
  if(await swatch.isHidden())await page.locator('#tedLuma button[data-luma="'+((index-1)%TED_LUMA_LEVELS)+'"]').click();
@@ -136,4 +141,4 @@ async function setBrush(page, mode) {
     if (on !== want[id]) await key.click();
   }
 }
-module.exports={chooseInk,closeSettings,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={chooseInk,closeSettings,openSettings,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};

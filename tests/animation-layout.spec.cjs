@@ -19,7 +19,7 @@ test('animation controls are grouped, paired and preserve projects at iPad sizes
 test('canvas and paint-color groups preserve staged edits in both iPad layouts',async({page})=>{
  for(const [width,height]of [[810,1080],[1080,810]]){
   await page.setViewportSize({width,height});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();await loadProject(page,project([160,257],2,1));const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#columns','focus');
-  await page.locator('#columns').selectOption('3');await expect(page.locator('#canvasSizeGroup #resizeDraft')).toBeVisible();await ui(page,'#cancelResize');await reveal(page,'#colorPalette');
+  await page.locator('#columns').selectOption('3');await expect(page.locator('#canvasSizeGroup #resizeDraft')).toBeVisible();await ui(page,'#cancelResize');await reveal(page,'#swapColors');
   await expect(page.locator('#canvasSizeGroup')).toHaveAccessibleName('Canvas size');await expect(page.locator('#backgroundGroup')).toHaveAccessibleName('Background');
   const overflow=await page.locator('#sidebar').evaluate(e=>e.scrollWidth-e.clientWidth);expect(overflow).toBeLessThanOrEqual(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  }

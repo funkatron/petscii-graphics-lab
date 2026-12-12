@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {test,expect,ui,project,loadProject,download,openSettings}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 
 test.beforeEach(async({page})=>{
@@ -74,9 +74,7 @@ test('center guides stay visible during rectangle preview drag',async({page})=>{
 });
 
 async function openAnimationGroup(page){
-  if(test.info().project.name.endsWith('ipad-portrait')){
-    if(await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed')))await ui(page,'#toggle');
-  }
+  await openSettings(page);
   await page.locator('#animationDetails').evaluate(d=>{d.open=true});
 }
 
