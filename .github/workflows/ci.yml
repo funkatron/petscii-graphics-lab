@@ -107,6 +107,7 @@ jobs:
         working-directory: agents/petscii-preview
         run: .venv/bin/python -m unittest discover -s tests -v
   playwright:
+    name: playwright (${{ matrix.project }}, ${{ matrix.shard }}/${{ matrix.total }})
     needs: select
     if: needs.select.outputs.mode != 'none'
     strategy:
