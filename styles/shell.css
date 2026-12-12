@@ -132,7 +132,6 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 #canvasPopover .dialog-heading>#canvasClose{margin-left:auto;flex:0 0 auto}
 .picker-title{justify-content:flex-start;gap:8px}
 .picker-title #glyphPin,.picker-title #glyphClose{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
-.picker-title #glyphPin{margin-left:auto}
 .drawing-strip>button{min-height:44px;box-sizing:border-box}
 .stage-canvas-view #symmetryMenu>summary{min-height:44px;box-sizing:border-box}
 @media(max-width:800px){.drawing-strip{gap:6px}}
@@ -147,16 +146,11 @@ header #projectMenu,header #machineMenu{align-self:center}
 /* Glyph favorite is a compact utility action, not a full-width palette control. */
 #favoriteGlyph{flex:0 0 42px!important;inline-size:42px;min-inline-size:42px;max-inline-size:42px;block-size:42px;min-block-size:42px;max-block-size:42px;box-sizing:border-box;padding:0;display:inline-flex;align-items:center;justify-content:center;align-self:center;font-size:1.2rem;line-height:1}
 .picker-heading .glyph-filter{display:flex;align-items:center;min-height:42px;gap:6px}
-.picker-heading #glyphFamily{box-sizing:border-box;height:42px;min-height:42px;max-height:42px;align-self:center;margin-block:0;padding-block:0;line-height:1.2}
 .picker-heading #favoriteGlyph{align-self:center}
-.glyph-filter-row{display:grid;grid-template-columns:minmax(0,1fr) 42px;column-gap:8px;align-items:end}
-.glyph-filter-row>.field{min-width:0;display:flex;flex-direction:column;gap:5px}
-.glyph-filter-row #glyphFamily{width:100%;min-width:0;height:42px;min-height:42px;max-height:42px;box-sizing:border-box;margin:0;padding-block:0}
-.glyph-filter-row #favoriteGlyph{width:42px;min-width:42px;max-width:42px;height:42px;min-height:42px;max-height:42px;box-sizing:border-box;align-self:end;justify-self:end;margin:0;padding:0;flex:none}
 
-.row:not(.glyph-filter-row),.picker-title,.dialog-heading,.section-heading{align-items:center;column-gap:8px}
-.row:not(.glyph-filter-row)>button{align-self:center}
-.row:not(.glyph-filter-row)>.field{align-self:stretch}
+.row,.picker-title,.dialog-heading,.section-heading{align-items:center;column-gap:8px}
+.row>button{align-self:center}
+.row>.field{align-self:stretch}
 .picker-title>button,.section-heading>button,.dialog-heading>button{align-self:center;flex-shrink:0}
 
 button{box-sizing:border-box;min-width:max(38px,1.9em)}

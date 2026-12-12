@@ -1,5 +1,11 @@
 # Agent log
 
+## 2026-12-12 — Glyph tray with family tabs (0.39.1)
+
+**What:** Redesign phase 4 (`docs/ui-redesign-plan.md`, “As built (0.39.1)”). `#glyphPicker` is now a tray along the bottom of the stage, full stage width, `--tray-height` tall. Unpinned it overlays the stage and never moves the canvas; an outside tap closes it, and a tap on the picture only closes it (`#glyphBackdrop` is gone). Pinned (`.layout.tray-pinned`) it takes its own grid row and the canvas refits above it. `pinned` persists in `petscii-glyph-browser` once the person uses Pin; until then portrait starts pinned. `<select id="glyphFamily">` is replaced by `#glyphFamilyTabs` (`role=tablist`, ids `glyphFamilyTab-<family>`, arrow-key navigation) and `activeGlyphFamily`; **Letters & numbers** is the last control in the tab row. Test helpers `setTrayPinned()` and `closeUnpinnedTray()`.
+
+**Tested:** see the pull request for the commands and counts.
+
 ## 2026-12-12 — Canvas-first shell: top strip, tool rail, brush dock (0.39.0)
 
 **What:** Redesign phase 3 (`docs/ui-redesign-plan.md`, “As built”). New `styles/workspace.css` owns the page grid. `header` is a 48 px top strip holding Machine, Project, the save chip, `.strip-view` (`#dimensions`, `#status`, zoom, Grid, Symmetry, Tap endpoints), Canvas, Download and Play. `nav#toolRail` holds the eight tools, then Undo and Redo. `footer#brushDock` holds the Glyph and Ink brush keys (now whole keys with a preview), `#recentStrip` (six fixed slots), All glyphs, every ink, `#tedLuma` (Plus/4 brightness row), `#backgroundKey` with `#backgroundPopover`, and `#rectStyle`. `#inkQuick`, `#inkPopover`, `.stagebar`, `.stage-footer` and `.brush-pair` are gone. Settings (`#sidebar`) and the glyph picker float over the stage and start closed; the picker never docks. Selection actions float beside the selection; text entry and the preview banner cover the view controls in the top strip. `leftHanded` in `petscii-workspace-prefs` moves the rail to the right. A 40 × 25 canvas is 1011 px wide at 1180 × 820 (was about 500 px).

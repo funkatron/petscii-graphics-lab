@@ -1,4 +1,4 @@
-const {test,expect,loadProject,project,download}=require('./helpers.cjs');
+const {test,expect,loadProject,project,download,setTrayPinned}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('editor shows the release version in the settings panel and project menu',async({page})=>{
  const {APP_VERSION}=await import('../app-version.js');
@@ -26,6 +26,9 @@ test('glyph picker is independent from tools, with single scrolling surface and 
  await expect(page.locator('#sidebar #palette')).toHaveCount(0);
  // Redesign phase 3: the picker is an overlay at every width and starts closed.
  await expect(page.locator('#glyphPicker')).toBeHidden();await page.locator('#glyphToggle').click();await expect(page.locator('#glyphPicker')).toBeVisible();
+ // An unpinned tray closes after a choice. Portrait starts pinned and follows orientation until the
+ // person chooses, so unpin now, before the viewport changes below.
+ await setTrayPinned(page,false);
  const overflow=await page.locator('#palette').evaluate(e=>getComputedStyle(e).overflowY);expect(overflow).toBe('visible');
  await page.locator('#glyphOptions > summary').click();const viewport=page.viewportSize();await page.setViewportSize({...viewport,height:480});const sidebarScroll=await page.locator('#sidebar').evaluate(e=>e.scrollTop);
  await page.locator('#glyphPicker').evaluate(e=>e.scrollBy(0,10000));expect(await page.locator('#glyphPicker').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);expect(await page.locator('#sidebar').evaluate(e=>e.scrollTop)).toBe(sidebarScroll);await page.setViewportSize(viewport);
@@ -36,7 +39,7 @@ test('glyph picker is independent from tools, with single scrolling surface and 
 test('small-screen picker dismisses without painting and header stays within viewport',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.reload();await page.locator('.app[data-ready=true]').waitFor();
  const before=await page.locator('#output').inputValue();await page.locator('#glyphToggle').click();const box=await page.locator('#glyphPicker').boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(390);
- await page.locator('#glyphBackdrop').click({position:{x:2,y:2}});await expect(page.locator('#glyphPicker')).toBeHidden();expect(await page.locator('#output').inputValue()).toBe(before);
+ await page.locator('#glyphPin').click();await expect(page.locator('#glyphPin')).toHaveAttribute('aria-pressed','false');await page.locator('#canvas').click({position:{x:4,y:4}});await expect(page.locator('#glyphPicker')).toBeHidden();expect(await page.locator('#output').inputValue()).toBe(before);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);await expect(page.locator('#quickPlay')).toBeInViewport();await expect(page.locator('#glyphToggle')).toBeInViewport();
 });
 test('export remains cancelable when its sheet is closed and previous completed download survives navigation',async({page})=>{

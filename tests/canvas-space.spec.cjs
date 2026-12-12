@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download,chooseInk}=require('./helpers.cjs');
+const {test,expect,ui,project,loadProject,download,chooseInk,setTrayPinned}=require('./helpers.cjs');
 
 // Redesign phase 3: the shell is a top strip, a tool rail, the stage and a brush dock.
 // These tests cover the size of the picture and the rule that controls keep fixed slots.
@@ -54,9 +54,14 @@ for(const [width,height] of [[810,1080],[1080,810],[1180,820],[820,1180],[1440,9
  await page.evaluate(()=>{document.getElementById('status').textContent='A much longer status message than the controls expect to share space with'});
  expect(await geometry()).toEqual(initial);
  await page.evaluate(()=>{document.getElementById('status').textContent=''});
- // All glyphs opens over the stage and closes again without moving anything.
- await ui(page,'#glyphToggle');await expect(page.locator('#glyphPicker')).toBeVisible();expect(await geometry()).toEqual(initial);
+ // The glyph tray never moves a control. Pinned (portrait's default), the picture refits above it;
+ // unpinned, it opens over the stage and closes again without moving anything.
+ await setTrayPinned(page,true);await expect.poll(async()=>(await canvas.boundingBox()).height).toBeLessThan(initial.canvas.height);
+ expect((await geometry()).slots).toEqual(initial.slots);
+ await setTrayPinned(page,false);await expect.poll(geometry).toEqual(initial);
  await page.locator('#glyphClose').click();await expect(page.locator('#glyphPicker')).toBeHidden();expect(await geometry()).toEqual(initial);
+ await ui(page,'#glyphToggle');await expect(page.locator('#glyphPicker')).toBeVisible();expect(await geometry()).toEqual(initial);
+ await page.locator('#glyphClose').click();await expect(page.locator('#glyphPicker')).toBeHidden();
  // The settings overlay takes no layout width.
  await page.locator('#toggle').click();await expect(page.locator('#sidebar')).toBeVisible();expect((await geometry()).canvas).toEqual(initial.canvas);
  await page.locator('#toggle').click();await expect(page.locator('#sidebar')).toBeHidden();

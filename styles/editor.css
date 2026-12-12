@@ -139,10 +139,6 @@ summary:focus-visible{outline:3px solid var(--ui-focus-border);outline-offset:-3
 .picker-heading .note{margin:5px 0}
 .picker-heading button{min-width:42px}
 #favoriteGlyph{flex:0 0 44px}
-.glyph-backdrop{position:absolute;inset:0;z-index:6;border:0;border-radius:0;background:#0005;padding:0}
-@media(max-width:1179px){
- .glyph-picker{position:absolute;right:10px;top:10px;bottom:10px;width:min(420px,calc(100% - 20px));border:1px solid var(--case-edge);border-radius:12px;z-index:7;box-shadow:0 10px 45px #0009}
-}
 @media(max-width:480px){header{gap:7px;padding:7px 8px}h1{font-size:.92rem}.subtitle{display:none}#glyphToggle{padding:7px;gap:4px}}
 @media(max-width:690px){
  header{height:56px}
@@ -437,7 +433,7 @@ header button:active,.drawing-strip button:active,.sidebar button:not(.color-gri
 header button[aria-pressed=true],.drawing-strip button[aria-pressed=true],
 .drawing-strip button.active,.sidebar button.active,
 .sidebar button[aria-pressed=true]:not(.color-grid button),
-.glyph-picker button.active,.export-tabs [aria-selected=true],
+.glyph-picker button.active,.glyph-picker button[aria-pressed=true]:not(.glyph),.export-tabs [aria-selected=true],.glyph-picker .family-tabs [aria-selected=true],
 .project-menu button[aria-pressed=true],dialog button[aria-pressed=true],
 .project-menu button.active,dialog button.active,
 #motionPreview[aria-pressed=true],

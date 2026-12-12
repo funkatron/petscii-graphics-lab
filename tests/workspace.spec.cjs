@@ -1,4 +1,4 @@
-const {test,expect,ui,reveal,download,loadProject,project}=require('./helpers.cjs');
+const {test,expect,ui,reveal,closeUnpinnedTray,setTrayPinned,download,loadProject,project}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('letters reveal both cases without a whole-drawing character switch',async({page})=>{
@@ -23,15 +23,18 @@ test('resize stages both dimensions, previews cropping, cancels and applies with
  await expect(page.locator('#dimensions')).toHaveText('1 × 1');let p=JSON.parse(await download(page,'#saveProject'));expect(p.cellColors).toEqual([2]);await ui(page,'#undo');p=JSON.parse(await download(page,'#saveProject'));expect(p.grid).toEqual([160,83,160,83]);expect(p.cellColors).toEqual([2,3,4,5]);await ui(page,'#redo');await expect(page.locator('#dimensions')).toHaveText('1 × 1');
 });
 test('glyph thumbnails stay legible in black ink; recent and favorite selection preserve bank',async({page})=>{
- await loadProject(page,project([160],1,1,{selectedGlyph:160,colors:{ink:0,background:0}}));await ui(page,'#glyphFamily','selectOption','similar');
+ await loadProject(page,project([160],1,1,{selectedGlyph:160,colors:{ink:0,background:0}}));await ui(page,'#glyphFamilyTab-similar');
  const tile=page.locator('#palette button[data-g="224"] canvas');const rgba=await tile.evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data));expect(rgba.filter((_,i)=>i%4===0)).toContain(255);
- await page.locator('#palette button[data-g="224"]').click();await ui(page,'#favoriteGlyph');await ui(page,'#glyphFamily','selectOption','favorites');await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);expect((await page.locator('#palette button').boundingBox()).width).toBeLessThan(70);
- await page.locator('#glyphFamily').selectOption('recent');await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);
- await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#glyphFamily','selectOption','favorites');await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);
+ await page.locator('#palette button[data-g="224"]').click();await ui(page,'#favoriteGlyph');await ui(page,'#glyphFamilyTab-favorites');await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);expect((await page.locator('#palette button').boundingBox()).width).toBeLessThan(70);
+ await ui(page,'#glyphFamilyTab-recent');await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);
+ await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#glyphFamilyTab-favorites');await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);
 });
-test('pinned glyph picker remains open on tablet selection and leaves the canvas size alone',async({page})=>{
- await page.setViewportSize({width:1024,height:768});await page.reload();await page.locator('.app[data-ready=true]').waitFor();const closed=await page.locator('#canvas').boundingBox();await ui(page,'#glyphPin');await page.getByRole('button',{name:'C64 glyph ID 83',exact:true}).click();await expect(page.locator('#glyphPicker')).toBeVisible();await expect(page.locator('#glyphBackdrop')).toBeHidden();
- const c=await page.locator('#canvas').boundingBox(),f=await page.locator('#frame').boundingBox();expect(c).toEqual(closed);expect(c.width).toBeLessThanOrEqual(f.width);expect(c.height).toBeLessThanOrEqual(f.height);await page.locator('#glyphClose').click();
+test('pinned glyph tray remains open on tablet selection and the picture refits above it',async({page})=>{
+ await page.setViewportSize({width:1024,height:768});await page.reload();await page.locator('.app[data-ready=true]').waitFor();const closed=await page.locator('#canvas').boundingBox();
+ await setTrayPinned(page,true);await page.getByRole('button',{name:'C64 glyph ID 83',exact:true}).click();await expect(page.locator('#glyphPicker')).toBeVisible();
+ const c=await page.locator('#canvas').boundingBox(),f=await page.locator('#frame').boundingBox(),tray=await page.locator('#glyphPicker').boundingBox();
+ expect(c.height).toBeLessThan(closed.height);expect(c.y+c.height).toBeLessThanOrEqual(tray.y);expect(c.width).toBeLessThanOrEqual(f.width);expect(c.height).toBeLessThanOrEqual(f.height);
+ await page.locator('#glyphClose').click();await expect.poll(()=>page.locator('#canvas').boundingBox()).toEqual(closed);
 });
 test('preview labels stay explicit when paused and Return restores original colored drawing',async({page})=>{
  await loadProject(page,project([160,160],2,1,{cellColors:[2,3],animation:{effect:'none',colorEffect:'color-wave',seconds:.5,scale:2,background:'dark'}}));const readPixels=()=>page.locator('#canvas').evaluate(c=>[.25,.75].map(x=>Array.from(c.getContext('2d').getImageData(c.width*x,c.height*.5,1,1).data)));const before=await readPixels();
@@ -49,14 +52,14 @@ test('autosave failures stay visible on a small screen and do not prevent projec
  await expect(page.locator('#saveFailure')).toBeVisible();await expect(page.locator('#saveStatus')).toHaveAttribute('data-state','failed');const p=JSON.parse(await download(page,'#saveProject'));expect(p.grid).toHaveLength(256);
 });
 test('visual families include authentic graphics and inverse glyphs, with exact pages still accessible',async({page})=>{
- await ui(page,'#glyphFamily','selectOption','corners');await expect(page.locator('#palette button[data-g="75"]')).toHaveCount(1);await expect(page.locator('#palette button[data-g="203"]')).toHaveCount(1);
- await page.locator('#glyphFamily').selectOption('symbols');await expect(page.locator('#palette button[data-g="83"]')).toHaveCount(1);await expect(page.locator('#palette button[data-g="1"]')).toHaveCount(0);
- await page.locator('#glyphFamily').selectOption('similar');await expect(page.locator('#palette button')).toHaveCount(190);
+ await ui(page,'#glyphFamilyTab-corners');await expect(page.locator('#palette button[data-g="75"]')).toHaveCount(1);await expect(page.locator('#palette button[data-g="203"]')).toHaveCount(1);
+ await ui(page,'#glyphFamilyTab-symbols');await expect(page.locator('#palette button[data-g="83"]')).toHaveCount(1);await expect(page.locator('#palette button[data-g="1"]')).toHaveCount(0);
+ await ui(page,'#glyphFamilyTab-similar');await expect(page.locator('#palette button')).toHaveCount(190);
 });
 
 test('dock ink selection leaves settings and artwork alone, and is undoable',async({page})=>{
  await loadProject(page,project([160,''],2,1,{selectedGlyph:160,cellColors:[2,14]}));
- if(await page.locator('#glyphBackdrop').isVisible())await page.locator('#glyphClose').click();
+ await closeUnpinnedTray(page);
  if(await page.locator('#toggle').getAttribute('aria-expanded')==='true')await page.locator('#toggle').click();
  const read=()=>page.locator('#canvas').evaluate(c=>[.25,.75].map(x=>Array.from(c.getContext('2d').getImageData(c.width*x,c.height*.5,1,1).data)));const before=await read();
  await expect(page.locator('#sidebar')).toHaveClass(/closed/);
@@ -75,9 +78,9 @@ test('paint and eraser select consistent tools, with read-only preview made expl
  await ui(page,'#returnDrawing');await expect(page.locator('#erase')).toBeEnabled();await expect(page.locator('#previewBanner')).toBeHidden();
 });
 test('glyph codes are optional device preferences and do not change project contents',async({page})=>{
- const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#glyphFamily','selectOption','blocks');await expect(page.locator('#palette button[data-g="160"] small')).toBeHidden();await expect(page.locator('#palette button[data-g="160"]')).toHaveAttribute('aria-label','C64 glyph ID 160');
+ const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#glyphFamilyTab-blocks');await expect(page.locator('#palette button[data-g="160"] small')).toBeHidden();await expect(page.locator('#palette button[data-g="160"]')).toHaveAttribute('aria-label','C64 glyph ID 160');
  await ui(page,'#showGlyphCodes','check');await expect(page.locator('#palette button[data-g="160"] small')).toHaveText('A0');await expect(page.locator('#palette button[data-g="160"] small')).toBeVisible();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
- await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#showGlyphCodes','isChecked');await expect(page.locator('#showGlyphCodes')).toBeChecked();await ui(page,'#showGlyphCodes','uncheck');await ui(page,'#glyphFamily','selectOption','blocks');await expect(page.locator('#palette button[data-g="160"] small')).toBeHidden();
+ await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#showGlyphCodes','isChecked');await expect(page.locator('#showGlyphCodes')).toBeChecked();await ui(page,'#showGlyphCodes','uncheck');await ui(page,'#glyphFamilyTab-blocks');await expect(page.locator('#palette button[data-g="160"] small')).toBeHidden();
 });
 test('dock ink palette fits narrow and enlarged-text workspaces with usable targets',async({page})=>{
  for(const width of [390,768,1024]){
@@ -89,7 +92,7 @@ test('dock ink palette fits narrow and enlarged-text workspaces with usable targ
 
 test('default glyph browser groups similar shapes across code pages without duplicates or missing graphics',async({page})=>{
  await ui(page,'#glyphToggle');if(await page.locator('#glyphPicker').isHidden())await page.locator('#glyphToggle').click();
- await expect(page.locator('#glyphFamily')).toHaveValue('similar');await expect(page.locator('#glyphPage, #paletteMode')).toHaveCount(0);await expect(page.locator('#showAlphanumerics')).not.toBeChecked();
+ await expect(page.locator('#glyphFamilyTab-similar')).toHaveAttribute('aria-selected','true');await expect(page.locator('#glyphPage, #paletteMode')).toHaveCount(0);await expect(page.locator('#showAlphanumerics')).not.toBeChecked();
  await expect(page.locator('#palette .glyph-family')).toHaveText(['Blocks','Lines','Corners','Diagonals','Symbols','Other symbols']);
  const codes=await page.locator('#palette button').evaluateAll(bs=>bs.map(b=>Number(b.dataset.g)));expect(codes).toHaveLength(190);expect(new Set(codes).size).toBe(190);
  for(const code of [160,32,351,479,361,489,378,506])expect(codes).toContain(code);
@@ -98,19 +101,19 @@ test('default glyph browser groups similar shapes across code pages without dupl
  await page.locator('#palette button[data-g="75"]').click();await expect(page.locator('#quickglyph')).toHaveText('#75');
  await ui(page,'#showAlphanumerics','check');const all=await page.locator('#palette button').evaluateAll(bs=>bs.map(b=>Number(b.dataset.g)));expect(all).toHaveLength(314);expect(new Set(all).size).toBe(314);
  await ui(page,'#showAlphanumerics','uncheck');await expect(page.locator('#palette button')).toHaveCount(190);await ui(page,'#showAlphanumerics','check');
- await ui(page,'#glyphFamily','selectOption','similar');await expect(page.locator('#palette button')).toHaveCount(314);
- await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#glyphToggle');if(await page.locator('#glyphPicker').isHidden())await page.locator('#glyphToggle').click();await expect(page.locator('#glyphFamily')).toHaveValue('similar');
+ await ui(page,'#glyphFamilyTab-similar');await expect(page.locator('#palette button')).toHaveCount(314);
+ await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#glyphToggle');if(await page.locator('#glyphPicker').isHidden())await page.locator('#glyphToggle').click();await expect(page.locator('#glyphFamilyTab-similar')).toHaveAttribute('aria-selected','true');
 });
 
 test('letter toggle alone controls alphanumerics across paired glyph selection, imports, undo and reload',async({page})=>{
  for(const bank of [0,1]){
-  await loadProject(page,project([160],1,1,{charset:bank,selectedGlyph:160}));await ui(page,'#glyphFamily','selectOption','similar');
+  await loadProject(page,project([160],1,1,{charset:bank,selectedGlyph:160}));await ui(page,'#glyphFamilyTab-similar');
   await expect(page.locator('#showAlphanumerics')).not.toBeChecked();
   for(const code of [1,26,48,57,129,154,176,185,257,282,385,410])await expect(page.locator('#palette button[data-g="'+code+'"]').first()).toHaveCount(0);
-  await ui(page,'#palette [data-g="32"]');await expect(page.locator('#glyphFamily')).toHaveValue('similar');await expect(page.locator('#showAlphanumerics')).not.toBeChecked();await expect(page.locator('#palette button[data-g="32"]')).toHaveAttribute('aria-pressed','true');
+  await ui(page,'#palette [data-g="32"]');await expect(page.locator('#glyphFamilyTab-similar')).toHaveAttribute('aria-selected','true');await expect(page.locator('#showAlphanumerics')).not.toBeChecked();await expect(page.locator('#palette button[data-g="32"]')).toHaveAttribute('aria-pressed','true');
   await ui(page,'#showAlphanumerics','check');await expect(page.locator('#palette button')).toHaveCount(314);await expect(page.locator('#palette .glyph-family').last()).toHaveText('Letters & numbers');await page.locator('#palette button[data-g="1"]').click();await ui(page,'#palette [data-g="129"]');await expect(page.locator('#palette button[data-g="129"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#showAlphanumerics')).toBeChecked();
   const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#showAlphanumerics','uncheck');await expect(page.locator('#hiddenGlyph')).toBeVisible();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
   await loadProject(page,project([1],1,1,{charset:bank,selectedGlyph:1}));await expect(page.locator('#showAlphanumerics')).not.toBeChecked();await ui(page,'#undo');await expect(page.locator('#showAlphanumerics')).not.toBeChecked();
  }
- await ui(page,'#showAlphanumerics','check');await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#glyphToggle');if(await page.locator('#glyphPicker').isHidden())await page.locator('#glyphToggle').click();await expect(page.locator('#showAlphanumerics')).not.toBeChecked();await expect(page.locator('#glyphFamily')).toHaveValue('similar');await expect(page.locator('#palette button[data-g="1"]')).toHaveCount(0);
+ await ui(page,'#showAlphanumerics','check');await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#glyphToggle');if(await page.locator('#glyphPicker').isHidden())await page.locator('#glyphToggle').click();await expect(page.locator('#showAlphanumerics')).not.toBeChecked();await expect(page.locator('#glyphFamilyTab-similar')).toHaveAttribute('aria-selected','true');await expect(page.locator('#palette button[data-g="1"]')).toHaveCount(0);
 });

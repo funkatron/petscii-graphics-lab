@@ -1,11 +1,11 @@
 const {PNG}=require('pngjs'),{GifReader}=require('omggif'),AdmZip=require('adm-zip');
-const {chooseInk,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
+const {chooseInk,closeUnpinnedTray,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 const {decodeVideo,nearPixel}=require('./video-utils.cjs');
 const red=[104,55,43],cyan=[112,164,178],blue=[108,94,181],black=[0,0,0];
 const pixel=(png,x,y)=>Array.from(png.data.slice((y*png.width+x)*4,(y*png.width+x)*4+4));
 async function saved(page){return JSON.parse(await download(page,'#saveProject'))}
 async function ink(page,index){await chooseInk(page,index)}
-async function paint(page,x,y=.5){const b=await page.locator('#canvas').boundingBox();if(await page.locator('#glyphBackdrop').isVisible())await ui(page,'#glyphClose');await page.mouse.click(b.x+b.width*x,b.y+b.height*y)}
+async function paint(page,x,y=.5){const b=await page.locator('#canvas').boundingBox();await closeUnpinnedTray(page);await page.mouse.click(b.x+b.width*x,b.y+b.height*y)}
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('brush paints individual colors, recolors the same glyph, and retains colored replay through undo and autosave',async({page})=>{
  await loadProject(page,project([160,160],2,1,{selectedGlyph:160}));await ink(page,2);expect((await saved(page)).cellColors).toEqual([14,14]);await paint(page,.25);let p=await saved(page);expect(p.cellColors).toEqual([2,14]);expect(p.drawingReplay.eventColors).toEqual([14,14,2]);
