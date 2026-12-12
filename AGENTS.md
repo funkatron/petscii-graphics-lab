@@ -41,7 +41,7 @@ The [audit](AUDIT.md) records earlier versions. The [UI review](docs/ui-review.m
 
 - `index.html` contains the application’s HTML, CSS, and plain JavaScript; `editor/help-popovers.js` owns the help popover. `assets/c64-glyphs.svg` and `assets/ted-glyphs.svg` supply built-in character artwork (Machine selects which). Keep it usable from GitHub Pages without a backend. C64 Scroll glide and backdrop bands live in `c64-fine-scroll.js` and `c64-backdrop-bands.js`; the Pages stamp is `build-info.js` plus `.github/workflows/pages.yml`.
 
-- `package.json`, `playwright.config.cjs`, `tests/*.spec.cjs`, and `.github/workflows/ci.yml` implement automated browser testing for Chromium and iPad WebKit in landscape and portrait.
+- `package.json`, `playwright.config.cjs`, `tests/*.spec.cjs`, and `.github/workflows/ci.yml` implement automated browser testing: desktop Chromium and Chromium at iPad landscape and portrait sizes on every run, and iPad WebKit on request, weekly, and for release tags.
 
 - `agents/petscii-preview/` is a local MCP server that lets coding agents draw and export projects (registered in `.mcp.json` and `.cursor/mcp.json`). Its `pgl-shared.mjs` mirrors named `index.html` functions for frames, colors, and native export; when you change those, keep it in step and run `smoke/editor_parity.py`. See the [maintainer reference](docs/maintainer-reference.md#mcp-server-agentspetscii-preview).
 
@@ -87,7 +87,7 @@ The [audit](AUDIT.md) records earlier versions. The [UI review](docs/ui-review.m
 
 1. Before editing, read current `index.html` and existing tests.
 
-2. Add/update Playwright regression tests for each material change. Test Chromium and WebKit/iPad viewport, and real interactions where possible.
+2. Add/update Playwright regression tests for each material change. Test desktop Chromium and the Chromium iPad viewports (`chromium-ipad`, `chromium-ipad-portrait`), and real interactions where possible. Add the PR label `ci: webkit` when a change touches engine-sensitive areas: canvas rendering, video or media export, downloads and sharing, pointer or touch handling.
 
 3. Cover continuous drawing, no scroll inside canvas, symmetry, sidebar collapse, grid resize, undo/redo, JSON round trips and rejection of corrupt imports, and SVG/PNG/text exports.
 
@@ -95,7 +95,7 @@ The [audit](AUDIT.md) records earlier versions. The [UI review](docs/ui-review.m
 
 5. For genuine C64 glyph support, verify known character shapes and the distinction between PETSCII and screen codes against suitable sources and add deterministic rendering tests.
 
-6. Keep the GitHub Actions workflow functional. CI is fast by default: documentation-only changes skip tests, code changes run focused checks, and full browser/export validation is opt-in via workflow_dispatch (suite=full) or PR label `ci: full`. The always-running `Validation gate` is the stable required check. Review change scope before requesting a full run; test-only changes run their changed browser specs. Do not require skipped matrix jobs in branch protection. CI uses the version-matched official Playwright container and two workers per browser job (including each full-suite shard); update the container tag with the pinned npm version. Report what tests actually ran and their results. Never claim browser behavior passed based only on source inspection.
+6. Keep the GitHub Actions workflow functional. CI is fast by default: documentation-only changes skip tests, code changes run focused checks, and full browser/export validation is opt-in via workflow_dispatch (suite=full) or PR label `ci: full`. WebKit (iPad) projects run only with PR label `ci: webkit`, the workflow_dispatch `webkit` input, the weekly schedule, or a `v*` tag; run them before tagging a release. The always-running `Validation gate` is the stable required check. Review change scope before requesting a full run; test-only changes run their changed browser specs. Do not require skipped matrix jobs in branch protection. CI uses the version-matched official Playwright container and two workers per browser job (including each full-suite shard); update the container tag with the pinned npm version. Report what tests actually ran and their results. Never claim browser behavior passed based only on source inspection.
 
 7. Preserve numeric v3 projects. Reject older versions, whole-drawing charset fields, Unicode-shape and custom-ROM projects atomically. Do not reintroduce abandoned format conversions.
 
