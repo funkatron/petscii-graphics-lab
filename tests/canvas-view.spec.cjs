@@ -113,3 +113,21 @@ test('two-finger drag pans a zoomed canvas',async({page})=>{
   const after=await page.locator('#frame').evaluate(f=>({sl:f.scrollLeft,st:f.scrollTop}));
   expect(after.sl+after.st).toBeGreaterThan(before.sl+before.st);
 });
+// Redesign phase 5 follow-up: Grid and Symmetry are keys in the top strip, not disclosures.
+test('Symmetry opens a popover under its key without moving the top strip',async({page})=>{
+  await page.setViewportSize({width:1180,height:820});
+  await expect(page.locator('header details')).toHaveCount(0);
+  const key=page.locator('#symmetrySummary'),strip=page.locator('.strip-view');
+  const before=await strip.boundingBox();
+  await expect(key).toHaveAttribute('aria-expanded','false');
+  await key.click();
+  const pop=page.locator('#symmetryPopover');
+  await expect(pop).toBeVisible();await expect(key).toHaveAttribute('aria-expanded','true');
+  const k=await key.boundingBox(),p=await pop.boundingBox();
+  expect(p.y).toBeGreaterThanOrEqual(k.y+k.height);expect(p.x+p.width).toBeLessThanOrEqual(1180);
+  expect(await strip.boundingBox()).toEqual(before);
+  await page.locator('#sym').selectOption('horizontal');
+  await expect(pop).toBeHidden();await expect(key).toHaveClass(/symmetry-on/);await expect(key).toHaveAttribute('aria-expanded','false');
+  // Escape closes it too.
+  await key.click();await expect(pop).toBeVisible();await page.keyboard.press('Escape');await expect(pop).toBeHidden();
+});

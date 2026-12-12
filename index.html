@@ -25,7 +25,7 @@
 <button id="projectIdentity" type="button" class="project-identity" title="Rename project"><span id="projectNameLabel" class="project-name-label"></span><span id="machineSummary" class="machine-summary">C64 · Pepto</span></button>
 <span id="saveStatusWrap" class="header-save-wrap"><span id="saveStatus" class="note save-status-chip" role="status" data-state="saved" aria-label="Saved on this device" title="Saved on this device"><span class="save-status-icon" aria-hidden="true">✓</span><span class="save-status-full">Saved on this device</span><span class="save-status-compact" aria-hidden="true">Saved</span></span></span>
 </div>
-<div class="strip-view" role="group" aria-label="Canvas view"><span id="dimensions">16 × 16</span><span id="status" class="status" role="status">Ready to draw</span><div class="stage-canvas-view" id="stageCanvasView"><select id="editorZoom" aria-label="Canvas zoom" title="Editor zoom"></select><label class="stage-view-guides"><input type="checkbox" id="centerGuides" aria-label="Show grid"><span>Grid</span></label><details id="symmetryMenu"><summary aria-label="Symmetry options" id="symmetrySummary">↔<span class="stage-view-symmetry-label" id="symmetryLabel">Symmetry</span></summary><div class="tool-popover"><div class="field"><label for="sym">Symmetry</label><select id="sym"><option value="none">Off</option><option value="horizontal">Left/right</option><option value="vertical">Top/bottom</option><option value="both">Both axes</option></select></div><label class="sym-mirror-row" id="symMirrorRow"><input type="checkbox" id="symMirror"><span>Mirror glyph shapes</span></label></div></details></div><span id="quickglyph">█</span><div id="previewBanner" class="preview-banner" hidden><span id="previewLabel"></span><button id="editAnimationFromPreview" type="button">Animation settings</button><button id="returnDrawing">Return to drawing</button></div></div>
+<div class="strip-view" role="group" aria-label="Canvas view"><span id="dimensions">16 × 16</span><span id="status" class="status" role="status">Ready to draw</span><div class="stage-canvas-view" id="stageCanvasView"><select id="editorZoom" aria-label="Canvas zoom" title="Editor zoom"></select><label class="stage-view-guides"><input type="checkbox" id="centerGuides" aria-label="Show grid"><span>Grid</span></label><div id="symmetryMenu" class="symmetry-slot"><button type="button" aria-label="Symmetry options" id="symmetrySummary" popovertarget="symmetryPopover" aria-controls="symmetryPopover" aria-expanded="false">↔<span class="stage-view-symmetry-label" id="symmetryLabel">Symmetry</span></button><div id="symmetryPopover" class="tool-popover" popover="auto" role="group" aria-label="Symmetry"><div class="field"><label for="sym">Symmetry</label><select id="sym"><option value="none">Off</option><option value="horizontal">Left/right</option><option value="vertical">Top/bottom</option><option value="both">Both axes</option></select></div><label class="sym-mirror-row" id="symMirrorRow"><input type="checkbox" id="symMirror"><span>Mirror glyph shapes</span></label></div></div></div><span id="quickglyph">█</span><div id="previewBanner" class="preview-banner" hidden><span id="previewLabel"></span><button id="editAnimationFromPreview" type="button">Animation settings</button><button id="returnDrawing">Return to drawing</button></div></div>
 <div class="header-actions" role="group" aria-label="Preview">
 <button id="quickPlay" aria-label="Play animation" aria-pressed="false" title="Play or pause animation">▶</button>
 </div>
@@ -241,7 +241,7 @@ function syncCommandValues(){
  $('projectNameValue').textContent=$('projectFilename').value;
  $('canvasSizeValue').textContent=W+' × '+H;
  defaultReplaceInks();syncReplaceInkPalettesPressed();syncCanvasScopeLabels();
- $('symmetryMenu').open=false;$('backgroundPopover').hidePopover();
+ $('symmetryPopover').hidePopover();$('backgroundPopover').hidePopover();
 }
 // The top strip names the project and the machine; a tap opens Rename.
 function syncProjectIdentity(){
@@ -282,7 +282,7 @@ function syncPickerDock(){
 }
 const downloadShell=downloadShellModule.initDownloadShell({
  $,
- closeOtherSurfaces:()=>{if(animationPlaying&&previewTarget==='editor')pauseAnimation();if($('commandSheet').open)$('commandSheet').close();$('symmetryMenu').open=false;$('backgroundPopover').hidePopover()},
+ closeOtherSurfaces:()=>{if(animationPlaying&&previewTarget==='editor')pauseAnimation();if($('commandSheet').open)$('commandSheet').close();$('symmetryPopover').hidePopover();$('backgroundPopover').hidePopover()},
  onOpen:()=>{updateNativeExportLabels();updateExportScrollerCopy();updateDownloadPreview();updateExportFilenameNote()},
  onRefresh:()=>{stopDialogPreviewIfStill();updateDownloadPreview();updateExportFilenameNote()},
 });
@@ -297,9 +297,12 @@ $('downloadDialog').addEventListener('close',()=>{if(animationPreview&&previewTa
 $('downloadDialog').addEventListener('close',()=>{const el=document.activeElement;if(!$('commandSheet').open&&(!el||el===document.body||$('commandSheet').contains(el)))$('commandsButton').focus({preventScroll:true})});
 // The Background palette opens upward from its dock key.
 function positionBackgroundPopover(){const pop=$('backgroundPopover'),r=$('backgroundKey').getBoundingClientRect(),dockTop=$('brushDock').getBoundingClientRect().top,width=pop.offsetWidth||Math.min(320,innerWidth-16);pop.style.left=Math.max(8,Math.min(r.left+r.width/2-width/2,innerWidth-width-8))+'px';pop.style.bottom=(innerHeight-dockTop+6)+'px';pop.style.maxHeight=Math.max(120,dockTop-14)+'px'}
-$('backgroundPopover').addEventListener('beforetoggle',e=>{if(e.newState==='open'){$('symmetryMenu').open=false;positionBackgroundPopover()}});
+$('backgroundPopover').addEventListener('beforetoggle',e=>{if(e.newState==='open'){$('symmetryPopover').hidePopover();positionBackgroundPopover()}});
 $('backgroundPopover').addEventListener('toggle',()=>{if($('backgroundPopover').matches(':popover-open'))requestAnimationFrame(positionBackgroundPopover)});
-window.addEventListener('resize',()=>{if($('backgroundPopover').matches(':popover-open'))positionBackgroundPopover()});
+window.addEventListener('resize',()=>{if($('backgroundPopover').matches(':popover-open'))positionBackgroundPopover();if($('symmetryPopover').matches(':popover-open'))positionSymmetryPopover()});
+// Symmetry options open under their top-strip button (a popover, not a disclosure, so nothing in the strip reflows).
+function positionSymmetryPopover(){const pop=$('symmetryPopover'),r=$('symmetrySummary').getBoundingClientRect(),width=pop.offsetWidth||210;pop.style.left=Math.max(8,Math.min(r.right-width,innerWidth-width-8))+'px';pop.style.top=(r.bottom+6)+'px'}
+$('symmetryPopover').addEventListener('beforetoggle',e=>{const open=e.newState==='open';$('symmetrySummary').setAttribute('aria-expanded',String(open));if(open){$('backgroundPopover').hidePopover();requestAnimationFrame(positionSymmetryPopover)}});
 
 // Replace glyph borrows the glyph tray: the Commands sheet steps aside, then returns with the form open.
 let replaceGlyphPickSlot=null,replaceGlyphFrom=160,replaceGlyphTo=102;
@@ -1310,7 +1313,7 @@ const {paint,stroke}=createPainter({getW:()=>W,getH:()=>H,getSymmetry:()=>$('sym
 let drawingTool='paint',selection=null,toolDrag=null;
 function brushToolActive(){return ['paint','erase'].includes(drawingTool)&&!animationPreview}
 function updateSymmetryChrome(){
- stageHint.syncSymmetryChrome({menu:$('symmetryMenu'),summary:$('symmetrySummary'),symSelect:$('sym'),mirror:$('symMirror'),mirrorRow:$('symMirrorRow')},brushToolActive());
+ stageHint.syncSymmetryChrome({menu:$('symmetryMenu'),popover:$('symmetryPopover'),summary:$('symmetrySummary'),symSelect:$('sym'),mirror:$('symMirror'),mirrorRow:$('symMirrorRow')},brushToolActive());
 }
 let tapPoints=false,textOrigin=null;
 // Tap endpoints (Commands → Settings) is saved; tapPoints is what the current tool uses right now.
@@ -1473,7 +1476,7 @@ function updateDrawingHint(){
  $('stageHint').textContent=stageHint.buildDrawingHintText(drawingHintState());
 }
 function refresh(){updateDrawingHint();updateSymmetryChrome();updateWholeDrawingActions();updateReplaceGlyphUI();$('hiddenGlyph').hidden=typeof glyph!=='number'||!!palette.querySelector('button[data-g="'+glyph+'"]');const preview=$('glyphPreview').getContext('2d');preview.clearRect(0,0,24,24);preview.fillStyle=colorHex('ink');if(erasing){preview.font='20px sans-serif';preview.fillText('⌫',0,20)}else if(typeof glyph==='number')romCanvasGlyph(preview,glyph,0,0,24);for(const b of palette.querySelectorAll('button')){const active=b.dataset.g===String(glyph)&&!erasing;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))}$('erase').classList.toggle('active',erasing);$('erase').setAttribute('aria-pressed',String(erasing));$('paint').setAttribute('aria-pressed',String(drawingTool==='paint'));const favorite=typeof glyph==='number'&&favoriteGlyphs.some(g=>g[0]===0&&g[1]===glyph);$('favoriteGlyph').setAttribute('aria-pressed',String(favorite));$('favoriteGlyph').textContent=favorite?'★':'☆';$('favoriteGlyph').setAttribute('aria-label',favorite?'Remove selected glyph from favorites':'Add selected glyph to favorites');$('quickglyph').textContent=erasing?'⌫':typeof glyph==='number'?'#'+glyph:glyph;drawRecentStrip();clearTimeout(saveTimer);saveTimer=setTimeout(autosave,250);}
-$('sym').onchange=()=>{$('symmetryMenu').open=false;refresh();autosave()};
+$('sym').onchange=()=>{$('symmetryPopover').hidePopover();refresh();autosave()};
 $('symMirror').onchange=()=>{refresh();autosave()};
 $('erase').onclick=()=>setDrawingTool('erase');
 $('clear').onclick=()=>{remember();grid.fill('');cellColors.fill(colors.ink);resetReplay();redraw();setStatus('Canvas cleared')};

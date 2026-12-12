@@ -182,7 +182,7 @@ test('top strip holds Commands, the project and Play; occasional commands live i
  await expect(page.locator('header .header-project')).toHaveAttribute('aria-label','Project');
  await expect(page.locator('header .header-actions')).toHaveAttribute('aria-label','Preview');
  await expect(page.locator('#sidebar')).toHaveCount(0);
- await expect(page.locator('header details')).toHaveCount(1); // Symmetry only
+ await expect(page.locator('header details')).toHaveCount(0);
  await expect(page.locator('#motionPanel')).toHaveAttribute('aria-label','Animation settings');
  for(const id of ['commandsButton','projectIdentity','quickPlay'])await expect(page.locator('#'+id)).toBeVisible();
  for(const id of ['newProject','workspaceMachineChoices','downloadOpen','recolorDrawing'])await expect(page.locator('#commandSheet #'+id)).toHaveCount(1);

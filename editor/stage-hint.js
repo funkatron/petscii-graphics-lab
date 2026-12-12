@@ -95,7 +95,8 @@ export function buildDrawingHintText(state) {
 
 /**
  * @param {object} refs
- * @param {HTMLDetailsElement} refs.menu
+ * @param {HTMLElement} refs.menu       Slot around the Symmetry button
+ * @param {HTMLElement} [refs.popover] Symmetry options popover
  * @param {HTMLElement} refs.summary
  * @param {HTMLSelectElement} refs.symSelect
  * @param {HTMLInputElement} [refs.mirror] Mirror glyph shapes checkbox
@@ -103,7 +104,7 @@ export function buildDrawingHintText(state) {
  * @param {boolean} brushToolActive
  */
 export function syncSymmetryChrome(refs, brushToolActive) {
-  const { menu, summary, symSelect, mirror, mirrorRow } = refs;
+  const { menu, popover, summary, symSelect, mirror, mirrorRow } = refs;
   const show = brushToolActive;
   if (mirror) {
     const off = symSelect.value === 'none';
@@ -115,7 +116,7 @@ export function syncSymmetryChrome(refs, brushToolActive) {
   summary.setAttribute('aria-disabled', String(!show));
   menu.classList.toggle('tool-slot-inactive', !show);
   if (!show) {
-    menu.open = false;
+    if (popover?.matches?.(':popover-open')) popover.hidePopover();
     summary.title = 'Symmetry: Paint or Eraser only';
     summary.setAttribute('aria-label', 'Symmetry: Paint or Eraser only');
     return;

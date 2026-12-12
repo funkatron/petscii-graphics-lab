@@ -321,8 +321,8 @@ Below 900 px wide the tabs take their own row under the tray's title and buttons
 
 ### Done when
 
-- [ ] Each command has exactly one place in the interface.
-- [ ] No `<details>` menu remains in the top strip.
+- [x] Each command has exactly one place in the interface.
+- [x] No `<details>` menu remains in the top strip (0.39.3).
 
 ### As built (0.39.2)
 
@@ -341,7 +341,7 @@ Phase 5 shipped with these differences from the steps above.
 | — | (not in plan) | Replace glyph closes the sheet while the glyph tray is open, then reopens it at the form | A modal sheet would cover the tray. |
 | — | (not in plan) | The top strip shows the project name and machine as one button that opens Rename | Plan diagram: “name · machine · saved”. The machine name hides below 1300 px. |
 
-**Open item.** The second “Done when” line is not met: Symmetry is still a `<details>` in the top strip. Turning Grid and Symmetry into buttons was deferred from Phase 3 to this phase as a restyle; it is left for a follow-up so this pull request stays focused. Every other menu (Project, Machine, Canvas) is gone.
+**Follow-up (0.39.3).** Symmetry is now a key (`#symmetrySummary`) that opens a popover (`#symmetryPopover`) under it, and Grid is styled as a matching toggle key, so no `<details>` remains in the top strip. The ids `#symmetryMenu`, `#sym` and `#symMirror` are unchanged.
 
 Measured in Chromium at 1180 × 820: 45 rows, five columns, no scrolling while the inline forms are closed (`command-sheet.spec.cjs`).
 
