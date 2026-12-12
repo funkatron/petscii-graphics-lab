@@ -1,0 +1,185 @@
+/* Workspace shell (redesign phase 3): top strip, tool rail, stage and brush dock.
+   Linked after shell.css. Geometry only: colors come from the theme tokens in editor.css.
+   The parts keep fixed slots, so a state change never moves a control or resizes the canvas. */
+
+:root{
+ --top-strip-height:48px;
+ --rail-width:76px;
+ --dock-swatch:44px;
+ --dock-key-width:68px;
+ --dock-key-height:88px;
+ --stage-hint-height:18px;
+}
+
+/* Top strip: one fixed row. Canvas view controls sit in the middle; the message slot takes the spare width. */
+header{height:var(--top-strip-height);min-height:var(--top-strip-height);box-sizing:border-box;flex-wrap:nowrap;padding:0 8px;column-gap:6px;row-gap:0;border-top-width:2px;border-bottom-width:2px}
+header .header-system,header .header-project,header .header-actions{margin-inline-start:0;padding-inline-start:6px;flex-wrap:nowrap;gap:6px;flex:none}
+header .header-brand{flex:none}
+.strip-view{position:relative;display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0;height:44px;padding-inline-start:6px;border-inline-start:1px solid color-mix(in srgb,var(--case-seam) 70%,transparent)}
+.strip-view #dimensions{flex:none;font-size:.72rem;white-space:nowrap}
+.strip-view #status{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip-view .stage-canvas-view{flex:none;gap:6px}
+/* The preview banner leaves the help button at the end of the strip exposed. */
+.strip-view>.preview-banner{position:absolute;inset:0 34px 0 0;z-index:2;padding:0 4px}
+.strip-view>.preview-banner[hidden]{display:none}
+header #canvasTool{position:relative;display:inline-grid;place-items:center;width:44px;min-width:44px;max-width:44px;padding:10px!important}
+header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;font-size:.55rem;line-height:1;opacity:.7;pointer-events:none}
+/* Give the message slot the room: the second word of Download and the Symmetry word appear only where there is space. */
+@media(max-width:1299px){#downloadOpen .wide-word{display:none}}
+@media(min-width:1080px) and (max-width:1179px){.strip-view .stage-view-symmetry-label,.strip-view #dimensions{display:none}}
+/* Below one-row width the view controls take a second row whole. */
+@media(max-width:1079px){
+ header{height:auto;flex-wrap:wrap}
+ header .header-actions{margin-inline-start:auto}
+ .strip-view{order:5;flex:1 0 100%;padding-inline-start:0;border-inline-start:0}
+}
+/* Phones: view controls on one row where they fit, with a thin fixed message line under them. */
+@media(max-width:600px){
+ .strip-view{flex-wrap:wrap;height:auto;min-height:44px;row-gap:0}
+ .strip-view #dimensions{display:none}
+ .strip-view #status{order:9;flex:1 0 100%;height:16px;line-height:16px;font-size:.7rem}
+ .strip-view .stage-canvas-view{flex:1 1 auto;flex-wrap:wrap;justify-content:flex-start}
+ .strip-view .stage-view-symmetry-label{display:none}
+}
+
+/* Page grid: rail beside the stage. The settings overlay and glyph picker float over it. */
+.layout{display:grid;grid-template-columns:var(--rail-width) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#toolRail{grid-column:1;grid-row:1}
+.stage{grid-column:2;grid-row:1}
+/* Left-handed layout (owner decision D8): the rail moves to the right edge. */
+.app.left-handed .layout{grid-template-columns:minmax(0,1fr) var(--rail-width)}
+.app.left-handed #toolRail{grid-column:2}
+.app.left-handed .stage{grid-column:1}
+
+/* Tool rail: eight tools, then Undo and Redo at the far end. */
+#toolRail{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:4px;padding:6px 0;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;border-bottom:0;box-shadow:none}
+#toolRail .tool-keys{flex-direction:column;flex:none}
+#toolRail .recovery-group{flex-direction:column;flex:none;margin:auto 0 0}
+@media(max-height:760px){
+ #toolRail .tool-key{height:48px;min-height:48px}
+}
+
+/* Stage: the picture takes everything except one fixed hint line. */
+.stage{position:relative;padding:4px;gap:2px;border-left:0}
+.canvas-frame{padding:0;border-width:4px;border-radius:8px;box-shadow:0 0 0 1px var(--panel-well-border),inset 0 3px 8px #000b}
+#stageHint{flex:none;height:var(--stage-hint-height);min-height:0;line-height:var(--stage-hint-height);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* Selection actions float beside the selection. Text entry covers the view controls in the top strip while Text is active. */
+.selection-dock{position:absolute;z-index:4;left:0;top:0;height:auto;max-width:100%;overflow-x:auto;overflow-y:hidden;border-radius:9px;box-shadow:0 4px 14px #0007}
+.selection-dock:has(>.selection-actions[hidden]){display:none}
+.selection-actions{width:max-content;min-width:0;height:auto;flex-wrap:nowrap;gap:4px;padding:4px 6px;border-bottom:0}
+.strip-view>.text-entry{position:absolute;inset:0;z-index:3;max-height:none;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:2px 4px;overflow:hidden;border:0;border-radius:0}
+.strip-view>.text-entry[hidden]{display:none}
+.strip-view>.text-entry>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.strip-view>.text-entry textarea{flex:1 1 45%;min-width:80px;height:38px;min-height:38px;max-height:38px;resize:none;padding:6px 8px;box-sizing:border-box}
+.strip-view>.text-entry .row{flex:0 1 auto;min-width:0;margin:0;gap:6px;flex-wrap:nowrap}
+.strip-view>.text-entry .note{flex:0 1 auto;min-width:0;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Settings overlay (temporary until the Commands sheet): floats over the stage at every width, closed at start. */
+/* It shares the stage's grid cell, so the rail (tools, Undo, Redo) stays reachable while it is open. */
+.sidebar{position:relative;grid-column:2;grid-row:1;justify-self:start;align-self:stretch;min-height:0;z-index:9;width:min(320px,86%);box-sizing:border-box;box-shadow:12px 0 30px #0008;transition:none}
+.app.left-handed .sidebar{grid-column:1}
+.sidebar.closed{transform:translateX(-100%);width:min(320px,86%);padding:10px;visibility:hidden}
+.sidebar .app-title{padding:2px 4px 10px}
+.sidebar .app-title h1{margin:0;font-size:1rem}
+.sidebar .app-title .subtitle{display:block;margin:2px 0 0;font-size:.75rem}
+.check-row{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.84rem;cursor:pointer}
+.check-row input{width:20px;height:20px;margin:0;flex:none}
+
+/* Glyph picker: always an overlay in this phase, so the canvas keeps the width. */
+/* It shares the stage's grid cell too, so it never reaches under the rail. */
+.glyph-picker,.glyph-picker.pinned{position:relative;inset:auto;grid-column:2;grid-row:1;justify-self:end;align-self:stretch;min-height:0;margin:10px;width:min(420px,calc(100% - 20px));box-sizing:border-box;border:1px solid var(--case-edge);border-radius:12px;z-index:7;box-shadow:0 10px 45px #0009;flex:none}
+.app.left-handed .glyph-picker{grid-column:1;justify-self:start}
+
+/* Brush dock: brush keys, recent glyphs, All glyphs, every ink, Background, Rect style. */
+#brushDock{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;padding:5px 8px;box-sizing:border-box;overflow:hidden;border-bottom:0}
+.brush-key,.dock-key{flex:none;width:var(--dock-key-width);min-width:var(--dock-key-width);height:var(--dock-key-height);min-height:0;padding:4px 2px!important;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.72rem;line-height:1.1;font-weight:600;white-space:nowrap}
+#backgroundKey{width:76px;min-width:76px}
+.brush-key #glyphPreview{width:32px;height:32px;image-rendering:pixelated;flex:none}
+.brush-key .color-chip,.dock-key .color-chip{width:32px;height:32px;margin:0;border-radius:4px;flex:none}
+.brush-key-state{font-size:.68rem;font-weight:700}
+.brush-part-off #glyphPreview,.brush-part-off .color-chip{opacity:.3}
+.dock-key svg{width:26px;height:26px;flex:none}
+.recent-strip{flex:none;display:grid;grid-template-columns:repeat(3,var(--dock-swatch));grid-auto-rows:var(--dock-swatch);gap:0}
+.recent-glyph{width:var(--dock-swatch);min-width:0;height:var(--dock-swatch);min-height:0;padding:0!important;display:grid;place-items:center;border-radius:0!important;transform:none!important}
+.recent-glyph canvas{width:28px;height:28px;image-rendering:pixelated;background:#000}
+.recent-glyph:disabled canvas{opacity:.25}
+.color-grid.dock-inks{flex:none;grid-template-columns:repeat(8,var(--dock-swatch));grid-auto-rows:var(--dock-swatch);margin:0}
+.color-grid.dock-inks button{width:auto;height:auto;aspect-ratio:auto;font-size:.62rem}
+.color-grid.dock-inks button[hidden]{display:none}
+.ted-luma{flex:none;display:grid;grid-template-columns:repeat(4,32px);grid-auto-rows:var(--dock-swatch);gap:0}
+.ted-luma[hidden]{display:none}
+.ted-luma button{min-width:0;min-height:0;padding:0!important;border-radius:0!important;transform:none!important;font-size:.72rem;font-weight:700}
+#brushDock .rect-style{margin-left:0;flex:none}
+#brushDock .rect-style>button{min-height:var(--dock-key-height)}
+#backgroundPopover{inset:auto;top:auto}
+
+/* Portrait: the rail becomes a row above the dock, and the inks take one full-width row. */
+@media(max-aspect-ratio:1/1){
+ :root{--dock-key-height:64px}
+ .layout,.app.left-handed .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ .stage,.app.left-handed .stage,.sidebar,.app.left-handed .sidebar,.glyph-picker,.app.left-handed .glyph-picker{grid-column:1;grid-row:1}
+ .app.left-handed .glyph-picker{justify-self:end}
+ #toolRail,.app.left-handed #toolRail{grid-column:1;grid-row:2;flex-direction:row;justify-content:flex-start;padding:4px 8px;overflow-x:auto;overflow-y:hidden}
+ #toolRail .tool-keys,#toolRail .recovery-group{flex-direction:row}
+ /* Narrow screens: the tools scroll sideways; Undo and Redo stay on screen. */
+ #toolRail .tool-keys{flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none}
+ #toolRail .tool-keys>*{flex:none}
+ #toolRail .recovery-group{margin:0 0 0 auto;flex:none}
+ #brushDock{flex-wrap:wrap;row-gap:6px}
+ .brush-key #glyphPreview,.brush-key .color-chip,.dock-key .color-chip{width:22px;height:22px}
+ .dock-key svg{width:20px;height:20px}
+ .brush-key,.dock-key{gap:1px}
+ .recent-strip{grid-template-columns:repeat(6,var(--dock-swatch))}
+ .color-grid.dock-inks{order:9;flex:1 1 60%;min-width:0;grid-template-columns:repeat(16,minmax(0,1fr))}
+ .ted-luma{order:10;grid-template-columns:repeat(8,32px)}
+}
+/* Phones: brush keys, All glyphs and Background on one row; the inks scroll sideways in a single row. */
+@media(max-width:600px){
+ :root{--dock-key-width:56px;--dock-key-height:52px}
+ #brushDock{gap:4px;padding:4px 5px}
+ #backgroundKey{width:64px;min-width:64px;font-size:.62rem}
+ .recent-strip{display:none}
+ #brushDock .rect-style>button{min-width:50px}
+ .color-grid.dock-inks{flex:1 0 100%;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:var(--dock-swatch);overflow-x:auto;scrollbar-width:none}
+ .ted-luma{flex:1 0 100%;grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+/* Short landscape phones: smaller dock keys, and a rail two keys wide, so every tool, Undo and Redo stay on screen. */
+@media(max-height:500px) and (orientation:landscape){
+ :root{--dock-swatch:32px;--dock-key-height:64px;--dock-key-width:56px;--top-strip-height:44px;--rail-columns:2;--rail-width:calc(var(--rail-columns)*52px + 4px)}
+ #toolRail{padding:2px 0;gap:2px;overflow:hidden}
+ #toolRail .tool-keys{display:grid;grid-template-columns:repeat(var(--rail-columns),50px);gap:2px}
+ #toolRail .recovery-group{flex-direction:row;gap:2px;margin:auto 0 0}
+ #toolRail .tool-key{width:50px;min-width:50px;height:38px;min-height:38px}
+ .recent-strip{display:none}
+ #brushDock{gap:4px;padding:3px 6px}
+ .color-grid.dock-inks{grid-template-columns:repeat(8,44px)}
+ #stageHint{position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip-path:inset(50%)}
+}
+@media(max-height:360px) and (orientation:landscape){
+ :root{--rail-columns:3}
+}
+@media(max-height:500px) and (orientation:landscape) and (max-width:600px){
+ /* The message shares the view row here, so the top strip stays two rows. */
+ .strip-view #status{order:0;flex:1 1 0;height:auto;line-height:inherit}
+ .strip-view .stage-canvas-view{flex:none}
+}
+/* Very narrow phones: one row of icon-sized top-strip controls, one row of view controls. */
+@media(max-width:360px){
+ :root{--dock-key-width:50px}
+ header{padding:0 2px;column-gap:2px}
+ header .header-system,header .header-project,header .header-actions{padding-inline-start:0;border-inline-start:0;gap:2px}
+ header button,header #projectMenu>summary,header #machineMenu>summary{min-width:40px}
+ header .help-section>#projectMenu>summary{padding-inline:6px}
+ header .header-project .help-trigger,header .header-save-wrap .help-trigger{display:none}
+ header #machineMenu>#machineSummary{font-size:0;width:40px;max-width:40px;padding:0;overflow:hidden}
+ #machineSummary::before{content:"▣";font-size:16px;line-height:1}
+ header #downloadOpen{font-size:0;width:40px;max-width:40px;padding:0}
+ #downloadOpen::before{content:"⤓";font-size:18px;line-height:1}
+ header #canvasTool{width:40px;min-width:40px;max-width:40px}
+ .strip-view{column-gap:2px}
+ .strip-view .stage-canvas-view{gap:2px;flex-wrap:nowrap}
+ .strip-view #editorZoom{width:66px;min-width:0;padding-inline:4px}
+ .strip-view .stage-view-tap{font-size:.62rem}
+ #brushDock .rect-style>button{min-width:40px;padding:4px 2px!important;font-size:.62rem}
+ #backgroundKey{width:56px;min-width:56px;font-size:.56rem}
+}

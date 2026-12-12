@@ -17,7 +17,7 @@ test('preview dims every drawing tool and announces when an edit returns to draw
  await page.locator('#tool-line').click({force:true});await expect(page.locator('#previewBanner')).toBeVisible();
  expect(await download(page,'#saveProject')).toEqual(before);
  // An edit returns to drawing and says so.
- await ui(page,'#inkQuick');await page.locator('#quickInkPalette button').nth(2).click();
+ await page.locator('#quickInkPalette button').nth(2).click();
  await expect(page.locator('#previewBanner')).toBeHidden();
  await expect(page.locator('#status')).toContainText('Returned to drawing');
  for(const id of ['paint','erase','tool-fill','tool-line']){

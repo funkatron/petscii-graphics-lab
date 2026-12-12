@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {test,expect,ui,project,loadProject,download,openSettings}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 
 test.beforeEach(async({page})=>{
@@ -74,9 +74,7 @@ test('center guides stay visible during rectangle preview drag',async({page})=>{
 });
 
 async function openAnimationGroup(page){
-  if(test.info().project.name.endsWith('ipad-portrait')){
-    if(await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed')))await ui(page,'#toggle');
-  }
+  await openSettings(page);
   await page.locator('#animationDetails').evaluate(d=>{d.open=true});
 }
 
@@ -100,8 +98,9 @@ test('two-finger drag pans a zoomed canvas',async({page})=>{
   await loadProject(page,project([160],24,24));
   await page.locator('#editorZoom').selectOption('2');
   await page.locator('#frame').evaluate(f=>{f.scrollLeft=0;f.scrollTop=0;});
-  const before=await page.locator('#frame').evaluate(f=>({sl:f.scrollLeft,st:f.scrollTop,sw:f.scrollWidth,cw:f.clientWidth}));
-  expect(before.sw).toBeGreaterThan(before.cw);
+  const before=await page.locator('#frame').evaluate(f=>({sl:f.scrollLeft,st:f.scrollTop,sw:f.scrollWidth,cw:f.clientWidth,sh:f.scrollHeight,ch:f.clientHeight}));
+  // The stage is wide now, so a zoomed square canvas may overflow in one direction only.
+  expect(before.sw>before.cw||before.sh>before.ch).toBe(true);
   await page.locator('#canvas').evaluate(c=>{
     const r=c.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
     const fire=(type,id,dx,dy)=>c.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===1,bubbles:true,cancelable:true,clientX:cx+dx,clientY:cy+dy}));

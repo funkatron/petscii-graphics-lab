@@ -9,7 +9,9 @@ test('brush keys are visible, tools have no menus, and the hint names the tool',
  await expect(page.locator('#tool-fill .tool-word')).toHaveText('Fill');
  expect(await icon('paint')).not.toBe(await icon('tool-fill'));
  for(const id of ['brushGlyphKey','brushInkKey']){
-  const key=page.locator('#'+id);await expect(key).toBeVisible();await expect(key).toHaveText('On');
+  const key=page.locator('#'+id);await expect(key).toBeVisible();
+  // Each key shows its word and its state, with a preview of the glyph or ink above them.
+  await expect(key.locator('.brush-key-word')).toHaveText(id==='brushGlyphKey'?'Glyph':'Ink');await expect(key.locator('.brush-key-state')).toHaveText('On');
   const box=await key.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
  }
  await expect(page.locator('#stageHint')).toHaveText(/^Draw · Glyph and ink · /);

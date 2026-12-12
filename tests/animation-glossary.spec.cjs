@@ -1,16 +1,14 @@
-const {test,expect,ui,loadProject,project,waitForPreviewAdvance}=require('./helpers.cjs');
+const {test,expect,ui,openSettings,loadProject,project,waitForPreviewAdvance}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{
  await page.goto('/');
  await page.locator('.app[data-ready=true]').waitFor();
 });
+// Settings start closed on every screen; open them as a person would, then the Animation section.
 async function openAnimationGroup(page){
+ await openSettings(page);
  await page.locator('#animationDetails').evaluate(d=>{d.open=true});
 }
-async function openSidebarIfPhone(page){
- if(test.info().project.name.endsWith('ipad-portrait'))await ui(page,'#toggle');
-}
 test('animation glossary lives in the timing help panel',async({page})=>{
- await openSidebarIfPhone(page);
  await openAnimationGroup(page);
  await expect(page.locator('#animationGlossary')).toBeHidden();
  await page.getByRole('button',{name:'Help about animation timing'}).click();
@@ -24,7 +22,6 @@ test('glossary readable during animation preview',async({page})=>{
  await ui(page,'#quickPlay');
  await waitForPreviewAdvance(page);
  await expect(page.locator('#stageHint')).toContainText('read-only');
- await openSidebarIfPhone(page);
  await openAnimationGroup(page);
  await page.getByRole('button',{name:'Help about animation timing'}).click();
  await expect(page.locator('#contextHelp dt').first()).toBeVisible();

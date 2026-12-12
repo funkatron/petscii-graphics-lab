@@ -22,7 +22,7 @@ test('iPad real touch tap draws and scroll suppression stays within drawing regi
  // Downloads have their own dialog. Open settings disclosures to exercise
  // scrolling in the actual sidebar rather than relying on export controls.
  // Recolor moved to the Canvas menu (Raskin M4); open every sidebar section instead.
- await reveal(page,'#border');await reveal(page,'#colorPalette');await reveal(page,'#animationEffect');await page.locator('#animationGlossary').evaluate(e=>{e.open=true});
+ await reveal(page,'#columns');await reveal(page,'#swapColors');await reveal(page,'#animationEffect');await page.locator('#animationGlossary').evaluate(e=>{e.open=true});
  expect(await page.locator('#sidebar').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeGreaterThan(0);
  await page.locator('#sidebar').evaluate(e=>e.scrollBy(0,500));
  await expect.poll(()=>page.locator('#sidebar').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
@@ -38,13 +38,16 @@ test('native Chromium touch drag paints continuously without scrolling',async({p
  expect((await page.locator('#output').inputValue()).split('\n')[4]).toBe(Array(16).fill('0A0').join(' '));expect(await page.evaluate(()=>scrollY)).toBe(0);
  await ui(page,'#undo');expect(await page.locator('#output').inputValue()).not.toContain('A0');
 });
-test('resize, collapse, and reload preserve artwork including a 40 by 25 screen',async({page})=>{
+test('resize, the settings overlay, and reload preserve artwork including a 40 by 25 screen',async({page})=>{
  await ui(page,'#output','fill','# PETSCII-GLYPHS 1 2 2\n0A0 0E2\n062 0A0');await ui(page,'#import');
  await ui(page,'#columns','selectOption','40');await ui(page,'#rows','selectOption','25');
  const before=JSON.parse(await download(page,'#saveProject'));expect(before.grid.slice(0,2)).toEqual([160,226]);expect(before.grid.slice(40,42)).toEqual([98,160]);
+ // Opening and closing settings never resizes the canvas.
+ await expect(page.locator('#sidebar')).toHaveClass(/closed/);const closed=await page.locator('#canvas').boundingBox();
+ await ui(page,'#toggle');await expect(page.locator('#sidebar')).not.toHaveClass(/closed/);expect(await page.locator('#canvas').boundingBox()).toEqual(closed);
  await ui(page,'#toggle');await expect(page.locator('#sidebar')).toHaveClass(/closed/);
  await expect.poll(async()=>{const c=await page.locator('#canvas').boundingBox(),f=await page.locator('#frame').boundingBox();return c.width<=f.width&&c.height<=f.height}).toBe(true);
- await ui(page,'#toggle');await page.reload();
+ await page.reload();
  await expect(page.locator('#dimensions')).toHaveText('40 × 25');expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual(before.grid);
 });
 test('C64 projects of nonpreset dimensions remain editable; load undo restores bank and dimensions',async({page})=>{

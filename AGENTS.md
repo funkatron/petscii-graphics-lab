@@ -33,13 +33,13 @@ The [audit](AUDIT.md) records earlier versions. The [UI review](docs/ui-review.m
 
 3. **Creative output:** Save editable projects and export reliable graphics as SVG, PNG, and text or C64-oriented data where accurate and supported.
 
-4. **Ease of use:** Clean, compact, collapsible sidebar and useful canvas workspace, especially on iPad Safari. **Layout stability:** the app behaves like a tool, not a reflowing document. Controls keep fixed slots in the drawing strip and stage chrome; use `inert`, `disabled`, or dimmed styling instead of removing controls from layout (`hidden`, `display:none`, conditional mount) when a feature is inactive, unless a deliberate empty placeholder preserves the same footprint.
+4. **Ease of use:** A canvas-first workspace, especially on iPad Safari: a top strip, a tool rail, the canvas, and a brush dock (see the [interface redesign plan](docs/ui-redesign-plan.md)). **Layout stability:** the app behaves like a tool, not a reflowing document. Controls keep fixed slots in the top strip, rail and dock; use `inert`, `disabled`, or dimmed styling instead of removing controls from layout (`hidden`, `display:none`, conditional mount) when a feature is inactive, unless a deliberate empty placeholder preserves the same footprint.
 
 5. **Optional stencil experiments:** Manufacturing is outside the current editor. Add stencil-specific tools only if explicitly requested.
 
 ## Where the code lives
 
-- `index.html` contains the application’s HTML, CSS, and plain JavaScript; `editor/help-popovers.js` owns the help popover. `assets/c64-glyphs.svg` and `assets/ted-glyphs.svg` supply built-in character artwork (Machine selects which). Keep it usable from GitHub Pages without a backend. C64 Scroll glide and backdrop bands live in `c64-fine-scroll.js` and `c64-backdrop-bands.js`; the Pages stamp is `build-info.js` plus `.github/workflows/pages.yml`.
+- `index.html` contains the application’s HTML and plain JavaScript (styles live in `styles/`: `editor.css` for theme surfaces, `shell.css` for control geometry, `workspace.css` for the page grid); `editor/help-popovers.js` owns the help popover. `assets/c64-glyphs.svg` and `assets/ted-glyphs.svg` supply built-in character artwork (Machine selects which). Keep it usable from GitHub Pages without a backend. C64 Scroll glide and backdrop bands live in `c64-fine-scroll.js` and `c64-backdrop-bands.js`; the Pages stamp is `build-info.js` plus `.github/workflows/pages.yml`.
 
 - `package.json`, `playwright.config.cjs`, `tests/*.spec.cjs`, and `.github/workflows/ci.yml` implement automated browser testing: desktop Chromium and Chromium at iPad landscape and portrait sizes on every run, and a focused iPad WebKit set on request and weekly (the whole suite for release tags).
 
@@ -57,11 +57,11 @@ The [audit](AUDIT.md) records earlier versions. The [UI review](docs/ui-review.m
 
 - Canvas should scale to maximize the available bounding box while keeping the full grid visible. Default **Cell shape** is square cells; optional **CRT proportion** (Machine menu, device pref) uses VIC/TED 5∶6 or VDC 5∶12 cell quads for the editor canvas and for PNG, SVG, GIF, and video. Native PRG/D64 ignore Cell shape. Resizing or collapsing controls must not clear artwork.
 
-- Keep settings in a compact, collapsible left sidebar. Compact drawing icons use 38 px targets with accessible names and grouped Undo/Redo; contextual help opens on tap. Glyph selection lives in its own panel, reached from an always-visible drawing-strip Glyphs button. Dock it on wide screens (1180px+, so 11-inch iPad landscape docks); use an overlay on smaller screens. Never nest the palette scroll box inside the settings scroller.
+- The canvas gets the space. Tools, Undo and Redo sit in the rail (`#toolRail`); brush keys, recent glyphs, All glyphs, every ink, Background and the Rect style sit in the dock (`#brushDock`); view controls, messages, Machine, Project, Canvas, Download and Play sit in the top strip. Nothing that takes layout width or height may open beside the canvas: editor settings (`#sidebar`, temporary until the Commands sheet) and the glyph picker float over the stage and start closed. A 40 × 25 canvas must stay at least 1000 px wide at 1180 × 820. Compact icons use 38 px targets at minimum, with accessible names and grouped Undo/Redo; contextual help opens on tap. Never nest the palette scroll box inside the settings scroller.
 
 - Support touch-friendly hit targets and give visible selection/editing feedback. Every drawing tool shows a picture and a word; no tool is identified by a picture alone, and no tool has an option menu. Draw and Erase consistently select their named tool; repeated taps must not toggle to the other tool. Disable those two controls during read-only preview and name the current drawing tool in the canvas hint.
 
-- Ink opens an anchored palette without opening or scrolling settings. Preserve keyboard dismissal/focus and normal outside-click behavior. Glyph codes are optional device-local display labels; exact accessible code labels remain available.
+- Every ink is visible in the dock; choosing one never opens anything. Plus/4 shows black and the 15 hues at one brightness, with a brightness row beside them. Background opens an anchored palette above the dock; preserve keyboard dismissal/focus and normal outside-click behavior. Glyph codes are optional device-local display labels; exact accessible code labels remain available.
 
 - Default glyph browsing groups similar shapes across code pages, with labeled families and adjacent inverse pairs. Include every allowed code once. Show letters & numbers is the only control that reveals letters and digits, defaults off, and is not changed by glyph selection, imports, Undo, or glyph reload. Do not restore numeric code-page browsing or a separate Inverse button. Select either inverse partner directly from the palette.
 
@@ -89,7 +89,7 @@ The [audit](AUDIT.md) records earlier versions. The [UI review](docs/ui-review.m
 
 2. Add/update Playwright regression tests for each material change. Test desktop Chromium and the Chromium iPad viewports (`chromium-ipad`, `chromium-ipad-portrait`), and real interactions where possible. Add the PR label `ci: webkit` when a change touches engine-sensitive areas: canvas rendering, video or media export, downloads and sharing, pointer or touch handling.
 
-3. Cover continuous drawing, no scroll inside canvas, symmetry, sidebar collapse, grid resize, undo/redo, JSON round trips and rejection of corrupt imports, and SVG/PNG/text exports.
+3. Cover continuous drawing, no scroll inside canvas, symmetry, the settings overlay, grid resize, undo/redo, JSON round trips and rejection of corrupt imports, and SVG/PNG/text exports.
 
 4. Test exported **file contents** and PNG dimensions, not merely that download buttons exist.
 
@@ -107,7 +107,7 @@ The [audit](AUDIT.md) records earlier versions. The [UI review](docs/ui-review.m
 - **Animation:** previews use derived frames and leave source artwork intact. The canvas is read-only during playing and paused previews; Return to drawing enables painting. Loop duration sets the whole timeline; independent movement/color rates repeat `ANIMATION_CYCLES` values (1–16 with intermediate steps) within it. Preview and all animation downloads share phase and sampling; warn instead of silently aliasing unsupported fast combinations. Videos support 1–100 complete loops.
 - **Animation options:** keep scroll direction and movement/color wave direction and waveform controls contextual. All preview and output formats share their snapshotted values; color waves alone never move characters.
 - **Downloads:** one action per selected format. Snapshot artwork before asynchronous work. Keep progress, cancellation, and the last completed download available.
-- **Workspace:** keep drawing/recovery controls visible, glyph browsing independent, and canvas resizing staged with Apply/Cancel and one undo entry.
+- **Workspace:** keep drawing/recovery controls visible, glyph browsing independent, and canvas resizing staged with Apply/Cancel and one undo entry. Selection actions float beside the selection and text entry covers the view controls in the top strip; neither may resize the canvas. `leftHanded` in `petscii-workspace-prefs` moves the rail to the right.
 - **Details:** use the [maintainer reference](docs/maintainer-reference.md) for exact bytes, hashes, timing, schema validation, encoder behavior, and regression coverage.
 
 ## Documentation style

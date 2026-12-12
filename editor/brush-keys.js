@@ -65,7 +65,8 @@ export function initBrushKeys({ glyphKey, inkKey, getState, setState }) {
     button.setAttribute('aria-pressed', String(on));
     button.setAttribute('aria-label', keyLabel(key, on));
     button.title = keyLabel(key, on);
-    button.textContent = on ? 'On' : 'Off';
+    // The key also shows its preview and its word; only the state text changes.
+    button.querySelector('.brush-key-state').textContent = on ? 'On' : 'Off';
     button.disabled = locked;
   }
 

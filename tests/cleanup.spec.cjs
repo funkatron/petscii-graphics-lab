@@ -1,13 +1,17 @@
 const {test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
-test('compact iPad palette keeps recovery together and selection leaves canvas stationary',async({page})=>{
- for(const [width,height] of [[810,1080],[1080,810]]){await page.setViewportSize({width,height});const u=await page.locator('#undo').boundingBox(),r=await page.locator('#redo').boundingBox();expect(u.y).toBe(r.y);expect(await page.locator('#tool-stamp').count()).toBe(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)}
+test('iPad rail keeps Undo and Redo together and selection leaves canvas stationary',async({page})=>{
+ for(const [width,height] of [[810,1080],[1080,810]]){await page.setViewportSize({width,height});const u=await page.locator('#undo').boundingBox(),r=await page.locator('#redo').boundingBox();
+  // The rail is a column in landscape and a row in portrait; Undo and Redo are neighbors in both.
+  if(width>height){expect(u.x).toBe(r.x);expect(r.y-u.y-u.height).toBeLessThanOrEqual(8)}else{expect(u.y).toBe(r.y);expect(r.x-u.x-u.width).toBeLessThanOrEqual(8)}
+  for(const key of [u,r]){expect(key.x).toBeGreaterThanOrEqual(0);expect(key.x+key.width).toBeLessThanOrEqual(width);expect(key.y+key.height).toBeLessThanOrEqual(height)}
+  expect(await page.locator('#tool-stamp').count()).toBe(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)}
  await loadProject(page,project(Array(16).fill(160),4,4));await ui(page,'#tool-select');const before=await page.locator('#canvas').boundingBox();await ui(page,'#tapPoints','check');await page.locator('#canvas').focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await expect(page.locator('#deleteSelection')).toBeVisible();expect(await page.locator('#canvas').boundingBox()).toEqual(before);
 });
 test('help opens by keyboard, closes without painting, and returns focus',async({page})=>{
  const button=page.getByRole('button',{name:'Help about drawing tools'});await button.focus();await page.keyboard.press('Enter');await expect(page.locator('#contextHelp')).toBeVisible();await page.locator('#canvas').click();await expect(page.locator('#contextHelp')).toBeHidden();await expect(button).toBeFocused();expect(JSON.parse(await download(page,'#saveProject')).grid.every(g=>g==='')).toBe(true);
 });
-test('section help stays beside collapsed headings and selection actions never overlap artwork',async({page})=>{
+test('section help stays beside collapsed headings and selection actions never cover the selection',async({page})=>{
  await ui(page,'#toggle');if(await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed')))await ui(page,'#toggle');
  for(const id of ['colorDetails','animationDetails']){
   const section=page.locator('#'+id),help=section.locator('..').locator('> .help-trigger');
@@ -16,7 +20,11 @@ test('section help stays beside collapsed headings and selection actions never o
   await help.click();await expect(section).not.toHaveAttribute('open','');await page.locator('#closeHelp').click();await expect(help).toBeFocused();
  }
  await loadProject(page,project(Array(16).fill(160),4,4));await ui(page,'#tool-select');await page.locator('#canvas').focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
- const c=await page.locator('#canvas').boundingBox(),a=await page.locator('.selection-actions').boundingBox();expect(a.y).toBeGreaterThanOrEqual(c.y+c.height);
+ // The selection is the first two cells of the top row; the actions float clear of them, inside the stage.
+ const c=await page.locator('#canvas').boundingBox(),a=await page.locator('.selection-dock').boundingBox(),stage=await page.locator('.stage').boundingBox();
+ const selected={x:c.x,y:c.y,width:c.width/2,height:c.height/4};
+ expect(a.x<selected.x+selected.width&&selected.x<a.x+a.width&&a.y<selected.y+selected.height&&selected.y<a.y+a.height).toBe(false);
+ expect(a.y).toBeGreaterThanOrEqual(stage.y);expect(a.y+a.height).toBeLessThanOrEqual(stage.y+stage.height+1);
 });
 test('two endpoints draw one undoable line and keep Line selected after undo',async({page})=>{
  await loadProject(page,project(Array(16).fill(''),4,4,{selectedGlyph:160}));await ui(page,'#tool-line');await page.locator('#canvas').focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');let p=JSON.parse(await download(page,'#saveProject'));expect(p.grid.slice(0,4)).toEqual([160,160,160,'']);await ui(page,'#undo');await expect(page.locator('#tool-line')).toHaveAttribute('aria-pressed','true');expect(JSON.parse(await download(page,'#saveProject')).grid.every(g=>g==='')).toBe(true);

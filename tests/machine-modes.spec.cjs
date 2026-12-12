@@ -10,6 +10,8 @@ test.beforeEach(async({page})=>{
 });
 
 test('VIC ink palette tiles sit flush without chrome borders or gaps',async({page})=>{
+ // The Background palette lives in a popover; open it so the tiles have real geometry.
+ await page.locator('#backgroundKey').click();await expect(page.locator('#backgroundPopover')).toBeVisible();
  const metrics=await page.locator('#colorPalette').evaluate(grid=>{
   const style=getComputedStyle(grid),button=getComputedStyle(grid.querySelector('button'));
   const boxes=[...grid.querySelectorAll('button')].slice(0,2).map(b=>b.getBoundingClientRect());
@@ -28,10 +30,9 @@ test('VIC ink palette tiles sit flush without chrome borders or gaps',async({pag
  expect(metrics.shadow).toBe('none');
  expect(metrics.minHeight).toBe('0px');
  expect(metrics.abut).toBe(true);
- await page.locator('#inkQuick').click();
+ await page.keyboard.press('Escape');await expect(page.locator('#backgroundPopover')).toBeHidden();
  await expect(page.locator('#quickInkPalette')).toBeVisible();
  expect(await page.locator('#quickInkPalette').evaluate(g=>getComputedStyle(g).gap)).toBe('0px');
- await page.keyboard.press('Escape');
 });
 
 test('header machine control switches chrome and persists machine in JSON',async({page})=>{
@@ -53,8 +54,8 @@ test('header machine control switches chrome and persists machine in JSON',async
  expect(chrome.legacyFg).toBe('');
  await expect(page.locator('#displayPaletteField')).toBeHidden();
  await expect(page.locator('#colorPalette')).toHaveClass(/ted-grid/);
- // Ensure sidebar is open so TED row geometry reflects the tools column width.
- if(await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed')))await page.locator('#toggle').click();
+ // Open the Background palette so its TED rows have real geometry.
+ await page.locator('#backgroundKey').click();await expect(page.locator('#backgroundPopover')).toBeVisible();
  const tedMetrics=await page.locator('#colorPalette').evaluate(grid=>{
   const style=getComputedStyle(grid),btn=getComputedStyle(grid.querySelector('button'));
   const buttons=[...grid.querySelectorAll('button')];
@@ -68,7 +69,7 @@ test('header machine control switches chrome and persists machine in JSON',async
    border:btn.borderTopWidth,
    blackBottom:Math.round(black.bottom),
    chromaRowTops:chromaRow.map(b=>Math.round(b.top)),
-   sidebarWidth:document.querySelector('#sidebar').getBoundingClientRect().width,
+   paletteWidth:grid.getBoundingClientRect().width,
   };
  });
  expect(tedMetrics.count).toBe(121);
@@ -77,8 +78,9 @@ test('header machine control switches chrome and persists machine in JSON',async
  expect(tedMetrics.border).toBe('0px');
  expect(new Set(tedMetrics.chromaRowTops).size).toBe(1);
  expect(tedMetrics.blackBottom).toBeLessThanOrEqual(tedMetrics.chromaRowTops[0]);
- // Desktop 300px; mid-width (iPad portrait) 280px; phone overlay up to 320px.
- expect(tedMetrics.sidebarWidth).toBeGreaterThanOrEqual(279);
+ // Eight tiles across at touch size or close to it.
+ expect(tedMetrics.paletteWidth).toBeGreaterThanOrEqual(279);
+ await page.keyboard.press('Escape');
  const saved=JSON.parse(await download(page,'#saveProject'));
  expect(saved.machine).toBe('plus4');
  expect(saved.colors.background).toBeGreaterThan(15);

@@ -20,9 +20,9 @@ For faster physical-floppy iterations, see the [ZoomFloppy quick-transfer guide]
 
 ## Draw your first picture
 
-1. Open **Glyphs** and choose a shape. A *glyph* is one 8×8 character image.
-2. Tap **Ink** and choose a color from the floating palette.
-3. If settings cover the canvas, tap **☰** to hide them. Drag across the canvas to draw.
+1. Tap **All glyphs** in the dock (the strip along the bottom) and choose a shape. A *glyph* is one 8×8 character image. Shapes you used lately stay in the dock beside it.
+2. Tap a color in the dock to set the brush ink. All the inks are always visible.
+3. Drag across the canvas to draw.
 4. Use **Undo** to reverse your last stroke. Use **Redo** to restore it.
 5. Choose **Project → Download editable project** to keep a file you can edit later.
 
@@ -30,15 +30,25 @@ To share a picture instead, choose **Download artwork → Image → Download PNG
 
 ## Find a control
 
-The drawing strip stays visible when settings are hidden. Tap **☰** to show or hide **editor settings** and give the canvas more space.
+The screen has four fixed parts. Controls stay in the same place whatever you are doing.
 
-Controls are grouped like an application: **Machine** (system host) · **Project** (editable file) · **Download** / **Play** (outputs and preview) · strip tools · sidebar editor settings.
+| Part | Where | Holds |
+| --- | --- | --- |
+| Top strip | Along the top | **☰** (editor settings), **Machine**, **Project**, the save mark, messages, zoom, **Grid**, **Symmetry**, **Tap endpoints**, **Canvas**, **Download artwork**, **Play** |
+| Rail | Left edge (a row above the dock when the screen is upright) | The eight tools, then **Undo** and **Redo** |
+| Canvas | The middle | Your picture, as large as it fits |
+| Dock | Along the bottom | The **Glyph** and **Ink** brush keys, six recent glyphs, **All glyphs**, every ink, **Background**, and **Outline / Filled** for Rect |
+
+Tap **☰** to open **editor settings** over the canvas. Tap **☰** again, or start drawing, to close them. Settings never change the size of the picture.
+
+Left-handed? Open **☰ → Workspace** and tick **Left-handed layout** to move the rail to the right edge.
 
 | You want to… | Use |
 | --- | --- |
 | Choose the host computer or VIC display look | **Machine** |
-| Choose a shape | **Glyphs** |
-| Change the brush color | **Ink** |
+| Choose a shape | A recent glyph in the dock, or **All glyphs** |
+| Change the brush color | An ink in the dock |
+| Change the background color | **Background** in the dock |
 | Draw or erase | **Draw** / **Erase** |
 | Type letters and numbers | **Text** |
 | Repeat strokes across an axis | **Symmetry** |
@@ -74,9 +84,9 @@ Glyph codes are hidden by default. Turn on **Character options → Show glyph co
 
 ### Drawing tools
 
-The compact drawing strip uses familiar tool icons with accessible names. The selected tool is highlighted. Undo and Redo stay together. Tap the question mark for drawing instructions.
+The rail shows every tool as a picture and a word. The selected tool is highlighted. Undo and Redo stay together at the end of the rail. Tap the question mark in the top strip for drawing instructions.
 
-**Brush keys.** An **On / Off** key sits beside **Glyphs** and another beside **Ink**. They say what the brush changes, and Draw, Fill, Pick, Line and Rect all follow them.
+**Brush keys.** The **Glyph** key and the **Ink** key are the first two keys in the dock. Each shows the current glyph or ink, and the word **On** or **Off**; tap a key to switch it. They say what the brush changes, and Draw, Fill, Pick, Line and Rect all follow them.
 
 | Glyph key | Ink key | The brush changes |
 | --- | --- | --- |
@@ -107,7 +117,7 @@ Stamps have been removed; use Select and Duplicate to repeat artwork. Old device
 
 For lines, rectangles and selections, enable **Tap endpoints** to mark two points instead of dragging. Move and Duplicate accept a tap on the destination. On a focused canvas, use arrow keys to position the cursor and Enter to draw or mark endpoints. Cancel and Escape abandon unfinished operations. Undo preserves the active tool.
 
-Optional explanations are available through compact question marks beside section headings. Selection actions sit in a reserved strip below the canvas, keeping artwork uncovered. Help supports keyboard activation, Close and Escape. Portrait iPad settings start closed to leave more canvas space.
+Optional explanations are available through compact question marks beside section headings. Selection actions (**Move**, **Duplicate**, **Delete**, **Deselect**) float just above the selection, or below it when there is no room above. Help supports keyboard activation, Close and Escape. Editor settings start closed on every screen.
 
 The C64 download panel checks readiness before downloading: dimensions, distinct patterns, program memory and estimated update time. PRG and D64 share the same limits. When playback is too demanding, a longer loop is offered only after the exporter accepts that candidate. Applying it is undoable. When needed, the exporter tries a faster row renderer while preserving the sampled frames and requested speed. If timing is the remaining blocker, check **Download despite timing warning** to try the animation anyway. The warning stays visible; memory and artwork limits still apply. Changing the artwork or animation settings clears this choice. These estimates do not guarantee smooth physical-hardware playback; broader capacity validation remains on the roadmap.
 
@@ -123,7 +133,7 @@ The C64 download panel checks readiness before downloading: dimensions, distinct
 ### Type letters and numbers
 
 1. Choose **Text** (the T icon), then tap a starting cell on the canvas.
-2. Type in **Text to place** using the on-screen or physical keyboard. On a tablet or computer it is a one-line box under the canvas; Return still starts a new line. The canvas previews the C64 glyphs. Tap another cell to reposition the draft.
+2. Type in **Text to place** using the on-screen or physical keyboard. It is a one-line box in the top strip, in place of the zoom and Grid controls while **Text** is selected, so the on-screen keyboard does not cover it; Return still starts a new line. The canvas previews the C64 glyphs. Tap another cell to reposition the draft.
 3. Choose **Apply text** to place the whole draft as one undoable edit, or **Cancel text** to discard it.
 
 Uppercase, lowercase, digits and spaces use authentic C64 glyphs and the current brush ink. Typing does not enable **Show letters & numbers** in the palette. Spaces overwrite cells with the C64 space glyph.
@@ -138,7 +148,11 @@ Drafts are excluded from downloads and automatic saves. Switching drawing tools,
 
 ### Change colors
 
-**Ink** opens a small palette beside the drawing controls, without opening settings. Choose a swatch to select it and close the palette; use **Escape**, **✕**, or tap outside to dismiss it. The canvas remains active when you tap outside.
+The dock shows every ink. Tap a swatch to make it the brush ink; nothing opens or closes. Each swatch shows its color number (`0` to `F`), and its name appears when you point at it.
+
+On **Plus/4**, which has 121 inks, the dock shows black and the 15 hues at one brightness, with a row of eight brightness keys (`0` to `7`) beside them. Tap a brightness to change the row of inks shown, then tap an ink.
+
+**Background** opens a small palette above the dock. Choose a swatch to set the shared background; use **Escape**, **✕**, or tap outside to dismiss it.
 
 Each painted cell keeps its own **Ink** color. Changing the brush affects future strokes. Paint over a cell to give it the current glyph and ink.
 
@@ -148,16 +162,16 @@ The **Background** color is shared by the whole canvas.
 
 | Control | What changes |
 | --- | --- |
-| **Ink** (drawing strip) | Brush color for future strokes |
-| **☰ → Colors → Background** | Shared canvas background |
-| **Swap brush / background** (same section) | Those two settings; existing cell ink stays the same |
-| **Canvas** (drawing strip, beside Undo) | **Recolor with current brush ink**, **Replace ink**, **Replace glyph**, **Border**, **Checkerboard**, and **Clear drawing**; one undo per action. With a selection, Recolor and Replace change only the selected cells. **To ink** starts as your brush ink, and the line under the swatches names both colors. Tap **?** in the panel for details. |
+| An ink in the dock | Brush color for future strokes |
+| **Background** in the dock | Shared canvas background |
+| **☰ → Colors → Swap brush / background** | Those two settings; existing cell ink stays the same |
+| **Canvas** (top strip, beside **Download artwork**) | **Recolor with current brush ink**, **Replace ink**, **Replace glyph**, **Border**, **Checkerboard**, and **Clear drawing**; one undo per action. With a selection, Recolor and Replace change only the selected cells. **To ink** starts as your brush ink, and the line under the swatches names both colors. Tap **?** in the panel for details. |
 
 The 16 colors use the [Pepto PAL palette](https://www.pepto.de/projects/colorvic/2001/), an RGB approximation of C64 color. The default is Light blue ink on Blue. Glyph thumbnails stay white on black so their shapes remain visible at any brush color.
 
 ### Repeat a stroke or change the whole drawing
 
-**Symmetry** lives in the bar above the canvas (with zoom and guides). It places the selected glyph in matching cell positions across the chosen axis. Symmetry is available when **Draw** or **Erase** is active.
+**Symmetry** lives in the top strip (with zoom and **Grid**). It places the selected glyph in matching cell positions across the chosen axis. Symmetry is available when **Draw** or **Erase** is active.
 
 By default every copy repeats the same glyph. To make copies look truly reflected:
 
@@ -166,7 +180,7 @@ By default every copy repeats the same glyph. To make copies look truly reflecte
 
 Each copy now uses the glyph whose pixels are the reflection of your brush glyph. For example, a lower-right triangle becomes a lower-left triangle in the left/right copy. Glyphs without a reflected partner, such as most letters, stay as they are. The checkbox is dimmed while Symmetry is **Off**, and the setting is saved with the project.
 
-Canvas setup groups dimensions and staged resizing under **Canvas size**. The drawing strip **Canvas** control (after **Ink**) opens whole-grid tools. The bar above the canvas also offers editor zoom (fit through 300%), **Grid** (center guides) for the middle column and row when working with symmetry, and **Tap endpoints** when line, rectangle, select, move, or duplicate tools are active; zoom and guides affect the editor only, not PNG/SVG/animation exports. Hold **Ctrl** or **⌘** and scroll on the canvas to step zoom. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases. **Colors** keeps brush, background, swap, and screen look only.
+Canvas setup groups dimensions and staged resizing under **Canvas size**. The top strip **Canvas** control opens whole-grid tools. The top strip also offers editor zoom (fit through 300%), **Grid** (center guides) for the middle column and row when working with symmetry, and **Tap endpoints** when line, rectangle, select, move, or duplicate tools are active; zoom and guides affect the editor only, not PNG/SVG/animation exports. Hold **Ctrl** or **⌘** and scroll on the canvas to step zoom. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases. **Colors** keeps swap and screen look only.
 
 ### Resize the canvas
 
@@ -215,7 +229,7 @@ Controls are grouped into **Timeline & preview**, **Movement**, **Color**, and *
 6. Set **Movement cycles per loop** and **Color cycles per loop** independently from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). More cycles make that effect faster without changing the overall loop duration.
 7. Press **▶** in the header to play.
 
-**❚❚** (the same header button) holds the current preview frame. **Return to drawing**, in the bar above the canvas, restores the original artwork and colors. The preview names the effect and shows when it is paused.
+**❚❚** (the same header button) holds the current preview frame. **Return to drawing**, in the top strip, restores the original artwork and colors. The preview names the effect and shows when it is paused.
 
 The canvas is read-only during playback and while paused. All drawing tools are dimmed and unavailable until you choose **Return to drawing**. Other edits, such as choosing a new ink, **Undo** or a **Canvas** action, return to drawing first; the status message says **Returned to drawing**. Playback pauses when the browser tab is hidden and stays stopped when a project is reopened.
 
@@ -470,7 +484,7 @@ An empty cell differs from a deliberately placed space glyph (ID `020` in hexade
 
 | What you notice | Next step |
 | --- | --- |
-| C64 glyphs are unavailable | Open **Glyphs → Character options → Reload C64 glyphs**. Numeric codes are retained. Reload glyphs to resume drawing. |
+| C64 glyphs are unavailable | Open **All glyphs → Character options → Reload C64 glyphs**. Numeric codes are retained. Reload glyphs to resume drawing. |
 | A backup notice appears | Use **Project → Download editable project**. |
 | An animation download does not start | Tap its Download button again to reuse the completed file. |
 | Video encoding is unavailable | Choose GIF or PNG frames. |

@@ -33,12 +33,10 @@ test('replace ink and glyph with one undo each', async ({page}) => {
 test('canvas commands default to brush ink, name colors and respect a selection', async ({page}) => {
   await page.setViewportSize({width: 1180, height: 820});
   await loadProject(page, project([160, 160, 160, 160], 4, 1, {cellColors: [1, 1, 1, 1]}));
-  // Grouped with Undo/Redo, after the last drawing tool.
-  const canvasBox = await page.locator('#canvasTool').boundingBox(), textBox = await page.locator('#tool-text').boundingBox(), undoBox = await page.locator('#undo').boundingBox();
-  expect(canvasBox.x).toBeGreaterThan(textBox.x);
-  expect(canvasBox.x).toBeLessThan(undoBox.x);
+  // In the top strip, apart from the drawing tools in the rail.
+  await expect(page.locator('header #canvasTool')).toHaveCount(1);
+  await expect(page.locator('#toolRail #canvasTool')).toHaveCount(0);
   // Defaults: To = current brush ink, From = the most used other ink; both named.
-  await ui(page, '#inkQuick');
   await page.locator('#quickInkPalette button[data-ink="5"]').click();
   await ui(page, '#canvasTool');
   await expect(page.locator('#replaceInkToPalette button[data-ink="5"]')).toHaveAttribute('aria-pressed', 'true');

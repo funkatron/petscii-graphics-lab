@@ -225,6 +225,26 @@ Every phase also needs: an `app-version.js` bump, README control names updated, 
 - [ ] The stability test passes in `chromium`, `chromium-ipad` and `chromium-ipad-portrait`, and in the focused WebKit run.
 - [ ] Artwork survives rotation and window resize (existing resize tests pass).
 
+### As built (0.39.0)
+
+Phase 3 shipped with these differences from the steps above. Each one keeps the goal: the picture gets the space and no control moves.
+
+| Step | Plan | Built | Why |
+| --- | --- | --- | --- |
+| 6 | Move the settings sections into a temporary `<dialog>` and delete the sidebar | `#sidebar` stays as a floating panel in the stage's grid cell, closed at start. It closes when drawing starts. | Keeps every id, handler and test helper working until the Commands sheet replaces it in Phase 5. It takes no layout width, and the rail stays reachable beside it. |
+| 8 | Stage hint as an overlay | An 18 px fixed line under the canvas | An overlay covered the bottom row of a height-limited picture. The canvas target is still met with the line in place. |
+| 9 | Selection bar above the selection | As planned; it moves below the selection when there is no room above | |
+| — | Text entry not covered | Text entry covers the view controls in the top strip while Text is selected | Below the canvas it cost canvas height and sat under the iPad on-screen keyboard. |
+| 4 | 16 inks in the dock | Plus/4 (121 inks) shows black and 15 hues at one brightness, with a row of eight brightness keys | 121 swatches do not fit a dock at touch size. Every ink is at most two taps away. |
+| 2 | Grid and Mirror as buttons | Grid and Symmetry keep their Phase 2 controls, moved into the top strip | Restyling them is cosmetic and can ride with Phase 5, when Machine and Project leave the strip and free the width. |
+| D5 | Dark neutral theme in Phase 3 | Not built yet | It is chosen in the Commands sheet, which arrives in Phase 5. Proposed: build it there. |
+
+Measured in Chromium: a 40 × 25 canvas is 1011 px wide at 1180 × 820 and 800 px wide at 820 × 1180.
+
+The first “Done when” line is met in spirit rather than to the letter: the `sidebar` element still exists but takes no layout width. Phase 5 deletes it.
+
+Known limits: the message slot in the top strip is narrow at 1080 px until Phase 5 moves Machine and Project into Commands (the full message is in the slot's tooltip). Phone layouts work and are tested, but were tuned only enough to keep every control on screen.
+
 ---
 
 ## Phase 4: glyph tray

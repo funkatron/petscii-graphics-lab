@@ -8,14 +8,14 @@ test('play, return to drawing and brush ink each have a single control',async({p
  await expect(page.locator('#animationStop')).toHaveCount(0);
  await expect(page.getByRole('button',{name:/^(Play|Pause) animation$/})).toHaveCount(1);
  await expect(page.locator('#inkTarget, #backgroundTarget')).toHaveCount(0);
- // Sidebar palette sets the shared background only; brush ink stays put.
+ // The dock Background palette sets the shared background only; brush ink stays put.
  await reveal(page,'#colorPalette');
- await expect(page.locator('#backgroundGroup')).toHaveAccessibleName('Background');
+ await expect(page.locator('#backgroundPopover')).toBeVisible();
  await ui(page,'#colorPalette button:nth-child(7)');
  await expect(page.locator('#backgroundName')).toHaveText('Blue');
- await expect(page.locator('#inkQuick')).toHaveAttribute('aria-label','Choose ink color: White');
+ await expect(page.locator('#quickInkPalette button[aria-pressed=true]')).toHaveAttribute('aria-label','Ink: White');
  await chooseInk(page,2);
- await expect(page.locator('#inkQuick')).toHaveAttribute('aria-label','Choose ink color: Red');
+ await expect(page.locator('#quickInkPalette button[aria-pressed=true]')).toHaveAttribute('aria-label','Ink: Red');
  await expect(page.locator('#backgroundName')).toHaveText('Blue');
  await expect(page.locator('#colorPalette button:nth-child(7)')).toHaveAttribute('aria-pressed','true');
  // Header play opens preview; the stage banner is the only way back.
