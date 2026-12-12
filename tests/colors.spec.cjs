@@ -10,7 +10,7 @@ test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[da
 test('all sixteen C64 swatches use documented RGB values and update bitmap previews and canvas',async({page})=>{
  await loadProject(page,project([160,''],2,1,{selectedGlyph:160}));await reveal(page,'#colorPalette');await expect(page.locator('#colorPalette button')).toHaveCount(16);
  const swatches=await page.locator('#colorPalette button').evaluateAll(buttons=>buttons.map(b=>getComputedStyle(b).backgroundColor));expect(swatches).toEqual(hex.map((_,i)=>'rgb('+rgb(i).join(', ')+')'));
- await choose(page,'ink',2);await ui(page,'#recolorDrawing');await expect(page.locator('#inkQuick')).toHaveAttribute('aria-label','Choose ink color: Red');
+ await choose(page,'ink',2);await ui(page,'#recolorDrawing');await expect(page.locator('#quickInkPalette button[aria-pressed=true]')).toHaveAttribute('aria-label','Ink: Red');
  expect(await canvasPixels(page)).toEqual([[...rgb(2),255],[...rgb(6),255]]);
  expect(await page.locator('#glyphPreview').evaluate(c=>Array.from(c.getContext('2d').getImageData(12,12,1,1).data))).toEqual([...rgb(2),255]);
  await choose(page,'background',1);expect(await canvasPixels(page)).toEqual([[...rgb(2),255],[255,255,255,255]]);await expect(page.locator('#backgroundName')).toHaveText('White');await expect(page.locator('#colorPalette button:nth-child(2)')).toHaveAttribute('aria-pressed','true');

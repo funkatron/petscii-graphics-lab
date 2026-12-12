@@ -55,19 +55,21 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
 .stage{position:relative;padding:4px;gap:2px;border-left:0}
 .canvas-frame{padding:0;border-width:4px;border-radius:8px;box-shadow:0 0 0 1px var(--panel-well-border),inset 0 3px 8px #000b}
 #stageHint{flex:none;height:var(--stage-hint-height);min-height:0;line-height:var(--stage-hint-height);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-/* Selection actions float beside the selection; text entry floats over the foot of the stage. */
+/* Selection actions float beside the selection. Text entry covers the view controls in the top strip while Text is active. */
 .selection-dock{position:absolute;z-index:4;left:0;top:0;height:auto;max-width:100%;overflow-x:auto;overflow-y:hidden;border-radius:9px;box-shadow:0 4px 14px #0007}
 .selection-dock:has(>.selection-actions[hidden]){display:none}
 .selection-actions{width:max-content;min-width:0;height:auto;flex-wrap:nowrap;gap:4px;padding:4px 6px;border-bottom:0}
-.stage>.text-entry{position:absolute;z-index:4;left:8px;right:8px;bottom:calc(var(--stage-hint-height) + 8px);max-height:none;height:44px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:3px 6px;overflow:hidden;box-shadow:0 4px 14px #0007}
-.stage>.text-entry[hidden]{display:none}
-.stage>.text-entry>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.stage>.text-entry textarea{flex:1 1 45%;min-width:80px;height:36px;min-height:36px;max-height:36px;resize:none;padding:5px 8px;box-sizing:border-box}
-.stage>.text-entry .row{flex:0 1 auto;min-width:0;margin:0;gap:6px;flex-wrap:nowrap}
-.stage>.text-entry .note{flex:0 1 auto;min-width:0;max-width:32ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip-view>.text-entry{position:absolute;inset:0;z-index:3;max-height:none;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:2px 4px;overflow:hidden;border:0;border-radius:0}
+.strip-view>.text-entry[hidden]{display:none}
+.strip-view>.text-entry>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.strip-view>.text-entry textarea{flex:1 1 45%;min-width:80px;height:38px;min-height:38px;max-height:38px;resize:none;padding:6px 8px;box-sizing:border-box}
+.strip-view>.text-entry .row{flex:0 1 auto;min-width:0;margin:0;gap:6px;flex-wrap:nowrap}
+.strip-view>.text-entry .note{flex:0 1 auto;min-width:0;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Settings overlay (temporary until the Commands sheet): floats over the stage at every width, closed at start. */
-.sidebar{position:absolute;inset-block:0;inset-inline-start:0;z-index:9;width:min(320px,86%);box-shadow:12px 0 30px #0008;transition:none}
+/* It shares the stage's grid cell, so the rail (tools, Undo, Redo) stays reachable while it is open. */
+.sidebar{position:relative;grid-column:2;grid-row:1;justify-self:start;align-self:stretch;min-height:0;z-index:9;width:min(320px,86%);box-sizing:border-box;box-shadow:12px 0 30px #0008;transition:none}
+.app.left-handed .sidebar{grid-column:1}
 .sidebar.closed{transform:translateX(-100%);width:min(320px,86%);padding:10px;visibility:hidden}
 .sidebar .app-title{padding:2px 4px 10px}
 .sidebar .app-title h1{margin:0;font-size:1rem}
@@ -105,11 +107,13 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
 @media(max-aspect-ratio:1/1){
  :root{--dock-key-height:64px}
  .layout,.app.left-handed .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
- .stage,.app.left-handed .stage{grid-column:1;grid-row:1}
+ .stage,.app.left-handed .stage,.sidebar,.app.left-handed .sidebar{grid-column:1;grid-row:1}
  #toolRail,.app.left-handed #toolRail{grid-column:1;grid-row:2;flex-direction:row;justify-content:flex-start;padding:4px 8px;overflow-x:auto;overflow-y:hidden}
  #toolRail .tool-keys,#toolRail .recovery-group{flex-direction:row}
+ /* Narrow screens: the tools scroll sideways; Undo and Redo stay on screen. */
+ #toolRail .tool-keys{flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none}
  #toolRail .tool-keys>*{flex:none}
- #toolRail .recovery-group{margin:0 0 0 auto}
+ #toolRail .recovery-group{margin:0 0 0 auto;flex:none}
  #brushDock{flex-wrap:wrap;row-gap:6px}
  .brush-key #glyphPreview,.brush-key .color-chip,.dock-key .color-chip{width:22px;height:22px}
  .dock-key svg{width:20px;height:20px}

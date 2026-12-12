@@ -8,6 +8,8 @@ async function reveal(page,selector){
  const target=page.locator(selector).first();
  const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sidebar:!!e.closest('#sidebar'),canvas:!!e.closest('#canvasPopover'),background:!!e.closest('#backgroundPopover'),mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
  const opensCanvas=selector==='#canvasTool';
+ // The settings panel floats over the stage and rail; close it before using a control outside it.
+ if(!location.sidebar&&selector!=='#toggle'&&await page.locator('#sidebar').evaluate(e=>!e.classList.contains('closed')))await page.locator('#toggle').click();
  if(!location.canvas&&!opensCanvas&&await page.locator('#canvasPopover').evaluate(el=>el.matches(':popover-open')))await page.evaluate(()=>document.getElementById('canvasPopover').hidePopover());
  if(location.dialog){if(!await page.locator('#downloadDialog').evaluate(e=>e.open)){
   // An open Project menu can cover Download artwork where the header wraps (Chromium at iPad

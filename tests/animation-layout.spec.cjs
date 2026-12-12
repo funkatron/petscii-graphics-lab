@@ -3,7 +3,7 @@ test('animation controls are grouped, paired and preserve projects at iPad sizes
  for(const [width,height]of [[810,1080],[1080,810]]){
   await page.setViewportSize({width,height});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
   await loadProject(page,project([160,0],2,1,{animation:{effect:'wave',colorEffect:'color-wave',seconds:2,scale:1,background:'dark',waveAmplitude:75,colorWaveAmplitude:25}}));
-  await expect(page.locator('#canvasSizeGroup #columns')).toHaveCount(1);await expect(page.locator('#backgroundGroup #colorPalette')).toHaveCount(1);await expect(page.locator('#backgroundGroup #recolorDrawing')).toHaveCount(0);
+  await expect(page.locator('#canvasSizeGroup #columns')).toHaveCount(1);await expect(page.locator('#backgroundPopover #colorPalette')).toHaveCount(1);await expect(page.locator('#backgroundGroup #recolorDrawing')).toHaveCount(0);
   const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#waveAmplitude','selectOption','75');
   for(const [id,name]of [['animationTimeline','Timeline & preview'],['animationMovement','Movement'],['animationColors','Color'],['animationBackdrop','Backdrop']])await expect(page.locator('#'+id)).toHaveAccessibleName(name);
   for(const [left,right]of [['waveDirection','waveShape'],['waveLength','waveAmplitude'],['colorWaveDirection','colorWaveShape'],['colorWaveLength','colorWaveAmplitude'],['animationCycles','animationColorCycles']]){

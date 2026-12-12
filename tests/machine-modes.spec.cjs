@@ -28,10 +28,8 @@ test('VIC ink palette tiles sit flush without chrome borders or gaps',async({pag
  expect(metrics.shadow).toBe('none');
  expect(metrics.minHeight).toBe('0px');
  expect(metrics.abut).toBe(true);
- await page.locator('#inkQuick').click();
  await expect(page.locator('#quickInkPalette')).toBeVisible();
  expect(await page.locator('#quickInkPalette').evaluate(g=>getComputedStyle(g).gap)).toBe('0px');
- await page.keyboard.press('Escape');
 });
 
 test('header machine control switches chrome and persists machine in JSON',async({page})=>{

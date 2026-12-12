@@ -1249,7 +1249,8 @@ const selectionBar=document.createElement('div');selectionBar.className='drawing
 document.querySelector('.stage').append(selectionBar);
 const textDock=document.createElement('section');textDock.className='text-entry';textDock.hidden=true;textDock.setAttribute('aria-label','Type C64 text');
 textDock.innerHTML='<label for="typedText">Text to place</label><textarea id="typedText" rows="2" maxlength="3200" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="textEntryHint" placeholder="Tap a cell, then type"></textarea><div class="row"><span id="textEntryHint" class="note" role="status"></span><button id="applyText">Apply text</button><button id="cancelText">Cancel text</button></div>';
-document.querySelector('.stage').append(textDock);
+// Text entry covers the view controls in the top strip while Text is active, so it never covers the picture or the on-screen keyboard's side of the screen.
+document.querySelector('.strip-view').append(textDock);
 function textPlan(){return textOrigin?planTypedText($('typedText').value,textOrigin,W,H,grid,cellColors,colors.ink):{error:'Tap a starting cell on the canvas.'}}
 function updateTextUI(){
  textDock.hidden=drawingTool!=='text'||animationPreview;const plan=textPlan();$('typedText').disabled=!textOrigin||animationPreview||!rom;$('applyText').disabled=!!plan.error||!plan.count||animationPreview||!rom;
@@ -1307,7 +1308,7 @@ const toolSession=drawingTools.initDrawingTools({
 function toolPreview(p){toolSession.toolPreview(p)}
 toolSession.attachToolListeners();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawingTool==='text'&&textOrigin&&!$('downloadDialog').open){$('cancelText').click();return}if(e.key==='Escape'&&(toolDrag||selection)){cancelToolDrag();selection=null;if(['move','duplicate'].includes(drawingTool))drawingTool='select';refresh();redraw()}});
-function editingShortcutTarget(){const el=document.activeElement;if(!el||el===document.body||el===document.documentElement)return false;if(el.isContentEditable)return true;if(el.tagName==='TEXTAREA'){if(el.id==='output')return false;return !el.readOnly}if(el.tagName==='SELECT')return true;if(el.tagName==='INPUT'){const type=(el.getAttribute('type')||'text').toLowerCase();if(!['button','checkbox','radio','submit','reset','range','color','hidden'].includes(type))return true}return $('downloadDialog').open||$('inkPopover').matches(':popover-open')||$('canvasPopover').matches(':popover-open')}
+function editingShortcutTarget(){const el=document.activeElement;if(!el||el===document.body||el===document.documentElement)return false;if(el.isContentEditable)return true;if(el.tagName==='TEXTAREA'){if(el.id==='output')return false;return !el.readOnly}if(el.tagName==='SELECT')return true;if(el.tagName==='INPUT'){const type=(el.getAttribute('type')||'text').toLowerCase();if(!['button','checkbox','radio','submit','reset','range','color','hidden'].includes(type))return true}return $('downloadDialog').open||$('backgroundPopover').matches(':popover-open')||$('canvasPopover').matches(':popover-open')}
 document.addEventListener('keydown',e=>{if(editingShortcutTarget())return;const mod=e.metaKey||e.ctrlKey;if(!mod)return;const key=e.key.toLowerCase();if(key==='z'&&!e.shiftKey){if($('undo').disabled)return;e.preventDefault();$('undo').click()}else if((key==='z'&&e.shiftKey)||key==='y'){if($('redo').disabled)return;e.preventDefault();$('redo').click()}});
 const stageView=canvasView.initCanvasView({
  frame,canvas,editorZoom:$('editorZoom'),zoomLevels:CANVAS_ZOOM_LEVELS,isCanvasZoom,
@@ -1662,10 +1663,10 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  const recovery=document.createElement('div');recovery.className='recovery-group';recovery.setAttribute('role','group');recovery.setAttribute('aria-label','Undo and redo');$('undo').before(recovery);recovery.append($('undo'),$('redo'));
  // Raskin review M4: whole-drawing commands are not a drawing tool; Canvas sits in the top strip, apart from the rail.
  $('canvasTool').insertAdjacentHTML('beforeend','<span class="tool-mode-chevron" aria-hidden="true">▾</span>');
- // Redesign phase 3: selection actions and text entry float over the stage, so neither changes the canvas size.
+ // Redesign phase 3: selection actions float beside the selection, so they never change the canvas size.
  const stage=document.querySelector('.stage');
  const selectionDock=document.createElement('div');selectionDock.className='selection-dock';selectionDock.setAttribute('role','group');selectionDock.setAttribute('aria-label','Selection actions');
- stage.append(selectionDock,textDock);selectionDock.append(selectionBar);selectionBar.classList.add('selection-actions');
+ stage.append(selectionDock);selectionDock.append(selectionBar);selectionBar.classList.add('selection-actions');
  const SELECTION_BAR_GAP=6;
  // Sit just above the selection; below it when there is no room above; inside the stage at all times.
  const placeSelectionBar=()=>{

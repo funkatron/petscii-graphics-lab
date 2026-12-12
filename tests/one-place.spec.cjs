@@ -13,9 +13,9 @@ test('play, return to drawing and brush ink each have a single control',async({p
  await expect(page.locator('#backgroundGroup')).toHaveAccessibleName('Background');
  await ui(page,'#colorPalette button:nth-child(7)');
  await expect(page.locator('#backgroundName')).toHaveText('Blue');
- await expect(page.locator('#inkQuick')).toHaveAttribute('aria-label','Choose ink color: White');
+ await expect(page.locator('#quickInkPalette button[aria-pressed=true]')).toHaveAttribute('aria-label','Ink: White');
  await chooseInk(page,2);
- await expect(page.locator('#inkQuick')).toHaveAttribute('aria-label','Choose ink color: Red');
+ await expect(page.locator('#quickInkPalette button[aria-pressed=true]')).toHaveAttribute('aria-label','Ink: Red');
  await expect(page.locator('#backgroundName')).toHaveText('Blue');
  await expect(page.locator('#colorPalette button:nth-child(7)')).toHaveAttribute('aria-pressed','true');
  // Header play opens preview; the stage banner is the only way back.

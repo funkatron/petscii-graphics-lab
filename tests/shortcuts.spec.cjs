@@ -45,7 +45,7 @@ test('holding Space and dragging pans a zoomed canvas without drawing',async({pa
 // Raskin review L3/L4: help buttons have a larger touch area; animation summaries use the full width.
 test('help buttons have a 40px touch area and animation summaries span their section',async({page})=>{
  await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
- const hit=await page.locator('.stagebar .help-trigger').first().evaluate(b=>{const r=b.getBoundingClientRect(),a=getComputedStyle(b,'::after');return r.width-parseFloat(a.left)-parseFloat(a.right)});
+ const hit=await page.locator('.strip-view .help-trigger').first().evaluate(b=>{const r=b.getBoundingClientRect(),a=getComputedStyle(b,'::after');return r.width-parseFloat(a.left)-parseFloat(a.right)});
  expect(hit).toBeGreaterThanOrEqual(38);
  await page.evaluate(()=>{document.getElementById('animationDetails').open=true});
  await page.locator('#animationEffect').selectOption('scroll');

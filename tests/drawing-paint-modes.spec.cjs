@@ -34,7 +34,6 @@ test('glyph-only paint keeps inks', async ({page}) => {
 });
 
 test('ink-only paint keeps glyphs', async ({page}) => {
-  await page.locator('#inkQuick').click();
   await page.locator('#quickInkPalette button').nth(14).click();
   await armPaint(page, 'ink');
   await drag(page, 2, 2, [0, 0], [0, 0]);
@@ -71,8 +70,8 @@ test('the brush can never have both keys off', async ({page}) => {
   await expect(glyphKey).toHaveAttribute('aria-pressed', 'true');
   await expect(inkKey).toHaveAttribute('aria-pressed', 'true');
   await glyphKey.click();
-  await expect(glyphKey).toHaveText('Off');
-  await expect(inkKey).toHaveText('On');
+  await expect(glyphKey.locator('.brush-key-state')).toHaveText('Off');
+  await expect(inkKey.locator('.brush-key-state')).toHaveText('On');
   // Turning off the only lit key lights the other one.
   await inkKey.click();
   await expect(inkKey).toHaveAttribute('aria-pressed', 'false');
@@ -81,7 +80,6 @@ test('the brush can never have both keys off', async ({page}) => {
 
 test('choosing an ink or a glyph turns its key back on', async ({page}) => {
   await setBrush(page, 'glyph');
-  await page.locator('#inkQuick').click();
   await page.locator('#quickInkPalette button').nth(14).click();
   await expect(page.locator('#brushInkKey')).toHaveAttribute('aria-pressed', 'true');
   await setBrush(page, 'ink');

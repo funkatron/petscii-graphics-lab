@@ -7,11 +7,12 @@ test('letters reveal both cases without a whole-drawing character switch',async(
 });
 test('drawing controls stay reachable with settings hidden at phone width',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.reload();await page.locator('.app[data-ready=true]').waitFor();
- for(const id of ['glyphToggle','inkQuick','paint','erase','undo','redo'])await expect(page.locator('#'+id)).toBeInViewport();
+ await expect(page.locator('#sidebar')).toBeHidden();
+ for(const id of ['glyphToggle','brushGlyphKey','brushInkKey','backgroundKey','paint','erase','undo','redo'])await expect(page.locator('#'+id)).toBeInViewport();
  await expect(page.locator('#symmetryMenu')).toBeVisible();
  await page.locator('#tool-line').click();await expect(page.locator('#symmetryMenu')).toBeVisible();await expect(page.locator('#symmetryMenu')).toHaveJSProperty('inert',true);
  await page.locator('#erase').click();await expect(page.locator('#erase')).toHaveAttribute('aria-pressed','true');await page.locator('#paint').click();await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');
- await page.locator('#inkQuick').click();await expect(page.locator('#quickInkPalette')).toBeVisible();await page.locator('#quickInkPalette button').nth(2).click();await expect(page.locator('#inkQuick')).toHaveAttribute('title','Ink: Red');
+ await expect(page.locator('#quickInkPalette')).toBeVisible();await page.locator('#quickInkPalette button').nth(2).click();await expect(page.locator('#quickInkPalette button[aria-pressed=true]')).toHaveAttribute('aria-label','Ink: Red');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
 });
 test('resize stages both dimensions, previews cropping, cancels and applies with one undo',async({page})=>{
@@ -28,9 +29,9 @@ test('glyph thumbnails stay legible in black ink; recent and favorite selection 
  await page.locator('#glyphFamily').selectOption('recent');await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);
  await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#glyphFamily','selectOption','favorites');await expect(page.locator('#palette button[data-g="224"]')).toHaveCount(1);
 });
-test('pinned glyph picker remains open on tablet selection and still fits canvas',async({page})=>{
- await page.setViewportSize({width:1024,height:768});await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#glyphPin');await page.getByRole('button',{name:'C64 glyph ID 83',exact:true}).click();await expect(page.locator('#glyphPicker')).toBeVisible();await expect(page.locator('#glyphBackdrop')).toBeHidden();
- const c=await page.locator('#canvas').boundingBox(),f=await page.locator('#frame').boundingBox();expect(c.width).toBeLessThanOrEqual(f.width);expect(c.height).toBeLessThanOrEqual(f.height);await page.locator('#glyphClose').click();
+test('pinned glyph picker remains open on tablet selection and leaves the canvas size alone',async({page})=>{
+ await page.setViewportSize({width:1024,height:768});await page.reload();await page.locator('.app[data-ready=true]').waitFor();const closed=await page.locator('#canvas').boundingBox();await ui(page,'#glyphPin');await page.getByRole('button',{name:'C64 glyph ID 83',exact:true}).click();await expect(page.locator('#glyphPicker')).toBeVisible();await expect(page.locator('#glyphBackdrop')).toBeHidden();
+ const c=await page.locator('#canvas').boundingBox(),f=await page.locator('#frame').boundingBox();expect(c).toEqual(closed);expect(c.width).toBeLessThanOrEqual(f.width);expect(c.height).toBeLessThanOrEqual(f.height);await page.locator('#glyphClose').click();
 });
 test('preview labels stay explicit when paused and Return restores original colored drawing',async({page})=>{
  await loadProject(page,project([160,160],2,1,{cellColors:[2,3],animation:{effect:'none',colorEffect:'color-wave',seconds:.5,scale:2,background:'dark'}}));const readPixels=()=>page.locator('#canvas').evaluate(c=>[.25,.75].map(x=>Array.from(c.getContext('2d').getImageData(c.width*x,c.height*.5,1,1).data)));const before=await readPixels();
@@ -53,17 +54,16 @@ test('visual families include authentic graphics and inverse glyphs, with exact 
  await page.locator('#glyphFamily').selectOption('similar');await expect(page.locator('#palette button')).toHaveCount(190);
 });
 
-test('quick ink selection leaves settings and artwork alone, dismisses safely, and is undoable',async({page})=>{
+test('dock ink selection leaves settings and artwork alone, and is undoable',async({page})=>{
  await loadProject(page,project([160,''],2,1,{selectedGlyph:160,cellColors:[2,14]}));
  if(await page.locator('#glyphBackdrop').isVisible())await page.locator('#glyphClose').click();
  if(await page.locator('#toggle').getAttribute('aria-expanded')==='true')await page.locator('#toggle').click();
  const read=()=>page.locator('#canvas').evaluate(c=>[.25,.75].map(x=>Array.from(c.getContext('2d').getImageData(c.width*x,c.height*.5,1,1).data)));const before=await read();
- await page.locator('#inkQuick').click();await expect(page.locator('#inkPopover')).toBeVisible();await expect(page.locator('#sidebar')).toHaveClass(/closed/);
+ await expect(page.locator('#sidebar')).toHaveClass(/closed/);
  for(const swatch of await page.locator('#quickInkPalette button').all())expect(await swatch.boundingBox()).toMatchObject({width:expect.any(Number),height:expect.any(Number)});
- await page.getByRole('button',{name:'Ink: Green',exact:true}).click();await expect(page.locator('#inkPopover')).toBeHidden();await expect(page.locator('#inkQuick')).toBeFocused();await expect(page.locator('#stageHint')).toContainText('Green');expect(await read()).toEqual(before);
- await page.locator('#inkQuick').click();await page.keyboard.press('Escape');await expect(page.locator('#inkPopover')).toBeHidden();await expect(page.locator('#inkQuick')).toBeFocused();
- await page.locator('#inkQuick').click();await expect(page.locator('#sidebar')).toHaveCSS('width','0px');const box=await page.locator('#canvas').boundingBox();await page.locator('#canvas').click({position:{x:box.width*.95,y:box.height*.95}});await expect(page.locator('#inkPopover')).toBeHidden();
- // The outside click is a normal drawing action and uses the newly selected brush.
+ await page.getByRole('button',{name:'Ink: Green',exact:true}).click();await expect(page.locator('#sidebar')).toHaveClass(/closed/);await expect(page.locator('#stageHint')).toContainText('Green');expect(await read()).toEqual(before);
+ const box=await page.locator('#canvas').boundingBox();await page.locator('#canvas').click({position:{x:box.width*.95,y:box.height*.95}});
+ // The next stroke uses the newly selected brush.
  const p=JSON.parse(await download(page,'#saveProject'));expect(p.cellColors).toEqual([2,5]);expect(p.grid).toEqual([160,160]);await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual([160,'']);await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject')).colors.ink).toBe(14);
 });
 test('paint and eraser select consistent tools, with read-only preview made explicit',async({page})=>{
@@ -79,10 +79,11 @@ test('glyph codes are optional device preferences and do not change project cont
  await ui(page,'#showGlyphCodes','check');await expect(page.locator('#palette button[data-g="160"] small')).toHaveText('A0');await expect(page.locator('#palette button[data-g="160"] small')).toBeVisible();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#showGlyphCodes','isChecked');await expect(page.locator('#showGlyphCodes')).toBeChecked();await ui(page,'#showGlyphCodes','uncheck');await ui(page,'#glyphFamily','selectOption','blocks');await expect(page.locator('#palette button[data-g="160"] small')).toBeHidden();
 });
-test('quick ink palette fits narrow and enlarged-text workspaces with usable targets',async({page})=>{
+test('dock ink palette fits narrow and enlarged-text workspaces with usable targets',async({page})=>{
  for(const width of [390,768,1024]){
-  await page.setViewportSize({width,height:844});await page.locator('html').evaluate(e=>e.style.fontSize='24px');await page.locator('#inkQuick').click();const p=await page.locator('#inkPopover').boundingBox();expect(p.x).toBeGreaterThanOrEqual(0);expect(p.x+p.width).toBeLessThanOrEqual(width);expect(p.y+p.height).toBeLessThanOrEqual(844);
-  for(const button of await page.locator('#quickInkPalette button').all()){const r=await button.boundingBox();expect(r.width).toBeGreaterThanOrEqual(44);expect(r.height).toBeGreaterThanOrEqual(44)}await page.keyboard.press('Escape');
+  await page.setViewportSize({width,height:844});await page.locator('html').evaluate(e=>e.style.fontSize='24px');const p=await page.locator('#quickInkPalette').boundingBox();expect(p.x).toBeGreaterThanOrEqual(0);expect(p.x+p.width).toBeLessThanOrEqual(width);expect(p.y+p.height).toBeLessThanOrEqual(844);
+  for(const button of await page.locator('#quickInkPalette button').all()){const r=await button.boundingBox();expect(r.width).toBeGreaterThanOrEqual(44);expect(r.height).toBeGreaterThanOrEqual(44)}
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  }
 });
 

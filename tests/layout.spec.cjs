@@ -1,6 +1,6 @@
 const {test,expect,loadProject,project,download}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
-test('editor shows the release version in the header and project menu',async({page})=>{
+test('editor shows the release version in the settings panel and project menu',async({page})=>{
  const {APP_VERSION}=await import('../app-version.js');
  const label='Version '+APP_VERSION;
  await expect(page.locator('#appVersion')).toHaveText(label);
@@ -23,14 +23,14 @@ test('compact disclosures and export tabs expose every format without changing a
  expect(await page.locator('#output').inputValue()).toBe(before);await page.locator('#downloadClose').click();await page.locator('#undo').click();expect(JSON.parse(await download(page,'#saveProject')).grid.every(g=>g==='')).toBe(true);await expect(page.locator('#undo')).toBeDisabled();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');
 });
 test('glyph picker is independent from tools, with single scrolling surface and responsive selection',async({page})=>{
- const wide=page.viewportSize().width>=1180;await expect(page.locator('#sidebar #palette')).toHaveCount(0);
- if(!wide)await page.locator('#glyphToggle').click();await expect(page.locator('#glyphPicker')).toBeVisible();
+ await expect(page.locator('#sidebar #palette')).toHaveCount(0);
+ // Redesign phase 3: the picker is an overlay at every width and starts closed.
+ await expect(page.locator('#glyphPicker')).toBeHidden();await page.locator('#glyphToggle').click();await expect(page.locator('#glyphPicker')).toBeVisible();
  const overflow=await page.locator('#palette').evaluate(e=>getComputedStyle(e).overflowY);expect(overflow).toBe('visible');
  await page.locator('#glyphOptions > summary').click();const viewport=page.viewportSize();await page.setViewportSize({...viewport,height:480});const sidebarScroll=await page.locator('#sidebar').evaluate(e=>e.scrollTop);
  await page.locator('#glyphPicker').evaluate(e=>e.scrollBy(0,10000));expect(await page.locator('#glyphPicker').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);expect(await page.locator('#sidebar').evaluate(e=>e.scrollTop)).toBe(sidebarScroll);await page.setViewportSize(viewport);
  await page.getByRole('button',{name:'C64 glyph ID 64',exact:true}).click();await expect(page.locator('#quickglyph')).toHaveText('#64');
- if(wide)await expect(page.locator('#glyphPicker')).toBeVisible();else{await expect(page.locator('#glyphPicker')).toBeHidden();await expect(page.locator('#glyphToggle')).toBeFocused()}
- if(wide)await page.locator('#glyphClose').click();
+ await expect(page.locator('#glyphPicker')).toBeHidden();await expect(page.locator('#glyphToggle')).toBeFocused();
  if(await page.locator('#sidebar').isVisible())await page.locator('#toggle').click();await expect(page.locator('#sidebar')).not.toBeVisible();await page.locator('#glyphToggle').click();await expect(page.locator('#glyphPicker')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('#glyphPicker')).toBeHidden();await expect(page.locator('#glyphToggle')).toBeFocused();
 });
 test('small-screen picker dismisses without painting and header stays within viewport',async({page})=>{
