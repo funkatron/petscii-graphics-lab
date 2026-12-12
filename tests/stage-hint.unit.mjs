@@ -6,7 +6,7 @@ import {
   symmetryHintSuffix,
 } from '../editor/stage-hint.js';
 
-const toolNames = { line: '╱ Line', paint: 'Paint' };
+const toolNames = { line: 'Line', paint: 'Draw' };
 
 function baseState(overrides = {}) {
   return {
@@ -60,17 +60,20 @@ test('symmetryHintSuffix empty when off', () => {
   assert.match(symmetryHintSuffix('horizontal', 'Left/right'), /Left\/right/);
 });
 test('hint names the tool first for every tool (Raskin review H3)', () => {
-  const names = { picker: 'Pick', fill: 'Fill', line: '╱ Line', rectangle: '□ Rectangle', select: '⬚ Select', text: 'Text' };
+  const names = { picker: 'Pick', fill: 'Fill', line: 'Line', rectangle: 'Rect', select: 'Select', text: 'Text' };
   const cases = [
-    [{ drawingTool: 'paint' }, 'Paint · Glyph and ink · Cyan · Drag to draw'],
-    [{ drawingTool: 'paint', brushMode: 'glyph' }, 'Paint · Glyph only · Drag to draw'],
-    [{ drawingTool: 'paint', brushMode: 'ink' }, 'Paint · Ink only · Cyan · Drag to draw'],
-    [{ drawingTool: 'erase', erasing: true }, 'Eraser · Drag to erase'],
+    [{ drawingTool: 'paint' }, 'Draw · Glyph and ink · Cyan · Drag to draw'],
+    [{ drawingTool: 'paint', brushMode: 'glyph' }, 'Draw · Glyph only · Drag to draw'],
+    [{ drawingTool: 'paint', brushMode: 'ink' }, 'Draw · Ink only · Cyan · Drag to draw'],
+    [{ drawingTool: 'erase', erasing: true }, 'Erase · Drag to erase'],
     [{ drawingTool: 'fill', brushMode: 'ink' }, 'Fill · Ink only · Cyan · Tap a matching region'],
     [{ drawingTool: 'picker' }, 'Pick · Glyph and ink · Tap a cell'],
     [{ drawingTool: 'picker', brushMode: 'ink' }, 'Pick · Ink only · Tap a cell'],
     [{ drawingTool: 'line' }, 'Line · Cyan · Drag'],
-    [{ drawingTool: 'rectangle', tapPoints: true }, 'Rectangle · Cyan · Tap endpoints'],
+    [{ drawingTool: 'rectangle', tapPoints: true }, 'Rect · Outline · Cyan · Tap endpoints'],
+    [{ drawingTool: 'rectangle', rectFilled: true }, 'Rect · Filled · Cyan · Drag'],
+    [{ drawingTool: 'line', brushMode: 'ink' }, 'Line · Ink only · Cyan · Drag'],
+    [{ drawingTool: 'rectangle', brushMode: 'glyph' }, 'Rect · Outline · Glyph only · Drag'],
     [{ drawingTool: 'select' }, 'Select · Drag'],
     [{ drawingTool: 'move' }, 'Move · Drag destination'],
     [{ drawingTool: 'text' }, 'Text · Cyan · Tap a starting cell'],
@@ -82,5 +85,5 @@ test('hint names the tool first for every tool (Raskin review H3)', () => {
 
 test('symmetry and zoom extend the hint with the same separator', () => {
   const text = buildDrawingHintText(baseState({ inkLabelText: 'Cyan', symmetryValue: 'horizontal', symmetryOptionText: 'Left/right', mirrorGlyphs: true, editorZoomed: true }));
-  assert.equal(text, 'Paint · Glyph and ink · Cyan · Drag to draw · Symmetry: Left/right, mirrored glyphs · Two-finger drag pans');
+  assert.equal(text, 'Draw · Glyph and ink · Cyan · Drag to draw · Symmetry: Left/right, mirrored glyphs · Two-finger drag pans');
 });

@@ -154,7 +154,7 @@ Every phase also needs: an `app-version.js` bump, README control names updated, 
 | Line | Diagonal with two end dots | Bare diagonal |
 | Rect | Rectangle outline | Unchanged idea |
 | Select | Dashed rectangle | Four corner brackets (reads as “full screen”) |
-| Type | Letter A beside a cursor | Lone text cursor |
+| Text | Letter A beside a cursor | Lone text cursor |
 
 ### Steps
 

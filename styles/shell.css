@@ -123,6 +123,22 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 .brush-pair>.brush-key{min-width:44px;padding:8px 6px!important;margin-left:-1px;border-top-left-radius:0!important;border-bottom-left-radius:0!important;font-size:.78rem;font-weight:600;transform:none!important}
 .brush-part-off #glyphPreview,.brush-part-off .color-chip{opacity:.3}
 .drawing-strip .tool-icon.tool-with-label{width:auto;display:inline-flex;align-items:center;gap:4px}
+/* Tool keys (redesign phase 2): a picture over a word, in one group that wraps as a unit. */
+.tool-keys{display:flex;flex-wrap:nowrap;gap:4px;align-items:stretch}
+.tool-key{width:60px;min-width:60px;height:56px;min-height:56px;padding:4px 2px!important;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.72rem;line-height:1;font-weight:600}
+.tool-key svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tool-key .tool-word{display:block;white-space:nowrap}
+.rect-style{display:inline-flex;align-items:stretch;margin-left:4px}
+.rect-style>button{min-width:60px;min-height:56px;padding:4px 8px!important;font-size:.72rem;font-weight:600;box-sizing:border-box}
+.rect-style>button:first-child{border-top-right-radius:0!important;border-bottom-right-radius:0!important}
+.rect-style>button:last-child{border-top-left-radius:0!important;border-bottom-left-radius:0!important;margin-left:-1px}
+.rect-style.dimmed{opacity:.45}
+.brush-pair>button{min-height:56px}
+/* Below one-row width the tools take the second row whole; Canvas, Undo and Redo stay on the first row. */
+@media(max-width:1130px){
+ .drawing-strip>.strip-end{order:1}
+ .drawing-strip>.tool-keys{order:2;flex:1 0 100%;flex-wrap:wrap}
+}
 
 #inkPopover .dialog-heading,#canvasPopover .dialog-heading{align-items:center;gap:8px}
 #inkPopover .dialog-heading>button,#canvasPopover .dialog-heading>button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center}
@@ -195,14 +211,21 @@ dialog button[hidden]{display:none!important}
  #machineSummary{font-size:0;width:44px;min-width:44px;max-width:44px;padding:0;overflow:hidden}
  #machineSummary::before{content:"▣";font-size:16px;line-height:1}
  .drawing-strip{flex-wrap:nowrap}
- /* The tool group scrolls sideways here so the brush keys, Paint, Eraser, Undo and Redo stay on screen. */
- .drawing-strip>[role=group][aria-label="Drawing tools"]{flex-wrap:nowrap!important;overflow-x:auto;min-width:44px;flex:1 1 0;scrollbar-width:none}
- .drawing-strip>.brush-pair,.drawing-strip>button{flex:none}
+ /* The tool group scrolls sideways here so the brush keys, Canvas, Undo and Redo stay on screen. */
+ .drawing-strip>.tool-keys{order:0;flex-wrap:nowrap;overflow-x:auto;min-width:60px;flex:1 1 0;scrollbar-width:none}
+ .drawing-strip>.strip-end{order:0}
+ .drawing-strip>.brush-pair,.drawing-strip>.strip-end{flex:none}
  #projectMenuSlot:empty{display:none}
  #projectMenuSlot #projectMenu>summary{width:100%;box-sizing:border-box}
  #projectMenuSlot #projectMenu>.project-menu{position:static;width:auto;max-height:none;box-shadow:none;border:0;background:transparent;padding:8px 0 0}
 }
 @media(max-width:600px),(max-height:500px) and (max-width:1000px){
+ /* Phones and short screens: smaller keys with their words kept, and one tool row that scrolls sideways, so the canvas keeps its height. */
+ .tool-key{width:52px;min-width:52px;height:44px;min-height:44px;gap:1px;font-size:.62rem}
+ .tool-key svg{width:17px;height:17px}
+ .brush-pair>button,.rect-style>button{min-height:44px}
+ .drawing-strip>.tool-keys{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0}
+ .drawing-strip>.tool-keys>*{flex:none}
  .app{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
  .sidebar{position:absolute;left:0;top:0;bottom:0;z-index:5;width:min(320px,86%);box-shadow:12px 0 30px #0008}
  .sidebar.closed{transform:translateX(-100%);width:min(320px,86%);padding:10px;visibility:hidden}

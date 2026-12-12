@@ -68,7 +68,7 @@ test('quick ink selection leaves settings and artwork alone, dismisses safely, a
 });
 test('paint and eraser select consistent tools, with read-only preview made explicit',async({page})=>{
  await loadProject(page,project([160,''],2,1,{selectedGlyph:160}));
- await ui(page,'#erase');await ui(page,'#erase');await expect(page.locator('#erase')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#stageHint')).toContainText('Eraser');
+ await ui(page,'#erase');await ui(page,'#erase');await expect(page.locator('#erase')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#stageHint')).toContainText('Erase');
  await ui(page,'#paint');await ui(page,'#paint');await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');
  await ui(page,'#quickPlay');await expect(page.locator('#erase')).toBeDisabled();await expect(page.locator('#previewLabel')).toContainText('Read-only preview');
  await ui(page,'#quickPlay');await expect(page.locator('#erase')).toBeDisabled();await expect(page.locator('#previewLabel')).toContainText('Paused');

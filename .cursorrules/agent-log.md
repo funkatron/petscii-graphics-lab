@@ -1,5 +1,11 @@
 # Agent log
 
+## 2026-12-11 — Tool keys: a picture and a word; Rect Outline / Filled (0.38.1)
+
+**What:** Redesign phase 2 (`docs/ui-redesign-plan.md`). New `editor/tool-icons.js`; every drawing tool, Undo and Redo is a tool key with a redrawn picture and a visible word. Renamed Paint → Draw, Eraser → Erase, Rectangle → Rect (ids unchanged). All tools share one group; below 1130 px it takes the second strip row. New `#rectStyle` Outline / Filled switch in a fixed slot, inert unless Rect is active; filled rectangles are one Undo step; the choice persists in `petscii-workspace-prefs`. Text keeps its name.
+
+**Tested:** see the pull request for the commands and counts.
+
 ## 2026-12-11 — Brush keys replace tool option menus (0.38.0)
 
 **What:** Redesign phase 1 (`docs/ui-redesign-plan.md`). The hidden three-way menus on Paint, Pick and Fill are gone. Two visible keys, joined to **Glyphs** and **Ink**, say what the brush changes; Paint, Fill and Pick all follow them (`editor/brush-keys.js`). Owner decisions: Pick with both keys on copies glyph and ink; **Pick background from canvas** is removed; Eraser ignores the keys and always empties the cell. Keys persist in `petscii-workspace-prefs`. The ink popover now clamps to its measured width. Removed the Pick/Fill menu screenshot spec, smoke script and workflow.

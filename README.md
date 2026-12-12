@@ -39,7 +39,7 @@ Controls are grouped like an application: **Machine** (system host) · **Project
 | Choose the host computer or VIC display look | **Machine** |
 | Choose a shape | **Glyphs** |
 | Change the brush color | **Ink** |
-| Draw or erase | **Paint** / **Eraser** |
+| Draw or erase | **Draw** / **Erase** |
 | Type letters and numbers | **Text** |
 | Repeat strokes across an axis | **Symmetry** |
 | Reverse or restore an edit | **Undo** / **Redo** |
@@ -76,7 +76,7 @@ Glyph codes are hidden by default. Turn on **Character options → Show glyph co
 
 The compact drawing strip uses familiar tool icons with accessible names. The selected tool is highlighted. Undo and Redo stay together. Tap the question mark for drawing instructions.
 
-**Brush keys.** An **On / Off** key sits beside **Glyphs** and another beside **Ink**. They say what the brush changes, and Paint, Fill and Pick all follow them.
+**Brush keys.** An **On / Off** key sits beside **Glyphs** and another beside **Ink**. They say what the brush changes, and Draw, Fill, Pick, Line and Rect all follow them.
 
 | Glyph key | Ink key | The brush changes |
 | --- | --- | --- |
@@ -86,15 +86,16 @@ The compact drawing strip uses familiar tool icons with accessible names. The se
 
 One key is always on. Turning off the only lit key turns the other on. Choosing a glyph or an ink turns its key on. The keys are remembered on this device.
 
-The line under the canvas always starts with the tool name, then the option, ink and action — for example, *Paint · Ink only · Light blue · Drag to draw*.
+The line under the canvas always starts with the tool name, then the option, ink and action — for example, *Draw · Ink only · Light blue · Drag to draw*.
 
 | Tool | Action |
 | --- | --- |
-| Paint | Drag to draw with the brush, following the brush keys |
-| Eraser | Drag to empty cells. The brush keys do not affect it |
+| Draw | Drag to draw with the brush, following the brush keys |
+| Erase | Drag to empty cells. The brush keys do not affect it |
 | Pick | Tap a cell to copy its glyph, its ink, or both into the brush, following the brush keys |
 | Fill | Tap a connected region to fill it with the brush, following the brush keys; empty regions ignore ink when matching |
-| Line / Rectangle | Drag to preview a straight line or outlined rectangle; release to apply |
+| Line | Drag to preview a straight line; release to apply |
+| Rect | Drag corner to corner; release to apply. **Outline** / **Filled**, beside the tools, chooses the style and is remembered on this device |
 | Select | Drag a rectangular marquee, then drag inside it to move the region |
 | Text | Tap a starting cell, type, then choose Apply text |
 | Duplicate | Select a region, choose Duplicate, then drag inside it to place a copy |
@@ -141,7 +142,7 @@ Drafts are excluded from downloads and automatic saves. Switching drawing tools,
 
 Each painted cell keeps its own **Ink** color. Changing the brush affects future strokes. Paint over a cell to give it the current glyph and ink.
 
-**Paint** and **Eraser** consistently select their named tools, even when tapped again. The text beneath the canvas identifies the current tool.
+Every tool button shows a picture and a word. **Draw** and **Erase** consistently select their named tools, even when tapped again. The text beneath the canvas identifies the current tool.
 
 The **Background** color is shared by the whole canvas.
 
@@ -156,7 +157,7 @@ The 16 colors use the [Pepto PAL palette](https://www.pepto.de/projects/colorvic
 
 ### Repeat a stroke or change the whole drawing
 
-**Symmetry** lives in the bar above the canvas (with zoom and guides). It places the selected glyph in matching cell positions across the chosen axis. Symmetry is available when **Paint** or **Eraser** is active.
+**Symmetry** lives in the bar above the canvas (with zoom and guides). It places the selected glyph in matching cell positions across the chosen axis. Symmetry is available when **Draw** or **Erase** is active.
 
 By default every copy repeats the same glyph. To make copies look truly reflected:
 

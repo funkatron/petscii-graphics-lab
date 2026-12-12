@@ -1,0 +1,65 @@
+/**
+ * Tool keys: every drawing tool shows a picture and a word (redesign phase 2).
+ * The word does the telling; the picture helps the eye find the slot again.
+ */
+
+/** Visible word for each tool. Element ids keep their older names. */
+export const TOOL_WORDS = Object.freeze({
+  paint: 'Draw',
+  erase: 'Erase',
+  picker: 'Pick',
+  fill: 'Fill',
+  line: 'Line',
+  rectangle: 'Rect',
+  select: 'Select',
+  text: 'Text',
+  undo: 'Undo',
+  redo: 'Redo',
+});
+
+/** Order of the tools in the strip. */
+export const TOOL_ORDER = Object.freeze(['paint', 'erase', 'picker', 'fill', 'line', 'rectangle', 'select', 'text']);
+
+/** 24 × 24 stroke paths. */
+export const TOOL_ICONS = Object.freeze({
+  // Pencil.
+  paint: 'M4 20l1.2-4.2L16.5 4.5l3 3L8.2 18.8 4 20zM14.5 6.5l3 3',
+  // Eraser block resting on a line.
+  erase: 'M9 19h11M6.2 15.8l8.3-9.3 5.3 4.7-7 7.8H8.5zM10.5 11l5.3 4.7',
+  // Eyedropper.
+  picker: 'M13 7l4 4M11.5 8.5l4 4-7.5 7.5H5v-3zM14.5 5.5l1.8-1.8a2.1 2.1 0 0 1 3 3L17.5 8.5',
+  // Tilted bucket with a drop.
+  fill: 'M4.5 12.5L12 5l7 7-6.3 6.3a2 2 0 0 1-2.8 0zM9.5 2.5L12 5M5 12.5h13.5M20.5 16c1 1.6 1.4 2.3 1.4 3a1.4 1.4 0 0 1-2.8 0c0-.7.4-1.4 1.4-3z',
+  // Diagonal with a dot at each end.
+  line: 'M6.5 17.5l11-11M5 19m-1.6 0a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M19 5m-1.6 0a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0',
+  // Rectangle outline.
+  rectangle: 'M4.5 6.5h15v11h-15z',
+  // Dashed rectangle.
+  select: 'M4 6h3M10.5 6h3M17 6h3M4 18h3M10.5 18h3M17 18h3M4 6v3M4 15v3M20 6v3M20 15v3M4 11v2M20 11v2',
+  // Letter A beside a text cursor.
+  text: 'M5 19l5.5-14h1L17 19M7.4 14h7.2M20.5 4v16',
+  undo: 'M9 6L4.5 10.5 9 15M5 10.5h9a4.5 4.5 0 0 1 0 9h-2',
+  redo: 'M15 6l4.5 4.5L15 15M19 10.5h-9a4.5 4.5 0 0 0 0 9h2',
+});
+
+/** Decorative SVG for one tool; the button's word is its name. */
+export function toolIconSvg(id) {
+  const path = TOOL_ICONS[id];
+  if (!path) throw new Error('Unknown tool icon: ' + id);
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+}
+
+/** Inner HTML for a tool key: picture, then word. */
+export function toolKeyHtml(id) {
+  return toolIconSvg(id) + '<span class="tool-word">' + TOOL_WORDS[id] + '</span>';
+}
+
+/** Turn an existing button into a tool key. Its accessible name is the visible word. */
+export function makeToolKey(button, id) {
+  button.classList.add('tool-key');
+  button.classList.remove('tool-icon', 'tool-with-label');
+  button.innerHTML = toolKeyHtml(id);
+  button.removeAttribute('aria-label');
+  button.removeAttribute('title');
+  return button;
+}

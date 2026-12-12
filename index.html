@@ -164,6 +164,7 @@ const canvasView=await import('./editor/canvas-view.js');
 const drawingTools=await import('./editor/drawing-tools.js');
 const stageHint=await import('./editor/stage-hint.js');
 const brushKeys=await import('./editor/brush-keys.js');
+const toolIcons=await import('./editor/tool-icons.js');
 const downloadShellModule=await import('./editor/download-shell.js');
 const {animationPlan,animationCount,animationDelay,cyclePhase,effectCycles,waveValue,scrollDirection,animationCells}=await import('./animation-frames.js');
 const {backdropExportActive,prepareNativeBackdropFrames}=await import('./native-backdrop-export.js');
@@ -493,7 +494,7 @@ function cropCanvasToMachineLimits(){
  for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){next[y*nw+x]=grid[y*W+x];inks[y*nw+x]=cellColors[y*W+x]}
  grid=next;cellColors=inks;W=nw;resetReplay();$('columns').value=String(W);
 }
-function prefsPayload(){return{machine:workspaceMachine,palette:workspacePalette,cellAspect:workspaceCellAspect,canvasZoom,centerGuides:centerGuidesEnabled,brushGlyph:brushGlyphOn,brushInk:brushInkOn}}
+function prefsPayload(){return{machine:workspaceMachine,palette:workspacePalette,cellAspect:workspaceCellAspect,canvasZoom,centerGuides:centerGuidesEnabled,brushGlyph:brushGlyphOn,brushInk:brushInkOn,rectFilled}}
 function syncMachineControls(){
  const ted=isTedMachine(workspaceMachine),vdc=isVdcMachine(workspaceMachine);
  $('workspaceMachine').value=workspaceMachine;$('workspacePalette').value=workspacePalette;$('workspaceCellAspect').value=workspaceCellAspect;
@@ -1165,19 +1166,20 @@ function updateSymmetryChrome(){
  stageHint.syncSymmetryChrome({menu:$('symmetryMenu'),summary:$('symmetrySummary'),symSelect:$('sym'),mirror:$('symMirror'),mirrorRow:$('symMirrorRow')},brushToolActive());
 }
 let tapPoints=false,textOrigin=null;
-const EYEDROPPER='M7 21l3-1.5 M4 14l12-12 M16 2l2 2 M17.5 7.5l2.5 2.5';
-const MODE_ICON={fill:'M9 4h6v2H9z M7 8h10l-1 11H8L7 8z',paint:'M18 2l2 2-9 9-4-1 1-4z M4 20h16',picker:EYEDROPPER};
-function modeIconSvg(path){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'}
-const toolNames={picker:'Pick',fill:'Fill',line:'╱ Line',rectangle:'□ Rectangle',select:'⬚ Select',text:'Text'};
-const toolBar=document.createElement('div');toolBar.setAttribute('role','group');toolBar.setAttribute('aria-label','Drawing tools');toolBar.style.cssText='display:flex;gap:4px;flex-wrap:wrap';$('erase').after(toolBar);
+const toolNames={picker:toolIcons.TOOL_WORDS.picker,fill:toolIcons.TOOL_WORDS.fill,line:toolIcons.TOOL_WORDS.line,rectangle:toolIcons.TOOL_WORDS.rectangle,select:toolIcons.TOOL_WORDS.select,text:toolIcons.TOOL_WORDS.text};
+const toolBar=document.createElement('div');toolBar.setAttribute('role','group');toolBar.setAttribute('aria-label','Drawing tools');toolBar.className='tool-keys';$('erase').after(toolBar);
 $('glyphToggle').insertAdjacentHTML('afterend','<button id="brushGlyphKey" type="button" class="brush-key" aria-pressed="true">On</button>');$('inkQuick').insertAdjacentHTML('afterend','<button id="brushInkKey" type="button" class="brush-key" aria-pressed="true">On</button>');
 for(const [part,key] of [['glyphToggle','brushGlyphKey'],['inkQuick','brushInkKey']]){const pair=document.createElement('span');pair.className='brush-pair';$(part).before(pair);pair.append($(part),$(key))}
 function setBrushKeys(next){brushGlyphOn=next.glyphOn;brushInkOn=next.inkOn;writeWorkspacePrefs(prefsPayload());refresh();setStatus('Brush: '+({both:'glyph and ink',glyph:'glyph only',ink:'ink only'})[currentBrushMode()])}
 const brushKeysUi=brushKeys.initBrushKeys({glyphKey:$('brushGlyphKey'),inkKey:$('brushInkKey'),getState:()=>({glyphOn:brushGlyphOn,inkOn:brushInkOn}),setState:setBrushKeys});
-// Brush keys (redesign phase 1): Paint, Pick and Fill are plain buttons. The two keys beside Glyphs and Ink say what the brush changes.
-$('paint').innerHTML=modeIconSvg(MODE_ICON.paint)+'<span class="tool-label"> Paint</span>';$('paint').classList.add('tool-icon','tool-with-label');$('paint').title='Paint';$('paint').setAttribute('aria-label','Paint');$('paint').onclick=()=>setDrawingTool('paint');
-const TOOL_ICON_ONLY={picker:['Pick from canvas',MODE_ICON.picker],fill:['Fill',MODE_ICON.fill]};
-for(const [name,label] of Object.entries(toolNames)){const b=document.createElement('button');b.id='tool-'+name;b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>setDrawingTool(name);if(TOOL_ICON_ONLY[name]){b.className='tool-icon';b.setAttribute('aria-label',TOOL_ICON_ONLY[name][0]);b.title=TOOL_ICON_ONLY[name][0];b.innerHTML=modeIconSvg(TOOL_ICON_ONLY[name][1])}else b.textContent=label;toolBar.append(b)}
+// Tool keys (redesign phase 2): every tool is a picture and a word, in one group. No tool has a menu.
+toolIcons.makeToolKey($('paint'),'paint').onclick=()=>setDrawingTool('paint');toolIcons.makeToolKey($('erase'),'erase');toolBar.append($('paint'),$('erase'));
+for(const name of Object.keys(toolNames)){const b=document.createElement('button');b.id='tool-'+name;b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>setDrawingTool(name);toolBar.append(toolIcons.makeToolKey(b,name))}
+// Rect style (owner decision D9): a visible two-way switch in a fixed slot. It stays in place and is dimmed unless Rect is selected.
+let rectFilled=prefs.rectFilled===true;
+toolBar.insertAdjacentHTML('beforeend','<span id="rectStyle" class="rect-style" role="group" aria-label="Rectangle style"><button id="rectOutline" type="button">Outline</button><button id="rectFilled" type="button">Filled</button></span>');
+function setRectFilled(filled){rectFilled=filled;writeWorkspacePrefs(prefsPayload());refresh();setStatus(filled?'Rect draws filled rectangles':'Rect draws outlines')}
+$('rectOutline').onclick=()=>setRectFilled(false);$('rectFilled').onclick=()=>setRectFilled(true);
 function floodFillAt(index,mode){
  const target=grid[index],ink=cellColors[index],cells=grid.slice(),inks=cellColors.slice(),seen=new Set(),queue=[index];
  while(queue.length){const i=queue.pop();if(seen.has(i)||grid[i]!==target||(target!==''&&cellColors[i]!==ink))continue;seen.add(i);
@@ -1216,7 +1218,8 @@ function updateToolPalette(){updateTextUI();const toolLock=animationPreview||!ro
  for(const name of Object.keys(toolNames)){const b=$('tool-'+name),on=drawingTool===name||(name==='select'&&['move','duplicate'].includes(drawingTool));b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);b.disabled=toolLock;b.setAttribute('aria-disabled',String(toolLock))}
  const paintOn=drawingTool==='paint';
  $('paint').setAttribute('aria-pressed',String(paintOn));$('paint').classList.toggle('active',paintOn);$('paint').toggleAttribute('disabled',toolLock);$('paint').setAttribute('aria-disabled',String(toolLock));
- brushKeysUi.refresh(toolLock);$('glyphToggle').classList.toggle('brush-part-off',!brushGlyphOn);$('inkQuick').classList.toggle('brush-part-off',!brushInkOn);
+ brushKeysUi.refresh(toolLock);const rectOn=drawingTool==='rectangle'&&!toolLock;$('rectStyle').toggleAttribute('inert',!rectOn);$('rectStyle').classList.toggle('dimmed',!rectOn);$('rectOutline').setAttribute('aria-pressed',String(!rectFilled));$('rectFilled').setAttribute('aria-pressed',String(rectFilled));
+$('glyphToggle').classList.toggle('brush-part-off',!brushGlyphOn);$('inkQuick').classList.toggle('brush-part-off',!brushInkOn);
  selectionBar.hidden=!selection||animationPreview;$('selectionInfo').textContent=selection?selection.w+' × '+selection.h+' selected':'';}
 function selectionData(){return {w:selection.w,h:selection.h,cells:Array.from({length:selection.w*selection.h},(_,i)=>grid[(selection.y+Math.floor(i/selection.w))*W+selection.x+i%selection.w]),inks:Array.from({length:selection.w*selection.h},(_,i)=>cellColors[(selection.y+Math.floor(i/selection.w))*W+selection.x+i%selection.w])}}
 function commitTool(cells,inks){if(cells.every((g,i)=>g===grid[i]&&inks[i]===cellColors[i]))return;remember();for(let i=0;i<cells.length;i++)if(cells[i]!==grid[i]||inks[i]!==cellColors[i]){grid[i]=cells[i];cellColors[i]=inks[i];recordCell(i)}redraw()}
@@ -1239,7 +1242,7 @@ const toolSession=drawingTools.initDrawingTools({
  getRomReady:()=>!!rom,
  isContextHelpOpen:()=>document.querySelector('#contextHelp')?.matches(':popover-open'),
  positionFromEvent:position,
- getPreviewContext:()=>({columns:W,rows:H,grid,cellInks:cellColors,glyph,ink:colors.ink,selection}),
+ getPreviewContext:()=>({columns:W,rows:H,grid,cellInks:cellColors,glyph,ink:colors.ink,selection,rectFilled,brushMode:currentBrushMode()}),
  onPreviewFrame:({cells,inks,rect})=>{renderGrid(cells,inks);if(!animationPreview){paintReferenceOverlay();drawCenterGuides()}toolOutline(rect);updateToolPalette()},
  commitTool,
  afterToolCommit:()=>updateToolPalette(),
@@ -1309,6 +1312,7 @@ function drawingHintState(){
   tapPoints,
   toolNames,
   brushMode:currentBrushMode(),
+  rectFilled,
   symmetryValue:$('sym').value,
   symmetryOptionText:$('sym').selectedOptions[0]?.textContent??'',
   mirrorGlyphs:$('symMirror').checked,
@@ -1606,8 +1610,7 @@ if(matchMedia('(max-width:900px)').matches){$('sidebar').classList.add('closed')
 for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(let n=1;n<=40;n++){const o=document.createElement('option');o.value=o.textContent=n;select.appendChild(o)}select.value='16'}
 /* Compact workspace chrome helpers (styles live in styles/shell.css). */
 (()=>{
- const icons={paint:'M4 20l4-1L20 7l-3-3L5 16z M14 7l3 3',erase:'M3 14l9-10 9 8-7 8H9z M8 9l9 8 M14 20h7',line:'M4 20L20 4',rectangle:'M4 5h16v14H4z',select:'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5',text:'M4 5h16 M12 5v15 M8 20h8',undo:'M9 5L3 10l6 5 M3 10h10c8 0 8 10 1 10',redo:'M15 5l6 5-6 5 M21 10h-10c-8 0-8 10-1 10'};
- for(const [name,path] of Object.entries(icons)){const b=$('tool-'+name)||$(name);if(!b)continue;b.classList.add('tool-icon');b.setAttribute('aria-label',({paint:'Paint',erase:'Eraser',line:'Line',rectangle:'Rectangle',select:'Select',text:'Text',undo:'Undo',redo:'Redo'})[name]);b.title=b.getAttribute('aria-label');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'}
+ for(const name of ['undo','redo'])toolIcons.makeToolKey($(name),name);
  const recovery=document.createElement('div');recovery.className='recovery-group';recovery.setAttribute('role','group');recovery.setAttribute('aria-label','Undo and redo');$('undo').before(recovery);recovery.append($('undo'),$('redo'));
  // Raskin review M4: whole-drawing commands are not a drawing tool; group them with Undo/Redo.
  const stripEnd=document.createElement('div');stripEnd.className='strip-end';recovery.before(stripEnd);stripEnd.append($('canvasTool'),recovery);$('canvasTool').insertAdjacentHTML('beforeend','<span class="tool-mode-chevron" aria-hidden="true">▾</span>');
@@ -1631,14 +1634,14 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  const bullet=(label,description)=>'<li><strong>'+label+':</strong> '+description+'</li>';
  const helpList=(intro,items,extra='')=>'<p class="help-intro">'+intro+'</p><ul class="help-points">'+items.join('')+'</ul>'+extra;
  const drawingHelp=helpList('Choose a character using '+control('Glyphs')+', select an ink color, and draw directly on the canvas.',[
- bullet('Brush keys','The On / Off key beside Glyphs and the one beside Ink say what the brush changes. Both on: glyph and ink. Glyph off: cells keep their glyph and only change color. Ink off: cells keep their color and only change glyph. Paint, Fill and Pick all follow the keys.'),
+ bullet('Brush keys','The On / Off key beside Glyphs and the one beside Ink say what the brush changes, for Draw, Fill, Pick, Line and Rect. Both on: glyph and ink. Glyph off: cells keep their glyph and only change color. Ink off: cells keep their color and only change glyph. Paint, Fill and Pick all follow the keys.'),
  bullet('Pick','Tap a cell to copy its glyph, its ink, or both into the brush, following the brush keys.'),
  bullet('Fill','Tap a connected region to fill it with the brush, following the brush keys.'),
- bullet('Line &amp; Rectangle','Drag from corner to corner for an outline. Enable '+control('Tap endpoints')+' to mark two corners without dragging.'),
+ bullet('Line &amp; Rect','Drag from end to end for a line, or corner to corner for a rectangle. With '+control('Rect')+' selected, '+control('Outline')+' / '+control('Filled')+' beside the tools chooses the rectangle style. Enable '+control('Tap endpoints')+' to mark two corners without dragging.'),
  bullet('Select','Drag a rectangle, or use '+control('Tap endpoints')+' for two corners.'),
  bullet('Move &amp; Duplicate','Drag an existing selection, or choose '+control('Move')+' or '+control('Duplicate')+' and tap its destination.'),
  bullet('Text','Tap a starting cell, enter your text, then press '+control('Apply text')+'.'),
- bullet('Symmetry','In the bar above the canvas (with zoom and guides). Available with '+control('Paint')+' and '+control('Eraser')+'. Mirrors freehand strokes across the canvas.'),
+ bullet('Symmetry','In the bar above the canvas (with zoom and guides). Available with '+control('Draw')+' and '+control('Erase')+'. Mirrors freehand strokes across the canvas.'),
  bullet('Grid','Toggle '+control('Grid')+' above the canvas for dashed center lines when aligning symmetry. Editor only; exports stay clean.'),
  bullet('Canvas','Whole-grid tools: recolor with brush ink, replace ink or glyph, border, checkerboard, and clear. One undo per action.'),
  bullet('Zoom','Choose zoom above the canvas, or '+key('Ctrl')+' / '+key('⌘')+' + scroll on the canvas. When zoomed in, two-finger drag on the canvas pans; one finger still draws.')
