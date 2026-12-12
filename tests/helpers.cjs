@@ -64,6 +64,7 @@ async function closeUnpinnedTray(page){
 async function setTrayPinned(page,pinned){
  if(await page.locator('#glyphPicker').isHidden())await page.locator('#glyphToggle').click();
  if((await page.locator('#glyphPin').getAttribute('aria-pressed')==='true')!==pinned)await page.locator('#glyphPin').click();
+ await expect(page.locator('#glyphPin')).toHaveAttribute('aria-pressed',String(pinned));
 }
 async function ui(page,selector,method='click',...args){
  await reveal(page,selector);
