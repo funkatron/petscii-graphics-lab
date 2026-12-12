@@ -1,16 +1,10 @@
 const {test,expect}=require('@playwright/test');
+const {ui}=require('./helpers.cjs');
 
 async function closeChromeForMachineMenu(page){
  if(await page.locator('#glyphPicker').isVisible()){
   await page.locator('#glyphToggle').click();
  }
- await page.evaluate(()=>{
-  const machine=document.querySelector('#machineMenu');
-  const project=document.querySelector('#projectMenu');
-  if(machine)machine.open=false;
-  if(project)project.open=false;
- });
- await expect(page.locator('#machineMenu > summary')).toBeVisible();
 }
 
 async function themeTokens(page){
@@ -43,8 +37,7 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
  expect(painted.artInk).toBeTruthy();
  expect(painted.artBg).toBeTruthy();
 
- await page.locator('#machineMenu > summary').click();
- await page.locator('#workspaceMachine').selectOption('plus4');
+ await ui(page,'#workspaceMachine','selectOption','plus4');
  const plus4=await themeTokens(page);
  expect(plus4.theme).toBe('plus4');
  expect(plus4.caseBg).toBe('#2f2f2f');
@@ -61,7 +54,7 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
  expect(plus4Header).toBeLessThan(220);
 
  // Export status + glyph keys follow charcoal tokens (not ivory hex locks).
- await page.locator('#downloadOpen').click();
+ await ui(page,'#downloadOpen');
  await expect(page.locator('#downloadDialog')).toBeVisible();
  const plus4Status=await page.evaluate(()=>{
   const root=getComputedStyle(document.documentElement);
@@ -108,8 +101,7 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
   contentType:'image/png'
  });
 
- await page.locator('#machineMenu > summary').click();
- await page.locator('#workspaceMachine').selectOption('c128');
+ await ui(page,'#workspaceMachine','selectOption','c128');
  const c128=await themeTokens(page);
  expect(c128.theme).toBe('c128');
  expect(c128.caseBg).toBe('#c5c0b4');
@@ -145,7 +137,7 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
   contentType:'image/png'
  });
 
- await page.locator('#downloadOpen').click();
+ await ui(page,'#downloadOpen');
  await expect(page.locator('#downloadDialog')).toBeVisible();
  await testInfo.attach('theme-c128-download-'+testInfo.project.name,{
   body:await page.screenshot({animations:'disabled',fullPage:true}),
@@ -155,17 +147,16 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
 
  // Desktop Chromium stand-ins when local WebKit deps are unavailable; CI still runs iPad projects.
  await page.setViewportSize({width:810,height:1080});
- await page.locator('#projectMenu > summary').click();
- await expect(page.locator('.project-menu')).toBeVisible();
- await testInfo.attach('theme-c128-ipad-portrait-project-'+testInfo.project.name,{
+ await page.locator('#commandsButton').click();
+ await expect(page.locator('#commandSheet')).toBeVisible();
+ await testInfo.attach('theme-c128-ipad-portrait-commands-'+testInfo.project.name,{
   body:await page.screenshot({animations:'disabled',fullPage:true}),
   contentType:'image/png'
  });
- await page.locator('#projectMenu > summary').click();
+ await page.locator('#commandSheetClose').click();
  await page.setViewportSize({width:1080,height:810});
  await closeChromeForMachineMenu(page);
- await page.locator('#machineMenu > summary').click();
- await page.locator('#workspaceMachine').selectOption('c64');
+ await ui(page,'#workspaceMachine','selectOption','c64');
  await expect(page.locator('#machineSummary')).toHaveText('C64 · Pepto');
  await testInfo.attach('theme-c64c-ipad-landscape-'+testInfo.project.name,{
   body:await page.screenshot({animations:'disabled',fullPage:true}),
@@ -174,10 +165,42 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
 
  await page.setViewportSize({width:1280,height:800});
  await closeChromeForMachineMenu(page);
- await page.locator('#machineMenu > summary').click();
- await page.locator('#workspaceMachine').selectOption('c128');
+ await ui(page,'#workspaceMachine','selectOption','c128');
  await page.reload();
  await page.locator('.app[data-ready=true]').waitFor();
  expect(await page.evaluate(()=>document.documentElement.dataset.uiTheme)).toBe('c128');
  await expect(page.locator('#machineSummary')).toHaveText('C128 · Pepto');
+});
+
+// Owner decision D5: dark neutral is a fourth interface look, chosen in Commands → Interface theme.
+test('dark neutral interface theme overrides the machine look, keeps artwork and persists',async({page})=>{
+ page.on('dialog',dialog=>dialog.accept());
+ await page.goto('/');
+ await page.evaluate(()=>{localStorage.removeItem('petscii-workspace-prefs');localStorage.removeItem('petscii-graphics-project-v3')});
+ await page.reload();
+ await page.locator('.app[data-ready=true]').waitFor();
+ await page.locator('#canvas').click({position:{x:24,y:24}});
+ const before=await themeTokens(page);
+ await page.locator('#commandsButton').click();
+ await page.locator('#interfaceTheme-choice-dark').click();
+ // A choice applies at once and keeps the sheet open, marked On.
+ await expect(page.locator('#commandSheet')).toBeVisible();
+ await expect(page.locator('#interfaceTheme-choice-dark')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#interfaceTheme-choice-machine')).toHaveAttribute('aria-pressed','false');
+ const dark=await themeTokens(page);
+ expect(dark.theme).toBe('dark');
+ expect(dark.caseBg).toBe('#1e1f22');
+ expect(dark.artInk).toBe(before.artInk);
+ expect(dark.artBg).toBe(before.artBg);
+ await expect(page.locator('html')).toHaveAttribute('data-machine','c64');
+ // Changing the machine keeps the dark look.
+ await page.locator('#workspaceMachine-choice-plus4').click();
+ await expect(page.locator('html')).toHaveAttribute('data-machine','plus4');
+ expect((await themeTokens(page)).theme).toBe('dark');
+ await page.reload();
+ await page.locator('.app[data-ready=true]').waitFor();
+ expect((await themeTokens(page)).theme).toBe('dark');
+ // Back to the machine look.
+ await ui(page,'#interfaceTheme','selectOption','machine');
+ expect((await themeTokens(page)).theme).toBe('plus4');
 });

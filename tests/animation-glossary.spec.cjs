@@ -1,11 +1,11 @@
-const {test,expect,ui,openSettings,loadProject,project,waitForPreviewAdvance}=require('./helpers.cjs');
+const {test,expect,ui,openMotionPanel,loadProject,project,waitForPreviewAdvance}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{
  await page.goto('/');
  await page.locator('.app[data-ready=true]').waitFor();
 });
-// Settings start closed on every screen; open them as a person would, then the Animation section.
+// Animation settings start closed on every screen; open them as a person would (Commands → Animation settings).
 async function openAnimationGroup(page){
- await openSettings(page);
+ await openMotionPanel(page);
  await page.locator('#animationDetails').evaluate(d=>{d.open=true});
 }
 test('animation glossary lives in the timing help panel',async({page})=>{

@@ -7,8 +7,8 @@ test('letters reveal both cases without a whole-drawing character switch',async(
 });
 test('drawing controls stay reachable with settings hidden at phone width',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.reload();await page.locator('.app[data-ready=true]').waitFor();
- await expect(page.locator('#sidebar')).toBeHidden();
- for(const id of ['glyphToggle','brushGlyphKey','brushInkKey','backgroundKey','paint','erase','undo','redo'])await expect(page.locator('#'+id)).toBeInViewport();
+ await expect(page.locator('#motionPanel')).toBeHidden();await expect(page.locator('#commandSheet')).toBeHidden();
+ for(const id of ['commandsButton','glyphToggle','brushGlyphKey','brushInkKey','backgroundKey','paint','erase','undo','redo'])await expect(page.locator('#'+id)).toBeInViewport();
  await expect(page.locator('#symmetryMenu')).toBeVisible();
  await page.locator('#tool-line').click();await expect(page.locator('#symmetryMenu')).toBeVisible();await expect(page.locator('#symmetryMenu')).toHaveJSProperty('inert',true);
  await page.locator('#erase').click();await expect(page.locator('#erase')).toHaveAttribute('aria-pressed','true');await page.locator('#paint').click();await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');
@@ -44,7 +44,7 @@ test('preview labels stay explicit when paused and Return restores original colo
 test('download sheet shows actual dimensions and matching grid-free colors, with keyboard dismissal',async({page})=>{
  await loadProject(page,project([160,''],2,1,{cellColors:[2,3]}));await ui(page,'#pngScale','selectOption','2');await ui(page,'#pngBg','selectOption','transparent');await expect(page.locator('#downloadDimensions')).toContainText('64 × 32 pixels');
  expect(await page.locator('#downloadPreview').evaluate(c=>Array.from(c.getContext('2d').getImageData(4,4,1,1).data))).toEqual([104,55,43,255]);expect(await page.locator('#downloadPreview').evaluate(c=>c.getContext('2d').getImageData(12,4,1,1).data[3])).toBe(0);
- const png=PNG.sync.read(await download(page,'#png'));expect([png.width,png.height]).toEqual([64,32]);const glyphsOpen=await page.locator('#glyphPicker').isVisible();await page.keyboard.press('Escape');await expect(page.locator('#downloadDialog')).not.toBeVisible();await expect(page.locator('#downloadOpen')).toBeFocused();expect(await page.locator('#glyphPicker').isVisible()).toBe(glyphsOpen);
+ const png=PNG.sync.read(await download(page,'#png'));expect([png.width,png.height]).toEqual([64,32]);const glyphsOpen=await page.locator('#glyphPicker').isVisible();await page.keyboard.press('Escape');await expect(page.locator('#downloadDialog')).not.toBeVisible();await expect(page.locator('#commandsButton')).toBeFocused();expect(await page.locator('#glyphPicker').isVisible()).toBe(glyphsOpen);
  await ui(page,'#animationFormat','selectOption','video');await ui(page,'#videoRepeats','fill','3');await expect(page.locator('#downloadDimensions')).toContainText('12 seconds');await page.locator('#downloadClose').click();await expect(page.locator('#saveStatus')).toHaveAttribute('aria-label','Saved on this device');
 });
 test('autosave failures stay visible on a small screen and do not prevent project backups',async({page})=>{
@@ -60,11 +60,10 @@ test('visual families include authentic graphics and inverse glyphs, with exact 
 test('dock ink selection leaves settings and artwork alone, and is undoable',async({page})=>{
  await loadProject(page,project([160,''],2,1,{selectedGlyph:160,cellColors:[2,14]}));
  await closeUnpinnedTray(page);
- if(await page.locator('#toggle').getAttribute('aria-expanded')==='true')await page.locator('#toggle').click();
  const read=()=>page.locator('#canvas').evaluate(c=>[.25,.75].map(x=>Array.from(c.getContext('2d').getImageData(c.width*x,c.height*.5,1,1).data)));const before=await read();
- await expect(page.locator('#sidebar')).toHaveClass(/closed/);
+ await expect(page.locator('#motionPanel')).toHaveClass(/closed/);
  for(const swatch of await page.locator('#quickInkPalette button').all())expect(await swatch.boundingBox()).toMatchObject({width:expect.any(Number),height:expect.any(Number)});
- await page.getByRole('button',{name:'Ink: Green',exact:true}).click();await expect(page.locator('#sidebar')).toHaveClass(/closed/);await expect(page.locator('#stageHint')).toContainText('Green');expect(await read()).toEqual(before);
+ await page.getByRole('button',{name:'Ink: Green',exact:true}).click();await expect(page.locator('#motionPanel')).toHaveClass(/closed/);await expect(page.locator('#stageHint')).toContainText('Green');expect(await read()).toEqual(before);
  const box=await page.locator('#canvas').boundingBox();await page.locator('#canvas').click({position:{x:box.width*.95,y:box.height*.95}});
  // The next stroke uses the newly selected brush.
  const p=JSON.parse(await download(page,'#saveProject'));expect(p.cellColors).toEqual([2,5]);expect(p.grid).toEqual([160,160]);await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual([160,'']);await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject')).colors.ink).toBe(14);
@@ -79,7 +78,8 @@ test('paint and eraser select consistent tools, with read-only preview made expl
 });
 test('glyph codes are optional device preferences and do not change project contents',async({page})=>{
  const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#glyphFamilyTab-blocks');await expect(page.locator('#palette button[data-g="160"] small')).toBeHidden();await expect(page.locator('#palette button[data-g="160"]')).toHaveAttribute('aria-label','C64 glyph ID 160');
- await ui(page,'#showGlyphCodes','check');await expect(page.locator('#palette button[data-g="160"] small')).toHaveText('A0');await expect(page.locator('#palette button[data-g="160"] small')).toBeVisible();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
+ // Show glyph codes lives in Commands → Settings and help; the tray shows the codes when it opens.
+ await ui(page,'#showGlyphCodes','check');await ui(page,'#glyphFamilyTab-blocks');await expect(page.locator('#palette button[data-g="160"] small')).toHaveText('A0');await expect(page.locator('#palette button[data-g="160"] small')).toBeVisible();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#showGlyphCodes','isChecked');await expect(page.locator('#showGlyphCodes')).toBeChecked();await ui(page,'#showGlyphCodes','uncheck');await ui(page,'#glyphFamilyTab-blocks');await expect(page.locator('#palette button[data-g="160"] small')).toBeHidden();
 });
 test('dock ink palette fits narrow and enlarged-text workspaces with usable targets',async({page})=>{

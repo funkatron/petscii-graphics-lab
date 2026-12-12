@@ -4,17 +4,23 @@ const test=base.extend({page:async({page},use)=>{
  await use(page);expect(errors,'No uncaught application exceptions').toEqual([]);
 }});
 async function contents(download){const chunks=[];for await(const c of await download.createReadStream())chunks.push(c);return Buffer.concat(chunks)}
+// Close a surface the way a person would before using a control outside it.
+async function closeCommands(page){
+ if(await page.locator('#commandSheet').evaluate(e=>e.open))await page.locator('#commandSheetClose').click();
+}
+async function openCommands(page){
+ if(!await page.locator('#commandSheet').evaluate(e=>e.open))await page.locator('#commandsButton').click();
+ await expect(page.locator('#commandSheet')).toBeVisible();
+}
 async function reveal(page,selector){
  const target=page.locator(selector).first();
- const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sidebar:!!e.closest('#sidebar'),canvas:!!e.closest('#canvasPopover'),background:!!e.closest('#backgroundPopover'),mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
- const opensCanvas=selector==='#canvasTool';
- // The settings panel floats over the stage and rail; close it before using a control outside it.
- if(!location.sidebar&&selector!=='#toggle'&&await page.locator('#sidebar').evaluate(e=>!e.classList.contains('closed')))await page.locator('#toggle').click();
- if(!location.canvas&&!opensCanvas&&await page.locator('#canvasPopover').evaluate(el=>el.matches(':popover-open')))await page.evaluate(()=>document.getElementById('canvasPopover').hidePopover());
+ const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sheet:!!e.closest('#commandSheet'),motion:!!e.closest('#motionPanel'),background:!!e.closest('#backgroundPopover'),form:e.closest('.command-form')?.id,mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
+ // Animation settings float over the stage; close them before using a control outside them.
+ if(!location.motion&&await page.locator('#motionPanel').evaluate(e=>!e.classList.contains('closed')))await page.locator('#motionPanelClose').click();
+ if(!location.sheet)await closeCommands(page);
  if(location.dialog){if(!await page.locator('#downloadDialog').evaluate(e=>e.open)){
-  // An open Project menu can cover Download artwork where the header wraps (Chromium at iPad
-  // portrait); dismiss it first, as a user would.
-  await page.locator('#projectMenu').evaluate(e=>{if(e.open)e.open=false});
+  // Download artwork lives in Commands → Download.
+  await openCommands(page);
   await page.locator('#downloadOpen').click()}}
  else if(await page.locator('#downloadDialog').evaluate(e=>e.open)){
   // Prefer the dialog API: WebKit can keep the ✕ control unstable while the
@@ -22,17 +28,18 @@ async function reveal(page,selector){
   await page.evaluate(()=>document.getElementById('downloadDialog').close());
  }
  if(location.picker){
-  if(await page.locator('#canvasPopover').evaluate(el=>el.matches(':popover-open')))await page.evaluate(()=>document.getElementById('canvasPopover').hidePopover());
   if(await page.locator('#glyphPicker').isHidden())await page.locator('#glyphToggle').click();
  }
- else if(location.canvas){
-  if(!await page.locator('#canvasPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#canvasTool').click();
+ else if(location.sheet){
+  await openCommands(page);
+  // Inline forms (Canvas size, Replace one ink, Replace glyph, Rename) open from their row.
+  if(location.form&&await page.locator('#'+location.form).isHidden())await page.locator('[data-form="'+location.form+'"]').click();
+ }
+ else if(location.motion){
+  if(await page.locator('#motionPanel').evaluate(e=>e.classList.contains('closed'))){await openCommands(page);await page.locator('#openAnimationSettings').click()}
  }
  else if(location.background){
   if(!await page.locator('#backgroundPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#backgroundKey').click();
- }
- else if(location.sidebar){
-  if(await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed')))await page.locator('#toggle').click();
  }
  if(location.mode){
   const tab=page.locator('[data-export-tab="'+location.mode+'"]');
@@ -47,13 +54,14 @@ async function reveal(page,selector){
  if(selector==='#png'||selector==='#svg')await page.locator('#stillFormat').selectOption(selector.slice(1));
  if(location.format)await page.locator('#animationFormat').selectOption(location.format);
 }
-// The settings panel floats over the stage. reveal() closes it before using a control outside it.
-// Call this before drawing on a part of the canvas the panel would cover, as a person would.
-async function openSettings(page){
- if(await page.locator('#sidebar').evaluate(sidebar=>sidebar.classList.contains('closed')))await page.locator('#toggle').click();
+// Animation settings float over the stage until the Motion tray (phase 6). reveal() closes them
+// before using a control outside them. Call these before drawing where the panel would cover the canvas.
+async function openMotionPanel(page){
+ if(await page.locator('#motionPanel').evaluate(panel=>panel.classList.contains('closed'))){await openCommands(page);await page.locator('#openAnimationSettings').click()}
+ await expect(page.locator('#motionPanel')).toBeVisible();
 }
-async function closeSettings(page){
- if(await page.locator('#sidebar').evaluate(sidebar=>!sidebar.classList.contains('closed')))await page.locator('#toggle').click();
+async function closeMotionPanel(page){
+ if(await page.locator('#motionPanel').evaluate(panel=>!panel.classList.contains('closed')))await page.locator('#motionPanelClose').click();
 }
 // The glyph tray (phase 4): an unpinned tray closes on an outside tap, and a tap on the picture only closes it.
 // Close it first, as a person would, before drawing on the part of the canvas it covers.
@@ -66,10 +74,22 @@ async function setTrayPinned(page,pinned){
  if((await page.locator('#glyphPin').getAttribute('aria-pressed')==='true')!==pinned)await page.locator('#glyphPin').click();
  await expect(page.locator('#glyphPin')).toHaveAttribute('aria-pressed',String(pinned));
 }
+// Choices and settings in the Commands sheet apply at once and leave it open; ui() then returns to
+// drawing, as a person would. Inline forms (Canvas size, Replace…) stay open for their next step.
+async function returnFromCommands(page,selector){
+ const settled=await page.locator(selector).first().evaluate(e=>!!e.closest('#commandSheet')&&!e.closest('.command-form'));
+ if(settled)await closeCommands(page);
+}
 async function ui(page,selector,method='click',...args){
  await reveal(page,selector);
+ // Machine, palette, cell shape, screen look and interface theme are choice rows backed by a hidden select.
+ if(method==='selectOption'&&typeof args[0]==='string'){
+  const choice=page.locator('[data-choice-for="'+selector.slice(1)+'"][data-value="'+args[0]+'"]');
+  if(await choice.count()){await choice.click();await returnFromCommands(page,selector);return [args[0]]}
+ }
  const result=await page.locator(selector).first()[method](...args);
  if(method==='selectOption'&&['#columns','#rows'].includes(selector))await page.locator('#applyResize').click();
+ if(method!=='click'||await page.locator(selector).first().evaluate(e=>e.matches('input')))await returnFromCommands(page,selector);
  return result;
 }
 const SAVE_PROJECT_SELECTOR = '#saveProject';
@@ -96,7 +116,7 @@ async function download(page,selector){
   try{
    const state=await page.evaluate(selector=>{
     const target=document.querySelector(selector);
-    return {selector,status:document.querySelector('#status')?.textContent,dialogOpen:document.querySelector('#downloadDialog')?.open,projectOpen:document.querySelector('#projectMenu')?.open,activeTab:document.querySelector('[data-export-tab][aria-selected="true"]')?.getAttribute('data-export-tab'),animationFormat:document.querySelector('#animationFormat')?.value,target:target?{disabled:target.disabled,hidden:target.hidden,rect:target.getBoundingClientRect().toJSON()}:null};
+    return {selector,status:document.querySelector('#status')?.textContent,dialogOpen:document.querySelector('#downloadDialog')?.open,sheetOpen:document.querySelector('#commandSheet')?.open,activeTab:document.querySelector('[data-export-tab][aria-selected="true"]')?.getAttribute('data-export-tab'),animationFormat:document.querySelector('#animationFormat')?.value,target:target?{disabled:target.disabled,hidden:target.hidden,rect:target.getBoundingClientRect().toJSON()}:null};
    },selector);
    await base.info().attach('download-navigation-state',{body:JSON.stringify(state,null,2),contentType:'application/json'});
   }catch{}
@@ -128,7 +148,7 @@ function project(grid,columns=grid.length,rows=1,extra={}){
 // Brush ink has one control: the ink swatches in the dock.
 const TED_LUMA_LEVELS=8;
 async function chooseInk(page,index){
- // reveal() closes a dialog, popover or the settings panel that would cover the dock.
+ // reveal() closes a dialog, popover, the Commands sheet or the Animation panel that would cover the dock.
  await reveal(page,'#quickInkPalette');
  const swatch=page.locator('#quickInkPalette button[data-ink="'+index+'"]');
  // Plus/4 shows one brightness row at a time; choose the row first, as a person would.
@@ -148,4 +168,4 @@ async function setBrush(page, mode) {
     if (on !== want[id]) await key.click();
   }
 }
-module.exports={chooseInk,closeSettings,closeUnpinnedTray,setTrayPinned,openSettings,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};

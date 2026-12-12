@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildDrawingHintText,
-  syncTapEndpointsChrome,
+  effectiveTapPoints,
   symmetryHintSuffix,
 } from '../editor/stage-hint.js';
 
@@ -44,15 +44,18 @@ test('buildDrawingHintText warns when tool drag is active', () => {
   assert.match(text, /Cancel to abandon/);
 });
 
-test('syncTapEndpointsChrome clears tap when tool does not support it', () => {
-  let tap = true;
-  const checkbox = { checked: true };
-  const slot = { inert: false, classList: { toggle() {} } };
-  syncTapEndpointsChrome({ slot, checkbox }, 'paint', (on) => {
-    tap = on;
-  });
-  assert.equal(checkbox.checked, false);
-  assert.equal(tap, false);
+test('effectiveTapPoints is off for tools without endpoints', () => {
+  assert.equal(effectiveTapPoints('paint', true, true), false);
+  assert.equal(effectiveTapPoints('erase', false, true), false);
+});
+
+test('effectiveTapPoints follows the setting for Line, Rect and Select, and keeps a temporary on', () => {
+  for (const tool of ['line', 'rectangle', 'select']) {
+    assert.equal(effectiveTapPoints(tool, true, false), true);
+    assert.equal(effectiveTapPoints(tool, false, false), false);
+    assert.equal(effectiveTapPoints(tool, false, true), true);
+  }
+  assert.equal(effectiveTapPoints('move', false, true), true);
 });
 
 test('symmetryHintSuffix empty when off', () => {

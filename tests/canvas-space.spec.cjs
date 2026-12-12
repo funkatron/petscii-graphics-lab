@@ -62,9 +62,10 @@ for(const [width,height] of [[810,1080],[1080,810],[1180,820],[820,1180],[1440,9
  await page.locator('#glyphClose').click();await expect(page.locator('#glyphPicker')).toBeHidden();expect(await geometry()).toEqual(initial);
  await ui(page,'#glyphToggle');await expect(page.locator('#glyphPicker')).toBeVisible();expect(await geometry()).toEqual(initial);
  await page.locator('#glyphClose').click();await expect(page.locator('#glyphPicker')).toBeHidden();
- // The settings overlay takes no layout width.
- await page.locator('#toggle').click();await expect(page.locator('#sidebar')).toBeVisible();expect((await geometry()).canvas).toEqual(initial.canvas);
- await page.locator('#toggle').click();await expect(page.locator('#sidebar')).toBeHidden();
+ // The Commands sheet and the Animation settings take no layout width.
+ await page.locator('#commandsButton').click();await expect(page.locator('#commandSheet')).toBeVisible();expect(await geometry()).toEqual(initial);
+ await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionPanel')).toBeVisible();expect((await geometry()).canvas).toEqual(initial.canvas);
+ await page.locator('#motionPanelClose').click();await expect(page.locator('#motionPanel')).toBeHidden();
  // Preview covers the view controls instead of inserting a row above the canvas.
  await ui(page,'#quickPlay');await expect(page.locator('#previewBanner')).toBeVisible();
  expect(await canvas.boundingBox()).toEqual(initial.canvas);
@@ -161,18 +162,20 @@ test('left-handed layout moves the rail to the right and is remembered',async({p
  await expect.poll(async()=>(await rail.boundingBox()).x).toBe(0);
 });
 
-test('settings float over the stage, start closed, and close when drawing starts',async({page})=>{
+test('animation settings float over the stage, start closed, and close when drawing starts',async({page})=>{
  await ready(page,1180,820);await loadProject(page,FULL_SCREEN);
- const sidebar=page.locator('#sidebar'),toggle=page.locator('#toggle'),canvas=page.locator('#canvas');
- await expect(sidebar).toBeHidden();await expect(toggle).toHaveAttribute('aria-expanded','false');
+ const panel=page.locator('#motionPanel'),canvas=page.locator('#canvas');
+ await expect(panel).toBeHidden();
  const box=await canvas.boundingBox();
- await toggle.click();await expect(sidebar).toBeVisible();await expect(toggle).toHaveAttribute('aria-expanded','true');
+ await page.locator('#commandsButton').click();await page.locator('#openAnimationSettings').click();
+ await expect(page.locator('#commandSheet')).toBeHidden();await expect(panel).toBeVisible();await expect(page.locator('#animationEffect')).toBeFocused();
  expect(await canvas.boundingBox()).toEqual(box);
  // A stroke outside the panel closes it and still draws.
  await page.mouse.click(box.x+box.width-10,box.y+10);
- await expect(sidebar).toBeHidden();await expect(toggle).toHaveAttribute('aria-expanded','false');
+ await expect(panel).toBeHidden();
  await expect(page.locator('#undo')).toBeEnabled();
 });
+
 
 test('selection actions stay inside the stage on a short phone screen without resizing the canvas',async({page},info)=>{
  await ready(page,568,320);

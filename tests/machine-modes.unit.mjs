@@ -138,7 +138,7 @@ test('workspace prefs round-trip cellAspect with square default', () => {
     assert.equal(readWorkspacePrefs().cellAspect, CELL_ASPECT.SQUARE);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true});
     // Brush keys default to on when they were never saved.
-    assert.deepEqual(readWorkspacePrefs(), {machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true, brushGlyph: true, brushInk: true, rectFilled: false, leftHanded: false});
+    assert.deepEqual(readWorkspacePrefs(), {machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true, brushGlyph: true, brushInk: true, rectFilled: false, leftHanded: false, tapEndpoints: false, interfaceTheme: 'machine'});
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, brushGlyph: false, brushInk: true});
     assert.equal(readWorkspacePrefs().brushGlyph, false);
     assert.equal(readWorkspacePrefs().brushInk, true);
@@ -147,6 +147,13 @@ test('workspace prefs round-trip cellAspect with square default', () => {
     assert.equal(readWorkspacePrefs().leftHanded, false);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, leftHanded: true});
     assert.equal(readWorkspacePrefs().leftHanded, true);
+    // Commands → Settings: Tap endpoints and Interface theme (redesign phase 5).
+    writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, tapEndpoints: true, interfaceTheme: 'dark'});
+    assert.equal(readWorkspacePrefs().tapEndpoints, true);
+    assert.equal(readWorkspacePrefs().interfaceTheme, 'dark');
+    writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, interfaceTheme: 'neon'});
+    assert.equal(readWorkspacePrefs().interfaceTheme, 'machine');
+    assert.equal(readWorkspacePrefs().tapEndpoints, false);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 9, centerGuides: 'yes'});
     assert.equal(readWorkspacePrefs().canvasZoom, 1);
     assert.equal(readWorkspacePrefs().centerGuides, false);

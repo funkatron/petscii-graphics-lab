@@ -14,8 +14,17 @@
 
 /* Top strip: one fixed row. Canvas view controls sit in the middle; the message slot takes the spare width. */
 header{height:var(--top-strip-height);min-height:var(--top-strip-height);box-sizing:border-box;flex-wrap:nowrap;padding:0 8px;column-gap:6px;row-gap:0;border-top-width:2px;border-bottom-width:2px}
-header .header-system,header .header-project,header .header-actions{margin-inline-start:0;padding-inline-start:6px;flex-wrap:nowrap;gap:6px;flex:none}
+header .header-project,header .header-actions{margin-inline-start:0;padding-inline-start:6px;flex-wrap:nowrap;gap:6px;flex:none}
 header .header-brand{flex:none}
+/* Commands (redesign phase 5): the one way in to every occasional command. */
+#commandsButton{gap:6px;padding-inline:10px;font-weight:600}
+#commandsButton svg{flex:none}
+/* Project name and machine: one button that opens Rename. The name is cut short rather than pushing the strip. */
+header .header-project{min-width:0;flex:0 1 auto}
+.project-identity{min-width:0;max-width:min(300px,26vw);gap:6px;padding-inline:10px;font-size:.8rem;justify-content:flex-start!important}
+.project-identity .project-name-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.project-identity .machine-summary{flex:none;opacity:.8;white-space:nowrap}
+.project-identity .machine-summary::before{content:"·";margin-inline-end:6px}
 .strip-view{position:relative;display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0;height:44px;padding-inline-start:6px;border-inline-start:1px solid color-mix(in srgb,var(--case-seam) 70%,transparent)}
 .strip-view #dimensions{flex:none;font-size:.72rem;white-space:nowrap}
 .strip-view #status{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -23,10 +32,8 @@ header .header-brand{flex:none}
 /* The preview banner leaves the help button at the end of the strip exposed. */
 .strip-view>.preview-banner{position:absolute;inset:0 34px 0 0;z-index:2;padding:0 4px}
 .strip-view>.preview-banner[hidden]{display:none}
-header #canvasTool{position:relative;display:inline-grid;place-items:center;width:44px;min-width:44px;max-width:44px;padding:10px!important}
-header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;font-size:.55rem;line-height:1;opacity:.7;pointer-events:none}
-/* Give the message slot the room: the second word of Download and the Symmetry word appear only where there is space. */
-@media(max-width:1299px){#downloadOpen .wide-word{display:none}}
+/* Give the message slot the room: the Symmetry word and the machine name appear only where there is space. */
+@media(max-width:1299px){.project-identity .machine-summary{display:none}}
 @media(min-width:1080px) and (max-width:1179px){.strip-view .stage-view-symmetry-label,.strip-view #dimensions{display:none}}
 /* Below one-row width the view controls take a second row whole. */
 @media(max-width:1079px){
@@ -36,6 +43,10 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
 }
 /* Phones: view controls on one row where they fit, with a thin fixed message line under them. */
 @media(max-width:600px){
+ /* Commands keeps its picture and accessible name; the project name takes what is left of the row. */
+ header #commandsButton .commands-word{display:none}
+ .project-identity{max-width:none}
+ header .header-project{flex:1 1 0}
  .strip-view{flex-wrap:wrap;height:auto;min-height:44px;row-gap:0}
  .strip-view #dimensions{display:none}
  .strip-view #status{order:9;flex:1 0 100%;height:16px;line-height:16px;font-size:.7rem}
@@ -75,14 +86,13 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
 .strip-view>.text-entry .row{flex:0 1 auto;min-width:0;margin:0;gap:6px;flex-wrap:nowrap}
 .strip-view>.text-entry .note{flex:0 1 auto;min-width:0;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* Settings overlay (temporary until the Commands sheet): floats over the stage at every width, closed at start. */
-/* It shares the stage's grid cell, so the rail (tools, Undo, Redo) stays reachable while it is open. */
-.sidebar{position:relative;grid-column:2;grid-row:1;justify-self:start;align-self:stretch;min-height:0;z-index:9;width:min(320px,86%);box-sizing:border-box;box-shadow:12px 0 30px #0008;transition:none}
-.app.left-handed .sidebar{grid-column:1}
-.sidebar.closed{transform:translateX(-100%);width:min(320px,86%);padding:10px;visibility:hidden}
-.sidebar .app-title{padding:2px 4px 10px}
-.sidebar .app-title h1{margin:0;font-size:1rem}
-.sidebar .app-title .subtitle{display:block;margin:2px 0 0;font-size:.75rem}
+/* Animation settings (temporary until the Phase 6 Motion tray): float over the stage at every width, closed at start. */
+/* The panel shares the stage's grid cell, so the rail (tools, Undo, Redo) stays reachable while it is open. */
+.motion-panel{position:relative;grid-column:2;grid-row:1;justify-self:start;align-self:stretch;min-height:0;z-index:9;width:min(320px,86%);box-sizing:border-box;box-shadow:12px 0 30px #0008;transition:none}
+.app.left-handed .motion-panel{grid-column:1}
+.motion-panel.closed{transform:translateX(-100%);width:min(320px,86%);padding:10px;visibility:hidden}
+.motion-panel-bar{display:flex;justify-content:flex-end;margin:0 0 4px}
+.motion-panel-bar>button{width:44px;min-width:44px;height:44px;padding:0}
 .check-row{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.84rem;cursor:pointer}
 .check-row input{width:20px;height:20px;margin:0;flex:none}
 
@@ -130,7 +140,7 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
 @media(max-aspect-ratio:1/1){
  :root{--dock-key-height:64px}
  .layout,.app.left-handed .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
- .stage,.app.left-handed .stage,.sidebar,.app.left-handed .sidebar,.glyph-picker,.app.left-handed .glyph-picker{grid-column:1;grid-row:1}
+ .stage,.app.left-handed .stage,.motion-panel,.app.left-handed .motion-panel,.glyph-picker,.app.left-handed .glyph-picker{grid-column:1;grid-row:1}
  #toolRail,.app.left-handed #toolRail{grid-column:1;grid-row:2;flex-direction:row;justify-content:flex-start;padding:4px 8px;overflow-x:auto;overflow-y:hidden}
  #toolRail .tool-keys,#toolRail .recovery-group{flex-direction:row}
  /* Narrow screens: the tools scroll sideways; Undo and Redo stay on screen. */
@@ -183,19 +193,13 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
 @media(max-width:360px){
  :root{--dock-key-width:50px}
  header{padding:0 2px;column-gap:2px}
- header .header-system,header .header-project,header .header-actions{padding-inline-start:0;border-inline-start:0;gap:2px}
- header button,header #projectMenu>summary,header #machineMenu>summary{min-width:40px}
- header .help-section>#projectMenu>summary{padding-inline:6px}
+ header .header-project,header .header-actions{padding-inline-start:0;border-inline-start:0;gap:2px}
+ header button{min-width:40px}
  header .header-project .help-trigger,header .header-save-wrap .help-trigger{display:none}
- header #machineMenu>#machineSummary{font-size:0;width:40px;max-width:40px;padding:0;overflow:hidden}
- #machineSummary::before{content:"▣";font-size:16px;line-height:1}
- header #downloadOpen{font-size:0;width:40px;max-width:40px;padding:0}
- #downloadOpen::before{content:"⤓";font-size:18px;line-height:1}
- header #canvasTool{width:40px;min-width:40px;max-width:40px}
+ header #commandsButton .commands-word{display:none}
  .strip-view{column-gap:2px}
  .strip-view .stage-canvas-view{gap:2px;flex-wrap:nowrap}
  .strip-view #editorZoom{width:66px;min-width:0;padding-inline:4px}
- .strip-view .stage-view-tap{font-size:.62rem}
  #brushDock .rect-style>button{min-width:40px;padding:4px 2px!important;font-size:.62rem}
  #backgroundKey{width:56px;min-width:56px;font-size:.56rem}
 }
@@ -206,3 +210,61 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
  .family-tabs{order:9;flex:1 0 100%}
  .glyph-picker{scroll-padding-top:112px}
 }
+
+/* Commands sheet (redesign phase 5): five columns of commands in words, no nested menus.
+   Rows are 40 px; every command shows at 1180 × 820 without scrolling while forms are closed. */
+.command-sheet{width:min(1240px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);height:auto;margin:auto;padding:0;box-sizing:border-box;border-radius:14px;overflow:hidden;display:none}
+.command-sheet[open]{display:flex;flex-direction:column}
+.command-sheet::backdrop{background:#0009}
+.command-sheet-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--case-edge);flex:none}
+.command-sheet-bar h2{margin:0;font-size:1rem;flex:none}
+#commandFilter{flex:1 1 220px;min-width:0;max-width:360px;height:40px;min-height:40px;padding:0 10px;box-sizing:border-box;border-radius:9px;border:1px solid var(--select-border);background:var(--surface-field);color:var(--text);font-size:.9rem}
+#commandFilterEmpty{margin:0;flex:1 1 auto}
+#commandSheetClose{margin-inline-start:auto;flex:none;font-weight:600}
+.command-columns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.command-column{min-width:0;padding:8px 10px 12px;border-inline-start:1px solid color-mix(in srgb,var(--case-edge) 60%,transparent)}
+.command-column:first-child{border-inline-start:0}
+.command-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;margin:0 0 4px}
+.command-heading h3{margin:0;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.command-group{margin:6px 0 2px}
+.command-group[hidden]{display:none}
+.command-group h4{margin:4px 2px 2px;font-size:.72rem;font-weight:600;color:var(--text-muted)}
+.command-group-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.command-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:40px;min-height:40px;margin:0 0 2px;padding:0 8px!important;box-sizing:border-box;text-align:start;font-size:.84rem;border-radius:8px;justify-content:flex-start;cursor:pointer;transform:none!important}
+.command-row[hidden]{display:none!important}
+.command-row .command-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.command-row .command-value{flex:0 1 auto;min-width:0;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.74rem;color:var(--text-muted)}
+.command-row .command-chevron{flex:none;font-size:1rem;line-height:1;opacity:.7;transition:transform .12s}
+.command-row[aria-expanded=true] .command-chevron{transform:rotate(90deg)}
+.command-choice .command-state{flex:none;font-size:.7rem;font-weight:700;visibility:hidden}
+.command-choice[aria-pressed=true] .command-state{visibility:visible}
+.command-toggle{border:1px solid var(--case-edge);background:var(--case-raised);color:var(--case-text)}
+.command-toggle input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;flex:none;display:grid;place-items:center;border:2px solid var(--case-edge);border-radius:5px;background:var(--surface-field)}
+.command-toggle input:checked{background:var(--key-active);border-color:var(--key-active-edge)}
+.command-toggle input:checked::after{content:"";width:6px;height:11px;margin-top:-2px;border:solid var(--text-on-accent);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.command-toggle input:focus-visible{outline:3px solid var(--ui-focus-border);outline-offset:2px}
+.command-form{margin:2px 0 8px;padding:8px;border:1px solid var(--panel-well-border);border-radius:8px;background:var(--surface-well)}
+.command-form[hidden]{display:none}
+.command-form fieldset{border:0;margin:0;padding:0;min-width:0}
+.command-form .row{display:flex;gap:6px;flex-wrap:wrap}
+.command-form .field{display:grid;gap:3px;min-width:0;flex:1 1 0}
+.command-form .full-width{width:100%;margin-top:6px}
+.command-form .project-name{display:flex;align-items:center;gap:4px}
+.command-form .project-name input{flex:1 1 auto;min-width:0;height:40px}
+.command-form .project-name>button{width:44px;min-width:44px;flex:0 0 44px}
+.command-form #resizePreview{max-width:100%}
+.command-column .save-hint,.command-column>.note{margin:0 0 6px;font-size:.72rem;color:var(--text-muted)}
+.help-topic-list{display:grid;gap:2px}
+.help-topic{width:100%;min-height:40px;text-align:start;justify-content:flex-start;font-size:.84rem}
+.about-title{margin:0 0 4px;font-weight:700}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(prefers-reduced-motion:reduce){.command-row .command-chevron{transition:none}}
+/* Narrow and portrait: three columns, then two, then one; the column area scrolls. */
+@media(max-width:1000px){.command-columns{grid-template-columns:repeat(3,minmax(0,1fr))}.command-column:nth-child(3n+1){border-inline-start:0}}
+@media(max-width:700px){.command-columns{grid-template-columns:repeat(2,minmax(0,1fr))}.command-column{border-inline-start:0}}
+@media(max-width:480px){.command-sheet{width:100vw;max-height:100dvh;border-radius:0}.command-columns{grid-template-columns:1fr}.command-sheet-bar{flex-wrap:wrap}#commandFilter{order:9;flex:1 0 100%;max-width:none}}
+/* Replace one ink inside a narrow column: 16 inks as two rows of eight. TED keeps its own brightness grid. */
+#replaceInkForm .replace-ink-grid:not(.ted-grid){grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:auto}
+#replaceInkForm .replace-ink-grid:not(.ted-grid) button{aspect-ratio:1;min-height:0;font-size:.62rem}
+#replaceInkForm .replace-ink-pair{gap:6px}
+#replaceInkForm .note{margin:6px 0 0}

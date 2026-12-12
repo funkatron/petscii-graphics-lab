@@ -11,10 +11,10 @@ test('Project opens downloaded color text with one-step Undo, Redo and autosave'
  const art=project([0,511,'',160],2,2,{cellColors:[0,15,7,2],colors:{ink:9,background:0}});
  await loadProject(page,art);await ui(page,'#textColors','check');const text=(await download(page,'#text')).toString();
  await loadProject(page,project([66],1,1,{colors:{ink:3,background:6},cellColors:[8]}));const before=await saved(page);
- await page.locator('#projectMenu > summary').click();
+ await page.locator('#commandsButton').click();
  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Open text grid',exact:true}).click();
  await (await chooser).setFiles({name:'drawing.txt',mimeType:'text/plain',buffer:Buffer.from(text.replace(/\n/g,'\r\n')+'\r\n')});
- await expect(page.locator('#status')).toHaveText('Imported text file');await expect(page.locator('#projectMenu')).not.toHaveAttribute('open');
+ await expect(page.locator('#status')).toHaveText('Imported text file');await expect(page.locator('#commandSheet')).toBeHidden();
  const after=await saved(page);expect(after.grid).toEqual(art.grid);expect(after.cellColors).toEqual(art.cellColors);expect(after.colors).toEqual({ink:3,background:0});expect(after.animation).toEqual(before.animation);expect(after.selectedGlyph).toBe(before.selectedGlyph);
  await ui(page,'#undo');expect(await saved(page)).toEqual(before);await ui(page,'#redo');expect(await saved(page)).toEqual(after);
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('petscii-graphics-project-v3')))).toEqual(after);

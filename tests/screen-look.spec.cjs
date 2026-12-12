@@ -22,7 +22,6 @@ test('monitor scanlines show on the canvas and in the saved project, and the pro
   const art = project([160], 1, 1, {cellColors: [1], colors: {ink: 1, background: 6}});
   await loadProject(page, art);
   const plain = await rowLuma(page);
-  await ui(page, '#colorDetails');
   await ui(page, '#screenLook', 'selectOption', 'monitor');
   const monitored = await rowLuma(page);
   expect(monitored.bottom).toBeLessThan(monitored.top - 4);

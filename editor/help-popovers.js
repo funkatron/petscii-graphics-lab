@@ -24,6 +24,9 @@ export function initHelpPopovers({$}) {
   help.innerHTML = '<button id="closeHelp" aria-label="Close help">✕</button><h3 id="contextHelpTitle"></h3><div id="contextHelpBody"></div>';
   document.body.append(help);
   let helpButton;
+  // Every help title and its words, so Commands → Help topics can list them; extras run after a topic shows.
+  const topics = new Map();
+  const extras = new Map();
 
   function closeHelp() {
     if (!help.matches(':popover-open')) return;
@@ -34,11 +37,22 @@ export function initHelpPopovers({$}) {
 
   $('closeHelp').onclick = closeHelp;
 
-  function helpFor(anchor, title, body) {
+  /**
+   * Add a help button to `anchor`. By default it is a small "?" named "Help about <title>".
+   * With `label`, it is a full-width row showing that word instead (Commands → Help topics).
+   */
+  function helpFor(anchor, title, body, { label } = {}) {
+    topics.set(title, body);
     const button = document.createElement('button');
-    button.className = 'help-trigger';
-    button.textContent = '?';
-    button.setAttribute('aria-label', 'Help about ' + title.toLowerCase());
+    button.type = 'button';
+    if (label) {
+      button.className = 'help-topic';
+      button.textContent = label;
+    } else {
+      button.className = 'help-trigger';
+      button.textContent = '?';
+      button.setAttribute('aria-label', 'Help about ' + title.toLowerCase());
+    }
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', 'contextHelp');
     button.onclick = () => {
@@ -56,6 +70,7 @@ export function initHelpPopovers({$}) {
         parent.append(help);
       }
       help.showPopover();
+      for (const extra of extras.get(title) ?? []) extra();
       button.setAttribute('aria-expanded', 'true');
       $('closeHelp').focus({preventScroll: true});
     };
@@ -78,5 +93,20 @@ export function initHelpPopovers({$}) {
     helpFor(anchor, title, body);
   }
 
-  return {help, helpFor, closeHelp, attachSection};
+  /** Run `fn` each time the topic `title` opens, to add notes kept elsewhere on the page. */
+  function onShow(title, fn) {
+    extras.set(title, [...(extras.get(title) ?? []), fn]);
+  }
+
+  /** Record a topic that has no button of its own; it can still be listed with topicButtons(). */
+  function addTopic(title, body) {
+    topics.set(title, body);
+  }
+
+  /** One labeled row per known title, in the order given. */
+  function topicButtons(container, titles) {
+    for (const title of titles) if (topics.has(title)) helpFor(container, title, topics.get(title), { label: title });
+  }
+
+  return {help, helpFor, closeHelp, attachSection, onShow, addTopic, topicButtons};
 }
