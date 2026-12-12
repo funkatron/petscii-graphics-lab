@@ -24,9 +24,9 @@ For faster physical-floppy iterations, see the [ZoomFloppy quick-transfer guide]
 2. Tap a color in the dock to set the brush ink. All the inks are always visible.
 3. Drag across the canvas to draw.
 4. Use **Undo** to reverse your last stroke. Use **Redo** to restore it.
-5. Choose **Project → Download editable project** to keep a file you can edit later.
+5. Choose **Commands → Save a copy** to keep a file you can edit later.
 
-To share a picture instead, choose **Download artwork → Image → Download PNG**.
+To share a picture instead, choose **Commands → PNG image**, then **Download PNG**.
 
 ## Find a control
 
@@ -34,18 +34,38 @@ The screen has four fixed parts. Controls stay in the same place whatever you ar
 
 | Part | Where | Holds |
 | --- | --- | --- |
-| Top strip | Along the top | **☰** (editor settings), **Machine**, **Project**, the save mark, messages, zoom, **Grid**, **Symmetry**, **Tap endpoints**, **Canvas**, **Download artwork**, **Play** |
+| Top strip | Along the top | **Commands**, the project name and machine, the save mark, messages, zoom, **Grid**, **Symmetry**, **Play** |
 | Rail | Left edge (a row above the dock when the screen is upright) | The eight tools, then **Undo** and **Redo** |
 | Canvas | The middle | Your picture, as large as it fits |
 | Dock | Along the bottom | The **Glyph** and **Ink** brush keys, six recent glyphs, **All glyphs**, every ink, **Background**, and **Outline / Filled** for Rect |
 
-Tap **☰** to open **editor settings** over the canvas. Tap **☰** again, or start drawing, to close them. Settings never change the size of the picture.
+### Commands
 
-Left-handed? Open **☰ → Workspace** and tick **Left-handed layout** to move the rail to the right edge.
+Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every occasional command, in words. It has five columns:
+
+| Column | Holds |
+| --- | --- |
+| **Project** | **New project**, **Open project**, **Open text grid**, **Rename**, **Save a copy**, **Trace a reference image** |
+| **Picture** | **Canvas size**, **Clear picture**, **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, **Swap ink and background**, **Screen look**, **Animation settings** |
+| **Machine** | **Computer**, **Display palette** and **Cell shape** |
+| **Download** | **Download artwork**, then a shortcut for each format: **PNG image**, **SVG vector**, **Animated GIF**, **Video**, **PNG frames**, **Program**, **Disk image** |
+| **Settings and help** | **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Help topics**, **About** |
+
+- A command runs when you tap it, and the sheet closes so you see the result.
+- A choice (a machine, a palette, a screen look, a theme) applies at once and shows **On**. The sheet stays open.
+- **Canvas size**, **Replace one ink**, **Replace glyph** and **Rename** open a small form under their row.
+- Type in **Find a command** to narrow the list; **Enter** runs the first match.
+- Tap **Back to drawing**, press **Esc**, or tap outside the sheet to close it.
+
+Tap the project name in the top strip to go straight to **Rename**.
+
+Left-handed? Open **Commands** and tick **Left-handed layout** to move the rail to the right edge.
+
+Prefer a quieter look? **Commands → Interface theme → Dark neutral** uses graphite chrome on every machine. **Match the machine** brings back the machine's own colors. Neither changes your artwork.
 
 | You want to… | Use |
 | --- | --- |
-| Choose the host computer or VIC display look | **Machine** |
+| Choose the host computer or VIC display look | **Commands → Machine** |
 | Choose a shape | A recent glyph in the dock, or **All glyphs** |
 | Change the brush color | An ink in the dock |
 | Change the background color | **Background** in the dock |
@@ -53,12 +73,11 @@ Left-handed? Open **☰ → Workspace** and tick **Left-handed layout** to move 
 | Type letters and numbers | **Text** |
 | Repeat strokes across an axis | **Symmetry** |
 | Reverse or restore an edit | **Undo** / **Redo** |
-| Change canvas dimensions | **☰ → Canvas setup** |
-| Change the shared background | **☰ → Colors → Background** |
-| Choose an animation | **☰ → Animation** (or **Play**, then open Animation settings) |
-| Keep or open editable artwork | **Project** |
-| Open a pasted or `.txt` glyph grid | **Project → Open text grid**, or paste under **Download artwork → Raw bytes & text** |
-| Download a still, animation, or native program | **Download artwork** |
+| Change canvas dimensions | **Commands → Canvas size** |
+| Choose an animation | **Commands → Animation settings** (or **Play**, then **Animation settings**) |
+| Keep or open editable artwork | **Commands → Project** |
+| Open a pasted or `.txt` glyph grid | **Commands → Open text grid**, or paste under **Download artwork → Raw bytes & text** |
+| Download a still, animation, or native program | **Commands → Download** |
 
 ## Choose glyphs
 
@@ -79,13 +98,13 @@ Portrait starts pinned, because there is spare height under the picture. Your Pi
 
 There is no character-set switch or separate lowercase option. Selecting a letter never changes shapes already in your drawing. The palette hides redundant source-bank copies while keeping inverse pairs together.
 
-Open **Character options** for optional code labels and glyph-source details.
+Open **Character options** in the glyph tray for glyph-source details.
 
 Choose either member of a light/dark pair directly from the palette. Both remain available with letters hidden, including the blank/solid-block pair. There is no separate Inverse button. The editor preserves the actual C64 inverse glyphs.
 
 The letter toggle changes browsing only. Opening a project or using Undo preserves its artwork without turning the toggle on. If the current brush is outside the view, a notice explains how to find it. The toggle starts off again when the editor reloads.
 
-Glyph codes are hidden by default. Turn on **Character options → Show glyph codes (hex)** to display hexadecimal labels. The setting stays on this device. You can draw without learning those numbers. See [C64 terms and data](#c64-terms-and-data) when you need them.
+Glyph codes are hidden by default. Turn on **Commands → Show glyph codes** to display hexadecimal labels. The setting stays on this device. You can draw without learning those numbers. See [C64 terms and data](#c64-terms-and-data) when you need them.
 
 ## Draw, color, and resize
 
@@ -171,8 +190,8 @@ The **Background** color is shared by the whole canvas.
 | --- | --- |
 | An ink in the dock | Brush color for future strokes |
 | **Background** in the dock | Shared canvas background |
-| **☰ → Colors → Swap brush / background** | Those two settings; existing cell ink stays the same |
-| **Canvas** (top strip, beside **Download artwork**) | **Recolor with current brush ink**, **Replace ink**, **Replace glyph**, **Border**, **Checkerboard**, and **Clear drawing**; one undo per action. With a selection, Recolor and Replace change only the selected cells. **To ink** starts as your brush ink, and the line under the swatches names both colors. Tap **?** in the panel for details. |
+| **Commands → Swap ink and background** | Those two settings; existing cell ink stays the same |
+| **Commands → Picture** | **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, and **Clear picture**; one undo per action. With a selection, Recolor and Replace change only the selected cells. **To ink** starts as your brush ink, and the line under the swatches names both colors. Tap **?** beside **Picture** for details. |
 
 The 16 colors use the [Pepto PAL palette](https://www.pepto.de/projects/colorvic/2001/), an RGB approximation of C64 color. The default is Light blue ink on Blue. Glyph thumbnails stay white on black so their shapes remain visible at any brush color.
 
@@ -187,11 +206,11 @@ By default every copy repeats the same glyph. To make copies look truly reflecte
 
 Each copy now uses the glyph whose pixels are the reflection of your brush glyph. For example, a lower-right triangle becomes a lower-left triangle in the left/right copy. Glyphs without a reflected partner, such as most letters, stay as they are. The checkbox is dimmed while Symmetry is **Off**, and the setting is saved with the project.
 
-Canvas setup groups dimensions and staged resizing under **Canvas size**. The top strip **Canvas** control opens whole-grid tools. The top strip also offers editor zoom (fit through 300%), **Grid** (center guides) for the middle column and row when working with symmetry, and **Tap endpoints** when line, rectangle, select, move, or duplicate tools are active; zoom and guides affect the editor only, not PNG/SVG/animation exports. Hold **Ctrl** or **⌘** and scroll on the canvas to step zoom. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases. **Colors** keeps swap and screen look only.
+**Commands → Canvas size** holds dimensions and staged resizing. **Commands → Picture** holds the whole-grid commands. The top strip offers editor zoom (fit through 300%) and **Grid** (center guides) for the middle column and row when working with symmetry. **Commands → Tap endpoints** is a saved setting for Line, Rect and Select; zoom and guides affect the editor only, not PNG/SVG/animation exports. Hold **Ctrl** or **⌘** and scroll on the canvas to step zoom. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases. **Colors** keeps swap and screen look only.
 
 ### Resize the canvas
 
-1. Open **Canvas setup**.
+1. Open **Commands → Canvas size**.
 2. Choose **Columns** and **Rows**. Each can be 1–40; a standard C64 screen is 40×25.
 3. Inspect the preview and its count of painted cells that will be cropped.
 4. Choose **Apply size**, or **Cancel** to keep the current size.
@@ -200,21 +219,21 @@ Resizing keeps the overlapping artwork at the top left. Applying both dimensions
 
 ## Keep an editable project
 
-**Project → Save editable project** offers the saving action supported by your browser. It saves a JSON project file containing the drawing, cell colors, animation settings, and drawing replay. Use **Open project** to resume editing on this or another device.
+**Commands → Save a copy** offers the saving action supported by your browser. It saves a JSON project file containing the drawing, cell colors, animation settings, and drawing replay. Use **Open project** to resume editing on this or another device.
 
-The Project menu separates **Save editable project** from **Open artwork**. Only one save action appears: Share / Save project when native file sharing is supported, otherwise Download editable project. Both produce editable JSON files.
+Only one **Save a copy** appears: it opens the share sheet when native file sharing is supported, and downloads the file otherwise. Both produce editable JSON files.
 
-**Project → New Project** starts a blank 16 × 16 drawing with default colors and animation settings. If you have artwork, replay or unplaced text, confirm before replacing the automatic draft. Save an editable project first to keep a separate copy. **Undo** restores the previous drawing and settings; names stay outside drawing history.
+**Commands → New project** starts a blank 16 × 16 drawing with default colors and animation settings. If you have artwork, replay or unplaced text, confirm before replacing the automatic draft. Save an editable project first to keep a separate copy. **Undo** restores the previous drawing and settings; names stay outside drawing history.
 
-**Project → Project name** starts with two words: an adjective followed by a noun, such as `electric-raven`, picked from a large built-in word pool so casual regeneration is unlikely to repeat. Edit it freely, or tap the refresh icon beside it to generate another name without changing your drawing. The name is saved in editable JSON project files and in this browser’s autosave draft; opening a project restores its name. Every download uses this name: editable JSON, SVG, PNG, text, binary data, GIF, video, frame ZIP and C64 PRG/D64. Animation downloads append movement, color, and backdrop effect ids (for example `scroll-x_color-wave` with `_` between effect ids), then pixel dimensions. A cycle count above one trip is added on that effect, as in `scroll-y-4x_color-cycle-8x`. One trip is left unmarked. Native programs and disks also include the machine slug (`c64`, `c128`, `c128-80`, `plus4`) and grid size. Characters unsuitable for filenames are replaced with underscores; trailing dots and spaces are removed. An empty name must be corrected before exporting.
+**Commands → Rename** shows the project name. It starts with two words: an adjective followed by a noun, such as `electric-raven`, picked from a large built-in word pool so casual regeneration is unlikely to repeat. Edit it freely, or tap the refresh icon beside it to generate another name without changing your drawing. The name is saved in editable JSON project files and in this browser’s autosave draft; opening a project restores its name. Every download uses this name: editable JSON, SVG, PNG, text, binary data, GIF, video, frame ZIP and C64 PRG/D64. Animation downloads append movement, color, and backdrop effect ids (for example `scroll-x_color-wave` with `_` between effect ids), then pixel dimensions. A cycle count above one trip is added on that effect, as in `scroll-y-4x_color-cycle-8x`. One trip is left unmarked. Native programs and disks also include the machine slug (`c64`, `c128`, `c128-80`, `plus4`) and grid size. Characters unsuitable for filenames are replaced with underscores; trailing dots and spaces are removed. An empty name must be corrected before exporting.
 
 Names are an export preference for the current page session, not part of the v3 drawing file or automatic draft. Renaming affects subsequent downloads; an export already running keeps the name captured when it started. A frame ZIP keeps its standard internal `project.json`, `timing.json` and numbered frame paths.
 
-On devices that support file sharing, **Project → Share / Save project** opens the native share sheet. On iPad, choose **Save to Files** and select a folder. This is the saving action shown on supported devices. Canceling leaves your artwork unchanged. Download status means the browser received the request; check Downloads or Files to confirm the file was saved.
+On devices that support file sharing, **Commands → Save a copy** opens the native share sheet. On iPad, choose **Save to Files** and select a folder. This is the saving action shown on supported devices. Canceling leaves your artwork unchanged. Download status means the browser received the request; check Downloads or Files to confirm the file was saved.
 
-**Project → Open text grid** opens a `.txt` glyph-grid file downloaded from the editor. It detects glyph-only or color text automatically, replaces the drawing, and supports Undo. Color text restores cell inks and background; glyph-only text uses the current brush ink and keeps the background. Text grids omit animation settings and replay; use an editable project to preserve those. Invalid files leave your work unchanged.
+**Commands → Open text grid** opens a `.txt` glyph-grid file downloaded from the editor. It detects glyph-only or color text automatically, replaces the drawing, and supports Undo. Color text restores cell inks and background; glyph-only text uses the current brush ink and keeps the background. Text grids omit animation settings and replay; use an editable project to preserve those. Invalid files leave your work unchanged.
 
-**Project → Reference image…** places a semi-transparent PNG or JPEG over the canvas for tracing. Adjust opacity, then **Apply as import** to sample the image into glyphs and inks. The result is approximate (16 colors, one glyph per cell, no sub-pixel fidelity), one undo step, and not saved as a layer in the project file. **Remove overlay** dismisses the image without changing art.
+**Commands → Trace a reference image** places a semi-transparent PNG or JPEG over the canvas for tracing. Adjust opacity, then **Apply as import** to sample the image into glyphs and inks. The result is approximate (16 colors, one glyph per cell, no sub-pixel fidelity), one undo step, and not saved as a layer in the project file. **Remove overlay** dismisses the image without changing art.
 
 The editor also keeps **one automatic draft on this device**. Look for **Saved on this device**. If saving fails, the editor shows a backup notice.
 
@@ -228,7 +247,7 @@ The editor opens version 3 projects containing numeric glyph IDs across both sou
 
 Controls are grouped into **Timeline & preview**, **Movement**, **Color**, and **Backdrop**. Related wave options sit side by side; options appear only for the selected effect. Duration, movement/color/backdrop cycles and playback are together at the top. **Movement**, **Color**, and **Backdrop** stack: glyphs move, cell inks change, and the shared background can step independently. Direction pairs with waveform; wavelength pairs with height.
 
-1. Open **☰ → Animation**.
+1. Open **Commands → Animation settings**. They float over the canvas; tap **✕** or start drawing to close them.
 2. Open **Animation glossary** in that section for a short primer on generated frames, cycles, and exports.
 3. Choose **Movement** and **Color animation** independently. For example, combine **Scroll horizontally** with **Rainbow wave**. Use **Still drawing** for color alone, or **Original colors** for movement alone.
 4. Set the direction and waveform controls that appear for your selected effects.
@@ -238,7 +257,7 @@ Controls are grouped into **Timeline & preview**, **Movement**, **Color**, and *
 
 **❚❚** (the same header button) holds the current preview frame. **Return to drawing**, in the top strip, restores the original artwork and colors. The preview names the effect and shows when it is paused.
 
-The canvas is read-only during playback and while paused. All drawing tools are dimmed and unavailable until you choose **Return to drawing**. Other edits, such as choosing a new ink, **Undo** or a **Canvas** action, return to drawing first; the status message says **Returned to drawing**. Playback pauses when the browser tab is hidden and stays stopped when a project is reopened.
+The canvas is read-only during playback and while paused. All drawing tools are dimmed and unavailable until you choose **Return to drawing**. Other edits, such as choosing a new ink, **Undo** or a **Picture** command, return to drawing first; the status message says **Returned to drawing**. Playback pauses when the browser tab is hidden and stays stopped when a project is reopened.
 
 | Effect | What you see |
 | --- | --- |
@@ -402,7 +421,7 @@ The player has automated CPU checks. The original ROM-backed path also has full 
 
 A **RAM Expansion Unit (REU)** is a Commodore cartridge with extra memory (1700, 1764, 1750, or a compatible device such as an Ultimate cartridge or VICE’s emulated REU). With **Expanded memory → REU**, every frame is stored in the REU, so animations that are too large for the standard player, such as a full-screen **Kaleidoscope**, can still play.
 
-1. Set **Machine** to **C64**. The REU player runs in C64 mode, so a C128 can run it after `GO64`.
+1. Set **Commands → Machine** to **Commodore 64**. The REU player runs in C64 mode, so a C128 can run it after `GO64`.
 2. In **Download artwork → Native program (PRG)**, set **Expanded memory** to **REU**. The file format switches to **Disk image (.d64)**, because the frames load from disk.
 3. Check the readiness panel. It lists the REU bytes, the smallest REU that holds them, and the disk blocks used (664 fit on one disk).
 4. Download the disk. It holds `ANIMATION` and frame files `F00`, `F01`, ….
@@ -414,14 +433,14 @@ Limits: one character set per animation (mixed sets need the standard player), u
 
 A C128 has 128 KB of RAM. **Expanded memory → C128 extra RAM** puts every frame in the RAM the standard program does not use, with no cartridge. It holds 48 different full-screen pictures, so a full-screen **Kaleidoscope** plays on a stock C128.
 
-1. Set **Machine** to **C128** (40-col).
+1. Set **Commands → Machine** to **Commodore 128 (40-col)**.
 2. In **Download artwork → Native program (PRG)**, set **Expanded memory** to **C128 extra RAM**. The format switches to **Disk image (.d64)**.
 3. Check the readiness panel: bytes used of 96 KB, copy time per frame, and disk blocks.
 4. Download the disk, then on the C128 type `DLOAD "ANIMATION"` and `RUN`.
 
 Keep **None** for animations that already fit: the standard program is smaller for them. Same limits as the REU option, and the same testing status (VICE PAL and NTSC; real hardware still to come). See [C64 output](docs/c64-output.md#use-the-c128s-extra-ram).
 
-**In 80 columns:** on **Machine → C128 80-col**, the same option stores up to 24 different 80 × 25 pictures and copies changed rows to the 80-column screen. A full-screen copy takes about 160 ms, so full-screen movement needs slow frames; the readiness panel warns when frames are shorter. Color-only changes copy much faster. Type `DLOAD "ANIMATION"` and `RUN`; the player switches to 80 columns if needed and back at exit.
+**In 80 columns:** on **Commands → Machine → Commodore 128 (80-col)**, the same option stores up to 24 different 80 × 25 pictures and copies changed rows to the 80-column screen. A full-screen copy takes about 160 ms, so full-screen movement needs slow frames; the readiness panel warns when frames are shorter. Color-only changes copy much faster. Type `DLOAD "ANIMATION"` and `RUN`; the player switches to 80 columns if needed and back at exit.
 
 ## C64 terms and data
 
@@ -492,7 +511,7 @@ An empty cell differs from a deliberately placed space glyph (ID `020` in hexade
 | What you notice | Next step |
 | --- | --- |
 | C64 glyphs are unavailable | Open **All glyphs → Character options → Reload C64 glyphs**. Numeric codes are retained. Reload glyphs to resume drawing. |
-| A backup notice appears | Use **Project → Download editable project**. |
+| A backup notice appears | Use **Commands → Save a copy**. |
 | An animation download does not start | Tap its Download button again to reuse the completed file. |
 | Video encoding is unavailable | Choose GIF or PNG frames. |
 

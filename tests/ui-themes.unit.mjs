@@ -7,6 +7,7 @@ import {
  applyUiTheme,
  isUiThemeId,
  readStoredUiTheme,
+ uiThemeFor,
  uiThemeForMachine
 } from '../ui-themes.js';
 
@@ -62,4 +63,12 @@ test('machines map to interface themes, defaulting to C64C',()=>{
  assert.equal(uiThemeForMachine('plus4'),'plus4');
  assert.equal(uiThemeForMachine('unknown'),'c64c');
  assert.equal(uiThemeForMachine(undefined),'c64c');
+});
+
+test('the dark neutral interface theme overrides the machine look',()=>{
+ assert.ok(isUiThemeId('dark'));
+ assert.equal(uiThemeFor('plus4','dark'),'dark');
+ assert.equal(uiThemeFor('c64','dark'),'dark');
+ assert.equal(uiThemeFor('c128','machine'),'c128');
+ assert.equal(uiThemeFor('c64',undefined),'c64c');
 });

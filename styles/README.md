@@ -6,7 +6,7 @@ Stylesheets live under `styles/`, separate from application markup and rendering
 | --- | --- | --- |
 | [editor.css](editor.css) | Tokens, `html[data-ui-theme]` scopes, component **surfaces** (panels, fields, glyph keys, status text, pressed/active chrome) | Compact hit-target geometry, responsive breakpoints for chrome chrome packing |
 | [shell.css](shell.css) | Compact control **geometry**, tool-icon / help-trigger layout, responsive breakpoints for controls | Theme colors (use tokens from `editor.css`) |
-| [workspace.css](workspace.css) | The **page grid** (redesign phase 3): top strip, tool rail, stage, brush dock, the floating settings overlay, glyph picker and selection actions, and their portrait and phone arrangements | Theme colors; control look |
+| [workspace.css](workspace.css) | The **page grid** (redesign phase 3): top strip, tool rail, stage, brush dock, the Commands sheet (phase 5), the floating Animation settings panel, glyph picker and selection actions, and their portrait and phone arrangements | Theme colors; control look |
 
 Link order in `index.html` is `editor.css`, `shell.css`, then `workspace.css`. Shell may override geometry; it should not re-declare theme colors. Theme helpers live in [`ui-themes.js`](../ui-themes.js); machine and palette state lives in [`machine-modes.js`](../machine-modes.js) (see [machine modes](../docs/machine-modes.md)).
 
@@ -21,12 +21,13 @@ Link order in `index.html` is `editor.css`, `shell.css`, then `workspace.css`. S
 
 | Attribute | Values | Meaning |
 | --- | --- | --- |
-| `html[data-machine]` | `c64` (default) · `c128` · `plus4` | Source of truth; set by Machine control |
-| `html[data-ui-theme]` | `c64c` (default) · `c128` · `plus4` | Mapped from `data-machine`; scopes the token sets below |
+| `html[data-machine]` | `c64` (default) · `c128` · `plus4` | Source of truth; set by Commands → Machine |
+| `html[data-ui-theme]` | `c64c` (default) · `c128` · `plus4` · `dark` | Mapped from `data-machine`, or `dark` when Commands → Interface theme is **Dark neutral**; scopes the token sets below |
 
-- **Machine modes drive appearance.** The header **Machine** control sets `html[data-machine]` (`c64` · `c128` · `plus4`) via `applyMachineChrome()` (data attributes only). `index.html` maps the machine to `data-ui-theme` via `uiThemeForMachine()`: `c64` → `c64c`, `c128` → `c128`, `plus4` → `plus4`. **CSS theme scopes own all shell paints** — there are no live JS `--chrome-*` inline paints. There is no separate Interface look control.
+- **Machine modes drive appearance.** **Commands → Machine** sets `html[data-machine]` (`c64` · `c128` · `plus4`) via `applyMachineChrome()` (data attributes only). `index.html` maps the machine to `data-ui-theme` via `uiThemeFor(machine, interfaceTheme)`: `c64` → `c64c`, `c128` → `c128`, `plus4` → `plus4`. **CSS theme scopes own all shell paints** — there are no live JS `--chrome-*` inline paints.
+- **Dark neutral** (owner decision D5) is the one interface look that is not a machine: graphite chrome with a blue accent, chosen in **Commands → Interface theme** and saved as `interfaceTheme: 'dark'` in `petscii-workspace-prefs`. It overrides the machine's theme on every machine; **Match the machine** (`'machine'`, the default) restores it. Its text and accent pairs meet WCAG AA (body text 13.3:1, white on accent 4.9:1, control borders 4.0:1).
 - Default and missing values resolve to **C64C** — the existing warm ivory enclosure.
-- Preference key: `petscii-workspace-prefs` (device-local machine + display palette) replaces the old `petscii-ui-theme` key, which is no longer read. Machine and palette are stored in v3 project JSON (`machine`, `palette`); the mapped theme is derived, never stored.
+- Preference key: `petscii-workspace-prefs` (device-local machine + display palette) replaces the old `petscii-ui-theme` key, which is no longer read. Machine and palette are stored in v3 project JSON (`machine`, `palette`); the theme is derived (or the device-local `interfaceTheme`), never stored in a project.
 - Changing theme must not alter glyph IDs, cell inks, background index, animation settings, or export bytes.
 - Capability models (TED palette, ink conversion, native export gates) live in the machine-mode modules and `index.html`, not in these tokens. CSS only presents the selected machine.
 
@@ -84,8 +85,8 @@ Theme scopes override tokens. Prefer one winning color rule in `editor.css` over
 
 ## Shared form-control conventions
 
-Use the tokens in `editor.css` for all editor surfaces (sidebar, glyph picker,
-Project menu, Machine menu, popovers, and dialogs). Avoid native white form surfaces or isolated
+Use the tokens in `editor.css` for all editor surfaces (Animation settings panel, glyph picker,
+Commands sheet, popovers, and dialogs). Avoid native white form surfaces or isolated
 hex-color overrides for routine controls.
 
 | Element | Treatment | Token |

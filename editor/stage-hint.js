@@ -129,19 +129,15 @@ export function syncSymmetryChrome(refs, brushToolActive) {
 const TAP_TOOLS = Object.freeze(['line', 'rectangle', 'select', 'move', 'duplicate']);
 
 /**
- * @param {object} refs
- * @param {HTMLElement} refs.slot Tap endpoints label wrapper
- * @param {HTMLInputElement} refs.checkbox
+ * Whether the current tool takes corners as two taps.
+ * Tap endpoints (Commands → Settings) is a saved setting for Line, Rect and Select. The keyboard and
+ * Move/Duplicate turn taps on for themselves (`current`); any other tool always drags.
+ *
  * @param {string} drawingTool
- * @param {(next: boolean) => void} setTapPoints
+ * @param {boolean} preference  The Tap endpoints setting.
+ * @param {boolean} current     The value in use now.
  */
-export function syncTapEndpointsChrome(refs, drawingTool, setTapPoints) {
-  const { slot, checkbox } = refs;
-  const tapOn = TAP_TOOLS.includes(drawingTool);
-  slot.inert = !tapOn;
-  slot.classList.toggle('tool-slot-inactive', !tapOn);
-  if (!tapOn && checkbox.checked) {
-    checkbox.checked = false;
-    setTapPoints(false);
-  }
+export function effectiveTapPoints(drawingTool, preference, current) {
+  if (!TAP_TOOLS.includes(drawingTool)) return false;
+  return preference || current;
 }

@@ -34,7 +34,8 @@ test('holding Space and dragging pans a zoomed canvas without drawing',async({pa
  const frame=page.locator('#frame');await expect.poll(()=>frame.evaluate(f=>f.scrollWidth>f.clientWidth)).toBe(true);
  const start=await frame.evaluate(f=>[f.scrollLeft,f.scrollTop]);
  const b=await frame.boundingBox();
- await page.locator('#canvas').hover();await page.keyboard.down('Space');
+ // Closing the Commands sheet returns focus to its button, where Space would press it; move focus off it first.
+ await page.evaluate(()=>document.activeElement?.blur());await page.locator('#canvas').hover();await page.keyboard.down('Space');
  await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2-120,b.y+b.height/2-80,{steps:6});await page.mouse.up();
  await page.keyboard.up('Space');
  const end=await frame.evaluate(f=>[f.scrollLeft,f.scrollTop]);

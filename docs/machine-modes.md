@@ -18,7 +18,7 @@ Add application-level **Machine** and **Display palette** controls for:
 
 **Still follow-ups:** extra VIC display palettes. A case frame around image exports is deferred under REU on the roadmap; downloads stay artwork pixels only. Production host checks use `MACHINE` / `isTedMachine` / `isVdcMachine`. Saved ids stay `'c64'`, `'c128'`, `'c128-80'`, and `'plus4'`.
 
-**Cell shape** (Square / CRT, device pref in the Machine menu) stretches the editor and PNG/SVG/GIF/video. VIC/TED cells are 5∶6; VDC cells are 5∶12. Square is the default and keeps today’s pixel grid. Native PRG/D64 ignore the toggle.
+**Cell shape** (Square / CRT, device pref in Commands → Machine) stretches the editor and PNG/SVG/GIF/video. VIC/TED cells are 5∶6; VDC cells are 5∶12. Square is the default and keeps today’s pixel grid. Native PRG/D64 ignore the toggle.
 
 Exploratory MCP chrome demos live under `agents/petscii-preview/` and are **not** the product contract. Prefer this document.
 
@@ -26,7 +26,7 @@ Exploratory MCP chrome demos live under `agents/petscii-preview/` and are **not*
 
 ### App-level settings
 
-- Machine and Display palette live in the **header**, peer to Project — not buried in sidebar Colors or Animation.
+- Machine and Display palette live in **Commands → Machine** (redesign phase 5), beside Project — not buried in Colors or Animation. The top strip shows the machine beside the project name.
 - They describe the **host computer and RGB presentation**, not a drawing tool stroke setting.
 
 ### Index spaces

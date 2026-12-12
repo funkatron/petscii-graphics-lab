@@ -10,16 +10,21 @@ async function paint(page,x=.25,y=.25){
  await page.mouse.move(box.x+box.width*(x+.14),box.y+box.height*y,{steps:7});
  await page.mouse.up();
 }
-test('canvas scales within frame and palette toggles',async({page})=>{
+test('canvas scales within frame; Commands opens and closes by button, Escape and ⌘K',async({page})=>{
  const canvas=page.locator('#canvas'),frame=page.locator('#frame');
  const c=await canvas.boundingBox(),f=await frame.boundingBox();
  expect(c.width).toBeLessThanOrEqual(f.width);
  expect(c.height).toBeLessThanOrEqual(f.height);
- const closed=await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed'));
- await ui(page,'#toggle');
- expect(await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed'))).toBe(!closed);
- await ui(page,'#toggle');
- expect(await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed'))).toBe(closed);
+ const sheet=page.locator('#commandSheet');
+ await expect(sheet).toBeHidden();
+ await page.locator('#commandsButton').click();await expect(sheet).toBeVisible();
+ // The filter is not focused on a tap, so the iPad keyboard stays down.
+ await expect(page.locator('#commandFilter')).not.toBeFocused();
+ await page.locator('#commandSheetClose').click();await expect(sheet).toBeHidden();
+ await page.locator('#commandsButton').click();await page.keyboard.press('Escape');await expect(sheet).toBeHidden();
+ await page.keyboard.press('ControlOrMeta+k');await expect(sheet).toBeVisible();await expect(page.locator('#commandFilter')).toBeFocused();
+ await page.keyboard.press('Escape');await expect(sheet).toBeHidden();
+ expect(await canvas.boundingBox()).toEqual(c);
 });
 test('drag painting is undoable and redoable',async({page})=>{
  await paint(page);

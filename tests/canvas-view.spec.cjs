@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download,openSettings}=require('./helpers.cjs');
+const {test,expect,ui,project,loadProject,download,openMotionPanel}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 
 test.beforeEach(async({page})=>{
@@ -10,7 +10,9 @@ test('zoom and guides live in the stage bar above the canvas',async({page})=>{
   await expect(page.locator('#stageCanvasView #centerGuides')).toBeVisible();
   await expect(page.locator('.stage-view-guides span')).toHaveText('Grid');
   await expect(page.locator('#stageCanvasView #symmetryMenu')).toBeVisible();
-  await expect(page.locator('#stageCanvasView #tapPoints')).toBeVisible();
+  // Tap endpoints moved to Commands → Settings and help (decision D7).
+  await expect(page.locator('#stageCanvasView #tapPoints')).toHaveCount(0);
+  await expect(page.locator('#commandSheet [data-column=settings] #tapPoints')).toHaveCount(1);
   await expect(page.locator('.drawing-strip #symmetryMenu')).toHaveCount(0);
   await expect(page.locator('#canvasViewGroup')).toHaveCount(0);
 });
@@ -74,7 +76,7 @@ test('center guides stay visible during rectangle preview drag',async({page})=>{
 });
 
 async function openAnimationGroup(page){
-  await openSettings(page);
+  await openMotionPanel(page);
   await page.locator('#animationDetails').evaluate(d=>{d.open=true});
 }
 

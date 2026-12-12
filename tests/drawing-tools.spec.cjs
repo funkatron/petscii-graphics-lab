@@ -107,8 +107,6 @@ test('line, rectangle and selection corner taps only enter two-tap mode when exp
  await expect(page.locator('#selectionInfo')).toHaveText('1 × 1 selected');
  await loadProject(page,project(blank,4,4,{selectedGlyph:160}));
  await ui(page,'#tool-rectangle');
- await expect(page.locator('#stageCanvasView #tapPoints')).toBeVisible();
- await expect(page.locator('#tapEndpointsSlot')).not.toHaveAttribute('inert','');
  await ui(page,'#tapPoints','check');
  await tap(0,0);await tap(3,3);
  expect((await saved(page)).grid.filter(g=>g===160)).toHaveLength(12);

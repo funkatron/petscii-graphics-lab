@@ -7,21 +7,15 @@ for(const [width,height]of [[320,568],[390,844],[430,932]])test(`phone ${width} 
   await page.setViewportSize(size);await expect(page.locator('#canvas')).toBeInViewport();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
   const short=size.height<=500&&size.width<=1000;
-  const headerControls=short?['#toggle','#machineSummary','#downloadOpen','#quickPlay','#glyphToggle','#undo']:['#toggle','#projectMenu>summary','#downloadOpen','#quickPlay','#glyphToggle','#undo'];
+  const headerControls=['#commandsButton','#projectIdentity','#quickPlay','#glyphToggle','#undo'];
   for(const selector of headerControls)await expect(page.locator(selector)).toBeInViewport();
-  if(short){
-   await expect(page.locator('.app-title')).toBeHidden();
-   const machineBox=await page.locator('#machineSummary').boundingBox();
-   expect(machineBox.width).toBeLessThanOrEqual(48);
-   await expect(page.locator('#projectMenu')).toBeHidden();
-   await page.locator('#toggle').click();
-   await expect(page.locator('#projectMenu>summary')).toBeVisible();
-   await page.locator('#toggle').click();
-  }
-  // Settings must overlay rather than consume the short landscape workspace.
+  // Short landscape drops the machine name from the top strip; it stays in Commands → Machine.
+  if(short)await expect(page.locator('#machineSummary')).toBeHidden();
+  // The Commands sheet overlays rather than consuming the workspace, and fits the screen.
   const box=await page.locator('#canvas').boundingBox();await reveal(page,'#columns');await page.locator('#columns').focus();
-  await expect(page.locator('#sidebar')).toBeVisible();expect(Math.abs((await page.locator('#canvas').boundingBox()).width-box.width)).toBeLessThan(2);
-  await page.locator('#toggle').click();await expect(page.locator('#sidebar')).toBeHidden();
+  await expect(page.locator('#commandSheet')).toBeInViewport();expect(Math.abs((await page.locator('#canvas').boundingBox()).width-box.width)).toBeLessThan(2);
+  const sheetBox=await page.locator('#commandSheet').boundingBox();expect(sheetBox.x).toBeGreaterThanOrEqual(0);expect(sheetBox.x+sheetBox.width).toBeLessThanOrEqual(size.width+1);
+  await page.locator('#commandSheetClose').click();await expect(page.locator('#commandSheet')).toBeHidden();
   await expect.poll(async()=>{const b=await page.locator('#canvas').boundingBox();return Math.abs(b.width-box.width)}).toBeLessThan(2);
   await ui(page,'#erase');const b=await page.locator('#canvas').boundingBox();const canvas=page.locator('#canvas'),position={x:b.width/4,y:b.height/4};if(await page.evaluate(()=>navigator.maxTouchPoints>0))await canvas.tap({position});else await canvas.click({position});
   expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual(['','','','']);await ui(page,'#undo');

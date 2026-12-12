@@ -1,4 +1,4 @@
-const {ui,reveal,test,expect,download,loadProject,project}=require('./helpers.cjs');
+const {ui,reveal,test,expect,download,loadProject,project,openMotionPanel,closeMotionPanel}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#palette [data-g="160"]');});
 test('sparse touch and pen drags interpolate every cell, ignore secondary pointers, and undo once',async({page})=>{
  for(const pointerType of ['touch','pen']){
@@ -14,18 +14,19 @@ test('iPad real touch tap draws and scroll suppression stays within drawing regi
  test.skip(!isMobile,'Real touchscreen is enabled in iPad profiles');
  await page.locator('#canvas').tap({position:{x:20,y:20}});expect(await page.locator('#output').inputValue()).toContain('A0');
  const result=await page.evaluate(()=>{
-  const canvas=document.querySelector('#canvas'),sidebar=document.querySelector('#sidebar');
+  const canvas=document.querySelector('#canvas'),panel=document.querySelector('#motionPanel');
   const inside=new Event('touchmove',{bubbles:true,cancelable:true});canvas.dispatchEvent(inside);
-  const outside=new Event('touchmove',{bubbles:true,cancelable:true});sidebar.dispatchEvent(outside);
+  const outside=new Event('touchmove',{bubbles:true,cancelable:true});panel.dispatchEvent(outside);
   return {inside:inside.defaultPrevented,outside:outside.defaultPrevented,action:getComputedStyle(canvas).touchAction};
  });expect(result).toEqual({inside:true,outside:false,action:'none'});
- // Downloads have their own dialog. Open settings disclosures to exercise
- // scrolling in the actual sidebar rather than relying on export controls.
- // Recolor moved to the Canvas menu (Raskin M4); open every sidebar section instead.
- await reveal(page,'#columns');await reveal(page,'#swapColors');await reveal(page,'#animationEffect');await page.locator('#animationGlossary').evaluate(e=>{e.open=true});
- expect(await page.locator('#sidebar').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeGreaterThan(0);
- await page.locator('#sidebar').evaluate(e=>e.scrollBy(0,500));
- await expect.poll(()=>page.locator('#sidebar').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ // Ordinary scrolling still works outside the canvas: the Animation settings panel scrolls
+ // once it is taller than the stage (a short window guarantees that).
+ const viewport=page.viewportSize();await page.setViewportSize({...viewport,height:480});
+ await reveal(page,'#animationEffect');
+ expect(await page.locator('#motionPanel').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeGreaterThan(0);
+ await page.locator('#motionPanel').evaluate(e=>e.scrollBy(0,500));
+ await expect.poll(()=>page.locator('#motionPanel').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ await page.setViewportSize(viewport);
 });
 test('native Chromium touch drag paints continuously without scrolling',async({page,browserName})=>{
  test.skip(browserName!=='chromium','CDP native touch dispatch is Chromium-only');
@@ -38,14 +39,15 @@ test('native Chromium touch drag paints continuously without scrolling',async({p
  expect((await page.locator('#output').inputValue()).split('\n')[4]).toBe(Array(16).fill('0A0').join(' '));expect(await page.evaluate(()=>scrollY)).toBe(0);
  await ui(page,'#undo');expect(await page.locator('#output').inputValue()).not.toContain('A0');
 });
-test('resize, the settings overlay, and reload preserve artwork including a 40 by 25 screen',async({page})=>{
+test('resize, the Commands sheet, and reload preserve artwork including a 40 by 25 screen',async({page})=>{
  await ui(page,'#output','fill','# PETSCII-GLYPHS 1 2 2\n0A0 0E2\n062 0A0');await ui(page,'#import');
  await ui(page,'#columns','selectOption','40');await ui(page,'#rows','selectOption','25');
  const before=JSON.parse(await download(page,'#saveProject'));expect(before.grid.slice(0,2)).toEqual([160,226]);expect(before.grid.slice(40,42)).toEqual([98,160]);
- // Opening and closing settings never resizes the canvas.
- await expect(page.locator('#sidebar')).toHaveClass(/closed/);const closed=await page.locator('#canvas').boundingBox();
- await ui(page,'#toggle');await expect(page.locator('#sidebar')).not.toHaveClass(/closed/);expect(await page.locator('#canvas').boundingBox()).toEqual(closed);
- await ui(page,'#toggle');await expect(page.locator('#sidebar')).toHaveClass(/closed/);
+ // Opening and closing Commands and the Animation settings never resizes the canvas.
+ await expect(page.locator('#commandSheet')).toBeHidden();const closed=await page.locator('#canvas').boundingBox();
+ await page.locator('#commandsButton').click();await expect(page.locator('#commandSheet')).toBeVisible();expect(await page.locator('#canvas').boundingBox()).toEqual(closed);
+ await page.locator('#commandSheetClose').click();await openMotionPanel(page);expect(await page.locator('#canvas').boundingBox()).toEqual(closed);
+ await closeMotionPanel(page);await expect(page.locator('#motionPanel')).toHaveClass(/closed/);
  await expect.poll(async()=>{const c=await page.locator('#canvas').boundingBox(),f=await page.locator('#frame').boundingBox();return c.width<=f.width&&c.height<=f.height}).toBe(true);
  await page.reload();
  await expect(page.locator('#dimensions')).toHaveText('40 × 25');expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual(before.grid);
@@ -68,8 +70,8 @@ test('transparent and black PNG backgrounds preserve expected pixels and resolut
 });
 test('narrow overlay closes fully and canvas remains usable',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.reload();
- await expect(page.locator('#sidebar')).not.toBeVisible();await ui(page,'#toggle');await expect(page.locator('#sidebar')).toBeVisible();
- await ui(page,'#toggle');await expect(page.locator('#sidebar')).not.toBeVisible();
+ await expect(page.locator('#motionPanel')).not.toBeVisible();await openMotionPanel(page);
+ await closeMotionPanel(page);await expect(page.locator('#motionPanel')).not.toBeVisible();
  const c=await page.locator('#canvas').boundingBox();await page.mouse.click(c.x+c.width*.5,c.y+c.height*.5);
  expect(await page.locator('#output').inputValue()).toContain('A0');
 });

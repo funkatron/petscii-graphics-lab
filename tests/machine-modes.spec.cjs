@@ -36,8 +36,7 @@ test('VIC ink palette tiles sit flush without chrome borders or gaps',async({pag
 });
 
 test('header machine control switches chrome and persists machine in JSON',async({page})=>{
- await expect(page.locator('#machineMenu')).toBeVisible();
- await page.locator('#machineMenu > summary').click();
+ await expect(page.locator('#machineSummary')).toHaveText('C64 · Pepto');
  await ui(page,'#workspaceMachine','selectOption','plus4');
  await expect(page.locator('html')).toHaveAttribute('data-machine','plus4');
  await expect(page.locator('html')).toHaveAttribute('data-ui-theme','plus4');
@@ -88,7 +87,6 @@ test('header machine control switches chrome and persists machine in JSON',async
 
 test('display palette remaps PNG RGB without changing cell indices',async({page})=>{
  await loadProject(page,fixture());
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspacePalette','selectOption','rgb');
  const saved=JSON.parse(await download(page,'#saveProject'));
  expect(saved.palette).toBe('rgb');
@@ -103,7 +101,6 @@ test('undo restores VIC indices after leaving Plus/4',async({page})=>{
  const prompts=[];
  page.on('dialog',async dialog=>{prompts.push(dialog.message());await dialog.accept()});
  await loadProject(page,fixture());
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','plus4');
  expect(prompts).toHaveLength(1);
  await expect(page.locator('html')).toHaveAttribute('data-machine','plus4');
@@ -117,7 +114,6 @@ test('declining the VIC to TED confirmation leaves machine and inks unchanged',a
  const prompts=[];
  page.on('dialog',async dialog=>{prompts.push(dialog.message());await dialog.dismiss()});
  await loadProject(page,fixture());
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','plus4');
  await expect(page.locator('html')).toHaveAttribute('data-machine','c64');
  await expect(page.locator('#workspaceMachine')).toHaveValue('c64');
@@ -128,11 +124,9 @@ test('declining the VIC to TED confirmation leaves machine and inks unchanged',a
 });
 
 test('machine maps to the interface theme and drives contextual animation colors',async({page})=>{
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','c128');
  await expect(page.locator('html')).toHaveAttribute('data-ui-theme','c128');
  await expect(page.locator('#machineSummary')).toHaveText('C128 · Pepto');
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','plus4');
  await expect(page.locator('html')).toHaveAttribute('data-ui-theme','plus4');
  await expect(page.locator('#machineSummary')).toHaveText('Plus/4 · TED');
@@ -140,7 +134,6 @@ test('machine maps to the interface theme and drives contextual animation colors
  const values=await page.locator('#animationColor option').evaluateAll(o=>o.map(e=>e.value));
  expect(values).toContain('plus4-cycle');
  expect(values).not.toContain('color-cycle');
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','c64');
  await expect(page.locator('html')).toHaveAttribute('data-ui-theme','c64c');
  const vic=await page.locator('#animationColor option').evaluateAll(o=>o.map(e=>e.value));
@@ -149,12 +142,10 @@ test('machine maps to the interface theme and drives contextual animation colors
 });
 
 test('Plus/4 keeps native program and gates color RAM; color text stays available',async({page})=>{
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','plus4');
  await expect(page.locator('#exportC64')).toBeEnabled();
  await expect(page.locator('#colorRam')).toBeDisabled();
  await expect(page.locator('#textColors')).toBeEnabled();
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','c64');
  await expect(page.locator('#exportC64')).toBeEnabled();
  await expect(page.locator('#colorRam')).toBeEnabled();
@@ -163,7 +154,6 @@ test('Plus/4 keeps native program and gates color RAM; color text stays availabl
 
 test('Plus/4 color text writes version 3 and restores a TED ink above 15',async({page})=>{
  page.on('dialog',dialog=>dialog.accept());
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','plus4');
  await expect(page.locator('#textColors')).toBeEnabled();
  await ui(page,'#textColors','check');
@@ -187,22 +177,21 @@ test('a version 3 text grid imported on C64 collapses TED inks to VIC',async({pa
  expect(saved.colors.background).toBe(10);
 });
 
-test('header exposes System Project and Download groups; sidebar is editor settings',async({page})=>{
- await expect(page.locator('header .header-system')).toHaveAttribute('aria-label','System');
+test('top strip holds Commands, the project and Play; occasional commands live in the Commands sheet',async({page})=>{
+ await expect(page.locator('header .header-brand')).toHaveAttribute('aria-label','Commands');
  await expect(page.locator('header .header-project')).toHaveAttribute('aria-label','Project');
- await expect(page.locator('header .header-actions')).toHaveAttribute('aria-label','Download and preview');
- await expect(page.locator('#sidebar')).toHaveAttribute('aria-label','Editor settings');
- await expect(page.locator('#machineMenu')).toBeVisible();
- await expect(page.locator('#projectMenu')).toBeVisible();
- await expect(page.locator('#downloadOpen')).toBeVisible();
- await expect(page.locator('#quickPlay')).toBeVisible();
+ await expect(page.locator('header .header-actions')).toHaveAttribute('aria-label','Preview');
+ await expect(page.locator('#sidebar')).toHaveCount(0);
+ await expect(page.locator('header details')).toHaveCount(1); // Symmetry only
+ await expect(page.locator('#motionPanel')).toHaveAttribute('aria-label','Animation settings');
+ for(const id of ['commandsButton','projectIdentity','quickPlay'])await expect(page.locator('#'+id)).toBeVisible();
+ for(const id of ['newProject','workspaceMachineChoices','downloadOpen','recolorDrawing'])await expect(page.locator('#commandSheet #'+id)).toHaveCount(1);
  await expect(page.locator('#saveStatus .save-status-full')).toBeAttached();
  await expect(page.locator('#saveStatus .save-status-compact')).toBeAttached();
 });
 
 test('opening a project without machine keeps the current host',async({page})=>{
  page.on('dialog',dialog=>dialog.accept());
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','c128');
  await expect(page.locator('html')).toHaveAttribute('data-machine','c128');
  const legacy={format:'petscii-stencil-lab',version:3,columns:2,rows:1,grid:[160,''],cellColors:[13,11],colors:{ink:13,background:11},selectedGlyph:160};
@@ -214,9 +203,7 @@ test('opening a project without machine keeps the current host',async({page})=>{
 
 test('New Project keeps the current machine in the saved file',async({page})=>{
  page.on('dialog',dialog=>dialog.accept());
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','c128');
- await page.locator('#projectMenu > summary').click();
  await ui(page,'#newProject');
  const saved=JSON.parse(await download(page,'#saveProject'));
  expect(saved.machine).toBe('c128');
@@ -231,27 +218,26 @@ test('preview banner opens Animation settings without new tabs',async({page})=>{
  await expect(page.locator('#previewBanner')).toBeVisible();
  await page.locator('#editAnimationFromPreview').click();
  await expect(page.locator('#animationDetails')).toHaveJSProperty('open',true);
- await expect(page.locator('#sidebar')).not.toHaveClass(/closed/);
+ await expect(page.locator('#motionPanel')).not.toHaveClass(/closed/);
  await expect(page.locator('#animationEffect')).toBeFocused();
 });
 
 test('C128 80-col enables VDC width, RGBI drawing, and native download',async({page})=>{
  page.on('dialog',dialog=>dialog.accept());
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','c128-80');
  await expect(page.locator('html')).toHaveAttribute('data-machine','c128-80');
  await expect(page.locator('html')).toHaveAttribute('data-ui-theme','c128');
  await expect(page.locator('html')).toHaveAttribute('data-palette','vdc');
  await expect(page.locator('#displayPaletteField')).toBeHidden();
  await expect(page.locator('#machineSummary')).toHaveText('C128-80 · RGBI');
- // Reveal Canvas size (closed details / possibly closed sidebar) before the preset.
+ // ui() opens Commands → Canvas size before the preset.
  await ui(page,'#c64CanvasPreset');
  await expect(page.locator('#c64CanvasPreset')).toHaveText('VDC screen · 80 × 25');
  await expect(page.locator('#columns')).toHaveValue('80');
  await expect(page.locator('#rows')).toHaveValue('25');
  await ui(page,'#applyResize');
  await expect(page.locator('#dimensions')).toHaveText('80 × 25');
- await page.locator('#downloadOpen').click();
+ await ui(page,'#downloadOpen');
  await page.locator('#export-tab-data').click();
  await expect(page.locator('#exportC64')).toBeEnabled();
  await expect(page.locator('#exportC64')).toContainText('C128 80-col');
@@ -262,7 +248,6 @@ test('C128 80-col enables VDC width, RGBI drawing, and native download',async({p
 test('Plus/4 animation exports stay TED-tagged and native Plus/4 program stays enabled',async({page})=>{
  page.on('dialog',dialog=>dialog.accept());
  await loadProject(page,fixture());
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','plus4');
  const zip=new AdmZip(await download(page,'#exportFrames'));
  const timing=JSON.parse(zip.readAsText('timing.json'));
@@ -275,7 +260,6 @@ test('download readiness shows host memory ceilings for Plus/4 and C128 80-col',
  page.on('dialog',dialog=>dialog.accept());
  await loadProject(page,fixture());
  const panel=page.locator('#c64Readiness');
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','plus4');
  await ui(page,'#c64Mode','selectOption','still');
  await expect(panel).toContainText('Ready — exporter checks passed');
@@ -283,7 +267,6 @@ test('download readiness shows host memory ceilings for Plus/4 and C128 80-col',
  await expect(panel).toContainText('/ 60,671 program bytes');
  // Close the modal before Machine chrome — open dialog intercepts header clicks.
  await page.evaluate(()=>document.getElementById('downloadDialog').close());
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','c128-80');
  await ui(page,'#c64Mode','selectOption','still');
  await expect(panel).toContainText('Ready — exporter checks passed');
@@ -299,19 +282,16 @@ test('CRT cell shape stretches the editor canvas but leaves native PRG bytes unc
  await expect(page.locator('#dimensions')).toHaveText('40 × 25');
  const box=()=>page.locator('#canvas').evaluate(el=>({w:el.clientWidth,h:el.clientHeight,styleH:el.style.height}));
  const square=await box();
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceCellAspect','selectOption','crt');
  await expect(page.locator('#machineSummary')).toContainText('CRT');
  // CRT cells are 5∶6 (taller than wide), so the 40×25 canvas gets narrower relative to its
  // height (ratio × 5/6). Compare shape, not pixels: the frame's height limit varies by viewport.
  await expect.poll(async()=>{const b=await box();return b.w/b.h}).toBeLessThan(square.w/square.h*0.9);
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceCellAspect','selectOption','square');
  const squarePrg=await download(page,'#exportC64');
  // Export leaves #downloadDialog open; close it before reopening Machine.
  await page.keyboard.press('Escape');
  await expect(page.locator('#downloadDialog')).not.toBeVisible();
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceCellAspect','selectOption','crt');
  const crtPrg=await download(page,'#exportC64');
  expect([...crtPrg]).toEqual([...squarePrg]);
@@ -331,7 +311,6 @@ test('CRT rasters match full-screen presets and square PNG stays 16 px/cell',asy
  expect([squarePng.width,squarePng.height]).toEqual([640,400]);
  await page.keyboard.press('Escape');
  await expect(page.locator('#downloadDialog')).not.toBeVisible();
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceCellAspect','selectOption','crt');
  await ui(page,'#pngScale','selectOption','1');
  await expect(page.locator('#downloadDimensions')).toContainText('400 × 300 pixels');
@@ -352,7 +331,6 @@ test('CRT rasters match full-screen presets and square PNG stays 16 px/cell',asy
  const frame=PNG.sync.read(zip.readFile(timing.frames[0].file));
  expect([frame.width,frame.height]).toEqual([200,150]);
  await page.keyboard.press('Escape');
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','c128-80');
  await ui(page,'#c64CanvasPreset');
  await ui(page,'#applyResize');
@@ -387,7 +365,6 @@ test('CRT still PNG is crisp: only project colors, glyph pixels sampled like GIF
  expect([square.width,square.height]).toEqual([32,16]);
  expectCrisp(square,16,16,hex('#b8c76f'),hex('#352879'));
  await page.keyboard.press('Escape');
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceCellAspect','selectOption','crt');
  await ui(page,'#pngScale','selectOption','1');
  const crt=PNG.sync.read(await download(page,'#png'));
@@ -397,7 +374,6 @@ test('CRT still PNG is crisp: only project colors, glyph pixels sampled like GIF
  const crt2=PNG.sync.read(await download(page,'#png'));
  expectCrisp(crt2,20,24,hex('#b8c76f'),hex('#352879'));
  await page.keyboard.press('Escape');
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceMachine','selectOption','c128-80');
  await expect(page.locator('#machineSummary')).toContainText('C128-80');
  await ui(page,'#pngScale','selectOption','1');
@@ -410,14 +386,13 @@ test('CRT still PNG is crisp: only project colors, glyph pixels sampled like GIF
 
 test('raster export offers larger cell sizes and labels CRT pixels',async({page})=>{
  await loadProject(page,baseProject([160],1,1));
- await page.locator('#downloadOpen').click();
+ await ui(page,'#downloadOpen');
  await expect(page.locator('#pngScale option[value="16"]')).toHaveText('256 px/cell');
  await expect(page.locator('#gifScale option[value="8"]')).toHaveText('64 px/cell');
  await page.keyboard.press('Escape');
  await expect(page.locator('#downloadDialog')).not.toBeVisible();
- await page.locator('#machineMenu > summary').click();
  await ui(page,'#workspaceCellAspect','selectOption','crt');
- await page.locator('#downloadOpen').click();
+ await ui(page,'#downloadOpen');
  await expect(page.locator('#pngScale option[value="16"]')).toHaveText('160 × 192 px/cell');
  await expect(page.locator('#gifScale option[value="8"]')).toHaveText('40 × 48 px/cell');
 });

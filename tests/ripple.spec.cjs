@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip'),{PNG}=require('pngjs');
-const {test,expect,ui,project,loadProject,waitForPreviewAdvance,previewSample,waitForProjectAutosave,download,contents}=require('./helpers.cjs');
+const {test,expect,ui,project,loadProject,waitForPreviewAdvance,previewSample,waitForProjectAutosave,download,contents,openMotionPanel,closeMotionPanel}=require('./helpers.cjs');
 const W=8,H=4,grid=Array.from({length:32},(_,i)=>i%5===0?'':160),inks=grid.map((_,i)=>i%16),lengths=[10,25,50,75,100],shapes=['sine','triangle','square','sawtooth','reverse-sawtooth'];
 const rgb=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'].map(c=>[0,2,4].map(n=>parseInt(c.slice(n,n+2),16))),ramps={'color-wave':[2,8,7,13,3,14,6,4],'raster-bars':[0,6,14,3,1,3,14,6],plasma:[6,4,2,8,7,13,3,14]};
 const settings={effect:'ripple',colorEffect:'none',seconds:1,scale:1,background:'dark',waveDirection:'up',waveShape:'sine',waveAmplitude:50,waveLength:50,colorWaveDirection:'up-left',colorWaveShape:'sine',colorWaveAmplitude:100,colorWaveLength:50,scrollDirection:'left'};
@@ -58,7 +58,7 @@ for(const resetMode of ['native reset','width fallback'])test('ripple repaints e
  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
  const a=await art(page,{waveLength:25,colorWaveLength:100,colorEffect:'plasma'});
  for(const sidebarOpen of [false,true]){
-  if(await page.locator('#sidebar').evaluate(e=>!e.classList.contains('closed'))!==sidebarOpen)await page.locator('#toggle').click();
+  if(sidebarOpen)await openMotionPanel(page);else await closeMotionPanel(page);
   await page.clock.runFor(300);
   await ui(page,'#quickPlay');
   const seen=new Set();

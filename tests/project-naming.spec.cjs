@@ -36,15 +36,19 @@ test('projectName in JSON restores the name field on open',async({page})=>{
  await expect(page.locator('#status')).toContainText('Project loaded');
  await expect(page.locator('#projectFilename')).toHaveValue('Temporary');
 });
-test('project menu opens under the Project control on iPad landscape',async({page})=>{
- const summary=page.locator('#projectMenu > summary');
- await summary.click();
- const panel=page.locator('.project-menu');
- await expect(panel).toBeVisible();
- const s=await summary.boundingBox();
- const p=await panel.boundingBox();
- expect(p.y).toBeGreaterThanOrEqual(s.y+s.height-2);
- expect(Math.abs(p.x-s.x)).toBeLessThan(48);
+test('the project name in the top strip opens Rename with the name field ready',async({page})=>{
+ const name=await page.locator('#projectFilename').inputValue();
+ await expect(page.locator('#projectNameLabel')).toHaveText(name);
+ await page.locator('#projectIdentity').click();
+ await expect(page.locator('#commandSheet')).toBeVisible();
+ await expect(page.locator('#renameForm')).toBeVisible();
+ await expect(page.locator('#renameCommand')).toHaveAttribute('aria-expanded','true');
+ await expect(page.locator('#projectFilename')).toBeFocused();
+ await page.locator('#projectFilename').fill('Castle Quest');
+ await expect(page.locator('#projectNameValue')).toHaveText('Castle Quest');
+ await page.locator('#commandSheetClose').click();
+ await expect(page.locator('#projectNameLabel')).toHaveText('Castle Quest');
+ await expect(page.locator('#projectIdentity')).toHaveAccessibleName(/^Project Castle Quest · C64 · Pepto\. Rename$/);
 });
 test('two-word regeneration changes only the name and stays accessible',async({page})=>{
  await loadProject(page,project([160,257],2,1,{cellColors:[2,3]}));

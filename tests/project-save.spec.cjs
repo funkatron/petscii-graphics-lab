@@ -43,7 +43,7 @@ for(const native of [false,true]){
    let requests=0;page.on('download',()=>requests++);
    for(const value of [' ','.','...','.json']){
     await ui(page,'#projectFilename','fill',value);await ui(page,action);
-    await expect(page.locator('#projectMenu')).toHaveAttribute('open','');await expect(page.locator('#projectFilename')).toBeFocused();await expect(page.locator('#projectFilename')).toHaveAttribute('aria-invalid','true');
+    await expect(page.locator('#renameForm')).toBeVisible();await expect(page.locator('#projectFilename')).toBeFocused();await expect(page.locator('#projectFilename')).toHaveAttribute('aria-invalid','true');
    }
    expect(requests).toBe(0);expect(await page.evaluate(()=>window.savedFiles)).toEqual([]);
    await ui(page,'#projectFilename','fill','Corrected');expect((await save(page)).name).toBe('Corrected.json');await expect(page.locator('#projectFilename')).not.toHaveAttribute('aria-invalid','true');

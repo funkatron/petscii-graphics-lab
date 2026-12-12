@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {test,expect,ui,project,loadProject,download,openCommands,closeCommands,openMotionPanel,closeMotionPanel}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('iPad rail keeps Undo and Redo together and selection leaves canvas stationary',async({page})=>{
  for(const [width,height] of [[810,1080],[1080,810]]){await page.setViewportSize({width,height});const u=await page.locator('#undo').boundingBox(),r=await page.locator('#redo').boundingBox();
@@ -12,13 +12,23 @@ test('help opens by keyboard, closes without painting, and returns focus',async(
  const button=page.getByRole('button',{name:'Help about drawing tools'});await button.focus();await page.keyboard.press('Enter');await expect(page.locator('#contextHelp')).toBeVisible();await page.locator('#canvas').click();await expect(page.locator('#contextHelp')).toBeHidden();await expect(button).toBeFocused();expect(JSON.parse(await download(page,'#saveProject')).grid.every(g=>g==='')).toBe(true);
 });
 test('section help stays beside collapsed headings and selection actions never cover the selection',async({page})=>{
- await ui(page,'#toggle');if(await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed')))await ui(page,'#toggle');
- for(const id of ['colorDetails','animationDetails']){
-  const section=page.locator('#'+id),help=section.locator('..').locator('> .help-trigger');
-  await expect(section).not.toHaveAttribute('open','');await expect(help).toBeVisible();
+ await openMotionPanel(page);
+ {
+  const section=page.locator('#animationDetails'),help=section.locator('..').locator('> .help-trigger');
+  await expect(help).toBeVisible();
   const h=await help.boundingBox(),s=await section.locator('summary').first().boundingBox();expect(h.width).toBe(28);expect(Math.abs(h.y+h.height/2-s.y-s.height/2)).toBeLessThan(12);
-  await help.click();await expect(section).not.toHaveAttribute('open','');await page.locator('#closeHelp').click();await expect(help).toBeFocused();
+  await help.click();await page.locator('#closeHelp').click();await expect(help).toBeFocused();
  }
+ await closeMotionPanel(page);
+ // Commands sheet: help sits beside the column headings and returns focus.
+ await openCommands(page);
+ for(const id of ['commandHeadingProject','commandHeadingPicture','machineHelpAnchor']){
+  const help=page.locator('#'+id+' > .help-trigger'),heading=page.locator('#'+id+' h3');
+  await expect(help).toBeVisible();
+  const h=await help.boundingBox(),s=await heading.boundingBox();expect(h.width).toBe(28);expect(Math.abs(h.y+h.height/2-s.y-s.height/2)).toBeLessThan(12);
+  await help.click();await expect(page.locator('#commandSheet #contextHelp')).toBeVisible();await page.locator('#closeHelp').click();await expect(help).toBeFocused();
+ }
+ await closeCommands(page);
  await loadProject(page,project(Array(16).fill(160),4,4));await ui(page,'#tool-select');await page.locator('#canvas').focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
  // The selection is the first two cells of the top row; the actions float clear of them, inside the stage.
  const c=await page.locator('#canvas').boundingBox(),a=await page.locator('.selection-dock').boundingBox(),stage=await page.locator('.stage').boundingBox();

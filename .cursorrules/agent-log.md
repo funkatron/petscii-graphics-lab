@@ -1,5 +1,12 @@
 # Agent log
 
+## 2026-12-12 — Commands sheet and dark neutral theme (0.39.2)
+
+**What:** Redesign phase 5 (`docs/ui-redesign-plan.md`, “As built (0.39.2)”). `<dialog id="commandSheet">` holds every occasional command in five columns (Project, Picture, Machine, Download, Settings and help); `editor/command-sheet.js` owns filtering (`filterCommands`), ⌘K, inline forms and choice rows backed by the existing selects. Removed `#projectMenu`, `#machineMenu`, `#canvasTool`, `#canvasPopover`, `#toggle`, the sidebar and `#editorVersion`. Animation settings remain a floating panel (`#motionPanel`) until Phase 6. The top strip shows Commands, the project name and machine (opens Rename), the save mark, messages, view controls and Play. New saved keys in `petscii-workspace-prefs`: `tapEndpoints` and `interfaceTheme` (`machine` or `dark`). Dark neutral is `data-ui-theme="dark"` (decision D5). Test helpers: `openCommands`, `closeCommands`, `openMotionPanel`, `closeMotionPanel`; `reveal()` opens the sheet and forms; `ui()` clicks a choice row for `selectOption` on a sheet-backed select.
+**Open:** Symmetry is still a `<details>` in the top strip.
+
+**Tested:** see the pull request for the commands and counts.
+
 ## 2026-12-12 — Glyph tray with family tabs (0.39.1)
 
 **What:** Redesign phase 4 (`docs/ui-redesign-plan.md`, “As built (0.39.1)”). `#glyphPicker` is now a tray along the bottom of the stage, full stage width, `--tray-height` tall. Unpinned it overlays the stage and never moves the canvas; an outside tap closes it, and a tap on the picture only closes it (`#glyphBackdrop` is gone). Pinned (`.layout.tray-pinned`) it takes its own grid row and the canvas refits above it. `pinned` persists in `petscii-glyph-browser` once the person uses Pin; until then portrait starts pinned. `<select id="glyphFamily">` is replaced by `#glyphFamilyTabs` (`role=tablist`, ids `glyphFamilyTab-<family>`, arrow-key navigation) and `activeGlyphFamily`; **Letters & numbers** is the last control in the tab row. Test helpers `setTrayPinned()` and `closeUnpinnedTray()`.

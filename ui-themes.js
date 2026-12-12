@@ -5,7 +5,9 @@ export const DEFAULT_UI_THEME='c64c';
 export const UI_THEMES={
  c64c:{id:'c64c',label:'Commodore 64C',summary:'C64C'},
  c128:{id:'c128',label:'Commodore 128',summary:'C128'},
- plus4:{id:'plus4',label:'Commodore Plus/4',summary:'Plus/4'}
+ plus4:{id:'plus4',label:'Commodore Plus/4',summary:'Plus/4'},
+ // Owner decision D5: a fourth, neutral look chosen in Commands → Interface theme.
+ dark:{id:'dark',label:'Dark neutral',summary:'Dark'}
 };
 
 // Machine modes own appearance: each machine selects the matching interface look.
@@ -18,6 +20,11 @@ export const MACHINE_UI_THEMES=Object.freeze({
 
 export function uiThemeForMachine(machineId){
  return Object.prototype.hasOwnProperty.call(MACHINE_UI_THEMES,machineId)?MACHINE_UI_THEMES[machineId]:DEFAULT_UI_THEME;
+}
+
+// Interface theme preference 'machine' follows the machine; 'dark' always uses the dark neutral look.
+export function uiThemeFor(machineId,interfaceTheme){
+ return interfaceTheme==='dark'?'dark':uiThemeForMachine(machineId);
 }
 
 export function isUiThemeId(id){

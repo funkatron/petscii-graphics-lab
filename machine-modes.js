@@ -304,7 +304,10 @@ export function readWorkspacePrefs() {
     const rectFilled = saved?.rectFilled === true;
     // Left-handed layout puts the tool rail on the right.
     const leftHanded = saved?.leftHanded === true;
-    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded};
+    // Tap endpoints (Commands → Settings) applies to Line, Rect and Select.
+    const tapEndpoints = saved?.tapEndpoints === true;
+    const interfaceTheme = isInterfaceThemeId(saved?.interfaceTheme) ? saved.interfaceTheme : 'machine';
+    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, tapEndpoints, interfaceTheme};
   } catch {
     return {
       machine: MACHINE.C64,
@@ -316,11 +319,19 @@ export function readWorkspacePrefs() {
       brushInk: true,
       rectFilled: false,
       leftHanded: false,
+      tapEndpoints: false,
+      interfaceTheme: 'machine',
     };
   }
 }
 
-export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded}) {
+/** Interface theme choices: follow the machine's case colors, or the dark neutral look (decision D5). */
+export const INTERFACE_THEMES = Object.freeze(['machine', 'dark']);
+export function isInterfaceThemeId(id) {
+  return INTERFACE_THEMES.includes(id);
+}
+
+export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, tapEndpoints, interfaceTheme}) {
   try {
     localStorage.setItem(
       WORKSPACE_PREFS_KEY,
@@ -334,6 +345,8 @@ export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, c
         brushInk: brushInk !== false,
         rectFilled: rectFilled === true,
         leftHanded: leftHanded === true,
+        tapEndpoints: tapEndpoints === true,
+        interfaceTheme: isInterfaceThemeId(interfaceTheme) ? interfaceTheme : 'machine',
       }),
     );
   } catch {
