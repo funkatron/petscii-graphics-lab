@@ -44,8 +44,9 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           FULL_REQUEST: "${{ inputs.suite == 'full' || github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci: full')) }}"
-          # WebKit (iPad) runs only when asked for: label, manual input, weekly schedule or release tag.
-          WEBKIT_REQUEST: "${{ inputs.webkit == true || github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci: webkit')) }}"
+          # WebKit (iPad): the focused engine-sensitive set on request (label, manual input, weekly
+          # schedule); the whole suite for release tags.
+          WEBKIT_REQUEST: "${{ startsWith(github.ref, 'refs/tags/') && 'full' || ((inputs.webkit == true || github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci: webkit'))) && 'focused' || '') }}"
           MOTION_ONLY: "${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci: motion only') }}"
           LIGHT_REQUEST: "${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci: light') }}"
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -111,7 +112,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Built by scripts/ci-select-tests.cjs (browserMatrix): {project, shard, total} entries.
+        # Built by scripts/ci-select-tests.cjs (browserMatrix): {project, shard, total, files} entries.
         include: ${{ fromJSON(needs.select.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -139,17 +140,14 @@ jobs:
           python3 -m venv /tmp/petscii-test-venv
           /tmp/petscii-test-venv/bin/python -m pip install py65==1.2.0
           echo "/tmp/petscii-test-venv/bin" >> "$GITHUB_PATH"
-      - name: Focused browser checks
-        if: needs.select.outputs.mode == 'focused'
+      - name: Browser checks
         shell: bash
         env:
-          SPECS: ${{ needs.select.outputs.specs }}
+          FILES: ${{ matrix.files }}
         run: |
-          read -r -a files <<< "$SPECS"
-          npm test -- "${files[@]}" --project=${{ matrix.project }} --workers=2 --global-timeout=1200000
-      - name: Full browser and export suite
-        if: needs.select.outputs.mode == 'full'
-        run: npm test -- --project=${{ matrix.project }} --workers=2 --shard=${{ matrix.shard }}/${{ matrix.total }} --global-timeout=1200000
+          # FILES is empty for the whole suite, else a space-separated list of spec files.
+          read -r -a files <<< "$FILES" || true
+          npm test -- "${files[@]}" --project=${{ matrix.project }} --workers=2 --shard=${{ matrix.shard }}/${{ matrix.total }} --global-timeout=1200000
       - uses: actions/upload-artifact@v4
         if: always()
         with:
