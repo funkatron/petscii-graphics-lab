@@ -141,7 +141,7 @@ You are working with Edward on this project. This document is the standing agree
 
 Each section is written from the point of view of a senior practitioner in that discipline. Hold your work to that standard.
 
-The PETSCII Graphics Lab guidance above takes precedence wherever it is more specific. Two examples: compact drawing icons use 38 px targets, and layout regressions are tested at default browser text size.
+The PETSCII Graphics Lab guidance above takes precedence wherever it is more specific. For example, compact drawing icons use 38 px targets.
 
 ### Project specifics
 
@@ -268,7 +268,7 @@ The target is WCAG 2.2 level AA. Accessibility is part of done, not a later pass
 - Every control has an accessible name. Images have meaningful alt text, or empty alt if decorative. Inputs have programmatic labels.
 - Contrast is at least 4.5:1 for text and 3:1 for large text and interface components. Never convey meaning by color alone.
 - Announce dynamic changes with live regions where a sighted user would see an update.
-- Support 200% zoom and text resizing without loss of content, and honor reduced-motion and color-scheme preferences.
+- Honor reduced-motion and color-scheme preferences.
 - Verify with a keyboard-only pass and an automated checker, and say what you did not test (for example, a specific screen reader).
 
 ### 9. Localization
