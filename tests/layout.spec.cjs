@@ -1,4 +1,4 @@
-const {test,expect,loadProject,project,download}=require('./helpers.cjs');
+const {test,expect,loadProject,project,download,setTrayPinned}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('editor shows the release version in the settings panel and project menu',async({page})=>{
  const {APP_VERSION}=await import('../app-version.js');
@@ -29,6 +29,8 @@ test('glyph picker is independent from tools, with single scrolling surface and 
  const overflow=await page.locator('#palette').evaluate(e=>getComputedStyle(e).overflowY);expect(overflow).toBe('visible');
  await page.locator('#glyphOptions > summary').click();const viewport=page.viewportSize();await page.setViewportSize({...viewport,height:480});const sidebarScroll=await page.locator('#sidebar').evaluate(e=>e.scrollTop);
  await page.locator('#glyphPicker').evaluate(e=>e.scrollBy(0,10000));expect(await page.locator('#glyphPicker').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);expect(await page.locator('#sidebar').evaluate(e=>e.scrollTop)).toBe(sidebarScroll);await page.setViewportSize(viewport);
+ // An unpinned tray closes after a choice (portrait starts pinned, so unpin first).
+ await setTrayPinned(page,false);
  await page.getByRole('button',{name:'C64 glyph ID 64',exact:true}).click();await expect(page.locator('#quickglyph')).toHaveText('#64');
  await expect(page.locator('#glyphPicker')).toBeHidden();await expect(page.locator('#glyphToggle')).toBeFocused();
  if(await page.locator('#sidebar').isVisible())await page.locator('#toggle').click();await expect(page.locator('#sidebar')).not.toBeVisible();await page.locator('#glyphToggle').click();await expect(page.locator('#glyphPicker')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('#glyphPicker')).toBeHidden();await expect(page.locator('#glyphToggle')).toBeFocused();
