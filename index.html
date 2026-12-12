@@ -109,12 +109,12 @@
 <div id="referenceOverlayBar" class="preview-banner reference-overlay-bar" hidden><span>Reference overlay · approximate colors and blocks</span><label class="reference-opacity">Opacity <input type="range" id="referenceOpacity" min="10" max="100" value="50" aria-label="Reference opacity"></label><button type="button" id="referenceApply">Apply as import</button><button type="button" id="referenceCancel">Remove overlay</button></div>
 <div id="frame" class="canvas-frame"><canvas id="canvas" aria-label="Touch drawing canvas" aria-describedby="stageHint"></canvas></div>
 <div class="task-progress"><div id="stageExportProgressWrap" class="export-progress-wrap" hidden><progress id="stageExportProgress" class="export-progress" max="100" value="0" aria-label="Animation export progress"></progress><span id="stageExportStatus" class="export-progress-label status" aria-live="polite"></span></div><button id="cancelAnimationExport" hidden>Cancel export</button></div><p id="saveFailure" class="note" role="alert" hidden>Changes could not be saved on this device. Download an editable project to keep your work.</p><div id="stageHint" class="stagefoot" aria-live="polite">Paint</div>
-</main><button id="glyphBackdrop" class="glyph-backdrop" aria-label="Close glyph picker" tabindex="-1" hidden></button>
-<aside id="glyphPicker" class="glyph-picker" aria-label="Glyph picker" hidden>
-<div class="picker-heading"><div class="picker-title"><h2>Glyphs</h2><button id="glyphPin" aria-pressed="false" aria-label="Pin glyph picker" title="Keep glyph picker open"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 5 5-4 1-3 4 1 4-2 2-5-5-5 7 3-9-3-3 2-2 4 1 4-3 1-4Z"/></svg></button><button id="glyphClose" aria-label="Close glyph picker">✕</button></div>
+</main>
+<aside id="glyphPicker" class="glyph-picker glyph-tray" aria-label="Glyphs" hidden>
+<div class="picker-heading"><div class="picker-title tray-bar"><h2>Glyphs</h2><div id="glyphFamilyTabs" class="family-tabs" role="tablist" aria-label="Glyph families"></div><label class="glyph-filter letters-toggle"><input id="showAlphanumerics" type="checkbox"> Letters &amp; numbers</label><button id="favoriteGlyph" aria-pressed="false" aria-label="Favorite the selected glyph" title="Favorite the selected glyph">☆</button><button id="glyphPin" aria-pressed="false" aria-label="Pin glyph tray" title="Keep the glyph tray open; the picture moves above it"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 5 5-4 1-3 4 1 4-2 2-5-5-5 7 3-9-3-3 2-2 4 1 4-3 1-4Z"/></svg></button><button id="glyphClose" aria-label="Close glyph tray">✕</button></div>
+<p id="hiddenGlyph" class="note" hidden>Selected glyph is outside this view. Choose a visible glyph, choose another tab, or turn on Letters &amp; numbers.</p>
 </div>
-<div class="row"><label class="glyph-filter"><input id="showAlphanumerics" type="checkbox"> Show letters &amp; numbers</label></div><p id="hiddenGlyph" class="note" hidden>Selected glyph is outside this view. Choose a visible glyph, change Browse glyphs, or show letters &amp; numbers.</p>
-<div class="row glyph-filter-row"><div class="field"><label for="glyphFamily">Browse glyphs</label><select id="glyphFamily"><option value="similar" selected>Grouped by shape</option><option value="recent">Recently used</option><option value="favorites">Favorites</option><option value="blocks">Blocks</option><option value="lines">Lines</option><option value="corners">Corners</option><option value="diagonals">Diagonals</option><option value="symbols">Symbols</option></select></div><button id="favoriteGlyph" aria-pressed="false" title="Favorite the selected glyph">☆</button></div><div id="palette" class="palette"></div><p id="glyphEmpty" class="note" hidden>No glyphs here yet. Choose a glyph, or tap ☆ to keep it in Favorites.</p>
+<div id="palette" class="palette" role="tabpanel"></div><p id="glyphEmpty" class="note" hidden>No glyphs here yet. Choose a glyph, or tap ☆ to keep it in Favorites.</p>
 <details id="glyphOptions" class="help-disclosure"><summary>Character options <span id="sourceBadge" class="summary-badge">C64</span></summary>
 
 <p><label><input id="showGlyphCodes" type="checkbox"> Show glyph codes (hex)</label></p>
@@ -233,9 +233,19 @@ function setFieldRampValue(value){const select=$('fieldRamp');if(FIELD_RAMPS.inc
 syncCycleSelectOptions();syncFieldRampOptions();syncBackdropEffectSelect('none');
 // Navigation is UI state only: it never changes artwork, history or playback.
 // Redesign phase 3: the glyph picker is always an overlay, so the canvas keeps the width. Pin keeps it open after a choice.
-let pickerPinned=false;
-$('glyphPin').onclick=()=>{pickerPinned=!pickerPinned;$('glyphPin').setAttribute('aria-pressed',String(pickerPinned));syncPickerDock()};
-function syncPickerDock(){$('glyphPicker').classList.toggle('pinned',pickerPinned);$('glyphBackdrop').hidden=$('glyphPicker').hidden||pickerPinned}
+// Glyph tray (redesign phase 4). Unpinned, it rises over the bottom of the stage and the picture stays put.
+// Pinned, it takes its own grid row and the picture refits above it (the frame's ResizeObserver reruns fit()).
+// pickerPinnedSaved is null until the person uses Pin; until then portrait starts pinned, where there is spare height.
+const portraitQuery=matchMedia('(max-aspect-ratio:1/1)');
+let pickerPinnedSaved=null,pickerPinned=portraitQuery.matches;
+$('glyphPin').onclick=()=>{pickerPinned=pickerPinnedSaved=!pickerPinned;saveGlyphBrowser();syncPickerDock()};
+portraitQuery.addEventListener('change',()=>{if(pickerPinnedSaved===null){pickerPinned=portraitQuery.matches;syncPickerDock()}});
+function syncPickerDock(){
+ const open=!$('glyphPicker').hidden;
+ $('glyphPin').setAttribute('aria-pressed',String(pickerPinned));
+ $('glyphPicker').classList.toggle('pinned',pickerPinned);
+ document.querySelector('.layout').classList.toggle('tray-pinned',open&&pickerPinned);
+}
 const downloadShell=downloadShellModule.initDownloadShell({
  $,
  closeOtherSurfaces:()=>{if(animationPlaying&&previewTarget==='editor')pauseAnimation();$('machineMenu').open=false;$('projectMenu').open=false;$('symmetryMenu').open=false;$('backgroundPopover').hidePopover();$('canvasPopover').hidePopover()},
@@ -261,12 +271,20 @@ window.addEventListener('resize',()=>{if($('backgroundPopover').matches(':popove
 
 function setGlyphPicker(open,focus=false){
  $('glyphPicker').hidden=!open;$('glyphToggle').setAttribute('aria-expanded',String(open));
- $('glyphBackdrop').hidden=!open||pickerPinned;
- requestAnimationFrame(()=>{fit();if(open&&focus){const selected=palette.querySelector('.active')||$('glyphFamily');selected.focus({preventScroll:true});selected.scrollIntoView({block:'nearest'})}});
+ syncPickerDock();
+ requestAnimationFrame(()=>{fit();if(open&&focus){const selected=palette.querySelector('.active')||activeFamilyTab();selected.focus({preventScroll:true});selected.scrollIntoView({block:'nearest'})}});
 }
 function selectedGlyph(){if(!pickerPinned){setGlyphPicker(false);$('glyphToggle').focus({preventScroll:true})}}
 $('glyphToggle').onclick=()=>setGlyphPicker($('glyphPicker').hidden,true);
-for(const id of ['glyphClose','glyphBackdrop'])$(id).onclick=()=>{setGlyphPicker(false);$('glyphToggle').focus({preventScroll:true})};
+$('glyphClose').onclick=()=>{setGlyphPicker(false);$('glyphToggle').focus({preventScroll:true})};
+// An outside tap closes an unpinned tray. A tap on the picture only closes it, so it never paints by accident.
+document.addEventListener('pointerdown',e=>{
+ const picker=$('glyphPicker');
+ if(picker.hidden||pickerPinned||!(e.target instanceof Element))return;
+ if(picker.contains(e.target)||$('glyphToggle').contains(e.target))return;
+ setGlyphPicker(false);
+ if(frame.contains(e.target)){e.preventDefault();e.stopPropagation()}
+},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('downloadDialog').open&&!$('glyphPicker').hidden){setGlyphPicker(false);$('glyphToggle').focus({preventScroll:true})}});
 $('editAnimation').onclick=()=>openAnimationSettings();
 function validVideoRepeats(n){return Number.isInteger(n)&&n>=1&&n<=100}
@@ -639,12 +657,38 @@ function glyphCatalog(){
 function visibleGlyph(code){return $('showAlphanumerics').checked||graphicsCode(code)}
 let recentGlyphs=[],favoriteGlyphs=[],showGlyphCodes=false;
 try{const saved=JSON.parse(localStorage.getItem('petscii-glyph-browser'));for(const key of ['recent','favorites'])if(!Array.isArray(saved?.[key])||saved[key].some(g=>!Array.isArray(g)||g.length!==2||g[0]!==0||!Number.isInteger(g[1])||g[1]<0||g[1]>511))throw Error();recentGlyphs=saved.recent.slice(0,16);favoriteGlyphs=saved.favorites.slice(0,512);showGlyphCodes=saved.showCodes===true}catch{}
-function saveGlyphBrowser(){try{localStorage.setItem('petscii-glyph-browser',JSON.stringify({recent:recentGlyphs,favorites:favoriteGlyphs,showCodes:showGlyphCodes}))}catch{}}
+try{const saved=JSON.parse(localStorage.getItem('petscii-glyph-browser'));if(typeof saved?.pinned==='boolean')pickerPinned=pickerPinnedSaved=saved.pinned}catch{}
+syncPickerDock();
+function saveGlyphBrowser(){try{localStorage.setItem('petscii-glyph-browser',JSON.stringify({recent:recentGlyphs,favorites:favoriteGlyphs,showCodes:showGlyphCodes,...(pickerPinnedSaved===null?{}:{pinned:pickerPinnedSaved})}))}catch{}}
 $('showGlyphCodes').checked=showGlyphCodes;palette.classList.toggle('show-codes',showGlyphCodes);
 $('showGlyphCodes').onchange=()=>{showGlyphCodes=$('showGlyphCodes').checked;palette.classList.toggle('show-codes',showGlyphCodes);saveGlyphBrowser()};
 let replaceGlyphPickSlot=null,replaceGlyphFrom=160,replaceGlyphTo=102;
 function chooseGlyph(code){if(replaceGlyphPickSlot){if(replaceGlyphPickSlot==='from')replaceGlyphFrom=code;else replaceGlyphTo=code;replaceGlyphPickSlot=null;updateReplaceGlyphUI();if(!pickerPinned)setGlyphPicker(false);if(!$('canvasPopover').matches(':popover-open')){$('canvasPopover').showPopover();positionCanvasPopover()}else requestAnimationFrame(positionCanvasPopover);return}glyph=code;brushGlyphOn=true;if(erasing)drawingTool='paint';erasing=false;recentGlyphs=[[0,code],...recentGlyphs.filter(g=>g[0]!==0||g[1]!==code)].slice(0,16);saveGlyphBrowser();drawPalette();selectedGlyph()}
-$('glyphFamily').onchange=drawPalette;
+// Family tabs: one tablist, automatic activation, arrow keys move between tabs (ARIA Authoring Practices).
+const GLYPH_SHAPE_FAMILIES=[['blocks','Blocks'],['lines','Lines'],['corners','Corners'],['diagonals','Diagonals'],['symbols','Symbols']];
+const GLYPH_FAMILY_TABS=[['similar','All shapes'],['recent','Recent'],['favorites','Favorites'],...GLYPH_SHAPE_FAMILIES];
+let activeGlyphFamily='similar';
+function activeFamilyTab(){return $('glyphFamilyTabs').querySelector('[aria-selected=true]')}
+function selectGlyphFamily(family,focus=false){
+ activeGlyphFamily=family;
+ for(const tab of $('glyphFamilyTabs').children){const on=tab.dataset.family===family;tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1}
+ palette.setAttribute('aria-labelledby',activeFamilyTab().id);
+ if(focus)activeFamilyTab().focus({preventScroll:true});
+ drawPalette();
+}
+$('glyphFamilyTabs').replaceChildren(...GLYPH_FAMILY_TABS.map(([family,name])=>{
+ const tab=document.createElement('button');tab.type='button';tab.setAttribute('role','tab');tab.id='glyphFamilyTab-'+family;tab.dataset.family=family;tab.textContent=name;
+ tab.setAttribute('aria-controls','palette');tab.setAttribute('aria-selected',String(family===activeGlyphFamily));tab.tabIndex=family===activeGlyphFamily?0:-1;
+ tab.onclick=()=>selectGlyphFamily(family);
+ return tab;
+}));
+palette.setAttribute('aria-labelledby',activeFamilyTab().id);
+$('glyphFamilyTabs').addEventListener('keydown',e=>{
+ const tabs=[...$('glyphFamilyTabs').children],i=tabs.indexOf(activeFamilyTab());
+ const next={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:tabs.length-1}[e.key];
+ if(next===undefined)return;
+ e.preventDefault();selectGlyphFamily(tabs[(next+tabs.length)%tabs.length].dataset.family,true);
+});
 $('favoriteGlyph').onclick=()=>{if(typeof glyph!=='number')return;const i=favoriteGlyphs.findIndex(g=>g[0]===0&&g[1]===glyph);if(i<0)favoriteGlyphs.push([0,glyph]);else favoriteGlyphs.splice(i,1);saveGlyphBrowser();drawPalette()};
 function familyCodes(family){return familyGlyphCodes(family,recentGlyphs,favoriteGlyphs)}
 // Dock recent strip (redesign phase 3): six fixed slots holding the newest recent glyphs.
@@ -675,12 +719,12 @@ function drawPalette(){
  palette.innerHTML='';
  if(rom){
   const groups=[];
-  if($('glyphFamily').value==='similar'){
+  if(activeGlyphFamily==='similar'){
    const seen=new Set(),pairedCodes=glyphCatalog();
-   for(const [family,name] of [['blocks','Blocks'],['lines','Lines'],['corners','Corners'],['diagonals','Diagonals'],['symbols','Symbols']]){const codes=familyCodes(family).filter(code=>!seen.has(code));codes.forEach(code=>seen.add(code));if(codes.length)groups.push({family,name,codes})}
+   for(const [family,name] of GLYPH_SHAPE_FAMILIES){const codes=familyCodes(family).filter(code=>!seen.has(code));codes.forEach(code=>seen.add(code));if(codes.length)groups.push({family,name,codes})}
    const codes=pairedCodes.filter(code=>!seen.has(code)&&graphicsCode(code));if(codes.length)groups.push({family:'other',name:'Other symbols',codes});
    if($('showAlphanumerics').checked)groups.push({family:'alphanumerics',name:'Letters & numbers',codes:[...Array.from({length:26},(_,i)=>[i+1,i+129,i+257,i+385]).flat(),...Array.from({length:10},(_,i)=>[i+48,i+176]).flat()]});
-  }else groups.push({family:$('glyphFamily').value,codes:familyCodes($('glyphFamily').value)??[]});
+  }else groups.push({family:activeGlyphFamily,codes:familyCodes(activeGlyphFamily)??[]});
   for(const group of groups){
    if(group.name){const heading=document.createElement('h3');heading.className='glyph-family';heading.textContent=group.name;palette.appendChild(heading)}
    for(const code of group.codes){

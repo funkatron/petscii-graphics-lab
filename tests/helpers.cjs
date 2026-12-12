@@ -32,11 +32,7 @@ async function reveal(page,selector){
   if(!await page.locator('#backgroundPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#backgroundKey').click();
  }
  else if(location.sidebar){
-  if(await page.locator('#glyphBackdrop').isVisible())await page.locator('#glyphClose').click();
   if(await page.locator('#sidebar').evaluate(e=>e.classList.contains('closed')))await page.locator('#toggle').click();
- }
- else if(['#tapPoints','#centerGuides','#symmetrySummary','#editorZoom','#symmetryMenu','#symMirror','#sym'].includes(selector)&&await page.locator('#glyphBackdrop').isVisible()){
-  await page.locator('#glyphClose').click();
  }
  if(location.mode){
   const tab=page.locator('[data-export-tab="'+location.mode+'"]');
@@ -58,6 +54,16 @@ async function openSettings(page){
 }
 async function closeSettings(page){
  if(await page.locator('#sidebar').evaluate(sidebar=>!sidebar.classList.contains('closed')))await page.locator('#toggle').click();
+}
+// The glyph tray (phase 4): an unpinned tray closes on an outside tap, and a tap on the picture only closes it.
+// Close it first, as a person would, before drawing on the part of the canvas it covers.
+async function closeUnpinnedTray(page){
+ if(await page.locator('#glyphPicker').isVisible()&&await page.locator('#glyphPin').getAttribute('aria-pressed')!=='true')await page.locator('#glyphClose').click();
+}
+// Pin or unpin the tray, opening it first. Portrait starts pinned until the person chooses.
+async function setTrayPinned(page,pinned){
+ if(await page.locator('#glyphPicker').isHidden())await page.locator('#glyphToggle').click();
+ if((await page.locator('#glyphPin').getAttribute('aria-pressed')==='true')!==pinned)await page.locator('#glyphPin').click();
 }
 async function ui(page,selector,method='click',...args){
  await reveal(page,selector);
@@ -141,4 +147,4 @@ async function setBrush(page, mode) {
     if (on !== want[id]) await key.click();
   }
 }
-module.exports={chooseInk,closeSettings,openSettings,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={chooseInk,closeSettings,closeUnpinnedTray,setTrayPinned,openSettings,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};

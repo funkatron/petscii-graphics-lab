@@ -275,6 +275,20 @@ Known limits: the message slot in the top strip is narrow at 1080 px until Phase
 
 ---
 
+### As built (0.39.1)
+
+Phase 4 shipped with these differences from the steps above.
+
+| Step | Plan | As built | Why |
+| --- | --- | --- | --- |
+| 1 | 292 px tall | `--tray-height: min(292px, 42vh)` | Keeps the picture usable on short landscape phones. |
+| 2 | “Recently used” tab | **Recent** | Keeps all eight tabs on one row at 1180 px. |
+| 3 | Letters & numbers toggle | Visible label shortened from **Show letters & numbers** to **Letters & numbers** | Same width reason. The id and rules are unchanged. |
+| 5 | Pinned takes a grid row | Portrait pinned order is picture, tray, tool row, dock | The tray stays next to the picture it serves. |
+| — | (not in plan) | A tap on the picture that closes an unpinned tray does not paint | The removed backdrop used to swallow that tap. |
+
+Below 900 px wide the tabs take their own row under the tray's title and buttons.
+
 ## Phase 5: Commands sheet
 
 **Goal.** One sheet holds every occasional command. Replaces the Project menu, the Machine menu, the Canvas popover and the temporary settings dialog.

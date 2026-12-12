@@ -62,13 +62,20 @@ Left-handed? Open **☰ → Workspace** and tick **Left-handed layout** to move 
 
 ## Choose glyphs
 
-The editor combines both authentic C64 source character sets in one palette. **Show letters & numbers** starts off, hiding letters and digits in both normal and inverse forms. Turn it on to see uppercase and lowercase together, alongside the full graphics palette. Symbols, punctuation, blank space, and graphic shapes remain available. The authentic solid block (ID 160) is included under **Blocks**.
+Tap **All glyphs** in the dock. The glyph tray rises over the bottom of the picture. Tap a glyph to choose it; the tray closes. The six newest glyphs also stay in the dock's recent strip, one tap away.
 
-The default **Browse glyphs → Grouped by shape** view brings similar shapes together across screen-code pages: **Blocks**, **Lines**, **Corners**, **Diagonals**, **Symbols**, then **Other symbols**. Corresponding inverse shapes sit beside each other.
+The editor combines both authentic C64 source character sets in one palette. **Letters & numbers** starts off, hiding letters and digits in both normal and inverse forms. Turn it on to see uppercase and lowercase together, alongside the full graphics palette. Symbols, punctuation, blank space, and graphic shapes remain available. The authentic solid block (ID 160) is included under **Blocks**.
 
-Choose one shape family, **Recently used**, or **Favorites** to narrow the view. Use **Show letters & numbers** to include them; in **Grouped by shape**, they appear in their own section. This filter also applies to Recently used and Favorites. Tap **☆** to add the selected glyph to Favorites. Favorites and recent selections are stored on this device.
+The tabs along the top of the tray choose what you see. The default **All shapes** tab brings similar shapes together across screen-code pages: **Blocks**, **Lines**, **Corners**, **Diagonals**, **Symbols**, then **Other symbols**. Corresponding inverse shapes sit beside each other.
 
-On wide screens, the picker sits beside the canvas. On smaller screens, it appears over the canvas and closes after selection. **Pin** keeps it beside the canvas where space allows. Close it with **✕**, **Escape**, or the shaded area outside the picker.
+Choose a shape family tab, **Recent**, or **Favorites** to narrow the view. Use the **Letters & numbers** switch at the end of the tab row to include them; in **All shapes**, they appear in their own section. This switch also applies to Recent and Favorites. Tap **☆** to add the selected glyph to Favorites. Favorites and recent selections are stored on this device.
+
+| Tray | What happens |
+| --- | --- |
+| Unpinned | It covers the bottom of the picture, and the picture stays where it is. It closes after you choose a glyph, or when you tap anywhere outside it. A tap on the picture only closes the tray; it does not paint. |
+| Pinned (pin button) | It takes its own space under the picture, and the picture shrinks to fit above it. It stays open after you choose, so you can keep drawing. |
+
+Portrait starts pinned, because there is spare height under the picture. Your Pin choice is then kept on this device. Close the tray with **✕**, **Escape**, or **All glyphs**.
 
 There is no character-set switch or separate lowercase option. Selecting a letter never changes shapes already in your drawing. The palette hides redundant source-bank copies while keeping inverse pairs together.
 
@@ -136,7 +143,7 @@ The C64 download panel checks readiness before downloading: dimensions, distinct
 2. Type in **Text to place** using the on-screen or physical keyboard. It is a one-line box in the top strip, in place of the zoom and Grid controls while **Text** is selected, so the on-screen keyboard does not cover it; Return still starts a new line. The canvas previews the C64 glyphs. Tap another cell to reposition the draft.
 3. Choose **Apply text** to place the whole draft as one undoable edit, or **Cancel text** to discard it.
 
-Uppercase, lowercase, digits and spaces use authentic C64 glyphs and the current brush ink. Typing does not enable **Show letters & numbers** in the palette. Spaces overwrite cells with the C64 space glyph.
+Uppercase, lowercase, digits and spaces use authentic C64 glyphs and the current brush ink. Typing does not turn on **Letters & numbers** in the palette. Spaces overwrite cells with the C64 space glyph.
 
 For keyboard-only placement, focus the canvas, use arrow keys to position the starting cell, then press **Enter** to focus text entry.
 
