@@ -7,7 +7,7 @@ async function openAnimationGroup(page){
  await page.locator('#animationDetails').evaluate(d=>{d.open=true});
 }
 async function openSidebarIfPhone(page){
- if(test.info().project.name==='ipad-portrait')await ui(page,'#toggle');
+ if(test.info().project.name.endsWith('ipad-portrait'))await ui(page,'#toggle');
 }
 test('animation glossary lives in the timing help panel',async({page})=>{
  await openSidebarIfPhone(page);

@@ -488,7 +488,7 @@ Install FFmpeg with your platform’s package manager, then run:
 npm test
 ```
 
-Playwright tests desktop Chromium and iPad WebKit in landscape and portrait. Tests inspect downloaded files, pixels, timing, saved projects, touch input, and undo/redo. Video checks decode output independently with FFmpeg/FFprobe. C64 checks execute downloaded PRGs with py65, using simulated KERNAL calls and a clock. Use a Python virtual environment if your platform requires one.
+Playwright tests desktop Chromium and Chromium at iPad landscape and portrait sizes on every run. A focused set of engine-sensitive tests runs on iPad WebKit weekly and on request (PR label `ci: webkit`); release tags run everything on WebKit. Tests inspect downloaded files, pixels, timing, saved projects, touch input, and undo/redo. Video checks decode output independently with FFmpeg/FFprobe. C64 checks execute downloaded PRGs with py65, using simulated KERNAL calls and a clock. Use a Python virtual environment if your platform requires one.
 
 `CHROMIUM_EXECUTABLE_PATH` can select a local Chromium executable. Standard development and CI use Playwright’s browser builds and the committed npm lockfile.
 
