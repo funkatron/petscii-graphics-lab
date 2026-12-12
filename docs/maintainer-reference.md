@@ -72,7 +72,7 @@ For drawing instructions, start with the [user guide](../README.md).
 
 - **Coverage.** Regression tests cover all 512 SVG symbols/fingerprint, known glyph shapes, both banks/inverse pixels in canvas/SVG/PNG, real Chromium touch dragging, real WebKit taps plus synthetic touch/pen streams, exports, storage, input rejection, resize, sidebar and undo. Physical iPad/Pencil verification remains a hardware check.
 
-Canvas size uses a sidebar fieldset; whole-grid actions live in `#canvasPopover` (opened from `#canvasTool` on the drawing strip). The sidebar **Background** fieldset (`#backgroundGroup`) keeps background, swap, and screen look only; brush ink is chosen only from the strip Ink popover (`#quickInkPalette`). Raskin review M3: one place per action, so Play/Pause is only the header `#quickPlay` and Return to drawing is only the stage banner `#returnDrawing`. Preserve control IDs (`#recolorDrawing`, `#border`, etc.) and project data during layout changes.
+Canvas size (`#canvasSizeForm`) and the whole-grid actions live in the Commands sheet's **Picture** column, with Swap ink and background and Screen look; brush ink is chosen only from the dock (`#quickInkPalette`). Raskin review M3: one place per action, so Play/Pause is only the header `#quickPlay` and Return to drawing is only the stage banner `#returnDrawing`. Preserve control IDs (`#recolorDrawing`, `#border`, etc.) and project data during layout changes.
 
 ## Animation and export
 
@@ -85,7 +85,7 @@ Canvas size uses a sidebar fieldset; whole-grid actions live in `#canvasPopover`
 
 - **Directions and waveforms.** Scroll source coordinates advance for left/up, retreat for right/down; frame count uses the chosen axis. Movement waves travel along the selected direction, shifting rows horizontally for up/down and columns vertically for left/right. Sample one periodic signed waveform, round displacement to whole cells and wrap. Sine starts at zero rising; triangle starts at zero rising; square starts high; sawtooth rises -1 to +1; reverse sawtooth falls +1 to -1. Color waves map phase plus signed cell offsets through their independent waveform into the eight-color ramp; default sawtooth retains the original exact integer ramp steps. Color effects never move glyphs. All outputs, including PRG, use the shared frame calculation.
 
-- **Editor semver.** User-visible releases bump `APP_VERSION` in `app-version.js` and the matching `version` field in `package.json`. Startup writes `Version x.y.z` to `#appVersion` (header) and `#editorVersion` (Project menu).
+- **Editor semver.** User-visible releases bump `APP_VERSION` in `app-version.js` and the matching `version` field in `package.json`. Startup writes `Version x.y.z` to `#appVersion` (Commands → About).
 - **Duration and independent rates.** `animation.seconds` sets the whole timeline (0.5/1/2/4/8/12 seconds, default 2). `motionCycles` and `colorCycles` independently select complete periods within that timeline from `ANIMATION_CYCLES` (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16; default 1). Hide each rate when its effect is disabled. Validate present values as numbers in that exact set. UI cycle `<select>` options are built from `ANIMATION_CYCLES` at startup. Remove the duration-linked speed slider. Snapshots, JSON, history, cached files and ZIP metadata preserve both rates. Video repetitions count complete timelines.
 
 - **Sampling and closure.** All formats and preview share `animationPlan`, `cyclePhase`, frames and centisecond-balanced durations. Preserve existing one-cycle frame timing. For multiple cycles, choose a uniform frame count divisible by the largest active power-of-two cycle count; each period then has an integer number of samples. Motion and color phases use independent modulo sample indices. Prefer each effect's existing per-cycle samples, bounded by the 20 ms frame budget. Require at least four samples per movement-wave/replay cycle and two for scrolling, inverse and color cycles. Warn and block preview/animation downloads if those minima cannot fit; never alias 16 cycles into a static or slower effect. An inactive rate does not impose a sampling restriction. Repeated replay reaches the finished picture at 75% of each cycle and holds it. Plain one-cycle replay retains its existing variable final hold.
@@ -207,7 +207,7 @@ These are per-cycle sampling targets. Independent cycle counts multiply those ta
 
 - **Download panel.** Header Download artwork opens a native responsive dialog with keyboard-accessible Image / Animation / C64 data tabs, format selection and exact grid-free output previews. Every tab shows a preview: Native program › Still drawing shows the picture centered on the machine screen (40 × 25, or 80 × 25 on VDC), and Selected animation adds Play preview. Retain one action per chosen format, existing download caches and snapshot isolation.
 
-  Project open/editable JSON download live in a separate Project menu. Dialog navigation must not alter art/history/playback. Escape closes only the top surface; dismissing downloads or ink must not also close the glyph panel. Closing it keeps export work running; progress and Cancel remain accessible outside it and inside when open.
+  Project open/editable JSON download live in the Commands sheet's Project column. Dialog navigation must not alter art/history/playback. Escape closes only the top surface; dismissing downloads or ink must not also close the glyph panel. Closing it keeps export work running; progress and Cancel remain accessible outside it and inside when open.
 
 - **Modal playback.** Animation and C64 Selected animation expose synchronized Play preview / Stop preview toggles. They share the derived frame clock and playback guards, but dialog playback (`previewTarget === 'dialog'`) renders only into `#downloadPreview`: the editor canvas, preview banner and header ▶ stay in drawing mode. Stop resets the modal to sample zero. C64 still output hides its toggle and shows the still picture on the machine screen; C64 animation uses eight pixels per cell and the canvas background, independent of modern export settings. Modal previews use the same sampled effects/timing as downloads; they do not simulate C64 execution speed. Opening Download pauses a playing editor preview (it stays paused, with Return to drawing, behind the dialog); starting dialog playback ends that editor preview. Closing the dialog, switching to Image, or choosing C64 Still drawing stops dialog playback; switching between Animation and C64 Selected animation keeps it.
 
@@ -396,11 +396,11 @@ The movement menu exposes one `scroll` UI option with all eight directions. `ani
 
 ### Phone workspace
 
-At widths up to 600px, or short viewports up to 1000px wide and 500px high, apply safe-area insets to the app. The shell keeps its parts: the rail is a row above the dock (the tools scroll sideways; Undo and Redo stay on screen), the dock drops the recent strip and shows the inks as one sideways-scrolling row, and the top strip puts the view controls on a second row with a thin fixed message line. Short phone landscape uses a rail two or three keys wide and visually hides the tool hint while retaining it for assistive technology. Below 361px the Machine and Download controls show icons and the two top-strip help buttons are hidden. `phone-workspace.spec.cjs` covers three phone sizes and their rotations with real erase/Undo actions, exact project comparison, exported PNG pixel checks and screenshot attachments. Headless viewport tests do not verify a physical notch, on-screen keyboard or finger reach.
+At widths up to 600px, or short viewports up to 1000px wide and 500px high, apply safe-area insets to the app. The shell keeps its parts: the rail is a row above the dock (the tools scroll sideways; Undo and Redo stay on screen), the dock drops the recent strip and shows the inks as one sideways-scrolling row, and the top strip puts the view controls on a second row with a thin fixed message line. Short phone landscape uses a rail two or three keys wide and visually hides the tool hint while retaining it for assistive technology. Below 361px **Commands** shows only its icon and the two top-strip help buttons are hidden. Below 481px the Commands sheet fills the screen as one scrolling column. `phone-workspace.spec.cjs` covers three phone sizes and their rotations with real erase/Undo actions, exact project comparison, exported PNG pixel checks and screenshot attachments. Headless viewport tests do not verify a physical notch, on-screen keyboard or finger reach.
 
 ### Canvas commands
 
-Raskin review M4. `#canvasTool` sits in the top strip beside Download artwork, apart from the tool rail, and carries a ▾ menu marker, so it does not read as a drawing tool. Opening the popover defaults **To ink** to the brush ink and **From ink** to the most-used other ink in scope, unless the user already chose them this session; `#replaceInkSummary` names both. `canvasScope()` limits Recolor and Replace to the selection when one exists (captured before `remember()`, which clears the selection); `magic-replace.js` takes an optional `inScope` filter. When the glyph picker is open, the popover is placed to its left so Replace glyph can pick from it. Covered by `magic-replace.spec.cjs` and `magic-replace.unit.mjs`.
+Raskin review M4. The whole-grid commands sit in Commands → Picture, apart from the tool rail, so they do not read as drawing tools. Opening the sheet defaults **To ink** to the brush ink and **From ink** to the most-used other ink in scope, unless the user already chose them this session; `#replaceInkSummary` names both. `canvasScope()` limits Recolor and Replace to the selection when one exists (captured before `remember()`, which clears the selection); `magic-replace.js` takes an optional `inScope` filter. When the glyph picker is open, the popover is placed to its left so Replace glyph can pick from it. Covered by `magic-replace.spec.cjs` and `magic-replace.unit.mjs`.
 
 ### Tool options and canvas hint
 
@@ -421,7 +421,7 @@ The page is four fixed parts (`styles/workspace.css` owns the grid). State chang
 
 | Part | Element | Holds | Rule |
 | --- | --- | --- | --- |
-| Top strip | `header` (48px) | `#toggle`, Machine, Project, save chip, `.strip-view` (`#dimensions`, `#status`, `#stageCanvasView`), `#canvasTool`, Download, `#quickPlay` | One row at 1080px and wider. `#status` takes the spare width and truncates. Below 1080px `.strip-view` takes a second row whole. |
+| Top strip | `header` (48px) | `#commandsButton`, `#projectIdentity` (project name and `#machineSummary`; opens Rename), save chip, `.strip-view` (`#dimensions`, `#status`, `#stageCanvasView`), `#quickPlay` | One row at 1080px and wider. `#status` takes the spare width and truncates. Below 1080px `.strip-view` takes a second row whole. |
 | Rail | `nav#toolRail` (76px) | `.tool-keys` (eight tools), then `.recovery-group` (Undo, Redo) | A column beside the stage; a row above the dock in portrait (`max-aspect-ratio:1/1`). `leftHanded` in `petscii-workspace-prefs` (class `left-handed` on `.app`) puts it on the right. |
 | Stage | `main.stage` | `#frame > #canvas`, then the 18px `#stageHint` line | The frame bezel is 4px so a 40 × 25 canvas reaches 1011px at 1180 × 820 and 800px at 820 × 1180 (`canvas-space.spec.cjs` requires 1000 and 780). |
 | Dock | `footer#brushDock` | `#brushGlyphKey`, `#brushInkKey`, `#recentStrip`, `#glyphToggle` (All glyphs), `#quickInkPalette`, `#tedLuma`, `#backgroundKey`, `#rectStyle` | Never scrolls at tablet sizes. Portrait puts the inks on their own 16 × 1 row. |
@@ -430,7 +430,8 @@ Things that float instead of taking space:
 
 | Element | Where | Rule |
 | --- | --- | --- |
-| `#sidebar` (editor settings) | Shares the stage's grid cell | Temporary until the Commands sheet (phase 5). Closed at start (`setSidebarOpen`). A pointer-down on the stage or Escape closes it. The rail stays reachable beside it. The app title and version live at its top. |
+| `#commandSheet` | Modal `<dialog>` over the whole app | Every occasional command; see [Commands sheet](#commands-sheet-redesign-phase-5). |
+| `#motionPanel` (Animation settings) | Shares the stage's grid cell | Temporary until the Motion tray (phase 6). Closed at start (`setMotionPanelOpen`). Opened by Commands → Animation settings, the preview banner and the Download dialog's animation link. A pointer-down on the stage, ✕ or Escape closes it. The rail stays reachable beside it. |
 | `#glyphPicker` | Tray along the bottom of the stage | Overlay when unpinned; own grid row when pinned; see Glyph panel above. |
 | `#previewBanner`, `.text-entry` | Cover `.strip-view` in the top strip | `#stageCanvasView` is `inert` during preview. Text entry sits at the top so an on-screen keyboard cannot cover it. |
 | `.selection-dock` | Over the stage | `placeSelectionBar()` puts it above the selection, below when there is no room above, and always inside the stage. It is positioned on selection changes, frame scroll and canvas resize. |
@@ -444,7 +445,31 @@ The larger canvas has millions of backing pixels on a high-density screen, so `p
 
 `#downloadDialog` keeps a fixed height; `#exportTabs` sits above the two-column layout, so switching tabs keeps tabs and Close in place.
 
-`canvas-space.spec.cjs` covers the canvas targets, slot stability (rail, dock and top-strip layout boxes across tools, selection, text, status, All glyphs, settings and preview) at five tablet and desktop sizes, the dock inks, Plus/4 brightness, Background, the recent strip, left-handed layout, the settings overlay and a short phone screen. The `reveal()` test helper closes the settings overlay before using a control outside it; a test that draws where the open overlay would cover the canvas calls `closeSettings(page)` first, as a person would.
+`canvas-space.spec.cjs` covers the canvas targets, slot stability (rail, dock and top-strip layout boxes across tools, selection, text, status, All glyphs, settings and preview) at five tablet and desktop sizes, the dock inks, Plus/4 brightness, Background, the recent strip, left-handed layout, the Animation settings panel and a short phone screen. The `reveal()` test helper opens the Commands sheet (and an inline form) for a control inside it and closes the sheet and the Animation panel before using a control outside them; `ui()` returns from the sheet after a choice or a setting, as a person would. A test that draws where the open panel would cover the canvas calls `closeMotionPanel(page)` first.
+
+### Commands sheet (redesign phase 5)
+
+`<dialog id="commandSheet">` holds every occasional command in five columns (`[data-column]`: project, picture, machine, download, settings). Rows are written in `index.html` and keep the ids their handlers and tests use (`#newProject`, `#recolorDrawing`, `#clear`, `#downloadOpen`…). `editor/command-sheet.js` reads them as one list:
+
+| Export | Does |
+| --- | --- |
+| `filterCommands(commands, query)` | Pure. Every word of the query must appear in a row's label or `data-keywords`, case-insensitive; original order. |
+| `isCommandShortcut(event)` | ⌘K / Ctrl+K with no other modifier. |
+| `initCommandSheet({$, onOpen})` | Open (`open({focusFilter, form, focus})`), close, inline forms (`[data-form]`), filter, backdrop tap, ⌘K. |
+| `addChoices(select, container, keywords)` | Shows a hidden `<select>` as choice rows (`#<select>-choice-<value>`, `aria-pressed`, “On”). A tap sets the value and dispatches `change`. |
+
+Rules:
+
+- An element with `data-closes` closes the sheet in the capture phase, before its own handler, so a handler may open another dialog or reopen the sheet (an invalid project name reopens it at Rename). The `close` listener resets the filter only if the sheet is still closed.
+- Choices and toggles keep the sheet open. `data-unavailable` (with `hidden`) keeps a row or group out of view and out of the filter: `#saveProject` or `#shareProject`, and `#displayPaletteField` on TED and VDC.
+- `syncCommandValues()` (the `onOpen` hook) refreshes the Rename and Canvas size values and the Replace-ink defaults.
+- Download rows carry `data-download="tab:format"`; their click opens `#downloadDialog`, selects the tab and sets `#stillFormat`, `#animationFormat` or `#c64Format`. Closing the Download dialog returns focus to `#commandsButton`.
+- Replace glyph borrows the glyph tray: `pickReplaceGlyph()` closes the sheet; `chooseGlyph()`, or closing the tray, reopens it at `#replaceGlyphForm`.
+- **Tap endpoints** is a saved setting (`tapEndpoints`) read by `stageHint.effectiveTapPoints(tool, preference, current)`: on for Line, Rect and Select when set; the keyboard and Move/Duplicate still turn taps on for themselves.
+- **Interface theme** (`interfaceTheme`: `machine` or `dark`) maps through `uiThemeFor(machine, interfaceTheme)` in `ui-themes.js`; the early script in `<head>` applies `dark` before first paint.
+- **Help topics** lists `helpPopovers.topicButtons()`; `helpPopovers.onShow(title, fn)` appends notes kept elsewhere on the page whichever button opened the topic.
+
+`command-sheet.unit.mjs` covers the filter and shortcut; `command-sheet.spec.cjs` covers visibility at 1180 × 820, one place per command, choices, Canvas size Undo, the filter, Tap endpoints, Animation settings and Help topics.
 
 ### Perspective floor horizon
 

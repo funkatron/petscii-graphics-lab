@@ -1,6 +1,6 @@
 # Interface redesign plan: canvas first
 
-**Status:** proposed, not started · **Written:** 11 December 2026 · **Against build:** 0.37.12 (`a597dcc`)
+**Status:** in progress (phases 1–5 shipped) · **Written:** 11 December 2026 · **Against build:** 0.37.12 (`a597dcc`)
 
 This plan turns the approved canvas-first mockups into small, separate pull requests. Each phase works alone and can ship alone. Do the phases in order.
 
@@ -323,6 +323,27 @@ Below 900 px wide the tabs take their own row under the tray's title and buttons
 
 - [ ] Each command has exactly one place in the interface.
 - [ ] No `<details>` menu remains in the top strip.
+
+### As built (0.39.2)
+
+Phase 5 shipped with these differences from the steps above.
+
+| Step | Plan | As built | Why |
+| --- | --- | --- | --- |
+| 1–2 | One command array in `index.html`, rendered by the module | The rows are written in `index.html`; `commandsFromSheet()` reads them back as one list for the filter | Each row keeps the id its handler and tests already use (`#newProject`, `#recolorDrawing`, `#downloadOpen`…), so no handler moved and no logic is duplicated. |
+| 2 | Picture: “Recolor whole picture” | **Recolor picture with brush ink** (**Recolor selection with brush ink** while a selection exists) | Says which ink is used. |
+| 2 | (not in plan) | **Border**, **Checkerboard** and **Animation settings** rows in Picture | They lived in the removed Canvas popover and settings panel and need one place. |
+| 2 | Download: seven formats | A **Download artwork** row first, then the seven format rows | Opens the dialog on its last tab; the format rows open it on their own tab and format. |
+| 5 | Typing on the drawing screen does not open the sheet | As planned; the filter is focused only by ⌘K / Ctrl+K, never by a tap | A tap would raise the iPad keyboard over the sheet. |
+| 6 | Remove the temporary settings panel | The panel keeps only Animation, as `#motionPanel` (Commands → Animation settings, the preview banner, and the Download dialog's animation link open it) | Phase 6 turns it into the Motion tray. The sidebar, ☰, Workspace, Canvas size, Colors and Help sections are gone. |
+| D7 | Tap endpoints in Commands | A saved setting (`tapEndpoints` in `petscii-workspace-prefs`) that applies to Line, Rect and Select | In the top strip it switched itself off when another tool was chosen; a setting in a sheet must not. |
+| D5 | Dark neutral theme | `data-ui-theme="dark"`, chosen in Settings and help → Interface theme, saved as `interfaceTheme` | Overrides the machine look on every machine; **Match the machine** restores it. |
+| — | (not in plan) | Replace glyph closes the sheet while the glyph tray is open, then reopens it at the form | A modal sheet would cover the tray. |
+| — | (not in plan) | The top strip shows the project name and machine as one button that opens Rename | Plan diagram: “name · machine · saved”. The machine name hides below 1300 px. |
+
+**Open item.** The second “Done when” line is not met: Symmetry is still a `<details>` in the top strip. Turning Grid and Symmetry into buttons was deferred from Phase 3 to this phase as a restyle; it is left for a follow-up so this pull request stays focused. Every other menu (Project, Machine, Canvas) is gone.
+
+Measured in Chromium at 1180 × 820: 45 rows, five columns, no scrolling while the inline forms are closed (`command-sheet.spec.cjs`).
 
 ---
 
