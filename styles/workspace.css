@@ -29,9 +29,13 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
  header .header-actions{margin-inline-start:auto}
  .strip-view{order:5;flex:1 0 100%;padding-inline-start:0;border-inline-start:0}
 }
+/* Phones: view controls on one row where they fit, with a thin fixed message line under them. */
 @media(max-width:600px){
- .strip-view{flex-wrap:wrap;height:auto;min-height:44px}
- .strip-view .stage-canvas-view{flex-wrap:wrap;justify-content:flex-start}
+ .strip-view{flex-wrap:wrap;height:auto;min-height:44px;row-gap:0}
+ .strip-view #dimensions{display:none}
+ .strip-view #status{order:9;flex:1 0 100%;height:16px;line-height:16px;font-size:.7rem}
+ .strip-view .stage-canvas-view{flex:1 1 auto;flex-wrap:wrap;justify-content:flex-start}
+ .strip-view .stage-view-symmetry-label{display:none}
 }
 
 /* Page grid: rail beside the stage. The settings overlay and glyph picker float over it. */
@@ -132,11 +136,43 @@ header #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;fon
  .color-grid.dock-inks{flex:1 0 100%;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:var(--dock-swatch);overflow-x:auto;scrollbar-width:none}
  .ted-luma{flex:1 0 100%;grid-template-columns:repeat(8,minmax(0,1fr))}
 }
-/* Short landscape phones: smaller dock keys so the picture keeps its height. */
+/* Short landscape phones: smaller dock keys, and a rail two keys wide, so every tool, Undo and Redo stay on screen. */
 @media(max-height:500px) and (orientation:landscape){
- :root{--dock-swatch:32px;--dock-key-height:64px;--dock-key-width:56px;--top-strip-height:44px}
+ :root{--dock-swatch:32px;--dock-key-height:64px;--dock-key-width:56px;--top-strip-height:44px;--rail-columns:2;--rail-width:calc(var(--rail-columns)*52px + 4px)}
+ #toolRail{padding:2px 0;gap:2px;overflow:hidden}
+ #toolRail .tool-keys{display:grid;grid-template-columns:repeat(var(--rail-columns),50px);gap:2px}
+ #toolRail .recovery-group{flex-direction:row;gap:2px;margin:auto 0 0}
+ #toolRail .tool-key{width:50px;min-width:50px;height:38px;min-height:38px}
  .recent-strip{display:none}
  #brushDock{gap:4px;padding:3px 6px}
  .color-grid.dock-inks{grid-template-columns:repeat(8,44px)}
  #stageHint{position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip-path:inset(50%)}
+}
+@media(max-height:360px) and (orientation:landscape){
+ :root{--rail-columns:3}
+}
+@media(max-height:500px) and (orientation:landscape) and (max-width:600px){
+ /* The message shares the view row here, so the top strip stays two rows. */
+ .strip-view #status{order:0;flex:1 1 0;height:auto;line-height:inherit}
+ .strip-view .stage-canvas-view{flex:none}
+}
+/* Very narrow phones: one row of icon-sized top-strip controls, one row of view controls. */
+@media(max-width:360px){
+ :root{--dock-key-width:50px}
+ header{padding:0 2px;column-gap:2px}
+ header .header-system,header .header-project,header .header-actions{padding-inline-start:0;border-inline-start:0;gap:2px}
+ header button,header #projectMenu>summary,header #machineMenu>summary{min-width:40px}
+ header .help-section>#projectMenu>summary{padding-inline:6px}
+ header .header-project .help-trigger,header .header-save-wrap .help-trigger{display:none}
+ header #machineMenu>#machineSummary{font-size:0;width:40px;max-width:40px;padding:0;overflow:hidden}
+ #machineSummary::before{content:"▣";font-size:16px;line-height:1}
+ header #downloadOpen{font-size:0;width:40px;max-width:40px;padding:0}
+ #downloadOpen::before{content:"⤓";font-size:18px;line-height:1}
+ header #canvasTool{width:40px;min-width:40px;max-width:40px}
+ .strip-view{column-gap:2px}
+ .strip-view .stage-canvas-view{gap:2px;flex-wrap:nowrap}
+ .strip-view #editorZoom{width:66px;min-width:0;padding-inline:4px}
+ .strip-view .stage-view-tap{font-size:.62rem}
+ #brushDock .rect-style>button{min-width:40px;padding:4px 2px!important;font-size:.62rem}
+ #backgroundKey{width:56px;min-width:56px;font-size:.56rem}
 }
