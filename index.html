@@ -792,12 +792,29 @@ function renderGrid(cells,inks=cellColors,colorPalette='pepto-pal'){
  }
  paintScreen(ctx,canvas,cellW/8,cellH/8);
 }
+// The editor shades at most SCREEN_LOOK_MAX_SCALE canvas pixels per glyph pixel. Shading cost grows with
+// every canvas pixel, and a large canvas on a high-density screen has millions; the look is defined per
+// glyph pixel, so shading a smaller copy and scaling it up looks the same. Exports shade at full size.
+const SCREEN_LOOK_MAX_SCALE=4;
 function paintScreen(context,target,pixelWidth,pixelHeight){
  const look=$('screenLook').value;
  if(look==='none')return;
- const image=context.getImageData(0,0,target.width,target.height);
- shadeScreenImage(image,look,pixelWidth,pixelHeight);
- context.putImageData(image,0,0);
+ const reduce=Math.max(pixelWidth,pixelHeight)/SCREEN_LOOK_MAX_SCALE;
+ if(reduce<=1){
+  const image=context.getImageData(0,0,target.width,target.height);
+  shadeScreenImage(image,look,pixelWidth,pixelHeight);
+  context.putImageData(image,0,0);
+  return;
+ }
+ const small=document.createElement('canvas');
+ small.width=Math.max(1,Math.round(target.width/reduce));small.height=Math.max(1,Math.round(target.height/reduce));
+ const smallContext=small.getContext('2d');smallContext.imageSmoothingEnabled=false;
+ smallContext.drawImage(target,0,0,small.width,small.height);
+ const image=smallContext.getImageData(0,0,small.width,small.height);
+ shadeScreenImage(image,look,pixelWidth*small.width/target.width,pixelHeight*small.height/target.height);
+ smallContext.putImageData(image,0,0);
+ context.save();context.clearRect(0,0,target.width,target.height);context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';
+ context.drawImage(small,0,0,target.width,target.height);context.restore();
 }
 function artworkPreview(target,cells,inks,cols,rows,background,colorPalette='pepto-pal',cellW=8,cellH=8,shade=false,backgroundMatte=null){
  target.width=cols*cellW;target.height=rows*cellH;const c=target.getContext('2d');c.clearRect(0,0,target.width,target.height);

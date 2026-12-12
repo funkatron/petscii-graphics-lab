@@ -438,6 +438,8 @@ Things that float instead of taking space:
 
 Plus/4 has 121 inks. The dock keeps all 121 swatches in `#quickInkPalette` and hides those outside one brightness (`tedLuma`, 0–7), leaving black and the 15 hues; `#tedLuma` holds eight brightness keys that change only which row is shown. The shown row follows the brush when its ink changes. The test helper `chooseInk` taps a brightness first when the wanted swatch is hidden.
 
+The larger canvas has millions of backing pixels on a high-density screen, so `paintScreen()` shades the editor canvas at most `SCREEN_LOOK_MAX_SCALE` (4) canvas pixels per glyph pixel and scales the result up; before this a Monitor look on a full iPad canvas took about 10 s per redraw. PNG, GIF, video and frame ZIP still shade at full size.
+
 `#downloadDialog` keeps a fixed height; `#exportTabs` sits above the two-column layout, so switching tabs keeps tabs and Close in place.
 
 `canvas-space.spec.cjs` covers the canvas targets, slot stability (rail, dock and top-strip layout boxes across tools, selection, text, status, All glyphs, settings and preview) at five tablet and desktop sizes, the dock inks, Plus/4 brightness, Background, the recent strip, left-handed layout, the settings overlay and a short phone screen. The `reveal()` test helper closes the settings overlay before using a control outside it; a test that draws where the open overlay would cover the canvas calls `closeSettings(page)` first, as a person would.
