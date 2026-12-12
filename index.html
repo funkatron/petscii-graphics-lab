@@ -1167,7 +1167,7 @@ function updateSymmetryChrome(){
 }
 let tapPoints=false,textOrigin=null;
 const toolNames={picker:toolIcons.TOOL_WORDS.picker,fill:toolIcons.TOOL_WORDS.fill,line:toolIcons.TOOL_WORDS.line,rectangle:toolIcons.TOOL_WORDS.rectangle,select:toolIcons.TOOL_WORDS.select,text:toolIcons.TOOL_WORDS.text};
-const toolBar=document.createElement('div');toolBar.setAttribute('role','group');toolBar.setAttribute('aria-label','Drawing tools');toolBar.className='tool-group';$('erase').after(toolBar);
+const toolBar=document.createElement('div');toolBar.setAttribute('role','group');toolBar.setAttribute('aria-label','Drawing tools');toolBar.className='tool-keys';$('erase').after(toolBar);
 $('glyphToggle').insertAdjacentHTML('afterend','<button id="brushGlyphKey" type="button" class="brush-key" aria-pressed="true">On</button>');$('inkQuick').insertAdjacentHTML('afterend','<button id="brushInkKey" type="button" class="brush-key" aria-pressed="true">On</button>');
 for(const [part,key] of [['glyphToggle','brushGlyphKey'],['inkQuick','brushInkKey']]){const pair=document.createElement('span');pair.className='brush-pair';$(part).before(pair);pair.append($(part),$(key))}
 function setBrushKeys(next){brushGlyphOn=next.glyphOn;brushInkOn=next.inkOn;writeWorkspacePrefs(prefsPayload());refresh();setStatus('Brush: '+({both:'glyph and ink',glyph:'glyph only',ink:'ink only'})[currentBrushMode()])}
