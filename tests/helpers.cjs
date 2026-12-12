@@ -51,18 +51,15 @@ async function reveal(page,selector){
  if(selector==='#png'||selector==='#svg')await page.locator('#stillFormat').selectOption(selector.slice(1));
  if(location.format)await page.locator('#animationFormat').selectOption(location.format);
 }
-// The settings panel floats over the stage. Close it after using one of its controls, as a person
-// does before drawing, so it never covers the canvas for the next step.
-async function closeSettings(page,selector){
- if(selector==='#toggle')return;
- const open=await page.locator('#sidebar').evaluate((sidebar,sel)=>!sidebar.classList.contains('closed')&&!!document.querySelector(sel)?.closest('#sidebar'),selector);
- if(open)await page.locator('#toggle').click();
+// The settings panel floats over the stage. reveal() closes it before using a control outside it.
+// Call this before drawing on a part of the canvas the panel would cover, as a person would.
+async function closeSettings(page){
+ if(await page.locator('#sidebar').evaluate(sidebar=>!sidebar.classList.contains('closed')))await page.locator('#toggle').click();
 }
 async function ui(page,selector,method='click',...args){
  await reveal(page,selector);
  const result=await page.locator(selector).first()[method](...args);
  if(method==='selectOption'&&['#columns','#rows'].includes(selector))await page.locator('#applyResize').click();
- await closeSettings(page,selector);
  return result;
 }
 const SAVE_PROJECT_SELECTOR = '#saveProject';

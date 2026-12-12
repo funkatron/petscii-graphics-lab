@@ -5,7 +5,8 @@ test('capture Commodore enclosure styling in the full editor viewport',async({pa
  await page.goto('/');
  await page.locator('.app[data-ready=true]').waitFor();
  await expect(page.locator('#canvas')).toBeVisible();
- await expect(page.getByRole('toolbar',{name:'Drawing controls'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Tools'})).toBeVisible();
+ await expect(page.getByRole('toolbar',{name:'Brush'})).toBeVisible();
  const theme=await page.evaluate(()=>({
   id:document.documentElement.dataset.uiTheme,
   trim:getComputedStyle(document.documentElement).getPropertyValue('--case-trim').trim(),
@@ -20,6 +21,7 @@ test('capture Commodore enclosure styling in the full editor viewport',async({pa
  await testInfo.attach('editor-panels-'+testInfo.project.name,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
  // Capture the actual animation preview, where the legacy theme previously leaked through.
  await page.locator('#glyphClose').click();
+ await page.locator('#toggle').click(); // Close settings: the overlay covers this part of the canvas.
  await page.locator('#canvas').click({position:{x:30,y:30}}); // Seed a cell: empty artwork cannot preview.
  await page.locator('#quickPlay').click();
  await expect(page.locator('#previewBanner')).toBeVisible();

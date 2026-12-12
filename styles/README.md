@@ -5,9 +5,10 @@ Stylesheets live under `styles/`, separate from application markup and rendering
 | File | Owns | Does not own |
 | --- | --- | --- |
 | [editor.css](editor.css) | Tokens, `html[data-ui-theme]` scopes, component **surfaces** (panels, fields, glyph keys, status text, pressed/active chrome) | Compact hit-target geometry, responsive breakpoints for chrome chrome packing |
-| [shell.css](shell.css) | Compact control **geometry**, tool-icon / selection-dock / help-trigger layout, header/strip alignment, responsive breakpoints | Theme colors (use tokens from `editor.css`) |
+| [shell.css](shell.css) | Compact control **geometry**, tool-icon / help-trigger layout, responsive breakpoints for controls | Theme colors (use tokens from `editor.css`) |
+| [workspace.css](workspace.css) | The **page grid** (redesign phase 3): top strip, tool rail, stage, brush dock, the floating settings overlay, glyph picker and selection actions, and their portrait and phone arrangements | Theme colors; control look |
 
-Link order in `index.html` is `editor.css` then `shell.css`. Shell may override geometry; it should not re-declare theme colors. Theme helpers live in [`ui-themes.js`](../ui-themes.js); machine and palette state lives in [`machine-modes.js`](../machine-modes.js) (see [machine modes](../docs/machine-modes.md)).
+Link order in `index.html` is `editor.css`, `shell.css`, then `workspace.css`. Shell may override geometry; it should not re-declare theme colors. Theme helpers live in [`ui-themes.js`](../ui-themes.js); machine and palette state lives in [`machine-modes.js`](../machine-modes.js) (see [machine modes](../docs/machine-modes.md)).
 
 ## Responsibilities
 
