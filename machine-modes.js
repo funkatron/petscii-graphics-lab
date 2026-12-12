@@ -302,7 +302,9 @@ export function readWorkspacePrefs() {
     const brushGlyph = saved?.brushGlyph !== false;
     const brushInk = saved?.brushInk !== false;
     const rectFilled = saved?.rectFilled === true;
-    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled};
+    // Left-handed layout puts the tool rail on the right.
+    const leftHanded = saved?.leftHanded === true;
+    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded};
   } catch {
     return {
       machine: MACHINE.C64,
@@ -313,11 +315,12 @@ export function readWorkspacePrefs() {
       brushGlyph: true,
       brushInk: true,
       rectFilled: false,
+      leftHanded: false,
     };
   }
 }
 
-export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled}) {
+export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded}) {
   try {
     localStorage.setItem(
       WORKSPACE_PREFS_KEY,
@@ -330,6 +333,7 @@ export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, c
         brushGlyph: brushGlyph !== false,
         brushInk: brushInk !== false,
         rectFilled: rectFilled === true,
+        leftHanded: leftHanded === true,
       }),
     );
   } catch {

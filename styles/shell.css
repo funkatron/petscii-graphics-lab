@@ -54,16 +54,12 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 /* Fixed tool-icon box must beat generic button padding (drawing strip uses 44px). */
 .tool-icon{width:38px;height:38px;padding:8px!important;display:inline-grid;place-items:center;box-sizing:border-box}
 .drawing-strip .tool-icon{width:44px;height:44px;min-width:44px;min-height:44px;padding:10px!important}
-.drawing-strip #canvasTool{display:inline-grid;place-items:center;width:44px;min-width:44px;max-width:44px}
 .tool-icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #quickglyph{display:none}
 .stagefoot{font-size:.8rem;min-height:1.6em}
 .note{font-size:.8rem}
-.selection-dock{height:46px;flex:none;overflow-x:auto;overflow-y:hidden}
-.selection-actions{width:max-content;min-width:100%;height:44px;flex-wrap:nowrap;padding:3px 0;background:transparent}
+.selection-dock{flex:none}
 .selection-actions button,.selection-actions span{flex-shrink:0}
-.stage{position:relative}
-.sidebar{transition:none}
 /* Compact help affordance geometry (colors in editor.css). */
 .help-trigger{width:28px;min-width:28px;min-height:28px;height:28px;padding:2px!important;border-radius:50%;font-size:.75rem;font-weight:bold}
 .menu-help-row{display:flex;justify-content:flex-end;margin:-2px 0 6px}
@@ -116,12 +112,6 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 #symmetryMenu>summary:active,#symmetryMenu>summary.symmetry-on{transform:none!important}
 .symmetry-chevron{font-size:1rem;line-height:1;opacity:.8;margin-left:2px}
 
-/* Brush keys (redesign phase 1): each key is joined to the button that shows what it controls. */
-.brush-pair{display:inline-flex;align-items:stretch}
-.brush-pair>button{min-height:44px;box-sizing:border-box}
-.brush-pair>button:first-child{border-top-right-radius:0!important;border-bottom-right-radius:0!important}
-.brush-pair>.brush-key{min-width:44px;padding:8px 6px!important;margin-left:-1px;border-top-left-radius:0!important;border-bottom-left-radius:0!important;font-size:.78rem;font-weight:600;transform:none!important}
-.brush-part-off #glyphPreview,.brush-part-off .color-chip{opacity:.3}
 .drawing-strip .tool-icon.tool-with-label{width:auto;display:inline-flex;align-items:center;gap:4px}
 /* Tool keys (redesign phase 2): a picture over a word, in one group that wraps as a unit. */
 .tool-keys{display:flex;flex-wrap:nowrap;gap:4px;align-items:stretch}
@@ -133,15 +123,9 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 .rect-style>button:first-child{border-top-right-radius:0!important;border-bottom-right-radius:0!important}
 .rect-style>button:last-child{border-top-left-radius:0!important;border-bottom-left-radius:0!important;margin-left:-1px}
 .rect-style.dimmed{opacity:.45}
-.brush-pair>button{min-height:56px}
-/* Below one-row width the tools take the second row whole; Canvas, Undo and Redo stay on the first row. */
-@media(max-width:1130px){
- .drawing-strip>.strip-end{order:1}
- .drawing-strip>.tool-keys{order:2;flex:1 0 100%;flex-wrap:wrap}
-}
 
-#inkPopover .dialog-heading,#canvasPopover .dialog-heading{align-items:center;gap:8px}
-#inkPopover .dialog-heading>button,#canvasPopover .dialog-heading>button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center}
+#backgroundPopover .dialog-heading,#canvasPopover .dialog-heading{align-items:center;gap:8px}
+#backgroundPopover .dialog-heading>button,#canvasPopover .dialog-heading>button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center}
 #canvasPopover .dialog-heading-lead{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
 #canvasPopover .dialog-heading-lead h2{flex:0 1 auto}
 #canvasPopover .dialog-heading-lead .help-trigger{flex:0 0 auto}
@@ -189,16 +173,9 @@ dialog button[hidden]{display:none!important}
 #c64Readiness p{margin:5px 0}
 #c64Readiness ul{padding-left:20px}
 
-@media(min-width:691px) and (max-width:900px){
- .sidebar{position:static;width:280px;box-shadow:none}
- .sidebar.closed{width:0;padding:0;visibility:hidden}
- .app-title h1{font-size:.95rem}
-}
 @media(max-width:600px){
  .drawing-strip{gap:4px}
  header{gap:6px}
- .app-title{min-width:0}
- .app-title h1{font-size:.8rem}
 }
 @media(max-height:500px) and (max-width:1000px) and (orientation:landscape){
  /* Retain the current-tool hint for assistive technology; help remains available. */
@@ -206,15 +183,9 @@ dialog button[hidden]{display:none!important}
  /* Short landscape keeps one header row and one drawing-strip row so the canvas keeps its height.
     Title hides, Machine becomes an icon, and Project moves into the sidebar. */
  header{flex-wrap:nowrap;min-height:44px;height:auto}
- .app-title{display:none}
  header .header-brand{flex:0 0 auto}
  #machineSummary{font-size:0;width:44px;min-width:44px;max-width:44px;padding:0;overflow:hidden}
  #machineSummary::before{content:"▣";font-size:16px;line-height:1}
- .drawing-strip{flex-wrap:nowrap}
- /* The tool group scrolls sideways here so the brush keys, Canvas, Undo and Redo stay on screen. */
- .drawing-strip>.tool-keys{order:0;flex-wrap:nowrap;overflow-x:auto;min-width:60px;flex:1 1 0;scrollbar-width:none}
- .drawing-strip>.strip-end{order:0}
- .drawing-strip>.brush-pair,.drawing-strip>.strip-end{flex:none}
  #projectMenuSlot:empty{display:none}
  #projectMenuSlot #projectMenu>summary{width:100%;box-sizing:border-box}
  #projectMenuSlot #projectMenu>.project-menu{position:static;width:auto;max-height:none;box-shadow:none;border:0;background:transparent;padding:8px 0 0}
@@ -223,50 +194,11 @@ dialog button[hidden]{display:none!important}
  /* Phones and short screens: smaller keys with their words kept, and one tool row that scrolls sideways, so the canvas keeps its height. */
  .tool-key{width:52px;min-width:52px;height:44px;min-height:44px;gap:1px;font-size:.62rem}
  .tool-key svg{width:17px;height:17px}
- .brush-pair>button,.rect-style>button{min-height:44px}
- .drawing-strip>.tool-keys{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0}
- .drawing-strip>.tool-keys>*{flex:none}
  .app{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
- .sidebar{position:absolute;left:0;top:0;bottom:0;z-index:5;width:min(320px,86%);box-shadow:12px 0 30px #0008}
- .sidebar.closed{transform:translateX(-100%);width:min(320px,86%);padding:10px;visibility:hidden}
- .stage{padding:6px;gap:5px}
- .canvas-frame{padding:5px}
 }
 
-/* Layout stability (Raskin review H1): state changes must not move stage controls.
-   Status and dimensions keep equal fixed slots so the centered view controls stay put;
-   the preview banner overlays the stage bar instead of inserting a row. */
-.stagebar{position:relative}
-.stagebar>.preview-banner{position:absolute;inset:0 36px 0 0;z-index:2;padding:0 4px;background:var(--stage-wash-top)}
-.stagebar>.preview-banner[hidden]{display:none}
 #previewLabel{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .preview-banner button{flex:none}
-@media(min-width:601px){
- .stagebar #dimensions,.stagebar #status{flex:0 0 clamp(64px,18%,220px);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .stagebar #status{text-align:right}
-}
-/* Tablet/desktop: one fixed footer row holds the tool hint and selection actions,
-   so choosing Select, Line or Rectangle does not resize the canvas. Phones and short
-   landscape screens keep the earlier behavior and give idle space to artwork. */
-.stage-footer{display:none}
-@media(min-width:601px) and (min-height:501px){
- .stage-footer{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-width:0;height:46px}
- .stage-footer>#stageHint{order:-1;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .stage-footer>.selection-dock{flex:0 1 auto;min-width:0}
- .stage-footer>.selection-dock:has(>.selection-actions[hidden]){visibility:hidden;width:0}
- /* Text entry: one line in the footer, replacing the hint while Text is active. */
- .stage-footer:has(>.text-entry:not([hidden]))>#stageHint{display:none}
- .stage-footer>.text-entry{flex:1 1 auto;min-width:0;max-height:none;height:42px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:3px 6px;overflow:hidden}
- .stage-footer>.text-entry[hidden]{display:none}
- .stage-footer>.text-entry>label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
- .stage-footer>.text-entry textarea{flex:1 1 45%;min-width:80px;height:34px;min-height:34px;max-height:34px;resize:none;padding:5px 8px;box-sizing:border-box}
- .stage-footer>.text-entry .row{flex:0 1 auto;min-width:0;margin:0;gap:6px;flex-wrap:nowrap}
- .stage-footer>.text-entry .note{flex:0 1 auto;min-width:0;max-width:32ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-}
-@media(max-width:600px),(max-height:500px){
- /* Reserve gesture actions before a drag, but give idle drawing tools the space. */
- .app:not(:has(#tool-select[aria-pressed=true],#tool-line[aria-pressed=true],#tool-rectangle[aria-pressed=true])) .selection-dock:has(>.selection-actions[hidden]){display:none}
-}
 /* Download dialog: fixed height so switching tabs keeps the tabs and Close in place. */
 @media(min-width:601px){
  #downloadDialog[open]{height:min(680px,calc(100dvh - 24px));box-sizing:border-box}
@@ -277,11 +209,6 @@ dialog button[hidden]{display:none!important}
  header #saveStatus[data-state=saved] .save-status-compact{color:var(--header-control-fg,var(--case-text))}
  header #saveStatus[data-state=failed] .save-status-compact{color:#ffe8e8}
 }
-/* Raskin review M4: Canvas commands sit with Undo/Redo, apart from drawing tools. */
-.drawing-strip .strip-end{display:flex;align-items:center;gap:4px;margin-left:auto;flex-shrink:0}
-.drawing-strip .strip-end>.recovery-group{margin-left:0}
-.drawing-strip #canvasTool{position:relative}
-.drawing-strip #canvasTool .tool-mode-chevron{position:absolute;right:2px;bottom:1px;font-size:.55rem;line-height:1;opacity:.7;pointer-events:none}
 /* Raskin review L3: small help buttons keep their look but get a ~40px touch area. */
 .help-trigger{position:relative}
 .help-trigger::after{content:'';position:absolute;inset:-6px;border-radius:50%}

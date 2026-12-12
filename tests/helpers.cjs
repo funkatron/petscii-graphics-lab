@@ -6,7 +6,7 @@ const test=base.extend({page:async({page},use)=>{
 async function contents(download){const chunks=[];for await(const c of await download.createReadStream())chunks.push(c);return Buffer.concat(chunks)}
 async function reveal(page,selector){
  const target=page.locator(selector).first();
- const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sidebar:!!e.closest('#sidebar'),canvas:!!e.closest('#canvasPopover'),mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
+ const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sidebar:!!e.closest('#sidebar'),canvas:!!e.closest('#canvasPopover'),background:!!e.closest('#backgroundPopover'),mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
  const opensCanvas=selector==='#canvasTool';
  if(!location.canvas&&!opensCanvas&&await page.locator('#canvasPopover').evaluate(el=>el.matches(':popover-open')))await page.evaluate(()=>document.getElementById('canvasPopover').hidePopover());
  if(location.dialog){if(!await page.locator('#downloadDialog').evaluate(e=>e.open)){
@@ -25,6 +25,9 @@ async function reveal(page,selector){
  }
  else if(location.canvas){
   if(!await page.locator('#canvasPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#canvasTool').click();
+ }
+ else if(location.background){
+  if(!await page.locator('#backgroundPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#backgroundKey').click();
  }
  else if(location.sidebar){
   if(await page.locator('#glyphBackdrop').isVisible())await page.locator('#glyphClose').click();
@@ -46,10 +49,18 @@ async function reveal(page,selector){
  if(selector==='#png'||selector==='#svg')await page.locator('#stillFormat').selectOption(selector.slice(1));
  if(location.format)await page.locator('#animationFormat').selectOption(location.format);
 }
+// The settings panel floats over the stage. Close it after using one of its controls, as a person
+// does before drawing, so it never covers the canvas for the next step.
+async function closeSettings(page,selector){
+ if(selector==='#toggle')return;
+ const open=await page.locator('#sidebar').evaluate((sidebar,sel)=>!sidebar.classList.contains('closed')&&!!document.querySelector(sel)?.closest('#sidebar'),selector);
+ if(open)await page.locator('#toggle').click();
+}
 async function ui(page,selector,method='click',...args){
  await reveal(page,selector);
  const result=await page.locator(selector).first()[method](...args);
  if(method==='selectOption'&&['#columns','#rows'].includes(selector))await page.locator('#applyResize').click();
+ await closeSettings(page,selector);
  return result;
 }
 const SAVE_PROJECT_SELECTOR = '#saveProject';
@@ -105,8 +116,14 @@ function project(grid,columns=grid.length,rows=1,extra={}){
  if(p.charset===1){const id=g=>g===''?g:g+256;p.grid=p.grid.map(id);p.selectedGlyph=id(p.selectedGlyph);if(p.drawingReplay)p.drawingReplay={...p.drawingReplay,base:p.drawingReplay.base.map(id),events:p.drawingReplay.events.map(([i,g])=>[i,id(g)])}}
  delete p.charset;return p;
 }
-// Brush ink has one control: the drawing-strip Ink popover (Raskin M3).
-async function chooseInk(page,index){await ui(page,'#inkQuick');await page.locator('#quickInkPalette button[data-ink="'+index+'"]').click()}
+// Brush ink has one control: the ink swatches in the dock.
+const TED_LUMA_LEVELS=8;
+async function chooseInk(page,index){
+ const swatch=page.locator('#quickInkPalette button[data-ink="'+index+'"]');
+ // Plus/4 shows one brightness row at a time; choose the row first, as a person would.
+ if(await swatch.isHidden())await page.locator('#tedLuma button[data-luma="'+((index-1)%TED_LUMA_LEVELS)+'"]').click();
+ await swatch.click();
+}
 /**
  * Set the two brush keys. `mode` is 'both', 'glyph' or 'ink'.
  * Keys that must be on are switched first, because the editor never allows both off.
@@ -120,4 +137,4 @@ async function setBrush(page, mode) {
     if (on !== want[id]) await key.click();
   }
 }
-module.exports={chooseInk,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={chooseInk,closeSettings,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
