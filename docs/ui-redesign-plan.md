@@ -69,7 +69,14 @@ Each row changes a rule in [AGENTS.md](../AGENTS.md) or an earlier owner decisio
 
 Phases 1 and 2 improve the current layout and do not depend on the rest. They answer the icon and hidden-mode complaints first.
 
-Every phase also needs: an `app-version.js` bump, a changelog entry, README control names updated, and an agent-log entry, as earlier pull requests did.
+Every phase also needs: an `app-version.js` bump, README control names updated, and an agent-log entry, as earlier pull requests did.
+
+**CI rules (since #247).** Every run uses three Chromium projects: `chromium`, `chromium-ipad` and `chromium-ipad-portrait`. WebKit runs only a focused set, on request.
+
+1. Add the `ci: webkit` label to every phase; each one changes layout, touch or canvas behavior.
+2. Classify each new spec file: add it to `WEBKIT_SPECS` in `scripts/ci-select-tests.cjs` if it depends on layout, canvas, touch, files or media export; otherwise add it to `ENGINE_NEUTRAL_SPECS` in `tests/ci-selection.unit.mjs`. `node --test tests/ci-selection.unit.mjs` fails until this is done.
+3. Remove a deleted spec from whichever list holds it.
+4. For portrait-only test branches use `project.name.endsWith('ipad-portrait')`, which matches both engines.
 
 ---
 
@@ -128,7 +135,7 @@ Every phase also needs: an `app-version.js` bump, a changelog entry, README cont
 ### Done when
 
 - [ ] No `<details class="tool-mode-menu">` remains in the page.
-- [ ] Draw, Fill and Pick obey the two keys in Chromium and both iPad WebKit projects.
+- [ ] Draw, Fill and Pick obey the two keys in `chromium`, `chromium-ipad` and `chromium-ipad-portrait`.
 - [ ] The canvas hint names the tool and the brush state.
 - [ ] One stroke is still one Undo step.
 
@@ -215,7 +222,7 @@ Every phase also needs: an `app-version.js` bump, a changelog entry, README cont
 ### Done when
 
 - [ ] No element with class `sidebar` exists.
-- [ ] The stability test passes in Chromium and both iPad WebKit projects.
+- [ ] The stability test passes in `chromium`, `chromium-ipad` and `chromium-ipad-portrait`, and in the focused WebKit run.
 - [ ] Artwork survives rotation and window resize (existing resize tests pass).
 
 ---
@@ -347,7 +354,7 @@ Every phase also needs: an `app-version.js` bump, a changelog entry, README cont
 ### Tests
 
 - `tests/touch-gestures.unit.mjs` for the classifier, including the cancel cases.
-- iPad WebKit: hold-pick loads the cell and paints nothing; a quick tap paints one cell; a two-finger tap undoes one stroke.
+- `chromium-ipad` and the focused WebKit run: hold-pick loads the cell and paints nothing; a quick tap paints one cell; a two-finger tap undoes one stroke.
 - Record Apple Pencil and palm behavior on a physical iPad; note the result in the pull request.
 
 ### Done when
