@@ -75,7 +75,6 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   // Capture reviewable iPad/desktop screenshots whenever the editor UI changes.
   if (changed(/^(index\.html|styles\/|ui-themes\.js$|assets\/)/)) {
     set.add('tests/6581-theme-screenshots.spec.cjs');
-    set.add('tests/tool-mode-screenshots.spec.cjs');
   }
   // Extracted shared modules affect multiple workflows, not just layout.
   if (changed(/^project-validation\.js$/)) {

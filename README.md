@@ -76,14 +76,24 @@ Glyph codes are hidden by default. Turn on **Character options → Show glyph co
 
 The compact drawing strip uses familiar tool icons with accessible names. The selected tool is highlighted. Undo and Redo stay together. Tap the question mark for drawing instructions.
 
-Paint, Pick and Fill keep their own icon. When you choose an option other than the first one, a small badge appears in the button's corner: a square for **Glyph only**, a drop for **Ink only**, a bar for **Background**. The line under the canvas always starts with the tool name, then the option, ink and action — for example, *Paint · Ink only · Light blue · Drag to draw*.
+**Brush keys.** An **On / Off** key sits beside **Glyphs** and another beside **Ink**. They say what the brush changes, and Paint, Fill and Pick all follow them.
+
+| Glyph key | Ink key | The brush changes |
+| --- | --- | --- |
+| On | On | Glyph and ink |
+| On | Off | Glyph only; each cell keeps its color |
+| Off | On | Ink only; each cell keeps its glyph |
+
+One key is always on. Turning off the only lit key turns the other on. Choosing a glyph or an ink turns its key on. The keys are remembered on this device.
+
+The line under the canvas always starts with the tool name, then the option, ink and action — for example, *Paint · Ink only · Light blue · Drag to draw*.
 
 | Tool | Action |
 | --- | --- |
-| Paint | Open the menu · **Glyph and ink** / **Glyph only** / **Ink only** · drag to draw |
-| Eraser | Drag to remove cells |
-| Pick | Open the menu · **Ink** / **Glyph** / **Background** · tap a cell to copy that value to the brush or shared background |
-| Fill | Open the menu · **Glyph + ink** / **Glyph only** / **Ink only** · tap a connected region; empty regions ignore ink when matching |
+| Paint | Drag to draw with the brush, following the brush keys |
+| Eraser | Drag to empty cells. The brush keys do not affect it |
+| Pick | Tap a cell to copy its glyph, its ink, or both into the brush, following the brush keys |
+| Fill | Tap a connected region to fill it with the brush, following the brush keys; empty regions ignore ink when matching |
 | Line / Rectangle | Drag to preview a straight line or outlined rectangle; release to apply |
 | Select | Drag a rectangular marquee, then drag inside it to move the region |
 | Text | Tap a starting cell, type, then choose Apply text |

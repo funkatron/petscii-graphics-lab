@@ -1,5 +1,11 @@
 # Agent log
 
+## 2026-12-11 — Brush keys replace tool option menus (0.38.0)
+
+**What:** Redesign phase 1 (`docs/ui-redesign-plan.md`). The hidden three-way menus on Paint, Pick and Fill are gone. Two visible keys, joined to **Glyphs** and **Ink**, say what the brush changes; Paint, Fill and Pick all follow them (`editor/brush-keys.js`). Owner decisions: Pick with both keys on copies glyph and ink; **Pick background from canvas** is removed; Eraser ignores the keys and always empties the cell. Keys persist in `petscii-workspace-prefs`. The ink popover now clamps to its measured width. Removed the Pick/Fill menu screenshot spec, smoke script and workflow.
+
+**Tested:** see the pull request for the commands and counts.
+
 ## 2026-12-11 — CI: Chromium at iPad sizes by default, WebKit on request
 
 **What:** Owner decision: stop running WebKit on every PR. New Playwright projects `chromium-ipad` and `chromium-ipad-portrait` (iPad viewports, touch, mobile emulation) run with `chromium` on every run. `ipad-touch`/`ipad-portrait` (WebKit) run a focused engine-sensitive set (`WEBKIT_SPECS`, 26 specs, 2 shards) with PR label `ci: webkit`, the manual `webkit` input and weekly (Mon 09:17 UTC); `v*` tags run the whole suite on WebKit (5 shards). `browserMatrix()` in `scripts/ci-select-tests.cjs` builds the job matrix; `tests/ci-selection.unit.mjs` requires every spec to be classified WebKit-focused or engine-neutral. `reveal()` in `tests/helpers.cjs` closes an open Project menu before clicking Download artwork (the header wraps in Chromium at iPad portrait and the menu covered the button). No app change, no version bump. Measurements and the paused shard/emulator/app-start plan: project doc `agents/plan-ci-speed-2026-12-11.md`.

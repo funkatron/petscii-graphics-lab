@@ -53,9 +53,9 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 .recovery-group{display:flex;gap:4px;margin-left:auto;flex-shrink:0}
 /* Fixed tool-icon box must beat generic button padding (drawing strip uses 44px). */
 .tool-icon{width:38px;height:38px;padding:8px!important;display:inline-grid;place-items:center;box-sizing:border-box}
-.drawing-strip .tool-icon,.drawing-strip .tool-mode-trigger,.drawing-strip .tool-mode-option{width:44px;height:44px;min-width:44px;min-height:44px;padding:10px!important}
+.drawing-strip .tool-icon{width:44px;height:44px;min-width:44px;min-height:44px;padding:10px!important}
 .drawing-strip #canvasTool{display:inline-grid;place-items:center;width:44px;min-width:44px;max-width:44px}
-.tool-icon svg,.tool-mode-trigger svg,.tool-mode-option svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tool-icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #quickglyph{display:none}
 .stagefoot{font-size:.8rem;min-height:1.6em}
 .note{font-size:.8rem}
@@ -116,20 +116,13 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 #symmetryMenu>summary:active,#symmetryMenu>summary.symmetry-on{transform:none!important}
 .symmetry-chevron{font-size:1rem;line-height:1;opacity:.8;margin-left:2px}
 
-.tool-mode-menu{position:relative;display:inline-flex;align-items:center;min-height:44px;border:0!important;background:transparent!important}
-.tool-mode-menu>summary.tool-mode-trigger{
- display:inline-grid;place-items:center;position:relative;
- margin:0;cursor:pointer;border-radius:9px!important;border:1px solid var(--case-edge);
- list-style:none;font:inherit;line-height:normal;box-sizing:border-box;
- transform:none!important;box-shadow:none!important;background:var(--case-raised);
-}
-.tool-mode-menu>summary::-webkit-details-marker{display:none}
-.tool-mode-menu>summary::marker{content:""}
-.tool-mode-menu>summary .tool-mode-chevron{position:absolute;right:2px;bottom:1px;font-size:.55rem;line-height:1;opacity:.7;pointer-events:none}
-.tool-mode-menu[open]>summary .tool-mode-chevron{transform:rotate(180deg)}
-.tool-mode-menu>summary:focus-visible{outline:3px solid var(--ui-focus-border);outline-offset:2px}
-.tool-mode-menu>summary.active{border-color:var(--ui-focus-border)}
-.tool-mode-menu .tool-mode-popover{top:calc(100% + 4px);right:0;left:auto}
+/* Brush keys (redesign phase 1): each key is joined to the button that shows what it controls. */
+.brush-pair{display:inline-flex;align-items:stretch}
+.brush-pair>button{min-height:44px;box-sizing:border-box}
+.brush-pair>button:first-child{border-top-right-radius:0!important;border-bottom-right-radius:0!important}
+.brush-pair>.brush-key{min-width:44px;padding:8px 6px!important;margin-left:-1px;border-top-left-radius:0!important;border-bottom-left-radius:0!important;font-size:.78rem;font-weight:600;transform:none!important}
+.brush-part-off #glyphPreview,.brush-part-off .color-chip{opacity:.3}
+.drawing-strip .tool-icon.tool-with-label{width:auto;display:inline-flex;align-items:center;gap:4px}
 
 #inkPopover .dialog-heading,#canvasPopover .dialog-heading{align-items:center;gap:8px}
 #inkPopover .dialog-heading>button,#canvasPopover .dialog-heading>button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center}
@@ -202,6 +195,9 @@ dialog button[hidden]{display:none!important}
  #machineSummary{font-size:0;width:44px;min-width:44px;max-width:44px;padding:0;overflow:hidden}
  #machineSummary::before{content:"▣";font-size:16px;line-height:1}
  .drawing-strip{flex-wrap:nowrap}
+ /* The tool group scrolls sideways here so the brush keys, Paint, Eraser, Undo and Redo stay on screen. */
+ .drawing-strip>[role=group][aria-label="Drawing tools"]{flex-wrap:nowrap!important;overflow-x:auto;min-width:44px;flex:1 1 0;scrollbar-width:none}
+ .drawing-strip>.brush-pair,.drawing-strip>button{flex:none}
  #projectMenuSlot:empty{display:none}
  #projectMenuSlot #projectMenu>summary{width:100%;box-sizing:border-box}
  #projectMenuSlot #projectMenu>.project-menu{position:static;width:auto;max-height:none;box-shadow:none;border:0;background:transparent;padding:8px 0 0}
@@ -252,13 +248,6 @@ dialog button[hidden]{display:none!important}
 @media(min-width:601px){
  #downloadDialog[open]{height:min(680px,calc(100dvh - 24px));box-sizing:border-box}
 }
-/* Preview consistency (Raskin review H2): every drawing tool looks unavailable during
-   read-only preview, including the Paint/Pick/Fill menu triggers that use aria-disabled. */
-.drawing-strip .tool-mode-trigger[aria-disabled=true]{cursor:default;opacity:.5}
-/* Tool option badge (Raskin review H3): visible on the button face, not only in its menu. */
-.tool-mode-menu>summary .tool-mode-badge{position:absolute;left:2px;top:2px;width:15px;height:15px;display:grid;place-items:center;border-radius:50%;background:var(--key-active);color:var(--text-on-accent);pointer-events:none}
-.tool-mode-menu>summary .tool-mode-badge svg{width:9px;height:9px;fill:currentColor;stroke:none}
-.tool-mode-menu>summary.active .tool-mode-badge{background:var(--text-on-accent);color:var(--key-active)}
 /* Raskin review M2: device save state reads as a word, not only an icon, where space allows. */
 @media(min-width:601px){
  header #saveStatus .save-status-compact{position:static;width:auto;height:auto;margin:0 10px 0 -6px;overflow:visible;clip-path:none;font-size:.8rem;font-weight:600}

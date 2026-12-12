@@ -1,14 +1,13 @@
 {
   "name": "petscii-graphics-lab",
-  "version": "0.37.16",
+  "version": "0.38.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "playwright test",
     "test:vice": "node --test --test-concurrency=1 tests/vice.integration.mjs",
     "test:vice:hosts": "node --test --test-concurrency=1 tests/vice-hosts.integration.mjs",
-    "test:vice:expanded": "node --test --test-concurrency=1 tests/vice-expanded.integration.mjs",
-    "screenshots:tool-modes": "node smoke/tool-mode-screenshots.mjs"
+    "test:vice:expanded": "node --test --test-concurrency=1 tests/vice-expanded.integration.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

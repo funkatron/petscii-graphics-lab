@@ -1,4 +1,4 @@
-const {test, expect, project, loadProject, download, ui} = require('./helpers.cjs');
+const {test, expect, project, loadProject, download, ui, setBrush} = require('./helpers.cjs');
 
 async function drag(page, cols, rows, a, b) {
   await page.locator('#canvas').evaluate((c, {cols, rows, a, b}) => {
@@ -16,7 +16,7 @@ async function drag(page, cols, rows, a, b) {
 
 async function armPaint(page, mode) {
   await page.locator('#paint').click();
-  await page.locator('#paintMenu .tool-mode-option[data-mode="' + mode + '"]').click();
+  await setBrush(page, mode);
 }
 
 test.beforeEach(async ({page}) => {
@@ -48,4 +48,53 @@ test('ink-only paint skips empty cells', async ({page}) => {
   await drag(page, 2, 2, [1, 0], [1, 0]);
   const p = JSON.parse(await download(page, '#saveProject'));
   expect(p.grid[1]).toBe('');
+});
+test('both keys on paints glyph and ink', async ({page}) => {
+  await armPaint(page, 'both');
+  await drag(page, 2, 2, [0, 1], [0, 1]);
+  const p = JSON.parse(await download(page, '#saveProject'));
+  expect(p.grid[2]).toBe(257);
+  expect(p.cellColors[2]).toBe(p.colors.ink);
+});
+
+test('eraser always empties the cell, whatever the keys say', async ({page}) => {
+  await armPaint(page, 'ink');
+  await page.locator('#erase').click();
+  await drag(page, 2, 2, [0, 0], [0, 0]);
+  const p = JSON.parse(await download(page, '#saveProject'));
+  expect(p.grid[0]).toBe('');
+});
+
+test('the brush can never have both keys off', async ({page}) => {
+  const glyphKey = page.locator('#brushGlyphKey');
+  const inkKey = page.locator('#brushInkKey');
+  await expect(glyphKey).toHaveAttribute('aria-pressed', 'true');
+  await expect(inkKey).toHaveAttribute('aria-pressed', 'true');
+  await glyphKey.click();
+  await expect(glyphKey).toHaveText('Off');
+  await expect(inkKey).toHaveText('On');
+  // Turning off the only lit key lights the other one.
+  await inkKey.click();
+  await expect(inkKey).toHaveAttribute('aria-pressed', 'false');
+  await expect(glyphKey).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('choosing an ink or a glyph turns its key back on', async ({page}) => {
+  await setBrush(page, 'glyph');
+  await page.locator('#inkQuick').click();
+  await page.locator('#quickInkPalette button').nth(14).click();
+  await expect(page.locator('#brushInkKey')).toHaveAttribute('aria-pressed', 'true');
+  await setBrush(page, 'ink');
+  if (await page.locator('#glyphPicker').isHidden()) await ui(page, '#glyphToggle');
+  await page.locator('#palette button').nth(1).click();
+  await expect(page.locator('#brushGlyphKey')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('key states survive a reload', async ({page}) => {
+  await setBrush(page, 'ink');
+  await page.reload();
+  await page.locator('.app[data-ready=true]').waitFor();
+  await expect(page.locator('#brushGlyphKey')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#brushInkKey')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#stageHint')).toHaveText(/^Paint · Ink only · /);
 });
