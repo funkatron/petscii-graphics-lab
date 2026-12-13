@@ -103,15 +103,19 @@ test('Tap endpoints is a saved setting that applies to Line, Rect and Select onl
  await expect(page.locator('#tapPoints')).toBeChecked();
 });
 
-test('the Animation settings command opens the panel and closes the sheet',async({page})=>{
- await page.locator('#commandsButton').click();
- await page.locator('#openAnimationSettings').click();
- await expect(page.locator('#commandSheet')).toBeHidden();
- await expect(page.locator('#motionPanel')).toBeVisible();
+// Edward could not find Animation settings inside Commands, so they have their own key beside Play.
+test('the Animation key beside Play opens and closes the settings panel',async({page})=>{
+ const key=page.locator('header .header-actions #openAnimationSettings');
+ await expect(key).toBeVisible();await expect(key).toHaveAccessibleName(/Animation/);
+ await expect(page.locator('#commandSheet #openAnimationSettings')).toHaveCount(0);
+ await key.click();
+ await expect(page.locator('#motionPanel')).toBeVisible();await expect(key).toHaveAttribute('aria-expanded','true');
  await expect(page.locator('#animationEffect')).toBeFocused();
- await page.locator('#motionPanelClose').click();
+ await key.click();
+ await expect(page.locator('#motionPanel')).toBeHidden();await expect(key).toHaveAttribute('aria-expanded','false');
+ await key.click();await page.locator('#motionPanelClose').click();
  await expect(page.locator('#motionPanel')).toBeHidden();
- await expect(page.locator('#commandsButton')).toBeFocused();
+ await expect(key).toBeFocused();
 });
 
 test('Help topics lists every help topic in words',async({page})=>{

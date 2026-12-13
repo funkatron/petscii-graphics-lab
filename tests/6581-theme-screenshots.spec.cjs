@@ -15,7 +15,7 @@ test('capture Commodore enclosure styling in the full editor viewport',async({pa
  expect(theme).toEqual({id:'c64c',trim:'#d4cbb7',highlight:'#c94e1a'});
  await testInfo.attach('editor-viewport-'+testInfo.project.name,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
  // Show the Animation settings and the glyph tray together where space allows.
- if(!(await page.locator('#motionPanel').isVisible())){await page.locator('#commandsButton').click();await page.locator('#openAnimationSettings').click()}
+ if(!(await page.locator('#motionPanel').isVisible())){await page.locator('#openAnimationSettings').click()}
  if(!(await page.locator('#glyphPicker').isVisible()))await page.locator('#glyphToggle').click();
  await expect(page.locator('#glyphPicker')).toBeVisible();
  await testInfo.attach('editor-panels-'+testInfo.project.name,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});

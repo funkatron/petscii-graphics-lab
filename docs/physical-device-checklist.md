@@ -50,7 +50,7 @@ This test decides whether the redesign keeps the read-only animation preview or 
 1. Open https://funkatron.github.io/petscii-graphics-lab/?monitorSpike=1 in Safari. A monitor with three lines of numbers appears in the lower right of the picture.
 2. Choose **Commands → Canvas size → Full screen · 40 × 25**, then **Apply size**.
 3. Draw something across most of the picture (a few minutes of scribbles is fine).
-4. For each effect below, open **Commands → Animation settings**, choose it, close the panel with **✕**, then draw for about 30 seconds while the monitor plays:
+4. For each effect below, tap **Animation** (beside **Play** in the top strip), choose it, close the panel with **✕**, then draw for about 30 seconds while the monitor plays:
    - Movement **Scroll**
    - Color animation **Plasma field** (Movement **Still drawing**)
    - Movement **Rotating cube**

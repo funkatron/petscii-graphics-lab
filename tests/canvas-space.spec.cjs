@@ -64,7 +64,7 @@ for(const [width,height] of [[810,1080],[1080,810],[1180,820],[820,1180],[1440,9
  await page.locator('#glyphClose').click();await expect(page.locator('#glyphPicker')).toBeHidden();
  // The Commands sheet and the Animation settings take no layout width.
  await page.locator('#commandsButton').click();await expect(page.locator('#commandSheet')).toBeVisible();expect(await geometry()).toEqual(initial);
- await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionPanel')).toBeVisible();expect((await geometry()).canvas).toEqual(initial.canvas);
+ await page.locator('#commandSheetClose').click();await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionPanel')).toBeVisible();expect((await geometry()).canvas).toEqual(initial.canvas);
  await page.locator('#motionPanelClose').click();await expect(page.locator('#motionPanel')).toBeHidden();
  // Preview covers the view controls instead of inserting a row above the canvas.
  await ui(page,'#quickPlay');await expect(page.locator('#previewBanner')).toBeVisible();
@@ -167,8 +167,8 @@ test('animation settings float over the stage, start closed, and close when draw
  const panel=page.locator('#motionPanel'),canvas=page.locator('#canvas');
  await expect(panel).toBeHidden();
  const box=await canvas.boundingBox();
- await page.locator('#commandsButton').click();await page.locator('#openAnimationSettings').click();
- await expect(page.locator('#commandSheet')).toBeHidden();await expect(panel).toBeVisible();await expect(page.locator('#animationEffect')).toBeFocused();
+ await page.locator('#openAnimationSettings').click();
+ await expect(panel).toBeVisible();await expect(page.locator('#openAnimationSettings')).toHaveAttribute('aria-expanded','true');await expect(page.locator('#animationEffect')).toBeFocused();
  expect(await canvas.boundingBox()).toEqual(box);
  // A stroke outside the panel closes it and still draws.
  await page.mouse.click(box.x+box.width-10,box.y+10);

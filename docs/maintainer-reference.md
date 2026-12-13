@@ -431,7 +431,7 @@ Things that float instead of taking space:
 | Element | Where | Rule |
 | --- | --- | --- |
 | `#commandSheet` | Modal `<dialog>` over the whole app | Every occasional command; see [Commands sheet](#commands-sheet-redesign-phase-5). |
-| `#motionPanel` (Animation settings) | Shares the stage's grid cell | Temporary until the Motion tray (phase 6). Closed at start (`setMotionPanelOpen`). Opened by Commands → Animation settings, the preview banner and the Download dialog's animation link. A pointer-down on the stage, ✕ or Escape closes it. The rail stays reachable beside it. |
+| `#motionPanel` (Animation settings) | Shares the stage's grid cell | Temporary until the Motion tray (phase 6). Closed at start (`setMotionPanelOpen`). Opened by the **Animation** key (`#openAnimationSettings`, beside Play; a second tap closes it), the preview banner and the Download dialog's animation link. A pointer-down on the stage, ✕ or Escape closes it. The rail stays reachable beside it. |
 | `#glyphPicker` | Tray along the bottom of the stage | Overlay when unpinned; own grid row when pinned; see Glyph panel above. |
 | `#previewBanner`, `.text-entry` | Cover `.strip-view` in the top strip | `#stageCanvasView` is `inert` during preview. Text entry sits at the top so an on-screen keyboard cannot cover it. |
 | `.selection-dock` | Over the stage | `placeSelectionBar()` puts it above the selection, below when there is no room above, and always inside the stage. It is positioned on selection changes, frame scroll and canvas resize. |

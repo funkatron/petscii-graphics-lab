@@ -2,7 +2,7 @@
 
 ## 2026-12-13 — Monitor spike fixes from the first iPad run (0.39.6)
 
-**What:** From Edward's first iPad results (iPad, Safari 27.0.1, 16 × 16): the monitor gets a ✕ (and a **Monitor** key to bring it back); stroke lag and a new “longest pause while drawing” cover the last 30 s, because the 2-second window had emptied by the time Copy results was tapped (every run read 0 ms); lag is measured with `performance.now()` at the next frame. Separately, `html` `colorScheme` now follows the interface theme (light for C64/C128, dark for Plus/4 and Dark neutral); it was `dark` on the light themes, which made WebKit draw dark selects with dark text.
+**What:** From Edward's first iPad results (iPad, Safari 27.0.1, 16 × 16): the monitor gets a ✕ (and a **Monitor** key to bring it back); stroke lag and a new “longest pause while drawing” cover the last 30 s, because the 2-second window had emptied by the time Copy results was tapped (every run read 0 ms); lag is measured with `performance.now()` at the next frame. Edward could not find Animation settings inside Commands, so the row moved out to an **Animation** key (`#openAnimationSettings`) beside Play; a second tap closes the panel, and taps on the monitor no longer close it. Separately, `html` `colorScheme` now follows the interface theme (light for C64/C128, dark for Plus/4 and Dark neutral); it was `dark` on the light themes, which made WebKit draw dark selects with dark text.
 
 **Tested:** see the pull request.
 
