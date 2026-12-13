@@ -36,7 +36,7 @@ async function reveal(page,selector){
   if(location.form&&await page.locator('#'+location.form).isHidden())await page.locator('[data-form="'+location.form+'"]').click();
  }
  else if(location.motion){
-  if(await page.locator('#motionPanel').evaluate(e=>e.classList.contains('closed'))){await openCommands(page);await page.locator('#openAnimationSettings').click()}
+  if(await page.locator('#motionPanel').evaluate(e=>e.classList.contains('closed'))){await page.locator('#openAnimationSettings').click()}
  }
  else if(location.symmetry){
   if(!await page.locator('#symmetryPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#symmetrySummary').click();
@@ -60,7 +60,7 @@ async function reveal(page,selector){
 // Animation settings float over the stage until the Motion tray (phase 6). reveal() closes them
 // before using a control outside them. Call these before drawing where the panel would cover the canvas.
 async function openMotionPanel(page){
- if(await page.locator('#motionPanel').evaluate(panel=>panel.classList.contains('closed'))){await openCommands(page);await page.locator('#openAnimationSettings').click()}
+ if(await page.locator('#motionPanel').evaluate(panel=>panel.classList.contains('closed'))){await page.locator('#openAnimationSettings').click()}
  await expect(page.locator('#motionPanel')).toBeVisible();
 }
 async function closeMotionPanel(page){

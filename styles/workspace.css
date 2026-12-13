@@ -19,6 +19,9 @@ header .header-brand{flex:none}
 /* Commands (redesign phase 5): the one way in to every occasional command. */
 #commandsButton{gap:6px;padding-inline:10px;font-weight:600}
 #commandsButton svg{flex:none}
+/* Animation settings key beside Play. */
+#openAnimationSettings{gap:6px;padding-inline:10px}
+#openAnimationSettings[aria-expanded=true]{background:var(--sym-summary-on-bg);color:var(--sym-summary-on-fg);border-color:var(--sym-summary-on-border)}
 /* Project name and machine: one button that opens Rename. The name is cut short rather than pushing the strip. */
 header .header-project{min-width:0;flex:0 1 auto}
 .project-identity{min-width:0;max-width:min(300px,26vw);gap:6px;padding-inline:10px;font-size:.8rem;justify-content:flex-start!important}
@@ -44,7 +47,7 @@ header .header-project{min-width:0;flex:0 1 auto}
 /* Phones: view controls on one row where they fit, with a thin fixed message line under them. */
 @media(max-width:600px){
  /* Commands keeps its picture and accessible name; the project name takes what is left of the row. */
- header #commandsButton .commands-word{display:none}
+ header #commandsButton .commands-word,header #openAnimationSettings .animation-word{display:none}
  .project-identity{max-width:none}
  header .header-project{flex:1 1 0}
  .strip-view{flex-wrap:wrap;height:auto;min-height:44px;row-gap:0}
@@ -274,3 +277,6 @@ header .header-project{min-width:0;flex:0 1 auto}
 .motion-monitor-readout{margin:0;font:600 .68rem/1.35 ui-monospace,monospace;white-space:pre-wrap}
 .motion-monitor-keys{display:flex;gap:4px}
 .motion-monitor-keys button{flex:1 1 0;min-height:38px;padding:0 4px!important;font-size:.72rem}
+.motion-monitor-spike[hidden],.motion-monitor-show[hidden]{display:none}
+.motion-monitor-keys #motionMonitorHide{flex:0 0 38px}
+.motion-monitor-show{position:absolute;right:8px;bottom:calc(var(--stage-hint-height) + 10px);z-index:6;min-height:44px}

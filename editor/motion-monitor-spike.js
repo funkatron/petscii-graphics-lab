@@ -19,8 +19,10 @@ export function trimSamples(samples, now, windowMs) {
  * - monitorFps: new monitor pictures per second; expectedFps: pictures per second the animation asks for
  * - drawMs: average cost of one monitor picture
  * - inputLagMs / worstInputLagMs: time from a finger or pointer move on the canvas to the next frame
+ * - drawingPauseMs: the longest pause between frames while a stroke was in progress
+ * `inputs` and `drawingGaps` cover a longer window than the rest (see DRAWING_WINDOW_MS).
  */
-export function summarize({ frames, draws, inputs }, windowMs, expectedFps) {
+export function summarize({ frames, draws, inputs, drawingGaps = [] }, windowMs, expectedFps) {
   const seconds = windowMs / 1000;
   let worstGapMs = 0;
   for (let i = 1; i < frames.length; i++) worstGapMs = Math.max(worstGapMs, frames[i].t - frames[i - 1].t);
@@ -35,6 +37,7 @@ export function summarize({ frames, draws, inputs }, windowMs, expectedFps) {
     drawMs,
     inputLagMs,
     worstInputLagMs,
+    drawingPauseMs: drawingGaps.reduce((worst, d) => Math.max(worst, d.ms), 0),
   };
 }
 
@@ -44,7 +47,8 @@ export function readoutText(summary, { everyFrame }) {
   const lines = [
     `Monitor ${r(summary.monitorFps)} fps` + (everyFrame ? ' (every frame)' : ` of ${r(summary.expectedFps)} needed`),
     `Page ${r(summary.pageFps)} fps · longest pause ${r(summary.worstGapMs)} ms`,
-    `Picture ${summary.drawMs.toFixed(1)} ms · stroke lag ${r(summary.inputLagMs)} ms (worst ${r(summary.worstInputLagMs)})`,
+    `Picture ${summary.drawMs.toFixed(1)} ms`,
+    `While drawing (last 30 s): stroke lag ${r(summary.inputLagMs)} ms (worst ${r(summary.worstInputLagMs)}) · longest pause ${r(summary.drawingPauseMs ?? 0)} ms`,
   ];
   return lines.join('\n');
 }
@@ -105,6 +109,8 @@ export function readEnvironment() {
 }
 
 const WINDOW_MS = 2000;
+// Stroke lag and pauses while drawing are kept longer, so they are still there when Copy results is tapped.
+const DRAWING_WINDOW_MS = 30000;
 const MONITOR_PX_PER_CELL = 8;
 
 /**
@@ -131,8 +137,24 @@ export function initMotionMonitorSpike({ stage, canvas, source, cells, count, de
     '<button type="button" id="motionMonitorPause" aria-pressed="false">Pause</button>' +
     '<button type="button" id="motionMonitorEvery" aria-pressed="false">Every frame</button>' +
     '<button type="button" id="motionMonitorCopy">Copy results</button>' +
+    '<button type="button" id="motionMonitorHide" aria-label="Hide the monitor" aria-expanded="true">✕</button>' +
     '</div>';
   stage.append(box);
+  // The monitor can be put away; a small Monitor key brings it back. Hidden, it keeps measuring.
+  const showKey = document.createElement('button');
+  showKey.type = 'button';
+  showKey.id = 'motionMonitorShow';
+  showKey.className = 'motion-monitor-show';
+  showKey.textContent = 'Monitor';
+  showKey.hidden = true;
+  stage.append(showKey);
+  function setHidden(hidden) {
+    box.hidden = hidden;
+    showKey.hidden = !hidden;
+    (hidden ? showKey : box.querySelector('#motionMonitorHide')).focus({ preventScroll: true });
+  }
+  box.querySelector('#motionMonitorHide').onclick = () => setHidden(true);
+  showKey.onclick = () => setHidden(false);
   const monitor = box.querySelector('#motionMonitorCanvas');
   const context = monitor.getContext('2d');
   const readout = box.querySelector('#motionMonitorReadout');
@@ -145,7 +167,11 @@ export function initMotionMonitorSpike({ stage, canvas, source, cells, count, de
   let everyFrame = false;
   let lastIndex = -1;
   let changed = true;
-  let samples = { frames: [], draws: [], inputs: [] };
+  let samples = { frames: [], draws: [], inputs: [], drawingGaps: [] };
+  let drawing = false;
+  // True from a stroke's first event until the frame after it ends, so a frame gap that spans a stroke counts.
+  let strokeInFrame = false;
+  let lastFrameTime = 0;
   let pendingInputs = [];
   let lastReadout = 0;
   let summary = summarize(samples, WINDOW_MS, 0);
@@ -164,6 +190,9 @@ export function initMotionMonitorSpike({ stage, canvas, source, cells, count, de
   // Stroke lag: from a move on the canvas to the frame that follows it.
   // Which kind of pointer drew (finger, Pencil, mouse), for the report.
   const input = { touch: 0, pen: 0, mouse: 0 };
+  canvas.addEventListener('pointerdown', () => { drawing = true; strokeInFrame = true; });
+  addEventListener('pointerup', () => { drawing = false; }, true);
+  addEventListener('pointercancel', () => { drawing = false; }, true);
   canvas.addEventListener('pointermove', (e) => {
     if (!e.buttons && e.pointerType !== 'touch') return;
     pendingInputs.push(e.timeStamp);
@@ -197,7 +226,12 @@ export function initMotionMonitorSpike({ stage, canvas, source, cells, count, de
 
   function tick(now) {
     samples.frames.push({ t: now });
-    for (const t of pendingInputs) samples.inputs.push({ t: now, ms: now - t });
+    if (strokeInFrame && lastFrameTime) samples.drawingGaps.push({ t: now, ms: now - lastFrameTime });
+    strokeInFrame = drawing;
+    lastFrameTime = now;
+    // performance.now(), not the frame's start time: Safari can stamp a move later than the frame start.
+    const handled = performance.now();
+    for (const t of pendingInputs) samples.inputs.push({ t: now, ms: Math.max(0, handled - t) });
     pendingInputs = [];
     if (!paused && s) {
       const index = frameIndex(now);
@@ -212,7 +246,8 @@ export function initMotionMonitorSpike({ stage, canvas, source, cells, count, de
     samples = {
       frames: trimSamples(samples.frames, now, WINDOW_MS),
       draws: trimSamples(samples.draws, now, WINDOW_MS),
-      inputs: trimSamples(samples.inputs, now, WINDOW_MS),
+      inputs: trimSamples(samples.inputs, now, DRAWING_WINDOW_MS),
+      drawingGaps: trimSamples(samples.drawingGaps, now, DRAWING_WINDOW_MS),
     };
     if (now - lastReadout > 500) {
       const expected = s ? count(s) / s.seconds : 0;

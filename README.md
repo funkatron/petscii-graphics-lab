@@ -34,7 +34,7 @@ The screen has four fixed parts. Controls stay in the same place whatever you ar
 
 | Part | Where | Holds |
 | --- | --- | --- |
-| Top strip | Along the top | **Commands**, the project name and machine, the save mark, messages, zoom, **Grid**, **Symmetry**, **Play** |
+| Top strip | Along the top | **Commands**, the project name and machine, the save mark, messages, zoom, **Grid**, **Symmetry**, **Animation**, **Play** |
 | Rail | Left edge (a row above the dock when the screen is upright) | The eight tools, then **Undo** and **Redo** |
 | Canvas | The middle | Your picture, as large as it fits |
 | Dock | Along the bottom | The **Glyph** and **Ink** brush keys, six recent glyphs, **All glyphs**, every ink, **Background**, and **Outline / Filled** for Rect |
@@ -46,7 +46,7 @@ Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every o
 | Column | Holds |
 | --- | --- |
 | **Project** | **New project**, **Open project**, **Open text grid**, **Rename**, **Save a copy**, **Trace a reference image** |
-| **Picture** | **Canvas size**, **Clear picture**, **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, **Swap ink and background**, **Screen look**, **Animation settings** |
+| **Picture** | **Canvas size**, **Clear picture**, **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, **Swap ink and background**, **Screen look** |
 | **Machine** | **Computer**, **Display palette** and **Cell shape** |
 | **Download** | **Download artwork**, then a shortcut for each format: **PNG image**, **SVG vector**, **Animated GIF**, **Video**, **PNG frames**, **Program**, **Disk image** |
 | **Settings and help** | **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Help topics**, **About** |
@@ -74,7 +74,7 @@ Prefer a quieter look? **Commands → Interface theme → Dark neutral** uses gr
 | Repeat strokes across an axis | **Symmetry** |
 | Reverse or restore an edit | **Undo** / **Redo** |
 | Change canvas dimensions | **Commands → Canvas size** |
-| Choose an animation | **Commands → Animation settings** (or **Play**, then **Animation settings**) |
+| Choose an animation | **Animation** (beside **Play** in the top strip) |
 | Keep or open editable artwork | **Commands → Project** |
 | Open a pasted or `.txt` glyph grid | **Commands → Open text grid**, or paste under **Download artwork → Raw bytes & text** |
 | Download a still, animation, or native program | **Commands → Download** |
@@ -247,7 +247,7 @@ The editor opens version 3 projects containing numeric glyph IDs across both sou
 
 Controls are grouped into **Timeline & preview**, **Movement**, **Color**, and **Backdrop**. Related wave options sit side by side; options appear only for the selected effect. Duration, movement/color/backdrop cycles and playback are together at the top. **Movement**, **Color**, and **Backdrop** stack: glyphs move, cell inks change, and the shared background can step independently. Direction pairs with waveform; wavelength pairs with height.
 
-1. Open **Commands → Animation settings**. They float over the canvas; tap **✕** or start drawing to close them.
+1. Tap **Animation** beside **Play** in the top strip. The settings float over the canvas; tap **Animation** again, **✕**, or start drawing to close them.
 2. Open **Animation glossary** in that section for a short primer on generated frames, cycles, and exports.
 3. Choose **Movement** and **Color animation** independently. For example, combine **Scroll horizontally** with **Rainbow wave**. Use **Still drawing** for color alone, or **Original colors** for movement alone.
 4. Set the direction and waveform controls that appear for your selected effects.
