@@ -844,7 +844,9 @@ function textGrid(){
  return formatTextGrid({columns:W,rows:H,grid,cellColors,colors,includeColors,colorDigits});
 }
 // Draw in backing-store pixels to avoid stale HiDPI transforms after WebKit canvas resizing.
-function renderGrid(cells,inks=cellColors,colorPalette='pepto-pal'){
+// renderGridTo draws a complete picture into any canvas (redesign phase 6: the Motion monitor uses it too).
+// gridLines draws the editor's cell outlines; a monitor leaves them out.
+function renderGridTo(ctx,canvas,cells,inks=cellColors,colorPalette='pepto-pal',{gridLines=true}={}){
  let fillInk=colors.background,backgroundMatte=null;
  if(!Array.isArray(cells)){colorPalette=cells.colorPalette||'pepto-pal';fillInk=cells.background??colors.background;backgroundMatte=cells.backgroundMatte||null;inks=cells.inks;cells=cells.cells}
  // Start each complete picture with fresh pixels and drawing state. WebKit can
@@ -859,7 +861,7 @@ function renderGrid(cells,inks=cellColors,colorPalette='pepto-pal'){
   // Paint cell backgrounds explicitly so WebKit retains them across animated redraws.
   const cellFill=backgroundMatte?inkFill(backgroundMatte[cellIndex],colorPalette):fill;
   ctx.fillStyle=cellFill;ctx.fillRect(xx,yy,cellW,cellH);
-  ctx.strokeRect(xx,yy,cellW,cellH);
+  if(gridLines)ctx.strokeRect(xx,yy,cellW,cellH);
   const g=cells[y*W+x];if(typeof g==='number'&&rom){
    // Draw bitmap runs directly: WebKit can retain stale pixels when cached
    // tile canvases are replaced during a color change after a workspace resize.
@@ -874,6 +876,7 @@ function renderGrid(cells,inks=cellColors,colorPalette='pepto-pal'){
  }
  paintScreen(ctx,canvas,cellW/8,cellH/8);
 }
+function renderGrid(cells,inks=cellColors,colorPalette='pepto-pal'){renderGridTo(ctx,canvas,cells,inks,colorPalette)}
 // The editor shades at most SCREEN_LOOK_MAX_SCALE canvas pixels per glyph pixel. Shading cost grows with
 // every canvas pixel, and a large canvas on a high-density screen has millions; the look is defined per
 // glyph pixel, so shading a smaller copy and scaling it up looks the same. Exports shade at full size.
@@ -1665,7 +1668,9 @@ function setSaveStatus(state,fullText,compactText){
  const icon=el.querySelector('.save-status-icon');
  if(icon)icon.textContent=state==='failed'?'!':'✓';
 }
-function autosave(){if(!initialized)return;try{localStorage.setItem(PROJECT_KEY,JSON.stringify(projectData()));setSaveStatus('saved','Saved on this device','Saved');$('saveFailure').hidden=true}catch{setSaveStatus('failed','Not saved — download a project backup','Not saved');$('saveFailure').hidden=false;setStatus('Autosave unavailable; download JSON to keep your work')}}
+// Code that follows the saved drawing (the phase 6 monitor spike) registers here; autosave runs 250 ms after edits settle.
+const afterAutosave=[];
+function autosave(){if(!initialized)return;for(const fn of afterAutosave)fn();try{localStorage.setItem(PROJECT_KEY,JSON.stringify(projectData()));setSaveStatus('saved','Saved on this device','Saved');$('saveFailure').hidden=true}catch{setSaveStatus('failed','Not saved — download a project backup','Not saved');$('saveFailure').hidden=false;setStatus('Autosave unavailable; download JSON to keep your work')}}
 function applyProject(data){
  stopAnimation();
  // Missing machine/palette: keep the current workspace host (do not force C64 / Pepto).
@@ -1907,6 +1912,18 @@ stageView.populateZoomSelect();stageView.attachWheelAndPan();
 $('leftHanded').checked=leftHanded;$('leftHanded').onchange=()=>{leftHanded=$('leftHanded').checked;applyLeftHanded();writeWorkspacePrefs(prefsPayload());setStatus(leftHanded?'Tools on the right':'Tools on the left')};
 $('centerGuides').checked=centerGuidesEnabled;$('centerGuides').onchange=()=>{centerGuidesEnabled=$('centerGuides').checked;writeWorkspacePrefs(prefsPayload());redraw()};
 $('showAlphanumerics').checked=false;syncMachineControls();updateAnimationOptions();updateColorUI();updateCanvasViewChrome();initialized=true;autosave();$('glyphPicker').inert=false;$('glyphToggle').disabled=false;$('motionPanel').inert=false;canvas.style.pointerEvents='';document.querySelector('.app').dataset.ready='true';drawPalette();requestAnimationFrame(fit);
+// Redesign phase 6 spike (throwaway, opt-in): ?monitorSpike=1 plays the animation in a small monitor while the
+// canvas stays editable, with timing readouts for a physical-iPad test. Without the switch nothing loads.
+if(new URLSearchParams(location.search).get('monitorSpike')==='1'){
+ const {initMotionMonitorSpike}=await import('./editor/motion-monitor-spike.js');
+ const monitorSpike=initMotionMonitorSpike({
+  stage:document.querySelector('.stage'),canvas,
+  source:()=>{const s=animationSource();return {...s,grid:s.grid.slice(),base:s.base.slice(),events:s.events.slice(),inks:s.inks.slice(),baseColors:s.baseColors.slice(),eventColors:s.eventColors.slice()}},
+  cells:animationCells,count:animationCount,delay:animationDelay,
+  draw:(context,target,frame)=>renderGridTo(context,target,frame,undefined,undefined,{gridLines:false}),
+ });
+ afterAutosave.push(monitorSpike.snapshot);
+}
 })();
 </script>
 </body>

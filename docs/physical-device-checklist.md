@@ -42,3 +42,26 @@ Record the device, OS version, browser, and date at the top of your notes.
 ## When something fails
 
 Note screen size, orientation, which control failed, and whether autosave still works. Compare with the matching Playwright spec name if one exists.
+
+## Phase 6 monitor test (iPad)
+
+This test decides whether the redesign keeps the read-only animation preview or replaces it with a small monitor that plays while you draw ([plan](ui-redesign-plan.md#phase-6-motion-tray-and-monitor), decision D6).
+
+1. Open https://funkatron.github.io/petscii-graphics-lab/?monitorSpike=1 in Safari. A monitor with three lines of numbers appears in the lower right of the picture.
+2. Choose **Commands → Canvas size → Full screen · 40 × 25**, then **Apply size**.
+3. Draw something across most of the picture (a few minutes of scribbles is fine).
+4. For each effect below, open **Commands → Animation settings**, choose it, close the panel with **✕**, then draw for about 30 seconds while the monitor plays:
+   - Movement **Scroll**
+   - Color animation **Plasma field** (Movement **Still drawing**)
+   - Movement **Rotating cube**
+5. After each, tap **Copy results** and paste the text into the chat. Also say whether drawing felt any different from usual.
+6. Tap **Every frame** and draw again; copy those results too. This shows the most the iPad can manage.
+
+| Reading | Pass |
+| --- | --- |
+| Monitor _n_ fps of _m_ needed | _n_ equals _m_ while you draw |
+| Every frame | Monitor at least 25 fps |
+| Page fps · longest pause | About 60 fps; longest pause under about 50 ms |
+| Stroke lag | Under about 30 ms; strokes still paint every cell you cross |
+
+Record the iPad model and iPadOS version with the results.
