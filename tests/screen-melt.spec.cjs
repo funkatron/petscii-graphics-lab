@@ -49,7 +49,7 @@ test.beforeEach(async ({page}) => {
 test('Screen melt shows its direction, drip pattern and stagger controls', async ({page}) => {
   await ui(page, '#animationEffect', 'selectOption', 'screen-melt');
   await expect(page.locator('#animationEffect')).toHaveValue('screen-melt');
-  await expect(page.locator('label[for=scrollDirection]')).toHaveText('Melt direction');
+  await expect(page.locator('#scrollDirectionLabel')).toHaveText('Melt direction');
   const directions = await page.locator('#scrollDirection option').evaluateAll((options) => options.map((option) => option.value));
   expect(directions).toEqual(['down', 'up']);
   await expect(page.locator('#scrollDirection')).toHaveValue('down');
