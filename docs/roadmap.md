@@ -320,6 +320,32 @@ Wave height shipped in PR #24; doubled movement range and independent color-wave
 - [x] Complete Chromium and both iPad WebKit CI layouts; released with PR #21.
 - [x] Open labeled text-grid files directly from Project with atomic validation and one-step Undo; released with PR #22.
 
+## UI review and cleanup — open
+
+Requested by Edward on 13 December 2026, after the canvas-first redesign (phases 1–6a). Do this as part of [plan Phase 8](ui-redesign-plan.md#phase-8-cleanup-and-guidance) or just before it.
+
+**Problems to fix**
+
+1. **Crowded buttons.** Many buttons sit edge to edge, or nearly so, with no visible gap. That makes them hard to tell apart and easy to mis-tap on iPad.
+2. **Toggles without a visible state.** Several on/off buttons look the same whether they are on or off. Some have `aria-pressed`, but no style matches them where they sit; the pressed styles in `styles/editor.css` cover only the header, `.drawing-strip`, the Animation panel, the glyph tray and dialogs.
+
+**Steps**
+
+1. Inventory every button and toggle in the top strip, rail, dock, glyph tray, Commands sheet, Animation panel, monitor and selection bar, at 1180 × 820, 820 × 1180 and 390 × 844, in all three themes. Record the gap between neighboring targets and whether each toggle shows its state.
+2. Set one spacing rule (a minimum gap between separate targets, using the existing spacing tokens) and apply it. Grouped controls that are deliberately joined (Undo/Redo, the ink grid) stay joined, but each group needs a clear outer edge.
+3. Give every toggle one pressed look, defined once in CSS (for example `button[aria-pressed=true]` across the shell), and make sure each toggle sets `aria-pressed` (or is a checkbox or switch). The state must not rely on color alone (WCAG 1.4.1); contrast for the pressed edge at least 3:1 (WCAG 1.4.11).
+4. Keep every control in its fixed slot (AGENTS.md layout stability) and keep canvas size unchanged: a 40 × 25 canvas stays at least 1000 px wide at 1180 × 820.
+5. Add Playwright checks: no two separate targets in the shell closer than the chosen gap, and every `[aria-pressed]` button looks different pressed and unpressed (compare computed styles).
+
+**Done when**
+
+- [ ] Inventory recorded (screenshots at the three sizes, each theme).
+- [ ] Spacing rule documented in `styles/README.md` and applied.
+- [ ] Every toggle shows its state visibly and to assistive technology.
+- [ ] Regression checks pass in `chromium`, `chromium-ipad` and `chromium-ipad-portrait`.
+
+Already fixed: the Motion monitor's **Pause** key (0.40.0) now shows its pressed state.
+
 ## Sidebar follow-up — in progress
 
 - [x] Group all animation timing in Timeline & preview; pair wavelength/height under each effect.

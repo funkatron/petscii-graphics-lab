@@ -482,7 +482,8 @@ header button[aria-pressed=true],.drawing-strip button[aria-pressed=true],
 .project-menu button[aria-pressed=true],dialog button[aria-pressed=true],
 .project-menu button.active,dialog button.active,
 #motionPreview[aria-pressed=true],
-#c64Preview[aria-pressed=true]{
+#c64Preview[aria-pressed=true],
+.motion-monitor-keys button[aria-pressed=true]{
  background:var(--key-active);color:var(--text-on-accent);border-color:var(--key-active-edge);
  box-shadow:var(--key-pressed-shadow);transform:translateY(2px);
 }
