@@ -2,7 +2,7 @@
 
 Written 13 December 2026. Supersedes `handoff-2026-12-12-redesign-phase-5.md`. Start a new chat with: “Read agents/handoff-2026-12-13-phase-6-plan.md and implement Phase 6a.”
 
-**Status:** Phase 6a is implemented in 0.40.0 (see `docs/ui-redesign-plan.md` → Phase 6 → As built (0.40.0)). Next is Phase 6b.
+**Status:** Phase 6a is implemented in 0.40.0 (see `docs/ui-redesign-plan.md` → Phase 6 → As built (0.40.0)). Phase 6b is implemented in 0.41.0 (same section, As built (0.41.0)). Next is Phase 7.
 
 ## State
 

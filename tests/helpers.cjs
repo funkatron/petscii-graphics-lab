@@ -14,9 +14,9 @@ async function openCommands(page){
 }
 async function reveal(page,selector){
  const target=page.locator(selector).first();
- const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sheet:!!e.closest('#commandSheet'),motion:!!e.closest('#motionPanel'),background:!!e.closest('#backgroundPopover'),symmetry:!!e.closest('#symmetryPopover'),form:e.closest('.command-form')?.id,mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
- // Animation settings float over the stage; close them before using a control outside them.
- if(!location.motion&&await page.locator('#motionPanel').evaluate(e=>!e.classList.contains('closed')))await page.locator('#motionPanelClose').click();
+ const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sheet:!!e.closest('#commandSheet'),motion:!!e.closest('#motionTray'),background:!!e.closest('#backgroundPopover'),symmetry:!!e.closest('#symmetryPopover'),form:e.closest('.command-form')?.id,mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
+ // The Motion tray (animation settings) overlays the stage; close it before using a control outside it.
+ if(!location.motion&&await page.locator('#motionTray').isVisible())await page.locator('#motionTrayClose').click();
  if(!location.sheet)await closeCommands(page);
  if(location.dialog){if(!await page.locator('#downloadDialog').evaluate(e=>e.open)){
   // Download artwork lives in Commands → Download.
@@ -36,7 +36,7 @@ async function reveal(page,selector){
   if(location.form&&await page.locator('#'+location.form).isHidden())await page.locator('[data-form="'+location.form+'"]').click();
  }
  else if(location.motion){
-  if(await page.locator('#motionPanel').evaluate(e=>e.classList.contains('closed'))){await page.locator('#openAnimationSettings').click()}
+  if(await page.locator('#motionTray').isHidden()){await page.locator('#openAnimationSettings').click()}
  }
  else if(location.symmetry){
   if(!await page.locator('#symmetryPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#symmetrySummary').click();
@@ -57,14 +57,14 @@ async function reveal(page,selector){
  if(selector==='#png'||selector==='#svg')await page.locator('#stillFormat').selectOption(selector.slice(1));
  if(location.format)await page.locator('#animationFormat').selectOption(location.format);
 }
-// Animation settings float over the stage until the Motion tray (phase 6). reveal() closes them
-// before using a control outside them. Call these before drawing where the panel would cover the canvas.
+// The Motion tray (phase 6b) overlays the stage unless pinned. reveal() closes it
+// before using a control outside it. Call these before drawing where the tray would cover the canvas.
 async function openMotionPanel(page){
- if(await page.locator('#motionPanel').evaluate(panel=>panel.classList.contains('closed'))){await page.locator('#openAnimationSettings').click()}
- await expect(page.locator('#motionPanel')).toBeVisible();
+ if(await page.locator('#motionTray').isHidden()){await page.locator('#openAnimationSettings').click()}
+ await expect(page.locator('#motionTray')).toBeVisible();
 }
 async function closeMotionPanel(page){
- if(await page.locator('#motionPanel').evaluate(panel=>!panel.classList.contains('closed')))await page.locator('#motionPanelClose').click();
+ if(await page.locator('#motionTray').isVisible())await page.locator('#motionTrayClose').click();
 }
 // The glyph tray (phase 4): an unpinned tray closes on an outside tap, and a tap on the picture only closes it.
 // Close it first, as a person would, before drawing on the part of the canvas it covers.
@@ -85,10 +85,13 @@ async function returnFromCommands(page,selector){
 }
 async function ui(page,selector,method='click',...args){
  await reveal(page,selector);
- // Machine, palette, cell shape, screen look and interface theme are choice rows backed by a hidden select.
+ // Machine, palette, cell shape, screen look and interface theme are choice rows backed by a hidden select;
  if(method==='selectOption'&&typeof args[0]==='string'){
-  const choice=page.locator('[data-choice-for="'+selector.slice(1)+'"][data-value="'+args[0]+'"]');
-  if(await choice.count()){await choice.click();await returnFromCommands(page,selector);return [args[0]]}
+  // The Motion tray's choice buttons work the same way. Tests may name an option by its value or its label.
+  const forValue=value=>page.locator('[data-choice-for="'+selector.slice(1)+'"][data-value="'+value+'"]');
+  let value=args[0],choice=forValue(value);
+  if(!await choice.count()){const byLabel=await page.locator(selector).first().evaluate((select,label)=>[...(select.options||[])].find(o=>o.label===label)?.value??null,value);if(byLabel!==null){value=byLabel;choice=forValue(value)}}
+  if(await choice.count()){await choice.click();await returnFromCommands(page,selector);return [value]}
  }
  const result=await page.locator(selector).first()[method](...args);
  if(method==='selectOption'&&['#columns','#rows'].includes(selector))await page.locator('#applyResize').click();

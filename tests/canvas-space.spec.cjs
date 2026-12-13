@@ -64,8 +64,8 @@ for(const [width,height] of [[810,1080],[1080,810],[1180,820],[820,1180],[1440,9
  await page.locator('#glyphClose').click();await expect(page.locator('#glyphPicker')).toBeHidden();
  // The Commands sheet and the Animation settings take no layout width.
  await page.locator('#commandsButton').click();await expect(page.locator('#commandSheet')).toBeVisible();expect(await geometry()).toEqual(initial);
- await page.locator('#commandSheetClose').click();await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionPanel')).toBeVisible();expect((await geometry()).canvas).toEqual(initial.canvas);
- await page.locator('#motionPanelClose').click();await expect(page.locator('#motionPanel')).toBeHidden();
+ await page.locator('#commandSheetClose').click();await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionTray')).toBeVisible();expect((await geometry()).canvas).toEqual(initial.canvas);
+ await page.locator('#motionTrayClose').click();await expect(page.locator('#motionTray')).toBeHidden();
  // The monitor floats over the stage; the canvas and the view controls stay put and usable.
  await ui(page,'#quickPlay');await expect(page.locator('#motionMonitor')).toBeVisible();
  expect(await canvas.boundingBox()).toEqual(initial.canvas);
@@ -164,7 +164,7 @@ test('left-handed layout moves the rail to the right and is remembered',async({p
 
 test('animation settings float over the stage, start closed, and close when drawing starts',async({page})=>{
  await ready(page,1180,820);await loadProject(page,FULL_SCREEN);
- const panel=page.locator('#motionPanel'),canvas=page.locator('#canvas');
+ const panel=page.locator('#motionTray'),canvas=page.locator('#canvas');
  await expect(panel).toBeHidden();
  const box=await canvas.boundingBox();
  await page.locator('#openAnimationSettings').click();

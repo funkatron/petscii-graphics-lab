@@ -109,12 +109,12 @@ test('the Animation key beside Play opens and closes the settings panel',async({
  await expect(key).toBeVisible();await expect(key).toHaveAccessibleName(/Animation/);
  await expect(page.locator('#commandSheet #openAnimationSettings')).toHaveCount(0);
  await key.click();
- await expect(page.locator('#motionPanel')).toBeVisible();await expect(key).toHaveAttribute('aria-expanded','true');
+ await expect(page.locator('#motionTray')).toBeVisible();await expect(key).toHaveAttribute('aria-expanded','true');
  await expect(page.locator('#animationEffect')).toBeFocused();
  await key.click();
- await expect(page.locator('#motionPanel')).toBeHidden();await expect(key).toHaveAttribute('aria-expanded','false');
- await key.click();await page.locator('#motionPanelClose').click();
- await expect(page.locator('#motionPanel')).toBeHidden();
+ await expect(page.locator('#motionTray')).toBeHidden();await expect(key).toHaveAttribute('aria-expanded','false');
+ await key.click();await page.locator('#motionTrayClose').click();
+ await expect(page.locator('#motionTray')).toBeHidden();
  await expect(key).toBeFocused();
 });
 

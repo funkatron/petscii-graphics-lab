@@ -7,7 +7,7 @@ test('letters reveal both cases without a whole-drawing character switch',async(
 });
 test('drawing controls stay reachable with settings hidden at phone width',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.reload();await page.locator('.app[data-ready=true]').waitFor();
- await expect(page.locator('#motionPanel')).toBeHidden();await expect(page.locator('#commandSheet')).toBeHidden();
+ await expect(page.locator('#motionTray')).toBeHidden();await expect(page.locator('#commandSheet')).toBeHidden();
  for(const id of ['commandsButton','glyphToggle','brushGlyphKey','brushInkKey','backgroundKey','paint','erase','undo','redo'])await expect(page.locator('#'+id)).toBeInViewport();
  await expect(page.locator('#symmetryMenu')).toBeVisible();
  await page.locator('#tool-line').click();await expect(page.locator('#symmetryMenu')).toBeVisible();await expect(page.locator('#symmetryMenu')).toHaveJSProperty('inert',true);
@@ -61,9 +61,9 @@ test('dock ink selection leaves settings and artwork alone, and is undoable',asy
  await loadProject(page,project([160,''],2,1,{selectedGlyph:160,cellColors:[2,14]}));
  await closeUnpinnedTray(page);
  const read=()=>page.locator('#canvas').evaluate(c=>[.25,.75].map(x=>Array.from(c.getContext('2d').getImageData(c.width*x,c.height*.5,1,1).data)));const before=await read();
- await expect(page.locator('#motionPanel')).toHaveClass(/closed/);
+ await expect(page.locator('#motionTray')).toBeHidden();
  for(const swatch of await page.locator('#quickInkPalette button').all())expect(await swatch.boundingBox()).toMatchObject({width:expect.any(Number),height:expect.any(Number)});
- await page.getByRole('button',{name:'Ink: Green',exact:true}).click();await expect(page.locator('#motionPanel')).toHaveClass(/closed/);await expect(page.locator('#stageHint')).toContainText('Green');expect(await read()).toEqual(before);
+ await page.getByRole('button',{name:'Ink: Green',exact:true}).click();await expect(page.locator('#motionTray')).toBeHidden();await expect(page.locator('#stageHint')).toContainText('Green');expect(await read()).toEqual(before);
  const box=await page.locator('#canvas').boundingBox();await page.locator('#canvas').click({position:{x:box.width*.95,y:box.height*.95}});
  // The next stroke uses the newly selected brush.
  const p=JSON.parse(await download(page,'#saveProject'));expect(p.cellColors).toEqual([2,5]);expect(p.grid).toEqual([160,160]);await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual([160,'']);await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject')).colors.ink).toBe(14);
