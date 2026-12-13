@@ -14,7 +14,7 @@ async function openCommands(page){
 }
 async function reveal(page,selector){
  const target=page.locator(selector).first();
- const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sheet:!!e.closest('#commandSheet'),motion:!!e.closest('#motionPanel'),background:!!e.closest('#backgroundPopover'),form:e.closest('.command-form')?.id,mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
+ const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sheet:!!e.closest('#commandSheet'),motion:!!e.closest('#motionPanel'),background:!!e.closest('#backgroundPopover'),symmetry:!!e.closest('#symmetryPopover'),form:e.closest('.command-form')?.id,mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
  // Animation settings float over the stage; close them before using a control outside them.
  if(!location.motion&&await page.locator('#motionPanel').evaluate(e=>!e.classList.contains('closed')))await page.locator('#motionPanelClose').click();
  if(!location.sheet)await closeCommands(page);
@@ -37,6 +37,9 @@ async function reveal(page,selector){
  }
  else if(location.motion){
   if(await page.locator('#motionPanel').evaluate(e=>e.classList.contains('closed'))){await openCommands(page);await page.locator('#openAnimationSettings').click()}
+ }
+ else if(location.symmetry){
+  if(!await page.locator('#symmetryPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#symmetrySummary').click();
  }
  else if(location.background){
   if(!await page.locator('#backgroundPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#backgroundKey').click();

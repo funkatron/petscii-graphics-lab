@@ -90,8 +90,8 @@ textarea{resize:vertical;width:100%;min-height:80px;background:var(--case-surfac
 .sym-mirror-row.tool-slot-inactive{opacity:.42;cursor:not-allowed}
 .stage-canvas-view #symmetryMenu::before{display:none}
 .stage-canvas-view .stage-view-symmetry-label{font-size:.72rem;font-weight:600;color:var(--stage-caption);text-shadow:var(--stage-caption-shadow)}
-.stage-canvas-view #symmetryMenu>summary{height:44px;padding:0 8px!important;color:var(--stage-caption);text-shadow:var(--stage-caption-shadow);background:transparent;border-color:transparent}
-.stage-canvas-view #symmetryMenu>summary.symmetry-on{border-color:var(--sym-summary-on-border);background:var(--sym-summary-on-bg);color:var(--sym-summary-on-fg);text-shadow:none}
+.stage-canvas-view #symmetryMenu>#symmetrySummary{height:44px;padding:0 8px!important;color:var(--stage-caption);text-shadow:var(--stage-caption-shadow);background:var(--sym-summary-bg);border-color:var(--sym-summary-border)}
+.stage-canvas-view #symmetryMenu>#symmetrySummary.symmetry-on{border-color:var(--sym-summary-on-border);background:var(--sym-summary-on-bg);color:var(--sym-summary-on-fg);text-shadow:none}
 .status{font-size:.77rem;color:var(--case-text)}
 #dimensions{font-size:.77rem;color:var(--stage-caption)}
 .canvas-frame{flex:1;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;padding:9px;touch-action:none;overscroll-behavior:contain}
@@ -610,10 +610,10 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=range]):focus{
  content:"";position:absolute;left:-9px;top:6px;bottom:6px;width:1px;
  background:var(--sym-divider);box-shadow:1px 0 var(--sym-divider-shine);pointer-events:none;
 }
-#symmetryMenu>summary{
+#symmetryMenu>#symmetrySummary{
  color:var(--sym-summary-fg);background:var(--sym-summary-bg);border:1px solid var(--sym-summary-border);
 }
-#symmetryMenu>summary.symmetry-on{
+#symmetryMenu>#symmetrySummary.symmetry-on{
  color:var(--sym-summary-on-fg);background:var(--sym-summary-on-bg);border-color:var(--sym-summary-on-border);
  box-shadow:var(--key-pressed-shadow);transform:translateY(2px);
 }
@@ -644,7 +644,7 @@ header #saveStatus,header .status,header .note,
 header .strip-view,header #dimensions,header .stage-canvas-view,header .stage-view-guides,header .stage-view-tap,header .stage-canvas-view .stage-view-symmetry-label,
 header .preview-banner,header #previewLabel{color:var(--chrome-label);text-shadow:none}
 header .strip-view>.preview-banner{background:var(--ui-case-bg)}
-header .stage-canvas-view #symmetryMenu>summary:not(.symmetry-on){color:var(--chrome-label);text-shadow:none}
+header .stage-canvas-view #symmetryMenu>#symmetrySummary:not(.symmetry-on){color:var(--chrome-label);text-shadow:none}
 .selection-dock,.strip-view>.text-entry{background:var(--ui-case-bg)}
 .context-help{
  background:var(--help-panel-bg);color:var(--help-panel-fg);border:2px solid var(--help-panel-border);
@@ -738,3 +738,11 @@ dialog details>summary:hover{color:var(--header-title)}
 #backgroundPopover .color-grid.ted-grid button{font-size:.55rem}
 /* Raskin review L4: summaries in animation sections use the full width. */
 .animation-section>.note{grid-column:1/-1}
+
+/* Symmetry options are a top-layer popover placed by positionSymmetryPopover(). */
+#symmetryPopover{position:fixed;inset:auto;margin:0;right:auto}
+/* Grid reads as a toggle key beside Symmetry; the checkbox stays the control and its accessible state. */
+.stage-canvas-view .stage-view-guides{height:44px;box-sizing:border-box;padding:0 10px;border:1px solid var(--sym-summary-border);border-radius:9px;background:var(--sym-summary-bg);color:var(--sym-summary-fg);font-weight:600}
+header .stage-canvas-view .stage-view-guides{color:var(--sym-summary-fg)}
+.stage-canvas-view .stage-view-guides:has(input:checked){background:var(--sym-summary-on-bg);color:var(--sym-summary-on-fg);border-color:var(--sym-summary-on-border)}
+.stage-canvas-view .stage-view-guides:has(input:focus-visible){outline:3px solid var(--ui-focus-border);outline-offset:2px}

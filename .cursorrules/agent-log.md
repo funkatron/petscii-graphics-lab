@@ -1,5 +1,11 @@
 # Agent log
 
+## 2026-12-12 — Symmetry and Grid as top-strip keys (0.39.3)
+
+**What:** Closes the last Phase 5 “Done when” line. `<details id="symmetryMenu">` became a slot holding `#symmetrySummary` (a button with `popovertarget`) and `#symmetryPopover` (`popover="auto"`, placed by `positionSymmetryPopover()`, `aria-expanded` kept in step). `syncSymmetryChrome` takes `refs.popover`. Grid's label is styled as a toggle key. Test helper `reveal()` opens the Symmetry popover for controls inside it.
+
+**Tested:** see the pull request.
+
 ## 2026-12-12 — Commands sheet and dark neutral theme (0.39.2)
 
 **What:** Redesign phase 5 (`docs/ui-redesign-plan.md`, “As built (0.39.2)”). `<dialog id="commandSheet">` holds every occasional command in five columns (Project, Picture, Machine, Download, Settings and help); `editor/command-sheet.js` owns filtering (`filterCommands`), ⌘K, inline forms and choice rows backed by the existing selects. Removed `#projectMenu`, `#machineMenu`, `#canvasTool`, `#canvasPopover`, `#toggle`, the sidebar and `#editorVersion`. Animation settings remain a floating panel (`#motionPanel`) until Phase 6. The top strip shows Commands, the project name and machine (opens Rename), the save mark, messages, view controls and Play. New saved keys in `petscii-workspace-prefs`: `tapEndpoints` and `interfaceTheme` (`machine` or `dark`). Dark neutral is `data-ui-theme="dark"` (decision D5). Test helpers: `openCommands`, `closeCommands`, `openMotionPanel`, `closeMotionPanel`; `reveal()` opens the sheet and forms; `ui()` clicks a choice row for `selectOption` on a sheet-backed select.

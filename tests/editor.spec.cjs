@@ -47,11 +47,11 @@ test('mirror glyph shapes reflects directional glyphs in symmetric copies',async
  await reveal(page,'#symMirror');
  await expect(mirror).toBeDisabled();
  await expect(page.locator('#symMirrorRow')).toBeVisible();
- await page.locator('#symmetryMenu').evaluate(e=>e.open=false);
+ await page.locator('#symmetryPopover').evaluate(e=>e.hidePopover());
  await ui(page,'#palette [data-g="233"]');
  await ui(page,'#sym','selectOption','both');
  await ui(page,'#symMirror','check');
- await page.locator('#symmetryMenu').evaluate(e=>e.open=false);
+ await page.locator('#symmetryPopover').evaluate(e=>e.hidePopover());
  await expect(page.locator('#stageHint')).toContainText('mirrored glyphs');
  const box=await page.locator('#canvas').boundingBox();
  await page.mouse.click(box.x+box.width*(1.5/16),box.y+box.height*(1.5/16));
@@ -60,7 +60,7 @@ test('mirror glyph shapes reflects directional glyphs in symmetric copies',async
  await expect.poll(saved).toEqual({tl:233,tr:223,bl:95,br:105,saved:true});
  await ui(page,'#undo');
  await ui(page,'#symMirror','uncheck');
- await page.locator('#symmetryMenu').evaluate(e=>e.open=false);
+ await page.locator('#symmetryPopover').evaluate(e=>e.hidePopover());
  await page.mouse.click(box.x+box.width*(1.5/16),box.y+box.height*(1.5/16));
  await expect.poll(saved).toEqual({tl:233,tr:233,bl:233,br:233,saved:false});
 });
