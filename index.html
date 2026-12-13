@@ -312,11 +312,11 @@ function setMotionTray(open){
 $('motionPin').onclick=()=>{motionPinned=!motionPinned;writeWorkspacePrefs(prefsPayload());syncTrayLayout();requestAnimationFrame(fit)};
 $('motionTrayClose').onclick=()=>{setMotionTray(false);$('openAnimationSettings').focus({preventScroll:true})};
 // An outside tap closes an unpinned Motion tray, as it does the glyph tray; a tap on the picture only closes it.
-// Play, the Animation key and the monitor keep it open, so a person can watch while changing settings.
+// Play, the Animation key, the monitor and popovers (help) keep it open, so a person can watch while changing settings.
 document.addEventListener('pointerdown',e=>{
  const tray=$('motionTray');
  if(tray.hidden||motionPinned||!(e.target instanceof Element))return;
- if(tray.contains(e.target)||e.target.closest('#openAnimationSettings,#quickPlay,.motion-monitor'))return;
+ if(tray.contains(e.target)||e.target.closest('#openAnimationSettings,#quickPlay,.motion-monitor,[popover]'))return; // Help opened from the tray is a popover.
  setMotionTray(false);
  if(frame.contains(e.target)){e.preventDefault();e.stopPropagation()}
 },true);
