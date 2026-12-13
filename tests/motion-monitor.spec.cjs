@@ -14,7 +14,8 @@ test('drawing while the monitor plays paints the grid as one undo step, and the 
  await page.clock.install();await scrollingProject(page);
  await ui(page,'#quickPlay');await expect(page.locator('#motionMonitor')).toBeVisible();
  await expect(page.locator('#motionMonitorCanvas')).toHaveJSProperty('width',32);await expect(page.locator('#motionMonitorCanvas')).toHaveJSProperty('height',8);
- await clickCell(page,2,0);expect(await grid(page)).toEqual([160,'',160,'']);
+ // Cell 1, not 2: [160,'',160,''] repeats every two cells, so a two-cell scroll would look unchanged.
+ await clickCell(page,1,0);expect(await grid(page)).toEqual([160,160,'','']);
  const first=await monitorPixels(page);await page.clock.runFor(500);expect(await monitorPixels(page)).not.toBe(first);
  await ui(page,'#undo');expect(await grid(page)).toEqual([160,'','','']);
  await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#motionMonitor')).toBeVisible();
@@ -36,7 +37,9 @@ test('holding the monitor shows the animation on the canvas; letting go restores
  await expect(canvas).toHaveAttribute('data-animation-frame','');
  await page.mouse.down();await page.clock.runFor(350);
  await expect(canvas).toHaveAttribute('data-animation-frame',/^\d+$/);
- await page.clock.runFor(400);expect(await canvas.evaluate(c=>c.toDataURL())).not.toBe(gridPixels);
+ // The fake clock also follows real time, so any frame may come up, including frame 0 (the unmoved picture);
+ // step until a moved frame shows on the canvas.
+ await expect.poll(async()=>{await page.clock.runFor(250);return canvas.evaluate(c=>c.toDataURL())}).not.toBe(gridPixels);
  await page.mouse.up();
  await expect(canvas).toHaveAttribute('data-animation-frame','');
  await expect.poll(()=>canvas.evaluate(c=>c.toDataURL())).toBe(gridPixels);
