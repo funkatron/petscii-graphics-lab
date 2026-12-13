@@ -100,7 +100,7 @@ test('a setting that cannot play keeps the monitor open with the warning under i
  const warning=page.locator('#motionWarning');
  await expect(warning).toBeVisible();await expect(warning).toContainText('Increase Loop duration');
  await expect(page.locator('#motionMonitor')).toBeVisible();await expect(page.locator('#quickPlay')).toBeDisabled();
- await expect(page.locator('#status')).not.toContainText('Increase Loop duration');
+ await expect(page.locator('#status')).not.toContainText('Increase Loop duration');await expect(page.locator('#status')).toContainText('Animation paused');
  await choice(page,'animationSeconds','4').click();
  await expect(warning).toBeHidden();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#motionMonitorCanvas')).not.toHaveAttribute('data-animation-frame','');

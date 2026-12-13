@@ -1209,7 +1209,7 @@ function showMonitorWarning(warning){
  if(animationPlaying)pauseAnimation();
  previewTarget='monitor';monitorOn=true;monitorWarning=warning;monitorHeld=false;
  sizeMonitor();renderGridTo(monitorContext,monitorCanvas,grid,undefined,undefined,{gridLines:false});monitorCanvas.dataset.animationFrame='';
- animationButtons();
+ animationButtons();setStatus('Animation paused');
 }
 function toggleAnimation(target='monitor'){
  const warning=animationPlan(animationSource()).warning;if(warning){if(target==='monitor')showMonitorWarning(warning);else setStatus(warning);return}
