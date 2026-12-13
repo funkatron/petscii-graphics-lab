@@ -426,15 +426,17 @@ The page is four fixed parts (`styles/workspace.css` owns the grid). State chang
 | Stage | `main.stage` | `#frame > #canvas`, then the 18px `#stageHint` line | The frame bezel is 4px so a 40 × 25 canvas reaches 1011px at 1180 × 820 and 800px at 820 × 1180 (`canvas-space.spec.cjs` requires 1000 and 780). |
 | Dock | `footer#brushDock` | `#brushGlyphKey`, `#brushInkKey`, `#recentStrip`, `#glyphToggle` (All glyphs), `#quickInkPalette`, `#tedLuma`, `#backgroundKey`, `#rectStyle` | Never scrolls at tablet sizes. Portrait puts the inks on their own 16 × 1 row. |
 
+**Motion tray choices (phase 6b).** `initMotionChoices(select, container, {values, pictures})` in `editor/motion-choices.js` shows a select's options as buttons (`data-choice-for`, `data-value`, `aria-pressed`). A tap sets the select's value and dispatches `change`, so the existing handlers, `animationSettings()`, snapshots and project validation are unchanged. `syncMotionChoices()` runs from `updateMotionSummary()` and rebuilds a row only when the select's options changed (machine color lists, effect-specific directions). Tests drive these selects through `ui(page, '#id', 'selectOption', value or label)`, which clicks the button when one exists.
+
 Things that float instead of taking space:
 
 | Element | Where | Rule |
 | --- | --- | --- |
 | `#commandSheet` | Modal `<dialog>` over the whole app | Every occasional command; see [Commands sheet](#commands-sheet-redesign-phase-5). |
-| `#motionPanel` (Animation settings) | Shares the stage's grid cell | Temporary until the Motion tray (phase 6). Closed at start (`setMotionPanelOpen`). Opened by the **Animation** key (`#openAnimationSettings`, beside Play; a second tap closes it) and the Download dialog's animation link. A pointer-down on the stage (except on the monitor), ✕ or Escape closes it. The rail stays reachable beside it. |
+| `#motionTray` (Animation settings, phase 6b) | Tray along the bottom of the stage | Same mechanics as the glyph tray: hidden at start (`setMotionTray`), overlay when unpinned, own grid row when pinned (`#motionPin`, saved as `motionPinned` in `petscii-workspace-prefs`, default `false`). Opened by the **Animation** key (`#openAnimationSettings`; a second tap closes it) and the Download dialog's animation link. Opening one tray closes the other (`syncTrayLayout()` sets `.layout.tray-pinned` and `.layout.tray-open`). An outside pointer-down closes it unpinned; on the picture it only closes (no paint). Play, the Animation key and the monitor do not close it. ✕ or Escape closes it. |
 | `#glyphPicker` | Tray along the bottom of the stage | Overlay when unpinned; own grid row when pinned; see Glyph panel above. |
 | `.text-entry` | Covers `.strip-view` in the top strip | Text entry sits at the top so an on-screen keyboard cannot cover it. |
-| `#motionMonitor` | Stage's lower-right corner, above the stage hint | Overlay (z-index 6: over the canvas, under `#motionPanel`); never takes layout width. Hidden until header ▶; ✕ hides it. |
+| `#motionMonitor` | Stage's lower-right corner, above the stage hint | Overlay (z-index 6: over the canvas, under the trays); never takes layout width. Hidden until header ▶; ✕ hides it. While a tray is open and unpinned (`.layout.tray-open:not(.tray-pinned)`) it sits `--tray-height` + 10px above the stage bottom, so it stays visible. When a setting change makes `animationPlan().warning` non-empty while it plays, `showMonitorWarning()` keeps it open, dims the still picture (`.blocked`) and shows the warning in `#motionWarning` instead of the status slot; the next valid change resumes playback. |
 | `.selection-dock` | Over the stage | `placeSelectionBar()` puts it above the selection, below when there is no room above, and always inside the stage. It is positioned on selection changes, frame scroll and canvas resize. |
 | `#backgroundPopover` | Above `#backgroundKey` | Native auto popover. |
 

@@ -25,7 +25,7 @@ test('compact disclosures and export tabs expose every format without changing a
  expect(await page.locator('#output').inputValue()).toBe(before);await page.locator('#downloadClose').click();await page.locator('#undo').click();expect(JSON.parse(await download(page,'#saveProject')).grid.every(g=>g==='')).toBe(true);await expect(page.locator('#undo')).toBeDisabled();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');
 });
 test('glyph picker is independent from tools, with single scrolling surface and responsive selection',async({page})=>{
- await expect(page.locator('#motionPanel #palette')).toHaveCount(0);await expect(page.locator('#commandSheet #palette')).toHaveCount(0);
+ await expect(page.locator('#motionTray #palette')).toHaveCount(0);await expect(page.locator('#commandSheet #palette')).toHaveCount(0);
  // Redesign phase 3: the picker is an overlay at every width and starts closed.
  await expect(page.locator('#glyphPicker')).toBeHidden();await page.locator('#glyphToggle').click();await expect(page.locator('#glyphPicker')).toBeVisible();
  // An unpinned tray closes after a choice. Portrait starts pinned and follows orientation until the
@@ -36,7 +36,7 @@ test('glyph picker is independent from tools, with single scrolling surface and 
  await page.locator('#glyphPicker').evaluate(e=>e.scrollBy(0,10000));expect(await page.locator('#glyphPicker').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);expect(await page.evaluate(()=>document.scrollingElement.scrollTop)).toBe(pageScroll);await page.setViewportSize(viewport);
  await page.getByRole('button',{name:'C64 glyph ID 64',exact:true}).click();await expect(page.locator('#quickglyph')).toHaveText('#64');
  await expect(page.locator('#glyphPicker')).toBeHidden();await expect(page.locator('#glyphToggle')).toBeFocused();
- await expect(page.locator('#motionPanel')).not.toBeVisible();await page.locator('#glyphToggle').click();await expect(page.locator('#glyphPicker')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('#glyphPicker')).toBeHidden();await expect(page.locator('#glyphToggle')).toBeFocused();
+ await expect(page.locator('#motionTray')).not.toBeVisible();await page.locator('#glyphToggle').click();await expect(page.locator('#glyphPicker')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('#glyphPicker')).toBeHidden();await expect(page.locator('#glyphToggle')).toBeFocused();
 });
 test('small-screen picker dismisses without painting and header stays within viewport',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.reload();await page.locator('.app[data-ready=true]').waitFor();

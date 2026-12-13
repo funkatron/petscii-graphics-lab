@@ -14,7 +14,7 @@ test('iPad real touch tap draws and scroll suppression stays within drawing regi
  test.skip(!isMobile,'Real touchscreen is enabled in iPad profiles');
  await page.locator('#canvas').tap({position:{x:20,y:20}});expect(await page.locator('#output').inputValue()).toContain('A0');
  const result=await page.evaluate(()=>{
-  const canvas=document.querySelector('#canvas'),panel=document.querySelector('#motionPanel');
+  const canvas=document.querySelector('#canvas'),panel=document.querySelector('#motionTray');
   const inside=new Event('touchmove',{bubbles:true,cancelable:true});canvas.dispatchEvent(inside);
   const outside=new Event('touchmove',{bubbles:true,cancelable:true});panel.dispatchEvent(outside);
   return {inside:inside.defaultPrevented,outside:outside.defaultPrevented,action:getComputedStyle(canvas).touchAction};
@@ -23,9 +23,9 @@ test('iPad real touch tap draws and scroll suppression stays within drawing regi
  // once it is taller than the stage (a short window guarantees that).
  const viewport=page.viewportSize();await page.setViewportSize({...viewport,height:480});
  await reveal(page,'#animationEffect');
- expect(await page.locator('#motionPanel').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeGreaterThan(0);
- await page.locator('#motionPanel').evaluate(e=>e.scrollBy(0,500));
- await expect.poll(()=>page.locator('#motionPanel').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ expect(await page.locator('#motionTray').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeGreaterThan(0);
+ await page.locator('#motionTray').evaluate(e=>e.scrollBy(0,500));
+ await expect.poll(()=>page.locator('#motionTray').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
  await page.setViewportSize(viewport);
 });
 test('native Chromium touch drag paints continuously without scrolling',async({page,browserName})=>{
@@ -47,7 +47,7 @@ test('resize, the Commands sheet, and reload preserve artwork including a 40 by 
  await expect(page.locator('#commandSheet')).toBeHidden();const closed=await page.locator('#canvas').boundingBox();
  await page.locator('#commandsButton').click();await expect(page.locator('#commandSheet')).toBeVisible();expect(await page.locator('#canvas').boundingBox()).toEqual(closed);
  await page.locator('#commandSheetClose').click();await openMotionPanel(page);expect(await page.locator('#canvas').boundingBox()).toEqual(closed);
- await closeMotionPanel(page);await expect(page.locator('#motionPanel')).toHaveClass(/closed/);
+ await closeMotionPanel(page);await expect(page.locator('#motionTray')).toBeHidden();
  await expect.poll(async()=>{const c=await page.locator('#canvas').boundingBox(),f=await page.locator('#frame').boundingBox();return c.width<=f.width&&c.height<=f.height}).toBe(true);
  await page.reload();
  await expect(page.locator('#dimensions')).toHaveText('40 × 25');expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual(before.grid);
@@ -70,8 +70,8 @@ test('transparent and black PNG backgrounds preserve expected pixels and resolut
 });
 test('narrow overlay closes fully and canvas remains usable',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.reload();
- await expect(page.locator('#motionPanel')).not.toBeVisible();await openMotionPanel(page);
- await closeMotionPanel(page);await expect(page.locator('#motionPanel')).not.toBeVisible();
+ await expect(page.locator('#motionTray')).not.toBeVisible();await openMotionPanel(page);
+ await closeMotionPanel(page);await expect(page.locator('#motionTray')).not.toBeVisible();
  const c=await page.locator('#canvas').boundingBox();await page.mouse.click(c.x+c.width*.5,c.y+c.height*.5);
  expect(await page.locator('#output').inputValue()).toContain('A0');
 });

@@ -6,7 +6,7 @@ Stylesheets live under `styles/`, separate from application markup and rendering
 | --- | --- | --- |
 | [editor.css](editor.css) | Tokens, `html[data-ui-theme]` scopes, component **surfaces** (panels, fields, glyph keys, status text, pressed/active chrome) | Compact hit-target geometry, responsive breakpoints for chrome chrome packing |
 | [shell.css](shell.css) | Compact control **geometry**, tool-icon / help-trigger layout, responsive breakpoints for controls | Theme colors (use tokens from `editor.css`) |
-| [workspace.css](workspace.css) | The **page grid** (redesign phase 3): top strip, tool rail, stage, brush dock, the Commands sheet (phase 5), the floating Animation settings panel, glyph picker and selection actions, and their portrait and phone arrangements | Theme colors; control look |
+| [workspace.css](workspace.css) | The **page grid** (redesign phase 3): top strip, tool rail, stage, brush dock, the Commands sheet (phase 5), the glyph and Motion trays (phase 4 and 6b) and selection actions, and their portrait and phone arrangements | Theme colors; control look |
 
 Link order in `index.html` is `editor.css`, `shell.css`, then `workspace.css`. Shell may override geometry; it should not re-declare theme colors. Theme helpers live in [`ui-themes.js`](../ui-themes.js); machine and palette state lives in [`machine-modes.js`](../machine-modes.js) (see [machine modes](../docs/machine-modes.md)).
 
@@ -85,7 +85,7 @@ Theme scopes override tokens. Prefer one winning color rule in `editor.css` over
 
 ## Shared form-control conventions
 
-Use the tokens in `editor.css` for all editor surfaces (Animation settings panel, glyph picker,
+Use the tokens in `editor.css` for all editor surfaces (Motion tray, glyph picker,
 Commands sheet, popovers, and dialogs). Avoid native white form surfaces or isolated
 hex-color overrides for routine controls.
 

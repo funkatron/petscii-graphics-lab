@@ -86,13 +86,6 @@ header .header-project{min-width:0;flex:0 1 auto}
 .strip-view>.text-entry .row{flex:0 1 auto;min-width:0;margin:0;gap:6px;flex-wrap:nowrap}
 .strip-view>.text-entry .note{flex:0 1 auto;min-width:0;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* Animation settings (temporary until the Phase 6 Motion tray): float over the stage at every width, closed at start. */
-/* The panel shares the stage's grid cell, so the rail (tools, Undo, Redo) stays reachable while it is open. */
-.motion-panel{position:relative;grid-column:2;grid-row:1;justify-self:start;align-self:stretch;min-height:0;z-index:9;width:min(320px,86%);box-sizing:border-box;box-shadow:12px 0 30px #0008;transition:none}
-.app.left-handed .motion-panel{grid-column:1}
-.motion-panel.closed{transform:translateX(-100%);width:min(320px,86%);padding:10px;visibility:hidden}
-.motion-panel-bar{display:flex;justify-content:flex-end;margin:0 0 4px}
-.motion-panel-bar>button{width:44px;min-width:44px;height:44px;padding:0}
 .check-row{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.84rem;cursor:pointer}
 .check-row input{width:20px;height:20px;margin:0;flex:none}
 
@@ -104,7 +97,31 @@ header .header-project{min-width:0;flex:0 1 auto}
 .app.left-handed .glyph-picker{grid-column:1}
 .layout.tray-pinned{grid-template-rows:minmax(0,1fr) var(--tray-height)}
 .layout.tray-pinned #toolRail{grid-row:1/3}
-.layout.tray-pinned .glyph-picker{grid-row:2;box-shadow:none}
+.layout.tray-pinned .glyph-picker,.layout.tray-pinned .motion-tray{grid-row:2;box-shadow:none}
+/* Motion tray (redesign phase 6b): the animation settings rise like the glyph tray; one tray is open at a time.
+   Pin and Close float over the right end of the Animation heading and stay there while the settings scroll. */
+.motion-panel.motion-tray{position:relative;inset:auto;grid-column:2;grid-row:1;justify-self:stretch;align-self:end;width:auto;height:var(--tray-height);min-height:0;margin:0;padding:0 10px 10px;box-sizing:border-box;border:1px solid var(--case-edge);border-bottom:0;border-radius:12px 12px 0 0;z-index:7;box-shadow:0 -8px 30px #0008;overflow-y:auto;overscroll-behavior:contain;transition:none}
+.motion-panel.motion-tray[hidden]{display:none}
+.app.left-handed .motion-panel.motion-tray{grid-column:1}
+.motion-tray-bar{position:sticky;top:0;z-index:2;height:0;display:flex;justify-content:flex-end;gap:6px;overflow:visible}
+.motion-tray-bar>button{flex:none;width:44px;min-width:44px;height:44px;margin-top:6px;padding:0!important}
+.motion-tray #animationDetails{margin-top:6px}
+.motion-tray .help-section>details>summary{min-height:44px;box-sizing:border-box;display:flex;align-items:center;padding-right:150px}
+.motion-tray .help-section>.help-trigger{right:104px;top:6px}
+/* Wide trays lay the sections out in columns, so Loop, Movement and Color show without scrolling. */
+.motion-tray #animationDetails>.group-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;align-items:start}
+.motion-tray #animationDetails>.group-body>*{margin:0}
+.motion-tray #animationDetails>.group-body>#animationWarning,.motion-tray #animationDetails>.group-body>.help-disclosure{grid-column:1/-1}
+#motionPin[aria-pressed=true]{background:var(--key-active);color:var(--text-on-accent);border-color:var(--key-active-edge);box-shadow:var(--key-pressed-shadow)}
+/* Choice rows: buttons for the common values, backed by the selects that animationSettings() reads. */
+.motion-choices{display:flex;flex-wrap:wrap;gap:6px}
+.motion-choices:empty{display:none}
+.motion-panel .motion-choices .motion-choice{flex:0 0 auto;min-width:44px;min-height:44px;padding:0 10px;font-size:.8rem;white-space:nowrap}
+.motion-panel .direction-choices .motion-choice{width:44px;padding:0;font-size:1.1rem}
+#scrollOptions{grid-column:1/-1}
+#animationBackdrop>.field:first-of-type{grid-column:1/-1}
+/* An overlay tray covers the bottom of the stage; the monitor rises above it so it stays in view. */
+.layout.tray-open:not(.tray-pinned) .motion-monitor{bottom:calc(var(--tray-height) + 10px)}
 .glyph-picker .picker-heading{top:0;padding:6px 0 4px;margin:0}
 .tray-bar{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin:0}
 .tray-bar h2{flex:none;margin:0 4px 0 0}
@@ -140,7 +157,7 @@ header .header-project{min-width:0;flex:0 1 auto}
 @media(max-aspect-ratio:1/1){
  :root{--dock-key-height:64px}
  .layout,.app.left-handed .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
- .stage,.app.left-handed .stage,.motion-panel,.app.left-handed .motion-panel,.glyph-picker,.app.left-handed .glyph-picker{grid-column:1;grid-row:1}
+ .stage,.app.left-handed .stage,.motion-panel.motion-tray,.app.left-handed .motion-panel.motion-tray,.glyph-picker,.app.left-handed .glyph-picker{grid-column:1;grid-row:1}
  #toolRail,.app.left-handed #toolRail{grid-column:1;grid-row:2;flex-direction:row;justify-content:flex-start;padding:4px 8px;overflow-x:auto;overflow-y:hidden}
  #toolRail .tool-keys,#toolRail .recovery-group{flex-direction:row}
  /* Narrow screens: the tools scroll sideways; Undo and Redo stay on screen. */
@@ -156,7 +173,7 @@ header .header-project{min-width:0;flex:0 1 auto}
  .ted-luma{order:10;grid-template-columns:repeat(8,32px)}
  /* Pinned in portrait: picture, then tray, then the tool row above the dock. */
  .layout.tray-pinned,.app.left-handed .layout.tray-pinned{grid-template-rows:minmax(0,1fr) var(--tray-height) auto}
- .layout.tray-pinned .glyph-picker,.app.left-handed .layout.tray-pinned .glyph-picker{grid-row:2}
+ .layout.tray-pinned .glyph-picker,.app.left-handed .layout.tray-pinned .glyph-picker,.layout.tray-pinned .motion-panel.motion-tray,.app.left-handed .layout.tray-pinned .motion-panel.motion-tray{grid-row:2}
  .layout.tray-pinned #toolRail,.app.left-handed .layout.tray-pinned #toolRail{grid-row:3}
 }
 /* Phones: brush keys, All glyphs and Background on one row; the inks scroll sideways in a single row. */
@@ -277,3 +294,5 @@ header .header-project{min-width:0;flex:0 1 auto}
 .motion-monitor-keys{display:flex;gap:4px}
 .motion-monitor-keys button{flex:1 1 0;min-height:44px;padding:0 4px!important;font-size:.72rem}
 .motion-monitor-keys #motionStop{flex:0 0 44px}
+.motion-monitor-warning{margin:0;max-width:100%;font-size:.75rem;line-height:1.3;color:var(--text)}
+.motion-monitor.blocked canvas{opacity:.45}

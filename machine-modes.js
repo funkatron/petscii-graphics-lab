@@ -304,10 +304,12 @@ export function readWorkspacePrefs() {
     const rectFilled = saved?.rectFilled === true;
     // Left-handed layout puts the tool rail on the right.
     const leftHanded = saved?.leftHanded === true;
+    // Motion tray Pin (redesign phase 6b): pinned trays take their own row under the picture.
+    const motionPinned = saved?.motionPinned === true;
     // Tap endpoints (Commands → Settings) applies to Line, Rect and Select.
     const tapEndpoints = saved?.tapEndpoints === true;
     const interfaceTheme = isInterfaceThemeId(saved?.interfaceTheme) ? saved.interfaceTheme : 'machine';
-    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, tapEndpoints, interfaceTheme};
+    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme};
   } catch {
     return {
       machine: MACHINE.C64,
@@ -319,6 +321,7 @@ export function readWorkspacePrefs() {
       brushInk: true,
       rectFilled: false,
       leftHanded: false,
+      motionPinned: false,
       tapEndpoints: false,
       interfaceTheme: 'machine',
     };
@@ -331,7 +334,7 @@ export function isInterfaceThemeId(id) {
   return INTERFACE_THEMES.includes(id);
 }
 
-export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, tapEndpoints, interfaceTheme}) {
+export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme}) {
   try {
     localStorage.setItem(
       WORKSPACE_PREFS_KEY,
@@ -345,6 +348,7 @@ export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, c
         brushInk: brushInk !== false,
         rectFilled: rectFilled === true,
         leftHanded: leftHanded === true,
+        motionPinned: motionPinned === true,
         tapEndpoints: tapEndpoints === true,
         interfaceTheme: isInterfaceThemeId(interfaceTheme) ? interfaceTheme : 'machine',
       }),

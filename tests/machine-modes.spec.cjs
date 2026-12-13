@@ -183,7 +183,7 @@ test('top strip holds Commands, the project and Play; occasional commands live i
  await expect(page.locator('header .header-actions')).toHaveAttribute('aria-label','Animation');
  await expect(page.locator('#sidebar')).toHaveCount(0);
  await expect(page.locator('header details')).toHaveCount(0);
- await expect(page.locator('#motionPanel')).toHaveAttribute('aria-label','Animation settings');
+ await expect(page.locator('#motionTray')).toHaveAttribute('aria-label','Animation settings');
  for(const id of ['commandsButton','projectIdentity','openAnimationSettings','quickPlay'])await expect(page.locator('#'+id)).toBeVisible();
  for(const id of ['newProject','workspaceMachineChoices','downloadOpen','recolorDrawing'])await expect(page.locator('#commandSheet #'+id)).toHaveCount(1);
  await expect(page.locator('#saveStatus .save-status-full')).toBeAttached();
@@ -214,12 +214,12 @@ test('the Animation key opens settings while the monitor plays, without stopping
  await loadProject(page,fixture());
  await ui(page,'#animationDetails');
  await ui(page,'#animationEffect','selectOption','scroll');
- await page.locator('#motionPanelClose').click();
+ await page.locator('#motionTrayClose').click();
  await ui(page,'#quickPlay');
  await expect(page.locator('#motionMonitor')).toBeVisible();
  await page.locator('#openAnimationSettings').click();
  await expect(page.locator('#animationDetails')).toHaveJSProperty('open',true);
- await expect(page.locator('#motionPanel')).not.toHaveClass(/closed/);
+ await expect(page.locator('#motionTray')).not.toBeHidden();
  await expect(page.locator('#motionMonitor')).toBeVisible();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
 });
 

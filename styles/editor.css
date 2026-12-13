@@ -36,7 +36,6 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.08rem;l
 .subtitle{font-size:.72rem;color:var(--case-muted);margin-top:3px}
 .layout{display:flex;flex:1;min-height:0;position:relative}
 .motion-panel{width:300px;flex:none;overflow-y:auto;overscroll-behavior:contain;background:var(--case-surface);border-right:1px solid var(--case-edge);padding:10px;transition:width .2s ease,padding .2s ease;scrollbar-width:thin}
-.motion-panel.closed{width:0;padding:0;border:0;overflow:hidden}
 /* Ink/background pickers are flush color tiles — not chrome buttons — so VIC and dense TED grids both read as one continuous palette. */
 .color-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:10px 0;border:1px solid var(--case-edge);border-radius:0;overflow:hidden;isolation:isolate}
 .color-grid button{
@@ -60,7 +59,6 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.08rem;l
 .glyph small{position:absolute;right:3px;bottom:1px;font:9px ui-monospace,monospace;color:var(--case-muted)}
 .glyph canvas{pointer-events:none}
 .palette:not(.show-codes) .glyph small{display:none}
-.motion-panel.closed{visibility:hidden}
 input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
 a{color:var(--case-text)}
 .row{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
@@ -140,8 +138,6 @@ summary:focus-visible{outline:3px solid var(--ui-focus-border);outline-offset:-3
 @media(max-width:480px){header{gap:7px;padding:7px 8px}h1{font-size:.92rem}.subtitle{display:none}#glyphToggle{padding:7px;gap:4px}}
 @media(max-width:690px){
  header{height:56px}
- .motion-panel{position:absolute;left:0;top:0;bottom:0;z-index:5;width:min(320px,86vw);box-shadow:12px 0 30px #0008}
- .motion-panel.closed{transform:translateX(-100%);width:min(320px,86vw);padding:14px;visibility:hidden}
  .stage{padding:8px}
  .stagefoot{font-size:.65rem}
 }
@@ -456,7 +452,6 @@ header .subtitle{color:var(--case-muted)}
 .motion-panel .tool-strip,.glyph-picker .picker-heading{background:var(--ui-case-bg)}
 .motion-panel .summary-badge{color:var(--chrome-label)}
 dialog{border:4px solid var(--ui-case-bg);box-shadow:0 18px 65px #000a}
-@media(max-width:690px){.motion-panel{box-shadow:12px 0 30px #0008}}
 
 
 /* Hardware key palette: raised controls; accent keys when pressed. */

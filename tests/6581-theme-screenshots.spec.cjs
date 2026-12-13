@@ -14,14 +14,15 @@ test('capture Commodore enclosure styling in the full editor viewport',async({pa
  }));
  expect(theme).toEqual({id:'c64c',trim:'#d4cbb7',highlight:'#c94e1a'});
  await testInfo.attach('editor-viewport-'+testInfo.project.name,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
- // Show the Animation settings and the glyph tray together where space allows.
- if(!(await page.locator('#motionPanel').isVisible())){await page.locator('#openAnimationSettings').click()}
+ // One tray opens at a time: capture the Motion tray, then the glyph tray (which closes it).
+ if(!(await page.locator('#motionTray').isVisible())){await page.locator('#openAnimationSettings').click()}
+ await expect(page.locator('#motionTray')).toBeVisible();
+ await testInfo.attach('editor-motion-tray-'+testInfo.project.name,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
  if(!(await page.locator('#glyphPicker').isVisible()))await page.locator('#glyphToggle').click();
- await expect(page.locator('#glyphPicker')).toBeVisible();
+ await expect(page.locator('#glyphPicker')).toBeVisible();await expect(page.locator('#motionTray')).toBeHidden();
  await testInfo.attach('editor-panels-'+testInfo.project.name,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
  // Capture the actual animation preview, where the legacy theme previously leaked through.
  await page.locator('#glyphClose').click();
- await page.locator('#motionPanelClose').click(); // Close the panel: it covers this part of the canvas.
  await page.locator('#canvas').click({position:{x:30,y:30}}); // Seed a cell: empty artwork cannot preview.
  await page.locator('#quickPlay').click();
  await expect(page.locator('#motionMonitor')).toBeVisible();

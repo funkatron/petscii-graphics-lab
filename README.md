@@ -247,9 +247,9 @@ The editor opens version 3 projects containing numeric glyph IDs across both sou
 
 Controls are grouped into **Timeline & preview**, **Movement**, **Color**, and **Backdrop**. Related wave options sit side by side; options appear only for the selected effect. Duration, movement/color/backdrop cycles and playback are together at the top. **Movement**, **Color**, and **Backdrop** stack: glyphs move, cell inks change, and the shared background can step independently. Direction pairs with waveform; wavelength pairs with height.
 
-1. Tap **Animation** beside **Play** in the top strip. The settings float over the canvas; tap **Animation** again, **✕**, or start drawing to close them.
+1. Tap **Animation** beside **Play** in the top strip. The animation tray rises from the bottom of the picture. Tap **Animation** again, **✕**, or the picture to close it. A tap on the picture only closes the tray; it does not paint.
 2. Open **Animation glossary** in that section for a short primer on generated frames, cycles, and exports.
-3. Choose **Movement** and **Color animation** independently. For example, combine **Scroll horizontally** with **Rainbow wave**. Use **Still drawing** for color alone, or **Original colors** for movement alone.
+3. Choose **Movement** and **Color animation** independently. For example, combine **Scroll** with **Rainbow wave**. Use **Still drawing** for color alone, or **Original colors** for movement alone. Common choices are buttons; every choice applies at once and the tray stays open. **Movement** has buttons for six common movements; the list under them holds all of them.
 4. Set the direction and waveform controls that appear for your selected effects.
 5. Choose **Loop duration**, the length of the complete timeline: half a second to 12 seconds.
 6. Set **Movement cycles per loop** and **Color cycles per loop** independently from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). More cycles make that effect faster without changing the overall loop duration.
@@ -262,6 +262,11 @@ The animation plays in a small **monitor** in the lower-right corner of the pict
 | See the animation full size | Hold your finger (or the mouse button) on the monitor. Let go to return to your picture. With a keyboard, focus the monitor and hold Space. |
 | Pause or resume | Tap **❚❚** in the header, or **Pause** under the monitor. |
 | Stop and put the monitor away | Tap **✕** under the monitor. |
+| Keep the tray open while you draw | Tap the pin in the tray. The picture moves up to make room. Tap the pin again to let the tray close when you tap elsewhere. |
+
+When the tray is open and not pinned, the monitor moves up above it so you can watch while you change settings. Only one tray is open at a time: opening **All glyphs** closes the animation tray, and the other way round.
+
+If a setting cannot play (for example, too many cycles for a short loop), the monitor stays open with the picture dimmed and the reason under it. Change the setting, for example a longer **Loop duration**, and the animation starts again.
 
 The animation never changes your picture. Playback pauses when the browser tab is hidden and stays stopped when a project is reopened.
 

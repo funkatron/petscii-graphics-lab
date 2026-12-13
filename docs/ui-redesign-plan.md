@@ -387,6 +387,8 @@ Every pass mark in the [checklist](physical-device-checklist.md#phase-6-monitor-
 
 **As built (0.40.0, Phase 6a: steps 2, 3, 4, 7, 8).** Header ▶ plays in `#motionMonitor` (stage lower right) with no editor lock; holding the monitor 300 ms shows frames on the canvas; **Pause** and **✕** sit under it. Step 4 reads the live grid each frame instead of a stroke-end snapshot (the monitor redraws when the frame changes or `redraw()` marks it dirty); measure on iPad before adding a snapshot. The preview banner, Return to drawing and `noteLeftPreview` are gone, and so is the spike. Phase 6b (steps 5, 6, 9: the Motion tray, visible choices and warnings under the monitor) follows; `#motionPanel` and the Animation key are unchanged until then.
 
+**As built (0.41.0, Phase 6b: steps 5, 6, 9).** `#motionPanel` became `<aside id="motionTray">`, a tray with the glyph tray's mechanics: overlay when unpinned, its own row when pinned (`#motionPin`, saved as `motionPinned`), and one tray open at a time. The **Animation** key (`#openAnimationSettings`) opens it; it was not renamed **Motion**, because Edward could not find it before 0.39.6 and every guide uses **Animation**. Loop, Movement, Direction, Color and Backdrop show as buttons (`editor/motion-choices.js`) backed by their selects, which stay the source of truth. Loop, Direction, Color and Backdrop show every value, so their selects are `hidden`; Movement shows six common values and keeps its select visible as the full list (plan: “All 24…”; there are 27). Wide trays lay the four sections out in columns. An open unpinned tray lifts the monitor above it. A warning that stops playback shows under the monitor (`#motionWarning`) instead of the status slot, and the next valid change resumes.
+
 ### Tests
 
 - With Motion open and playing, draw a stroke: cells change, one Undo step is recorded, and the monitor canvas pixels differ between two samples 500 ms apart.
@@ -397,7 +399,7 @@ Every pass mark in the [checklist](physical-device-checklist.md#phase-6-monitor-
 
 ### Done when
 
-- [ ] No state exists in which drawing tools are disabled because an animation is playing.
+- [x] No state exists in which drawing tools are disabled because an animation is playing (0.40.0).
 - [ ] The physical-iPad result is recorded in `docs/physical-device-checklist.md`, naming the device and iPadOS version.
 
 ---

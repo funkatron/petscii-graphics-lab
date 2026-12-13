@@ -1,5 +1,11 @@
 # Agent log
 
+## 2026-12-13 — Phase 6b: Motion tray, choice buttons, warnings under the monitor (0.41.0)
+
+**What:** Animation settings moved from the floating `#motionPanel` into `#motionTray`, which uses the glyph tray's mechanics (overlay, Pin saved as `motionPinned`, one tray at a time). Loop, Movement, Direction, Color and Backdrop are button rows backed by their selects (`editor/motion-choices.js`). An open unpinned tray lifts the monitor above it. A setting that cannot play keeps the monitor open with the warning under it (`#motionWarning`).
+
+**Tested:** see the pull request.
+
 ## 2026-12-13 — Phase 6a: live Motion monitor, no editor lock (0.40.0)
 
 **What:** Header ▶ now plays in `#motionMonitor` (stage lower right, overlay) while the canvas stays fully editable; `previewTarget` is `'monitor'` or `'dialog'`, and only the dialog sets `animationPreview`. The monitor reads the live grid and redraws when the frame changes or `redraw()` marks it dirty. Holding the monitor 300 ms (or Space/Enter) shows frames on `#canvas` until release; **Pause** and **✕** sit under it. Removed `#previewBanner`, `#returnDrawing`, `#editAnimationFromPreview`, `noteLeftPreview`, `preview-locked`, the `?monitorSpike=1` spike, `afterAutosave` and the spike tests. Test helpers `previewSample`/`waitForPreviewAdvance` read `#motionMonitorCanvas`; new `tests/motion-monitor.spec.cjs` (WebKit-focused). Handoff: `agents/handoff-2026-12-13-phase-6-plan.md`.
