@@ -54,10 +54,13 @@ test('a hold with Erase keeps Erase, and a hold on an empty cell does not turn D
 
 test('a quick tap paints one cell when the finger lifts, as one undo step',async({page})=>{
  await ready(page,project(['','',''],3,1,{selectedGlyph:160}));
- await touch(page,3,1,[['pointerdown',1,1,0]]);
+ // Down, a look at the grid, and up happen in one task, well inside the 450 ms hold, so a slow runner cannot turn the tap into a hold.
+ const whileDown=await page.locator('#canvas').evaluate(c=>{
+  const r=c.getBoundingClientRect(),fire=type=>c.dispatchEvent(new PointerEvent(type,{pointerId:1,pointerType:'touch',isPrimary:true,bubbles:true,cancelable:true,clientX:r.left+1.5*r.width/3,clientY:r.top+r.height/2}));
+  fire('pointerdown');const value=document.getElementById('output').value;fire('pointerup');return value;
+ });
  // Nothing is painted while the finger might still become a hold or a two-finger tap.
- await expect(page.locator('#output')).not.toHaveValue(/0A0/);
- await touch(page,3,1,[['pointerup',1,1,0]]);
+ expect(whileDown).not.toMatch(/0A0/);
  expect((await saved(page)).grid).toEqual(['',160,'']);
  await ui(page,'#undo');
  expect((await saved(page)).grid).toEqual(['','','']);
