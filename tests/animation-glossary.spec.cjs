@@ -17,15 +17,15 @@ test('animation glossary lives in the timing help panel',async({page})=>{
  await expect(body).toContainText('Frame ZIP');
  await expect(body).toContainText('Animation glossary');
 });
-test('glossary readable during animation preview',async({page})=>{
+test('glossary readable while the monitor plays',async({page})=>{
  await loadProject(page,project([160,'','',''],4,1,{animation:{effect:'wave',colorEffect:'none',seconds:2,scale:1,background:'dark'}}));
  await ui(page,'#quickPlay');
  await waitForPreviewAdvance(page);
- await expect(page.locator('#stageHint')).toContainText('read-only');
+ await expect(page.locator('#motionMonitor')).toBeVisible();
  await openAnimationGroup(page);
  await page.getByRole('button',{name:'Help about animation timing'}).click();
  await expect(page.locator('#contextHelp dt').first()).toBeVisible();
  await page.locator('#closeHelp').click();
  await expect(page.locator('#contextHelp')).toBeHidden();
- await ui(page,'#returnDrawing');
+ await ui(page,'#motionStop');
 });

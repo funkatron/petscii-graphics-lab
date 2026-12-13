@@ -66,12 +66,12 @@ for(const [width,height] of [[810,1080],[1080,810],[1180,820],[820,1180],[1440,9
  await page.locator('#commandsButton').click();await expect(page.locator('#commandSheet')).toBeVisible();expect(await geometry()).toEqual(initial);
  await page.locator('#commandSheetClose').click();await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionPanel')).toBeVisible();expect((await geometry()).canvas).toEqual(initial.canvas);
  await page.locator('#motionPanelClose').click();await expect(page.locator('#motionPanel')).toBeHidden();
- // Preview covers the view controls instead of inserting a row above the canvas.
- await ui(page,'#quickPlay');await expect(page.locator('#previewBanner')).toBeVisible();
+ // The monitor floats over the stage; the canvas and the view controls stay put and usable.
+ await ui(page,'#quickPlay');await expect(page.locator('#motionMonitor')).toBeVisible();
  expect(await canvas.boundingBox()).toEqual(initial.canvas);
- await expect(page.locator('#stageCanvasView')).toHaveJSProperty('inert',true);
+ await expect(page.locator('#stageCanvasView')).toHaveJSProperty('inert',false);
  await info.attach('preview',{body:await page.screenshot(),contentType:'image/png'});
- await ui(page,'#returnDrawing');await expect(page.locator('#previewBanner')).toBeHidden();
+ await ui(page,'#motionStop');await expect(page.locator('#motionMonitor')).toBeHidden();
  await expect(page.locator('#stageCanvasView')).toHaveJSProperty('inert',false);
  expect((await geometry()).canvas).toEqual(initial.canvas);
  expect(await download(page,'#saveProject')).toEqual(before);

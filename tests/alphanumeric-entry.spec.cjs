@@ -41,10 +41,10 @@ test('unsupported or overflowing text and cancellation preserve source and redo'
  }
  await page.locator('#typedText').fill('Z');await page.locator('#typedText').press('Escape');await expect(page.locator('.text-entry')).toBeHidden();await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');expect(await saved(page)).toEqual(before);await ui(page,'#redo');expect(await saved(page)).toEqual(future);
 });
-test('drafts are discarded by tool changes, project loads and animation; typing stays disabled during preview',async({page})=>{
+test('drafts are discarded by tool changes and project loads, and survive playing the monitor',async({page})=>{
  const before=await saved(page);await startText(page);await page.locator('#typedText').fill('Draft');await ui(page,'#tool-line');expect(await saved(page)).toEqual(before);await expect(page.locator('#typedText')).toHaveValue('');
- await startText(page);await page.locator('#typedText').fill('Draft');await ui(page,'#quickPlay');await expect(page.locator('#tool-text')).toBeDisabled();await expect(page.locator('.text-entry')).toBeHidden();expect(await saved(page)).toEqual(before);
- await ui(page,'#returnDrawing');await startText(page);await page.locator('#typedText').fill('Draft');await loadProject(page,project([0],1,1));expect((await saved(page)).grid).toEqual([0]);await expect(page.locator('#typedText')).toHaveValue('');
+ await startText(page);await page.locator('#typedText').fill('Draft');await ui(page,'#quickPlay');await expect(page.locator('#tool-text')).toBeEnabled();await expect(page.locator('.text-entry')).toBeVisible();await expect(page.locator('#typedText')).toHaveValue('Draft');expect(await saved(page)).toEqual(before);
+ await ui(page,'#motionStop');await page.locator('#typedText').fill('Draft');await loadProject(page,project([0],1,1));expect((await saved(page)).grid).toEqual([0]);await expect(page.locator('#typedText')).toHaveValue('');
 });
 test('text controls sit in the top strip, clear of the artwork, at iPad sizes',async({page},testInfo)=>{
  for(const [width,height] of [[810,1080],[1080,810]]){

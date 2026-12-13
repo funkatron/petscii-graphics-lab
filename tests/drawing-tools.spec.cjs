@@ -54,8 +54,8 @@ test('symmetry slot stays put; only active for paint and eraser',async({page})=>
  await armFill(page,'both');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(true);
  await ui(page,'#paint');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(false);
  await drag(page,[0,0],[1,0]);
- await ui(page,'#quickPlay');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(true);
- await ui(page,'#returnDrawing');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(false);
+ await ui(page,'#quickPlay');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(false);
+ await ui(page,'#motionStop');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(false);
 });
 test('undo and redo respond to standard keyboard shortcuts',async({page})=>{
  const blank=Array(16).fill('');

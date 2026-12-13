@@ -24,12 +24,12 @@ test('Animation plays the output preview in the modal and Stop restores its firs
  await expect(button).toHaveText('■ Stop preview');await expect(button).toHaveAttribute('aria-pressed','true');
  await expect.poll(()=>pixels(page)).not.toEqual(first);await expect(page.locator('#downloadDialog')).toBeVisible();
  // Plays only in the dialog: the editor stays in drawing mode underneath.
- await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');await expect(page.locator('#previewBanner')).toBeHidden();
+ await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');await expect(page.locator('#motionMonitor')).toBeHidden();
  await page.locator('#animationFormat').selectOption('video');await expect(button).toHaveText('■ Stop preview');
  await page.locator('#animationFormat').selectOption('gif');await button.click();
  await expect(button).toHaveText('▶ Play preview');await expect(button).toHaveAttribute('aria-pressed','false');
  expect(await pixels(page)).toEqual(first);await page.clock.runFor(2000);expect(await pixels(page)).toEqual(first);
- await expect(page.locator('#previewBanner')).toBeHidden();expect(await download(page,'#saveProject')).toEqual(before);
+ await expect(page.locator('#motionMonitor')).toBeHidden();expect(await download(page,'#saveProject')).toEqual(before);
 });
 test('C64 animation shows the same live preview with canvas colors and synchronized Play/Stop controls',async({page})=>{
  await page.clock.install();
@@ -47,12 +47,12 @@ test('C64 animation shows the same live preview with canvas colors and synchroni
  await page.locator('#motionPreview').click();await page.locator('#export-tab-data').click();
  await expect(button).toHaveText('▶ Play preview');expect(await pixels(page)).toEqual(first);
  await page.clock.runFor(2000);expect(await pixels(page)).toEqual(first);
- // Opening Download pauses a preview playing on the main screen; the dialog's own control starts fresh.
- await page.locator('#downloadClose').click();await ui(page,'#quickPlay');await expect(page.locator('#previewBanner')).toBeVisible();
+ // Opening Download pauses a playing monitor; the dialog's own control starts fresh.
+ await page.locator('#downloadClose').click();await ui(page,'#quickPlay');await expect(page.locator('#motionMonitor')).toBeVisible();
  await ui(page,'#c64Mode','selectOption','animation');await expect(button).toHaveText('▶ Play preview');
- await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');await expect(page.locator('#previewLabel')).toContainText('Paused');
- // Playing in the dialog ends the paused editor preview.
- await button.click();await expect(button).toHaveText('■ Stop preview');await expect(page.locator('#previewBanner')).toBeHidden();
+ await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');await expect(page.locator('#motionMonitorButton')).toHaveAccessibleName(/paused/);
+ // Playing in the dialog stops the paused monitor.
+ await button.click();await expect(button).toHaveText('■ Stop preview');await expect(page.locator('#motionMonitor')).toBeHidden();
 });
 test('modal preview controls fit portrait and landscape iPad layouts',async({page},testInfo)=>{
  for(const [width,height] of [[810,1080],[1080,810]]){
@@ -94,7 +94,7 @@ test('dialog preview leaves the editor canvas still and stops when the dialog cl
  // Closing the dialog stops it, and the editor is back in drawing mode.
  await button.click();await expect(button).toHaveText('■ Stop preview');
  await page.locator('#downloadClose').click();
- await expect(page.locator('#previewBanner')).toBeHidden();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');
+ await expect(page.locator('#motionMonitor')).toBeHidden();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');
  await page.clock.runFor(500);expect(await editor()).toEqual(editorBefore);
  await ui(page,'#c64Mode','selectOption','animation');await expect(button).toHaveText('▶ Play preview');
 });

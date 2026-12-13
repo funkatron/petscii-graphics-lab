@@ -38,9 +38,9 @@ test('invalid, oversized and unreadable text files preserve drawing and redo his
  await openText(page,'# PETSCII-GLYPHS 1 1 1\n000');await expect(page.locator('#status')).toContainText('Could not read file');expect(await saved(page)).toEqual(before);
  await ui(page,'#redo');expect(await saved(page)).toEqual(future);
 });
-test('canceling file choice leaves preview and artwork intact',async({page})=>{
+test('canceling file choice leaves the playing monitor and artwork intact',async({page})=>{
  await loadProject(page,project([0,160],2,1));const before=await saved(page);await ui(page,'#quickPlay');
- await openText(page,'invalid');await expect(page.locator('#canvas')).toHaveClass(/preview-locked/);
+ await openText(page,'invalid');await expect(page.locator('#motionMonitor')).toBeVisible();
  // A canceled selection may deliver a change event with no file.
- await page.locator('#textGridFile').setInputFiles([]);await expect(page.locator('#canvas')).toHaveClass(/preview-locked/);expect(await saved(page)).toEqual(before);
+ await page.locator('#textGridFile').setInputFiles([]);await expect(page.locator('#motionMonitor')).toBeVisible();expect(await saved(page)).toEqual(before);
 });

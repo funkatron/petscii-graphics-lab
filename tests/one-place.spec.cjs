@@ -18,11 +18,12 @@ test('play, return to drawing and brush ink each have a single control',async({p
  await expect(page.locator('#quickInkPalette button[aria-pressed=true]')).toHaveAttribute('aria-label','Ink: Red');
  await expect(page.locator('#backgroundName')).toHaveText('Blue');
  await expect(page.locator('#colorPalette button:nth-child(7)')).toHaveAttribute('aria-pressed','true');
- // Header play opens preview; the stage banner is the only way back.
+ // Header play opens the monitor; its ✕ is the only Stop, and there is no Return to drawing.
  await ui(page,'#quickPlay');
- await expect(page.locator('#previewBanner')).toBeVisible();
- await expect(page.getByRole('button',{name:'Return to drawing'})).toHaveCount(1);
- await ui(page,'#returnDrawing');
- await expect(page.locator('#previewBanner')).toBeHidden();
+ await expect(page.locator('#motionMonitor')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Return to drawing'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Stop the animation'})).toHaveCount(1);
+ await ui(page,'#motionStop');
+ await expect(page.locator('#motionMonitor')).toBeHidden();
  await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');
 });

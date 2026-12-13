@@ -210,16 +210,17 @@ test('New Project keeps the current machine in the saved file',async({page})=>{
  expect(saved.columns).toBe(16);
 });
 
-test('preview banner opens Animation settings without new tabs',async({page})=>{
+test('the Animation key opens settings while the monitor plays, without stopping it',async({page})=>{
  await loadProject(page,fixture());
  await ui(page,'#animationDetails');
  await ui(page,'#animationEffect','selectOption','scroll');
+ await page.locator('#motionPanelClose').click();
  await ui(page,'#quickPlay');
- await expect(page.locator('#previewBanner')).toBeVisible();
- await page.locator('#editAnimationFromPreview').click();
+ await expect(page.locator('#motionMonitor')).toBeVisible();
+ await page.locator('#openAnimationSettings').click();
  await expect(page.locator('#animationDetails')).toHaveJSProperty('open',true);
  await expect(page.locator('#motionPanel')).not.toHaveClass(/closed/);
- await expect(page.locator('#animationEffect')).toBeFocused();
+ await expect(page.locator('#motionMonitor')).toBeVisible();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
 });
 
 test('C128 80-col enables VDC width, RGBI drawing, and native download',async({page})=>{

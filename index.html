@@ -1115,6 +1115,7 @@ function animationButtons(){
  const monitorPlaying=animationPlaying&&previewTarget==='monitor';
  updateMotionSummary();
  $('motionMonitor').hidden=!monitorOn;
+ $('motionMonitorButton').setAttribute('aria-label','Animation monitor: '+animationName()+(monitorOn&&!animationPlaying?' (paused)':'')+'. Hold to see it full size');
  $('motionPause').setAttribute('aria-pressed',String(monitorOn&&!animationPlaying));
  $('quickPlay').textContent=monitorPlaying?'❚❚':'▶';
  $('quickPlay').setAttribute('aria-pressed',String(monitorPlaying));$('quickPlay').setAttribute('aria-label',monitorPlaying?'Pause animation':'Play animation');

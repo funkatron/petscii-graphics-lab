@@ -20,7 +20,7 @@ for(const effect of ['rotating-cube','spinning-globe','rolling-drum'])test(effec
  const sample=await previewSample(page,W,H),pixels=Buffer.alloc(W*H*64*4);gif.decodeAndBlitFrameRGBA(sample.f,pixels);
  sample.pixels.forEach((rgb,i)=>{const offset=((Math.floor(i/W)*8+4)*W*8+(i%W)*8+4)*4;expect(rgb).toEqual([...pixels.subarray(offset,offset+3)])});
  await info.attach(effect+'-preview',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
- await ui(page,'#returnDrawing');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
+ await ui(page,'#motionStop');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  expect(before.grid).toEqual(p.grid);expect(before.cellColors).toEqual(p.cellColors);
  await waitForProjectAutosave(page,before);await page.reload();await page.locator('.app[data-ready=true]').waitFor();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  await ui(page,'#animationSeconds','selectOption','0.5');await ui(page,'#animationCycles','selectOption','16');await expect(page.locator('#animationWarning')).toBeVisible();await expect(page.locator('#quickPlay')).toBeDisabled();
