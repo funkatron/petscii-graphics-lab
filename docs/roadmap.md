@@ -327,22 +327,37 @@ Requested by Edward on 13 December 2026, after the canvas-first redesign (phases
 **Problems to fix**
 
 1. **Crowded buttons.** Many buttons sit edge to edge, or nearly so, with no visible gap. That makes them hard to tell apart and easy to mis-tap on iPad.
-2. **Toggles without a visible state.** Several on/off buttons look the same whether they are on or off. Some have `aria-pressed`, but no style matches them where they sit; the pressed styles in `styles/editor.css` cover only the header, `.drawing-strip`, the Animation panel, the glyph tray and dialogs.
+2. **Too little white space.** Beyond the gaps between buttons, groups of controls run together: the strip, rail, dock, sheet and panels need consistent padding and clear breathing room between groups.
+3. **Toggles without a visible state.** Several on/off buttons look the same whether they are on or off. Some have `aria-pressed`, but no style matches them where they sit; the pressed styles in `styles/editor.css` cover only the header, `.drawing-strip`, the Animation panel, the glyph tray and dialogs.
+4. **Buttons with no icon.** Many buttons are a word alone, while their neighbors have a picture and a word (for example the rail tools and **Commands**). Mixed styles make the controls harder to scan.
 
 **Steps**
 
-1. Inventory every button and toggle in the top strip, rail, dock, glyph tray, Commands sheet, Animation panel, monitor and selection bar, at 1180 × 820, 820 × 1180 and 390 × 844, in all three themes. Record the gap between neighboring targets and whether each toggle shows its state.
-2. Set one spacing rule (a minimum gap between separate targets, using the existing spacing tokens) and apply it. Grouped controls that are deliberately joined (Undo/Redo, the ink grid) stay joined, but each group needs a clear outer edge.
-3. Give every toggle one pressed look, defined once in CSS (for example `button[aria-pressed=true]` across the shell), and make sure each toggle sets `aria-pressed` (or is a checkbox or switch). The state must not rely on color alone (WCAG 1.4.1); contrast for the pressed edge at least 3:1 (WCAG 1.4.11).
-4. Keep every control in its fixed slot (AGENTS.md layout stability) and keep canvas size unchanged: a 40 × 25 canvas stays at least 1000 px wide at 1180 × 820.
-5. Add Playwright checks: no two separate targets in the shell closer than the chosen gap, and every `[aria-pressed]` button looks different pressed and unpressed (compare computed styles).
+1. **Inventory.** List every button and toggle in the top strip, rail, dock, glyph tray, Commands sheet, Animation panel, monitor and selection bar, at 1180 × 820, 820 × 1180 and 390 × 844, in **each of the four themes** (C64, C128, Plus/4, Dark neutral). For each, record: the gap to its neighbors, the padding around its group, whether it has an icon, and whether a toggle shows its state.
+2. **White space.** Set one spacing rule (a minimum gap between separate targets and a padding scale for groups, from the existing spacing tokens) and apply it. Deliberately joined controls (Undo/Redo, the ink grid) stay joined, but each group needs a clear outer edge. Note any place where more space would cost canvas width, and keep the canvas rule below.
+3. **Toggle states.** Give every toggle one pressed look, defined once in CSS (for example `button[aria-pressed=true]` across the shell), and make sure each toggle sets `aria-pressed` (or is a checkbox or switch). The state must not rely on color alone (WCAG 1.4.1); the pressed edge needs at least 3:1 contrast (WCAG 1.4.11) **in every theme**.
+4. **Icons.** Decide which buttons get an icon (picture and word, as for tools) and which stay text-only by design (for example rows in the Commands sheet). Draw new icons in the existing inline-SVG style; every icon button keeps a visible word or an accessible name.
+5. **Layout stability.** Keep every control in its fixed slot (AGENTS.md) and keep canvas size unchanged: a 40 × 25 canvas stays at least 1000 px wide at 1180 × 820.
+6. **Tests, for each theme.** Add Playwright checks that loop over all four themes: no two separate targets in the shell closer than the chosen gap; every `[aria-pressed]` button looks different pressed and unpressed (compare computed styles); pressed-state contrast meets 3:1. Screenshots for review at the three sizes in each theme.
+
+**To consider: choose the theme without changing the machine**
+
+Today **Settings and help → Interface theme** offers only **Match the machine** or **Dark neutral** (`interfaceTheme`: `machine` or `dark`), so seeing the C128 or Plus/4 look means switching machines, which remaps inks and glyphs. Proposal:
+
+- Widen `interfaceTheme` in `petscii-workspace-prefs` to `machine` (default), `c64c`, `c128`, `plus4` or `dark`. Unknown values fall back to `machine`.
+- `uiThemeFor(machine, interfaceTheme)` returns the chosen theme unless it is `machine`; update the early theme script at the top of `index.html` the same way so the page never flashes the wrong theme.
+- The choice rows read: Match the machine, Commodore 64, Commodore 128, Plus/4, Dark neutral.
+- This also makes the per-theme tests above simple: set the theme directly, with no machine switch.
+- Open question for Edward: keep this as a device preference (like today), not a project field. (Suggested: yes.)
 
 **Done when**
 
-- [ ] Inventory recorded (screenshots at the three sizes, each theme).
+- [ ] Inventory recorded, with screenshots at the three sizes in each of the four themes.
 - [ ] Spacing rule documented in `styles/README.md` and applied.
-- [ ] Every toggle shows its state visibly and to assistive technology.
-- [ ] Regression checks pass in `chromium`, `chromium-ipad` and `chromium-ipad-portrait`.
+- [ ] Every toggle shows its state visibly and to assistive technology, in every theme.
+- [ ] Icon decisions made and applied.
+- [ ] Theme-without-machine decided (built or declined).
+- [ ] Regression checks pass for each theme in `chromium`, `chromium-ipad` and `chromium-ipad-portrait`.
 
 Already fixed: the Motion monitor's **Pause** key (0.40.0) now shows its pressed state.
 

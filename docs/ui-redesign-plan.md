@@ -440,7 +440,7 @@ Every pass mark in the [checklist](physical-device-checklist.md#phase-6-monitor-
 2. **Docs:** update `README.md` control names, `docs/maintainer-reference.md` (new modules, saved keys below), `styles/README.md` (new `workspace.css`), `docs/architecture.md` module table, and mark the open items in `docs/ui-review-raskin-2026-11.md` that this work closes (H3, M3, M4, M5, L1).
 3. **Delete** unused CSS for `.sidebar`, `.tool-mode-menu`, `.glyph-backdrop`, `.preview-banner` and the popovers removed above.
 4. **Review** the three machine themes at both iPad sizes and attach screenshots.
-5. **Spacing and toggle states:** see [roadmap → UI review and cleanup](roadmap.md#ui-review-and-cleanup--open).
+5. **Spacing, white space, toggle states, icons and per-theme checks:** see [roadmap → UI review and cleanup](roadmap.md#ui-review-and-cleanup--open).
 
 ## Saved keys added by this plan
 
