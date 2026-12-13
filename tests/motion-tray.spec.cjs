@@ -15,9 +15,9 @@ test('the Animation key opens the tray over the stage without moving the canvas,
  await page.locator('#openAnimationSettings').click();
  await expect(page.locator('#motionTray')).toBeVisible();await expect(page.locator('#openAnimationSettings')).toHaveAttribute('aria-expanded','true');
  expect(await box(page,'#canvas')).toEqual(before);
- // The tray rises from the dock across the stage.
- const tray=await box(page,'#motionTray'),dock=await box(page,'#brushDock');
- expect(Math.abs(tray.y+tray.height-dock.y)).toBeLessThan(2);
+ // The tray rises from the bottom of the stage (the dock in landscape, the tool row in portrait) across its width.
+ const tray=await box(page,'#motionTray'),stage=await box(page,'.stage');
+ expect(Math.abs(tray.y+tray.height-(stage.y+stage.height))).toBeLessThan(2);expect(Math.abs(tray.width-stage.width)).toBeLessThan(2);
  await page.locator('#motionTrayClose').click();
  await expect(page.locator('#motionTray')).toBeHidden();await expect(page.locator('#openAnimationSettings')).toBeFocused();
  await expect(page.locator('#openAnimationSettings')).toHaveAttribute('aria-expanded','false');

@@ -44,6 +44,8 @@ test('resize, the Commands sheet, and reload preserve artwork including a 40 by 
  await ui(page,'#columns','selectOption','40');await ui(page,'#rows','selectOption','25');
  const before=JSON.parse(await download(page,'#saveProject'));expect(before.grid.slice(0,2)).toEqual([160,226]);expect(before.grid.slice(40,42)).toEqual([98,160]);
  // Opening and closing Commands and the Animation settings never resizes the canvas.
+ // Only one tray opens at a time; close a pinned glyph tray first, so opening the Motion tray changes nothing else.
+ if(await page.locator('#glyphPicker').isVisible())await page.locator('#glyphClose').click();
  await expect(page.locator('#commandSheet')).toBeHidden();const closed=await page.locator('#canvas').boundingBox();
  await page.locator('#commandsButton').click();await expect(page.locator('#commandSheet')).toBeVisible();expect(await page.locator('#canvas').boundingBox()).toEqual(closed);
  await page.locator('#commandSheetClose').click();await openMotionPanel(page);expect(await page.locator('#canvas').boundingBox()).toEqual(closed);
