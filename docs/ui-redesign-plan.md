@@ -357,6 +357,17 @@ Measured in Chromium at 1180 × 820: 45 rows, five columns, no scrolling while t
 
 **As built (0.39.4):** the spike ships on `main` behind an address switch instead of a branch, so it can run on a physical iPad from GitHub Pages: `?monitorSpike=1`. Without the switch nothing loads. `editor/motion-monitor-spike.js` draws `animationCells()` into its own canvas through the new `renderGridTo(context, canvas, cells, inks, palette, {gridLines})` (step 1 below, done early), takes a new snapshot when the editor's autosave runs (250 ms after edits settle) or a setting changes, and shows monitor fps, page fps, the longest frame pause, picture cost and stroke lag. The test script is in [physical device checklist → Phase 6 monitor test](physical-device-checklist.md#phase-6-monitor-test-ipad). Delete the file and the switch once the result is recorded.
 
+**Result (13 December 2026): pass.** Edward's iPad (4 cores, Safari 27.0.1, portrait 820 × 1090 window, finger):
+
+| Run | Monitor | Page | Picture | While drawing |
+| --- | --- | --- | --- | --- |
+| 16 × 16, Scroll | 8 of 8 fps | 59 fps, longest pause 51 ms | 1.7 ms | not drawn |
+| 16 × 16, Plasma field | 12 of 12 fps | 61 fps, longest pause 19 ms | 2.8 ms | not drawn |
+| 16 × 16, Rotating cube, every frame | 61 fps | 61 fps, longest pause 18 ms | 0.5 ms | 569 moves (lag not yet measured correctly) |
+| 40 × 25, Parallax, every frame | 61 fps | 61 fps, longest pause 17 ms | 2.4 ms | 627 moves; stroke lag 3 ms (worst 20); longest pause 37 ms |
+
+Every pass mark in the [checklist](physical-device-checklist.md#phase-6-monitor-test-ipad) is met at full size, so Phase 6 builds the Motion monitor and removes the read-only preview (decision D6). The Pencil and the other effects were not measured separately.
+
 1. Add a second canvas, 320 × 200 device pixels. On each animation frame, compute `animationCells(frame, animationSource())` and draw it to that canvas while the user keeps drawing on the main canvas.
 2. Measure on a physical iPad with a 40 × 25 picture and three effects: Scroll, Plasma field color, Rotating cube.
 3. **Pass:** drawing strokes still paint every crossed cell with no visible lag, and the monitor holds at least 25 frames per second.
