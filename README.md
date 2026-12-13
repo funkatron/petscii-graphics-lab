@@ -255,9 +255,15 @@ Controls are grouped into **Timeline & preview**, **Movement**, **Color**, and *
 6. Set **Movement cycles per loop** and **Color cycles per loop** independently from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). More cycles make that effect faster without changing the overall loop duration.
 7. Press **▶** in the header to play.
 
-**❚❚** (the same header button) holds the current preview frame. **Return to drawing**, in the top strip, restores the original artwork and colors. The preview names the effect and shows when it is paused.
+The animation plays in a small **monitor** in the lower-right corner of the picture. You can keep drawing while it plays: every tool works, and new strokes appear in the monitor within one loop.
 
-The canvas is read-only during playback and while paused. All drawing tools are dimmed and unavailable until you choose **Return to drawing**. Other edits, such as choosing a new ink, **Undo** or a **Picture** command, return to drawing first; the status message says **Returned to drawing**. Playback pauses when the browser tab is hidden and stays stopped when a project is reopened.
+| To | Do this |
+| --- | --- |
+| See the animation full size | Hold your finger (or the mouse button) on the monitor. Let go to return to your picture. With a keyboard, focus the monitor and hold Space. |
+| Pause or resume | Tap **❚❚** in the header, or **Pause** under the monitor. |
+| Stop and put the monitor away | Tap **✕** under the monitor. |
+
+The animation never changes your picture. Playback pauses when the browser tab is hidden and stays stopped when a project is reopened.
 
 | Effect | What you see |
 | --- | --- |
@@ -320,7 +326,7 @@ Use **Camera distance** to move closer or farther away, **Camera orbit** to circ
 
 The drawing becomes the surface texture; glyphs remain whole and keep their inks. The nearest surface hides the back, even where the texture is empty. Empty texture cells show the background. Fine details may disappear as the surface turns. No shading changes your chosen colors.
 
-Use **Loop duration** and **Movement cycles per loop** to set speed, and combine with any **Color animation**. Each movement cycle returns to its starting orientation. These effects share the preview and animation download frames, including C64 output subject to its existing memory and timing limits. **Return to drawing** restores your original artwork.
+Use **Loop duration** and **Movement cycles per loop** to set speed, and combine with any **Color animation**. Each movement cycle returns to its starting orientation. These effects share the preview and animation download frames, including C64 output subject to its existing memory and timing limits. Your original artwork never changes.
 
 ### Shape a wave
 

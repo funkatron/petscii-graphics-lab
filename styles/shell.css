@@ -75,10 +75,6 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 .context-help .help-example p{margin:6px 0 0}
 .context-help .help-points strong{font-weight:700}
 
-.canvas-frame:has(canvas.preview-locked){
- border-color:var(--ui-bezel-highlight) #b9af9e #a69c8b var(--ui-bezel-highlight);
-}
-
 @media(prefers-reduced-motion:no-preference){
  header button,.drawing-strip button,.motion-panel button,.glyph-picker button,
  .preview-banner button{transition:background-color .12s,border-color .12s,box-shadow .12s,transform .12s}
@@ -167,7 +163,6 @@ dialog button[hidden]{display:none!important}
  .app{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 }
 
-#previewLabel{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .preview-banner button{flex:none}
 /* Download dialog: fixed height so switching tabs keeps the tabs and Close in place. */
 @media(min-width:601px){

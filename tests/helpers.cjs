@@ -127,11 +127,13 @@ async function download(page,selector){
  }
 }
 // Wait for observable state, not a runner-speed-dependent sleep.
-async function waitForPreviewAdvance(page){await expect.poll(async()=>Number(await page.locator('#canvas').getAttribute('data-animation-frame')||0)).toBeGreaterThan(0)}
+// Header ▶ plays in the Motion monitor (#motionMonitorCanvas); the editor canvas stays editable.
+async function waitForPreviewAdvance(page,target='#motionMonitorCanvas'){await expect.poll(async()=>Number(await page.locator(target).getAttribute('data-animation-frame')||0)).toBeGreaterThan(0)}
 // Capture the frame marker and its rendered pixels in one browser task.
 // Keep sampling geometry explicit: mixed glyph tests need an exact ROM pixel.
-async function previewSample(page,columns,rows,offset=.5){
- const sample=await page.locator('#canvas').evaluate((c,{columns,rows,offset})=>{
+// Samples the Motion monitor, which draws eight device pixels per cell (one per ROM bit).
+async function previewSample(page,columns,rows,offset=.5,target='#motionMonitorCanvas'){
+ const sample=await page.locator(target).evaluate((c,{columns,rows,offset})=>{
   const marker=c.dataset.animationFrame;
   if(!/^(0|[1-9]\d*)$/.test(marker||''))throw new Error('Expected an active animation preview frame');
   const ctx=c.getContext('2d');

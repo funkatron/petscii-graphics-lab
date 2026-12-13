@@ -32,9 +32,6 @@ header .header-project{min-width:0;flex:0 1 auto}
 .strip-view #dimensions{flex:none;font-size:.72rem;white-space:nowrap}
 .strip-view #status{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .strip-view .stage-canvas-view{flex:none;gap:6px}
-/* The preview banner leaves the help button at the end of the strip exposed. */
-.strip-view>.preview-banner{position:absolute;inset:0 34px 0 0;z-index:2;padding:0 4px}
-.strip-view>.preview-banner[hidden]{display:none}
 /* Give the message slot the room: the Symmetry word and the machine name appear only where there is space. */
 @media(max-width:1299px){.project-identity .machine-summary{display:none}}
 @media(min-width:1080px) and (max-width:1179px){.strip-view .stage-view-symmetry-label,.strip-view #dimensions{display:none}}
@@ -271,12 +268,12 @@ header .header-project{min-width:0;flex:0 1 auto}
 #replaceInkForm .replace-ink-grid:not(.ted-grid) button{aspect-ratio:1;min-height:0;font-size:.62rem}
 #replaceInkForm .replace-ink-pair{gap:6px}
 #replaceInkForm .note{margin:6px 0 0}
-/* Phase 6 spike (opt-in with ?monitorSpike=1): a small animation monitor in the stage's lower corner. */
-.motion-monitor-spike{position:absolute;right:8px;bottom:calc(var(--stage-hint-height) + 10px);z-index:6;width:min(260px,32%);display:grid;gap:4px;padding:6px;border:1px solid var(--case-edge);border-radius:10px;background:var(--surface-panel);color:var(--text);box-shadow:0 6px 20px #0008}
-.motion-monitor-spike canvas{width:100%;height:auto;image-rendering:pixelated;background:#000;border-radius:4px}
-.motion-monitor-readout{margin:0;font:600 .68rem/1.35 ui-monospace,monospace;white-space:pre-wrap}
+/* Motion monitor: the animation plays in the stage's lower corner while the canvas stays editable.
+   It floats over the stage (never takes layout width), above the canvas and below Animation settings (z-index 9). */
+.motion-monitor{position:absolute;right:8px;bottom:calc(var(--stage-hint-height) + 10px);z-index:6;width:min(260px,32%);display:grid;gap:4px;padding:6px;border:1px solid var(--case-edge);border-radius:10px;background:var(--surface-panel);color:var(--text);box-shadow:0 6px 20px #0008}
+.motion-monitor[hidden]{display:none}
+#motionMonitorButton{display:block;width:100%;min-height:0;padding:0!important;border:0;border-radius:4px;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
+#motionMonitorCanvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}
 .motion-monitor-keys{display:flex;gap:4px}
-.motion-monitor-keys button{flex:1 1 0;min-height:38px;padding:0 4px!important;font-size:.72rem}
-.motion-monitor-spike[hidden],.motion-monitor-show[hidden]{display:none}
-.motion-monitor-keys #motionMonitorHide{flex:0 0 38px}
-.motion-monitor-show{position:absolute;right:8px;bottom:calc(var(--stage-hint-height) + 10px);z-index:6;min-height:44px}
+.motion-monitor-keys button{flex:1 1 0;min-height:44px;padding:0 4px!important;font-size:.72rem}
+.motion-monitor-keys #motionStop{flex:0 0 44px}

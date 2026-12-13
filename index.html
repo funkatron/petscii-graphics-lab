@@ -25,7 +25,7 @@
 <button id="projectIdentity" type="button" class="project-identity" title="Rename project"><span id="projectNameLabel" class="project-name-label"></span><span id="machineSummary" class="machine-summary">C64 · Pepto</span></button>
 <span id="saveStatusWrap" class="header-save-wrap"><span id="saveStatus" class="note save-status-chip" role="status" data-state="saved" aria-label="Saved on this device" title="Saved on this device"><span class="save-status-icon" aria-hidden="true">✓</span><span class="save-status-full">Saved on this device</span><span class="save-status-compact" aria-hidden="true">Saved</span></span></span>
 </div>
-<div class="strip-view" role="group" aria-label="Canvas view"><span id="dimensions">16 × 16</span><span id="status" class="status" role="status">Ready to draw</span><div class="stage-canvas-view" id="stageCanvasView"><select id="editorZoom" aria-label="Canvas zoom" title="Editor zoom"></select><label class="stage-view-guides"><input type="checkbox" id="centerGuides" aria-label="Show grid"><span>Grid</span></label><div id="symmetryMenu" class="symmetry-slot"><button type="button" aria-label="Symmetry options" id="symmetrySummary" popovertarget="symmetryPopover" aria-controls="symmetryPopover" aria-expanded="false">↔<span class="stage-view-symmetry-label" id="symmetryLabel">Symmetry</span></button><div id="symmetryPopover" class="tool-popover" popover="auto" role="group" aria-label="Symmetry"><div class="field"><label for="sym">Symmetry</label><select id="sym"><option value="none">Off</option><option value="horizontal">Left/right</option><option value="vertical">Top/bottom</option><option value="both">Both axes</option></select></div><label class="sym-mirror-row" id="symMirrorRow"><input type="checkbox" id="symMirror"><span>Mirror glyph shapes</span></label></div></div></div><span id="quickglyph">█</span><div id="previewBanner" class="preview-banner" hidden><span id="previewLabel"></span><button id="editAnimationFromPreview" type="button">Animation settings</button><button id="returnDrawing">Return to drawing</button></div></div>
+<div class="strip-view" role="group" aria-label="Canvas view"><span id="dimensions">16 × 16</span><span id="status" class="status" role="status">Ready to draw</span><div class="stage-canvas-view" id="stageCanvasView"><select id="editorZoom" aria-label="Canvas zoom" title="Editor zoom"></select><label class="stage-view-guides"><input type="checkbox" id="centerGuides" aria-label="Show grid"><span>Grid</span></label><div id="symmetryMenu" class="symmetry-slot"><button type="button" aria-label="Symmetry options" id="symmetrySummary" popovertarget="symmetryPopover" aria-controls="symmetryPopover" aria-expanded="false">↔<span class="stage-view-symmetry-label" id="symmetryLabel">Symmetry</span></button><div id="symmetryPopover" class="tool-popover" popover="auto" role="group" aria-label="Symmetry"><div class="field"><label for="sym">Symmetry</label><select id="sym"><option value="none">Off</option><option value="horizontal">Left/right</option><option value="vertical">Top/bottom</option><option value="both">Both axes</option></select></div><label class="sym-mirror-row" id="symMirrorRow"><input type="checkbox" id="symMirror"><span>Mirror glyph shapes</span></label></div></div></div><span id="quickglyph">█</span></div>
 <div class="header-actions" role="group" aria-label="Animation">
 <button id="openAnimationSettings" type="button" aria-controls="motionPanel" aria-expanded="false" title="Animation settings"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="animation-word">Animation</span></button>
 <button id="quickPlay" aria-label="Play animation" aria-pressed="false" title="Play or pause animation">▶</button>
@@ -97,7 +97,7 @@
 <dt>Loop duration and cycles</dt><dd><strong>Loop duration</strong> (under <strong>Timeline &amp; preview</strong>) is the full loop in seconds. <strong>Movement cycles</strong>, <strong>Color cycles</strong>, and <strong>Backdrop cycles</strong> run at their own rates inside that loop (up to 16× per loop).</dd>
 <dt>Glyph, ink, and background</dt><dd>Each cell has a <strong>glyph</strong> and <strong>ink</strong> color. <strong>Background</strong> under <strong>Colors</strong> is the shared canvas brush color behind empty cells.</dd>
 <dt>Backdrop effect</dt><dd><strong>Backdrop effect</strong> animates empty-cell paper (and optional border lead on VIC). It is separate from the brush <strong>Background</strong> color.</dd>
-<dt>Preview vs drawing</dt><dd><strong>Play</strong> / <strong>Return to drawing</strong> and the preview banner lock the canvas while you watch. <strong>Return to drawing</strong> restores painting without changing your art.</dd>
+<dt>Monitor</dt><dd><strong>Play</strong> shows the animation in a small monitor in the corner of the picture. You can keep drawing while it plays; new strokes appear in the next loop. Hold the monitor to see it full size.</dd>
 <dt>Exports</dt><dd><strong>GIF</strong>, <strong>Video</strong>, and <strong>PNG frames (.zip)</strong> match the preview timeline. <strong>Native program (PRG)</strong> and disk images run the same animation on real hardware when export succeeds.</dd>
 <dt>Frame ZIP</dt><dd><strong>Download frame ZIP</strong> saves numbered PNGs plus timing data for other tools. There is no in-editor cel timeline yet (planned separately).</dd>
 </dl>
@@ -108,6 +108,7 @@
 <main class="stage">
 <div id="referenceOverlayBar" class="preview-banner reference-overlay-bar" hidden><span>Reference overlay · approximate colors and blocks</span><label class="reference-opacity">Opacity <input type="range" id="referenceOpacity" min="10" max="100" value="50" aria-label="Reference opacity"></label><button type="button" id="referenceApply">Apply as import</button><button type="button" id="referenceCancel">Remove overlay</button></div>
 <div id="frame" class="canvas-frame"><canvas id="canvas" aria-label="Touch drawing canvas" aria-describedby="stageHint"></canvas></div>
+<div id="motionMonitor" class="motion-monitor" hidden><button id="motionMonitorButton" type="button" aria-label="Animation monitor. Hold to see it full size"><canvas id="motionMonitorCanvas"></canvas></button><div class="motion-monitor-keys"><button id="motionPause" type="button" aria-pressed="false">Pause</button><button id="motionStop" type="button" aria-label="Stop the animation" title="Stop the animation">✕</button></div></div>
 <div class="task-progress"><div id="stageExportProgressWrap" class="export-progress-wrap" hidden><progress id="stageExportProgress" class="export-progress" max="100" value="0" aria-label="Animation export progress"></progress><span id="stageExportStatus" class="export-progress-label status" aria-live="polite"></span></div><button id="cancelAnimationExport" hidden>Cancel export</button></div><p id="saveFailure" class="note" role="alert" hidden>Changes could not be saved on this device. Download an editable project to keep your work.</p><div id="stageHint" class="stagefoot" aria-live="polite">Paint</div>
 </main>
 <aside id="glyphPicker" class="glyph-picker glyph-tray" aria-label="Glyphs" hidden>
@@ -284,7 +285,7 @@ function syncPickerDock(){
 }
 const downloadShell=downloadShellModule.initDownloadShell({
  $,
- closeOtherSurfaces:()=>{if(animationPlaying&&previewTarget==='editor')pauseAnimation();if($('commandSheet').open)$('commandSheet').close();$('symmetryPopover').hidePopover();$('backgroundPopover').hidePopover()},
+ closeOtherSurfaces:()=>{if(animationPlaying&&previewTarget==='monitor')pauseAnimation();if($('commandSheet').open)$('commandSheet').close();$('symmetryPopover').hidePopover();$('backgroundPopover').hidePopover()},
  onOpen:()=>{updateNativeExportLabels();updateExportScrollerCopy();updateDownloadPreview();updateExportFilenameNote()},
  onRefresh:()=>{stopDialogPreviewIfStill();updateDownloadPreview();updateExportFilenameNote()},
 });
@@ -653,18 +654,19 @@ function activeMirrorTables(){if(!rom)return null;let t=mirrorTableCache.get(rom
 const PROJECT_KEY='petscii-graphics-project-v3';
 let replayBase=Array(256).fill(''),replayEvents=[],replayBaseColors=Array(256).fill(colors.ink),replayEventColors=[];
 let cellColors=Array(256).fill(colors.ink);
-// previewTarget: 'editor' (header ▶, plays on the canvas) or 'dialog' (Download › Play preview, plays only in the dialog).
-let previewTarget='editor';
+// previewTarget: 'monitor' (header ▶, plays in #motionMonitor while the canvas stays editable) or
+// 'dialog' (Download › Play preview, plays only in the dialog). Only dialog playback sets animationPreview.
+// monitorOn: the monitor is showing, playing or paused. monitorHeld: a pointer is holding the monitor,
+// so the canvas shows the animation full size until it lets go.
+let previewTarget='monitor',monitorOn=false,monitorHeld=false,monitorDirty=true;
 let animationPlaying=false,animationPreview=false,animationFrame=0,animationRAF=null,animationStart=0,animationElapsed=0;
 let W=16,H=16,grid=Array(256).fill(''),glyph=64,erasing=false,painting=false,last=null,pointer=null,unit=20;
-let previewLeftByEdit=false;
-function noteLeftPreview(){if(!animationPreview)return;previewLeftByEdit=true;setTimeout(()=>{if(previewLeftByEdit){previewLeftByEdit=false;setStatus('Returned to drawing')}},0)}
 // Raskin review M1: routine stage messages clear after a few seconds so stale text ("Redid edit")
 // is not mistaken for current state; problems stay until replaced. Downloads only mirror status
 // while that dialog is open.
 const STATUS_FADE_MS=6000,STATUS_PERSIST=/fail|error|could ?n[o']t|can[' ]?no?t|invalid|unsupported|not supported|reject|warn|too (many|large|long|fast)|exceed|unavailable|blocked|first/i;
 let statusFadeTimer=0;
-function setStatus(s){if(previewLeftByEdit){previewLeftByEdit=false;s='Returned to drawing · '+s}$('status').textContent=s;$('status').title=s;clearTimeout(statusFadeTimer);if(s&&!STATUS_PERSIST.test(s))statusFadeTimer=setTimeout(()=>{if($('status').textContent===s){$('status').textContent='';$('status').title=''}},STATUS_FADE_MS);if(!animationExportTask&&$('downloadDialog').open)$('downloadStatus').textContent=s}
+function setStatus(s){$('status').textContent=s;$('status').title=s;clearTimeout(statusFadeTimer);if(s&&!STATUS_PERSIST.test(s))statusFadeTimer=setTimeout(()=>{if($('status').textContent===s){$('status').textContent='';$('status').title=''}},STATUS_FADE_MS);if(!animationExportTask&&$('downloadDialog').open)$('downloadStatus').textContent=s}
 function romGlyphRows(code){
  if(!rom||!Number.isInteger(code)||code<0||code>511)return null;
  // The C64 4KB ROM has two 2048-byte sets, each with 256 8-byte glyphs.
@@ -1005,9 +1007,10 @@ function referenceGlyphCandidates(){if(!rom)return DEFAULT_REFERENCE_GLYPHS;retu
 function paintReferenceOverlay(){if(!referenceOverlay)return;ctx.save();ctx.globalAlpha=referenceOverlay.opacity;ctx.drawImage(referenceOverlay.canvas,0,0,canvas.width,canvas.height);ctx.restore()}
 function clearReferenceOverlay(){referenceOverlay=null;$('referenceOverlayBar').hidden=true;$('referenceImageFile').value='';redraw()}
 function redraw(){
- renderGrid(animationPreview?animationCells(animationFrame,animationSource()):grid);
- if(!animationPreview)paintReferenceOverlay();
- if(!animationPreview){drawCenterGuides();toolOutline(selection);renderTypedText()}
+ monitorDirty=true;
+ // The canvas shows animation frames only while the monitor is held; otherwise it is always the editable grid.
+ renderGrid(monitorHeld?animationCells(animationFrame,animationSource()):grid);
+ if(!monitorHeld){paintReferenceOverlay();drawCenterGuides();toolOutline(selection);renderTypedText()}
  out.value=textGrid();
  clearTimeout(saveTimer);saveTimer=setTimeout(autosave,250);
  $('dimensions').textContent=W+' × '+H;updateResizeDraft();updateDownloadPreview();
@@ -1108,40 +1111,82 @@ function animationSettings(){return {
  ...(SOLID_EFFECTS.includes($('animationEffect').value)?solidCameraSettings():{}),...depthAnimationFields(),waveLength:Number($('waveLength').value),colorWaveLength:Number($('colorWaveLength').value),wipePattern:$('wipePattern').value,...($('animationEffect').value==='screen-melt'?{meltPattern:$('meltPattern').value}:{}),...($('animationEffect').value==='kaleidoscope'?{kaleidoLayout:$('kaleidoLayout').value}:{}),...($('animationEffect').value==='reassemble'?{reassembleStyle:$('reassembleStyle').value}:{}),...($('animationEffect').value==='life'?{lifeRule:$('lifeRule').value}:{}),...($('animationEffect').value==='page-flip'?{flipAxis:$('flipAxis').value,flipBack:$('flipBack').value}:{}),parallaxGroup:$('parallaxGroup').value,parallaxSpread:Number($('parallaxSpread').value),parallaxTravel:$('parallaxTravel').value,fieldRamp:$('fieldRamp').value,fieldDirection:$('fieldDirection').value,fieldLead:Number($('fieldLead').value),motionCycles:Number($('animationCycles').value),colorCycles:Number($('animationColorCycles').value),backgroundCycles:Number($('animationBackgroundCycles').value),scrollDirection:$('scrollDirection').value,waveDirection:$('waveDirection').value,waveShape:$('waveShape').value,waveAmplitude:Number($('waveAmplitude').value),colorWaveDirection:$('colorWaveDirection').value,colorWaveShape:$('colorWaveShape').value,colorWaveAmplitude:Number($('colorWaveAmplitude').value),fieldWaveDirection:$('fieldWaveDirection').value,fieldWaveShape:$('fieldWaveShape').value,fieldWaveAmplitude:Number($('fieldWaveAmplitude').value),fieldWaveLength:Number($('fieldWaveLength').value),fieldBrightness:Number($('fieldBrightness').value),effect:resolveMotionEffect(),colorEffect:$('animationColor').value,backgroundEffect:backdropEffectActive()?backdropEffectValue():'none',seconds:Number($('animationSeconds').value),scale:Number($('gifScale').value),background:$('gifBackground').value,videoRepeats}}
 function animationSource(){return {mirrorTables:activeMirrorTables(),W,H,grid,inks:cellColors,base:replayBase,baseColors:replayBaseColors,events:replayEvents,eventColors:replayEventColors,colors:{...colors},machine:workspaceMachine,palette:workspacePalette,...animationSettings()}}
 function animationButtons(){
- // Download dialog playback renders only into the dialog; the editor chrome stays in drawing mode.
- const editorPreview=animationPreview&&previewTarget==='editor',editorPlaying=animationPlaying&&previewTarget==='editor';
- updateMotionSummary();$('previewBanner').hidden=!editorPreview;$('stageCanvasView').inert=editorPreview;$('previewLabel').textContent='Read-only preview · '+animationName()+(animationPlaying?'':' · Paused');
- $('quickPlay').textContent=editorPlaying?'❚❚':'▶';
- $('quickPlay').setAttribute('aria-pressed',String(editorPlaying));$('quickPlay').setAttribute('aria-label',editorPlaying?'Pause animation':'Play animation');
+ // Download dialog playback renders only into the dialog; the header ▶ and monitor belong to the editor.
+ const monitorPlaying=animationPlaying&&previewTarget==='monitor';
+ updateMotionSummary();
+ $('motionMonitor').hidden=!monitorOn;
+ $('motionPause').setAttribute('aria-pressed',String(monitorOn&&!animationPlaying));
+ $('quickPlay').textContent=monitorPlaying?'❚❚':'▶';
+ $('quickPlay').setAttribute('aria-pressed',String(monitorPlaying));$('quickPlay').setAttribute('aria-label',monitorPlaying?'Pause animation':'Play animation');
  const dialogPreview=animationPreview&&previewTarget==='dialog';
  for(const id of ['motionPreview','c64Preview']){$(id).textContent=dialogPreview?'■ Stop preview':'▶ Play preview';$(id).setAttribute('aria-pressed',String(dialogPreview))}
- canvas.classList.toggle('preview-locked',editorPreview);
  $('erase').disabled=animationPreview;
- for(const id of ['paint','erase'])$(id).title=editorPreview?'Choose Return to drawing to edit':id==='paint'?'Paint with the selected glyph':'Erase cells';
  updateDrawingHint();updateSymmetryChrome();updateToolPalette();
 }
+const monitorCanvas=$('motionMonitorCanvas'),monitorContext=monitorCanvas.getContext('2d');
+// The monitor draws eight device pixels per glyph pixel row/column (one per ROM bit), so a 40 × 25
+// picture is 320 × 200 like the machine screen; CSS keeps the editor's Cell shape proportions.
+const MONITOR_PX_PER_CELL=8;
+function sizeMonitor(){
+ const width=W*MONITOR_PX_PER_CELL,height=H*MONITOR_PX_PER_CELL,units=cellAspectUnits(workspaceMachine,workspaceCellAspect),ratio=(W*units.aw)+' / '+(H*units.ah);
+ if(monitorCanvas.width!==width)monitorCanvas.width=width;
+ if(monitorCanvas.height!==height)monitorCanvas.height=height;
+ if(monitorCanvas.style.aspectRatio!==ratio)monitorCanvas.style.aspectRatio=ratio;
+}
+function frameMarkerCanvas(){return previewTarget==='dialog'?$('downloadPreview'):monitorCanvas}
+function drawMonitorFrame(index,s){
+ sizeMonitor();const frame=animationCells(index,s);
+ renderGridTo(monitorContext,monitorCanvas,frame,undefined,undefined,{gridLines:false});
+ if(monitorHeld){renderGrid(frame);canvas.dataset.animationFrame=String(index)}
+}
+function setMonitorHeld(held){
+ if(held===monitorHeld)return;monitorHeld=held;
+ if(held){canvas.dataset.animationFrame=String(animationFrame);renderGrid(animationCells(animationFrame,animationSource()))}
+ else{canvas.dataset.animationFrame='';redraw()}
+}
 function stopAnimation(){
- animationPlaying=false;animationPreview=false;previewTarget='editor';animationElapsed=0;animationFrame=0;cancelAnimationFrame(animationRAF);animationRAF=null;
- canvas.dataset.animationFrame='';animationButtons();if(initialized)renderGrid(grid);
+ const wasHeld=monitorHeld;
+ animationPlaying=false;animationPreview=false;previewTarget='monitor';monitorOn=false;monitorHeld=false;animationElapsed=0;animationFrame=0;cancelAnimationFrame(animationRAF);animationRAF=null;
+ monitorCanvas.dataset.animationFrame='';$('downloadPreview').dataset.animationFrame='';canvas.dataset.animationFrame='';animationButtons();
+ if(wasHeld&&initialized)redraw();
 }
 function pauseAnimation(){if(!animationPlaying)return;animationElapsed+=performance.now()-animationStart;animationPlaying=false;cancelAnimationFrame(animationRAF);animationRAF=null;animationButtons();setStatus('Animation paused')}
 function animationTick(now){
+ // The monitor reads the live grid each frame, so strokes made while it plays appear within one loop.
  if(!animationPlaying)return;const s=animationSource(),n=animationCount(s);let time=(animationElapsed+now-animationStart)%(s.seconds*1000),index=0;
  while(index<n-1&&time>=animationDelay(index,s)){time-=animationDelay(index,s);index++}
- if(index!==animationFrame||canvas.dataset.animationFrame===''){animationFrame=index;if(previewTarget==='editor')renderGrid(animationCells(index,s));canvas.dataset.animationFrame=String(index);updateDownloadPreview()}
+ const marker=frameMarkerCanvas();
+ // Redraw the monitor when the frame changes or the picture was edited (redraw() marks it dirty).
+ if(previewTarget==='monitor'&&(monitorDirty||index!==animationFrame||marker.dataset.animationFrame==='')){monitorDirty=false;drawMonitorFrame(index,s)}
+ if(index!==animationFrame||marker.dataset.animationFrame===''||marker.dataset.animationFrame===undefined){animationFrame=index;marker.dataset.animationFrame=String(index);updateDownloadPreview()}
  animationRAF=requestAnimationFrame(animationTick);
 }
-function toggleAnimation(target='editor'){
+function toggleAnimation(target='monitor'){
  const warning=animationPlan(animationSource()).warning;if(warning){setStatus(warning);return}
  if(animationPlaying){pauseAnimation();return}
  if(grid.every(g=>g==='')&&!replayEvents.length){setStatus('Draw something first, then press Play');return}
- cancelToolDrag();selection=null;cancelStroke();previewTarget=target;animationPreview=true;animationPlaying=true;animationStart=performance.now();canvas.dataset.animationFrame='';animationButtons();setStatus('Animation playing');animationTick(animationStart);
+ previewTarget=target;animationPlaying=true;animationStart=performance.now();
+ if(target==='dialog'){cancelToolDrag();selection=null;cancelStroke();animationPreview=true}
+ else{if(!monitorOn)monitorCanvas.dataset.animationFrame='';monitorOn=true}
+ frameMarkerCanvas().dataset.animationFrame='';animationButtons();setStatus('Animation playing');animationTick(animationStart);
 }
-$('quickPlay').onclick=()=>toggleAnimation('editor');
- for(const id of ['motionPreview','c64Preview'])$(id).onclick=()=>{if(animationPreview&&previewTarget==='dialog'){stopAnimation();setStatus('Preview stopped');return}if(animationPreview)stopAnimation();toggleAnimation('dialog')};
-$('returnDrawing').onclick=()=>{stopAnimation();setStatus('Returned to drawing')};
-$('editAnimationFromPreview').onclick=()=>openAnimationSettings();
-for(const id of [...Object.keys(SOLID_CAMERA_VALUES),'depthWaveShape','depthTravel','floorHorizon','animationEffect','animationColor','backdropEffect','animationSeconds','animationCycles','animationColorCycles','animationBackgroundCycles','scrollDirection','waveDirection','waveShape','waveAmplitude','colorWaveDirection','colorWaveShape','colorWaveAmplitude','waveLength','colorWaveLength','fieldWaveDirection','fieldWaveShape','fieldWaveAmplitude','fieldWaveLength','wipePattern','meltPattern','reassembleStyle','lifeRule','flipAxis','flipBack','kaleidoLayout','parallaxGroup','parallaxSpread','parallaxTravel','fieldRamp','fieldDirection','fieldLead','fieldBrightness'])$(id).onchange=()=>{if(id==='animationEffect')researchMotionEffect=null;if(id==='animationColor'&&['raster-bars','plus4-raster'].includes($('animationColor').value))$('colorWaveDirection').value='up';if(id==='animationColor'&&['plasma','plus4-plasma'].includes($('animationColor').value)){$('colorWaveDirection').value='up-left';$('colorWaveShape').value='sine'};if(id==='fieldRamp'&&['raster-bars'].includes($('fieldRamp').value))$('fieldWaveDirection').value='up';if(id==='fieldRamp'&&['plasma'].includes($('fieldRamp').value)){$('fieldWaveDirection').value='up-left';$('fieldWaveShape').value='sine'};updateAnimationOptions();const wasPlaying=animationPlaying;stopAnimation();autosave();if(wasPlaying)toggleAnimation()};
+$('quickPlay').onclick=()=>toggleAnimation('monitor');
+ for(const id of ['motionPreview','c64Preview'])$(id).onclick=()=>{if(animationPreview&&previewTarget==='dialog'){stopAnimation();setStatus('Preview stopped');return}if(animationPreview||monitorOn)stopAnimation();toggleAnimation('dialog')};
+$('motionPause').onclick=()=>{if(animationPlaying)pauseAnimation();else toggleAnimation('monitor')};
+$('motionStop').onclick=()=>{stopAnimation();setStatus('Animation stopped');$('quickPlay').focus({preventScroll:true})};
+{
+ // Hold the monitor for MONITOR_HOLD_MS to see the animation over the whole canvas; letting go returns to the grid.
+ const MONITOR_HOLD_MS=300,button=$('motionMonitorButton');let holdTimer=null;
+ const release=()=>{clearTimeout(holdTimer);holdTimer=null;setMonitorHeld(false)};
+ button.addEventListener('pointerdown',e=>{if(e.button>0)return;try{button.setPointerCapture(e.pointerId)}catch{}clearTimeout(holdTimer);holdTimer=setTimeout(()=>{holdTimer=null;if(monitorOn)setMonitorHeld(true)},MONITOR_HOLD_MS)});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,release);
+ button.addEventListener('contextmenu',e=>e.preventDefault());
+ // Keyboard: holding Space or Enter on the monitor shows it full size until the key is released.
+ button.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();if(monitorOn)setMonitorHeld(true)}});
+ button.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release()}});
+ button.addEventListener('blur',release);
+}
+for(const id of [...Object.keys(SOLID_CAMERA_VALUES),'depthWaveShape','depthTravel','floorHorizon','animationEffect','animationColor','backdropEffect','animationSeconds','animationCycles','animationColorCycles','animationBackgroundCycles','scrollDirection','waveDirection','waveShape','waveAmplitude','colorWaveDirection','colorWaveShape','colorWaveAmplitude','waveLength','colorWaveLength','fieldWaveDirection','fieldWaveShape','fieldWaveAmplitude','fieldWaveLength','wipePattern','meltPattern','reassembleStyle','lifeRule','flipAxis','flipBack','kaleidoLayout','parallaxGroup','parallaxSpread','parallaxTravel','fieldRamp','fieldDirection','fieldLead','fieldBrightness'])$(id).onchange=()=>{if(id==='animationEffect')researchMotionEffect=null;if(id==='animationColor'&&['raster-bars','plus4-raster'].includes($('animationColor').value))$('colorWaveDirection').value='up';if(id==='animationColor'&&['plasma','plus4-plasma'].includes($('animationColor').value)){$('colorWaveDirection').value='up-left';$('colorWaveShape').value='sine'};if(id==='fieldRamp'&&['raster-bars'].includes($('fieldRamp').value))$('fieldWaveDirection').value='up';if(id==='fieldRamp'&&['plasma'].includes($('fieldRamp').value)){$('fieldWaveDirection').value='up-left';$('fieldWaveShape').value='sine'};updateAnimationOptions();const wasPlaying=animationPlaying,wasTarget=previewTarget;stopAnimation();autosave();if(wasPlaying)toggleAnimation(wasTarget)};
 for(const id of ['gifScale','gifBackground'])$(id).onchange=autosave;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAnimation()});
 // GIF and PNG sequences share source snapshots, exact pixels, and encoded frame durations.
@@ -1309,9 +1354,9 @@ $('exportFrames').onclick=()=>exportAnimation('zip');
 $('exportVideo').onclick=()=>exportAnimation('video');
 const undoStack=[],redoStack=[];
 function snapshot(){return {W,H,grid:[...grid],cellColors:cellColors.slice(),glyph,erasing,colors:{...colors},machine:workspaceMachine,palette:workspacePalette,symmetry:$('sym').value,mirrorGlyphs:$('symMirror').checked,animation:animationSettings(),replayBase:[...replayBase],replayEvents:replayEvents.slice(),replayBaseColors:replayBaseColors.slice(),replayEventColors:replayEventColors.slice()};}
-function remember(){noteLeftPreview();stopAnimation();selection=null;cancelToolDrag();updateToolPalette();undoStack.push(snapshot());if(undoStack.length>60)undoStack.shift();redoStack.length=0;historyButtons();}
+function remember(){if(animationPreview)stopAnimation();selection=null;cancelToolDrag();updateToolPalette();undoStack.push(snapshot());if(undoStack.length>60)undoStack.shift();redoStack.length=0;historyButtons();}
 function historyButtons(){$('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;}
-function restore(state){const activeTool=['move','duplicate'].includes(drawingTool)?'select':drawingTool;cancelToolDrag();selection=null;noteLeftPreview();stopAnimation();workspaceMachine=MACHINES[state.machine]?state.machine:workspaceMachine;workspacePalette=isDisplayPaletteId(state.palette)?state.palette:workspacePalette;writeWorkspacePrefs(prefsPayload());selectActiveRom();syncMachineControls();updateSourceInfo();setColors(state.colors);setAnimationSettings(state.animation);replayBase=[...state.replayBase];replayEvents=state.replayEvents.slice();W=state.W;H=state.H;grid=[...state.grid];cellColors=state.cellColors.slice();replayBaseColors=state.replayBaseColors.slice();replayEventColors=state.replayEventColors.slice();glyph=state.glyph;erasing=state.erasing;drawingTool=activeTool;erasing=drawingTool==='erase';$('sym').value=state.symmetry;$('symMirror').checked=!!state.mirrorGlyphs;drawPalette();$('columns').value=String(W);$('rows').value=String(H);fit();redraw();historyButtons();}
+function restore(state){const activeTool=['move','duplicate'].includes(drawingTool)?'select':drawingTool;cancelToolDrag();selection=null;if(animationPreview)stopAnimation();workspaceMachine=MACHINES[state.machine]?state.machine:workspaceMachine;workspacePalette=isDisplayPaletteId(state.palette)?state.palette:workspacePalette;writeWorkspacePrefs(prefsPayload());selectActiveRom();syncMachineControls();updateSourceInfo();setColors(state.colors);setAnimationSettings(state.animation);replayBase=[...state.replayBase];replayEvents=state.replayEvents.slice();W=state.W;H=state.H;grid=[...state.grid];cellColors=state.cellColors.slice();replayBaseColors=state.replayBaseColors.slice();replayEventColors=state.replayEventColors.slice();glyph=state.glyph;erasing=state.erasing;drawingTool=activeTool;erasing=drawingTool==='erase';$('sym').value=state.symmetry;$('symMirror').checked=!!state.mirrorGlyphs;drawPalette();$('columns').value=String(W);$('rows').value=String(H);fit();redraw();historyButtons();}
 $('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop());setStatus('Undid edit');};
 $('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(snapshot());restore(redoStack.pop());setStatus('Redid edit');};
 const brushKeyPrefs=brushKeys.normalizeBrushKeys(prefs);let brushGlyphOn=brushKeyPrefs.glyphOn,brushInkOn=brushKeyPrefs.inkOn;
@@ -1456,7 +1501,7 @@ addEventListener('keyup',e=>{if(e.code==='Space'){spaceHeld=false;spacePan=null;
 frame.addEventListener('pointerdown',e=>{if(!spaceHeld||e.pointerType==='touch')return;e.preventDefault();e.stopPropagation();spacePan={id:e.pointerId,x:e.clientX,y:e.clientY,sl:frame.scrollLeft,st:frame.scrollTop};try{frame.setPointerCapture(e.pointerId)}catch{}},true);
 frame.addEventListener('pointermove',e=>{if(!spacePan||e.pointerId!==spacePan.id)return;e.stopPropagation();frame.scrollLeft=spacePan.sl-(e.clientX-spacePan.x);frame.scrollTop=spacePan.st-(e.clientY-spacePan.y)},true);
 frame.addEventListener('pointerup',e=>{if(spacePan&&e.pointerId===spacePan.id){spacePan=null;e.stopPropagation()}},true);
-canvas.addEventListener('pointerdown',e=>{if(!rom){setStatus('Reload C64 glyphs to resume drawing');return}if(animationPreview||!brushToolActive()){if(e.cancelable&&animationPreview)e.preventDefault();return}if(stageView.panPointerCount()>=2||painting||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;if(e.cancelable)e.preventDefault();remember();painting=true;pointer=e.pointerId;last=position(e);try{canvas.setPointerCapture(pointer)}catch{}strokeAndRedraw(last,last);setStatus('Drawing…');});
+canvas.addEventListener('pointerdown',e=>{if(!rom){setStatus('Reload C64 glyphs to resume drawing');return}if(monitorHeld){if(e.cancelable)e.preventDefault();return}if(animationPreview||!brushToolActive()){if(e.cancelable&&animationPreview)e.preventDefault();return}if(stageView.panPointerCount()>=2||painting||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;if(e.cancelable)e.preventDefault();remember();painting=true;pointer=e.pointerId;last=position(e);try{canvas.setPointerCapture(pointer)}catch{}strokeAndRedraw(last,last);setStatus('Drawing…');});
 canvas.addEventListener('pointermove',e=>{if(animationPreview||!painting||e.pointerId!==pointer||stageView.panPointerCount()>=2)return;if(e.cancelable)e.preventDefault();const p=position(e);strokeAndRedraw(last,p);last=p;});
 function cancelStroke(){const active=pointer;painting=false;pointer=null;last=null;if(active!==null)try{canvas.releasePointerCapture(active)}catch{}}
 function stop(e){if(!painting||pointer!==e.pointerId)return;if(!animationPreview&&e.type==='pointerup')strokeAndRedraw(last,position(e));cancelStroke();if(!animationPreview)setStatus('Stroke complete')}
@@ -1499,7 +1544,7 @@ applyLeftHanded();
 function setMotionPanelOpen(open){$('motionPanel').classList.toggle('closed',!open);$('openAnimationSettings').setAttribute('aria-expanded',String(open))}
 $('motionPanelClose').onclick=()=>{setMotionPanelOpen(false);$('openAnimationSettings').focus({preventScroll:true})};
 // Drawing dismisses the panel, so it never stays over the picture.
-document.querySelector('.stage').addEventListener('pointerdown',e=>{if(!$('motionPanel').classList.contains('closed')&&!e.target.closest?.('.motion-monitor-spike'))setMotionPanelOpen(false)},true);
+document.querySelector('.stage').addEventListener('pointerdown',e=>{if(!$('motionPanel').classList.contains('closed')&&!e.target.closest?.('.motion-monitor'))setMotionPanelOpen(false)},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('motionPanel').classList.contains('closed')&&$('motionPanel').contains(document.activeElement)&&!['SELECT','INPUT','TEXTAREA'].includes(document.activeElement.tagName)){setMotionPanelOpen(false);$('openAnimationSettings').focus({preventScroll:true})}});
 function download(suffix,txt,type){let name;try{name=projectStem()+suffix}catch(e){setStatus(e.message);return}const url=URL.createObjectURL(new Blob([txt],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return true}
 $('text').onclick=()=>download('.txt',textGrid(),'text/plain;charset=utf-8');
@@ -1636,11 +1681,11 @@ function importTextGrid(text){
 }
 $('import').onclick=()=>{try{importTextGrid(out.value)}catch(e){setStatus('Import failed: '+e.message)}};
 $('openTextGrid').onclick=()=>$('textGridFile').click();
-$('openReferenceImage').onclick=()=>{if(animationPreview){setStatus('Return to drawing before using a reference image');return}$('referenceImageFile').click()};
+$('openReferenceImage').onclick=()=>{if(animationPreview)return;$('referenceImageFile').click()};
 $('referenceImageFile').onchange=async()=>{const file=$('referenceImageFile').files?.[0];if(!file)return;if(animationPreview){$('referenceImageFile').value='';return}const url=URL.createObjectURL(file);try{const img=new Image();await new Promise((res,rej)=>{img.onload=()=>res();img.onerror=()=>rej(new Error('Could not load image'));img.src=url});const scratch=document.createElement('canvas');scratch.width=img.naturalWidth;scratch.height=img.naturalHeight;scratch.getContext('2d').drawImage(img,0,0);referenceOverlay={canvas:scratch,data:scratch.getContext('2d').getImageData(0,0,scratch.width,scratch.height).data,width:scratch.width,height:scratch.height,opacity:Number($('referenceOpacity').value)/100};$('referenceOverlayBar').hidden=false;redraw();setStatus('Reference overlay ready. Adjust opacity, then Apply as import.')}catch(e){setStatus(e.message||'Reference image failed')}finally{URL.revokeObjectURL(url)}};
 $('referenceOpacity').oninput=()=>{if(!referenceOverlay)return;referenceOverlay.opacity=Number($('referenceOpacity').value)/100;redraw()};
 $('referenceCancel').onclick=()=>{clearReferenceOverlay();setStatus('Reference overlay removed')};
-$('referenceApply').onclick=()=>{if(animationPreview||!referenceOverlay||!rom){setStatus(rom?'Return to drawing before applying a reference':'Reload C64 glyphs to apply a reference');return}const converted=convertImageToGrid({data:referenceOverlay.data,width:referenceOverlay.width,height:referenceOverlay.height,columns:W,rows:H,paletteHex:referencePaletteHex(),candidateGlyphs:referenceGlyphCandidates(),glyphRowsFor:id=>romGlyphRows(id)});remember();for(let i=0;i<grid.length;i++){grid[i]=converted.cells[i];cellColors[i]=converted.inks[i];recordCell(i)}resetReplay();clearReferenceOverlay();setStatus('Reference applied. Undo restores the previous drawing. Import is approximate, not photo-accurate.')};
+$('referenceApply').onclick=()=>{if(animationPreview||!referenceOverlay||!rom){if(!rom)setStatus('Reload C64 glyphs to apply a reference');return}const converted=convertImageToGrid({data:referenceOverlay.data,width:referenceOverlay.width,height:referenceOverlay.height,columns:W,rows:H,paletteHex:referencePaletteHex(),candidateGlyphs:referenceGlyphCandidates(),glyphRowsFor:id=>romGlyphRows(id)});remember();for(let i=0;i<grid.length;i++){grid[i]=converted.cells[i];cellColors[i]=converted.inks[i];recordCell(i)}resetReplay();clearReferenceOverlay();setStatus('Reference applied. Undo restores the previous drawing. Import is approximate, not photo-accurate.')};
 $('textGridFile').onchange=async e=>{
  const input=e.target,file=input.files?.[0];if(!file)return;
  try{
@@ -1672,9 +1717,7 @@ function setSaveStatus(state,fullText,compactText){
  const icon=el.querySelector('.save-status-icon');
  if(icon)icon.textContent=state==='failed'?'!':'✓';
 }
-// Code that follows the saved drawing (the phase 6 monitor spike) registers here; autosave runs 250 ms after edits settle.
-const afterAutosave=[];
-function autosave(){if(!initialized)return;for(const fn of afterAutosave)fn();try{localStorage.setItem(PROJECT_KEY,JSON.stringify(projectData()));setSaveStatus('saved','Saved on this device','Saved');$('saveFailure').hidden=true}catch{setSaveStatus('failed','Not saved — download a project backup','Not saved');$('saveFailure').hidden=false;setStatus('Autosave unavailable; download JSON to keep your work')}}
+function autosave(){if(!initialized)return;try{localStorage.setItem(PROJECT_KEY,JSON.stringify(projectData()));setSaveStatus('saved','Saved on this device','Saved');$('saveFailure').hidden=true}catch{setSaveStatus('failed','Not saved — download a project backup','Not saved');$('saveFailure').hidden=false;setStatus('Autosave unavailable; download JSON to keep your work')}}
 function applyProject(data){
  stopAnimation();
  // Missing machine/palette: keep the current workspace host (do not force C64 / Pepto).
@@ -1916,20 +1959,6 @@ stageView.populateZoomSelect();stageView.attachWheelAndPan();
 $('leftHanded').checked=leftHanded;$('leftHanded').onchange=()=>{leftHanded=$('leftHanded').checked;applyLeftHanded();writeWorkspacePrefs(prefsPayload());setStatus(leftHanded?'Tools on the right':'Tools on the left')};
 $('centerGuides').checked=centerGuidesEnabled;$('centerGuides').onchange=()=>{centerGuidesEnabled=$('centerGuides').checked;writeWorkspacePrefs(prefsPayload());redraw()};
 $('showAlphanumerics').checked=false;syncMachineControls();updateAnimationOptions();updateColorUI();updateCanvasViewChrome();initialized=true;autosave();$('glyphPicker').inert=false;$('glyphToggle').disabled=false;$('motionPanel').inert=false;canvas.style.pointerEvents='';document.querySelector('.app').dataset.ready='true';drawPalette();requestAnimationFrame(fit);
-// Redesign phase 6 spike (throwaway, opt-in): ?monitorSpike=1 plays the animation in a small monitor while the
-// canvas stays editable, with timing readouts for a physical-iPad test. Without the switch nothing loads.
-if(new URLSearchParams(location.search).get('monitorSpike')==='1'){
- const {initMotionMonitorSpike}=await import('./editor/motion-monitor-spike.js');
- const monitorSpike=initMotionMonitorSpike({
-  stage:document.querySelector('.stage'),canvas,
-  source:()=>{const s=animationSource();return {...s,grid:s.grid.slice(),base:s.base.slice(),events:s.events.slice(),inks:s.inks.slice(),baseColors:s.baseColors.slice(),eventColors:s.eventColors.slice()}},
-  cells:animationCells,count:animationCount,delay:animationDelay,
-  draw:(context,target,frame)=>renderGridTo(context,target,frame,undefined,undefined,{gridLines:false}),
-  app:{version:APP_VERSION,build:BUILD_INFO.published?BUILD_INFO.sha:'not published'},
-  picture:()=>{const chosen=id=>$(id).selectedOptions[0]?.textContent||$(id).value;return {columns:W,rows:H,machine:$('machineSummary').textContent,movement:chosen('animationEffect'),color:chosen('animationColor'),seconds:$('animationSeconds').value}},
- });
- afterAutosave.push(monitorSpike.snapshot);
-}
 })();
 </script>
 </body>

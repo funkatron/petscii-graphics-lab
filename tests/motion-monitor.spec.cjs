@@ -1,0 +1,72 @@
+// Phase 6a: header ▶ plays in the Motion monitor while the canvas stays editable (decision D6).
+const {ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
+test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
+const grid=async page=>JSON.parse(await download(page,'#saveProject')).grid;
+async function clickCell(page,x,y,columns=4,rows=1){const b=await page.locator('#canvas').boundingBox();await page.mouse.click(b.x+b.width*(x+.5)/columns,b.y+b.height*(y+.5)/rows)}
+// Cells whose centre pixel differs from the background, read from the monitor's backing pixels.
+const inkedCells=page=>page.locator('#motionMonitorCanvas').evaluate(c=>{const t=c.getContext('2d'),columns=4,bg=Array.from(t.getImageData(0,0,1,1).data).join();let n=0;for(let x=0;x<columns;x++){const d=Array.from(t.getImageData(Math.floor(c.width*(x+.5)/columns),Math.floor(c.height/2),1,1).data).join();if(d!==bg)n++}return n});
+const monitorPixels=page=>page.locator('#motionMonitorCanvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).join());
+async function scrollingProject(page,cells=[160,'','','']){
+ await loadProject(page,project(cells,4,1,{selectedGlyph:160,animation:{effect:'scroll-x',seconds:1,scale:1,background:'dark'}}));
+}
+
+test('drawing while the monitor plays paints the grid as one undo step, and the monitor keeps moving',async({page})=>{
+ await page.clock.install();await scrollingProject(page);
+ await ui(page,'#quickPlay');await expect(page.locator('#motionMonitor')).toBeVisible();
+ await expect(page.locator('#motionMonitorCanvas')).toHaveJSProperty('width',32);await expect(page.locator('#motionMonitorCanvas')).toHaveJSProperty('height',8);
+ await clickCell(page,2,0);expect(await grid(page)).toEqual([160,'',160,'']);
+ const first=await monitorPixels(page);await page.clock.runFor(500);expect(await monitorPixels(page)).not.toBe(first);
+ await ui(page,'#undo');expect(await grid(page)).toEqual([160,'','','']);
+ await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#motionMonitor')).toBeVisible();
+});
+
+test('a stroke made while playing appears in the monitor within one loop',async({page})=>{
+ await scrollingProject(page);await ui(page,'#quickPlay');
+ await expect.poll(()=>inkedCells(page)).toBe(1);
+ await clickCell(page,2,0);
+ await expect.poll(()=>inkedCells(page),{timeout:3000}).toBe(2);
+});
+
+test('holding the monitor shows the animation on the canvas; letting go restores the grid and tools',async({page})=>{
+ await page.clock.install();await scrollingProject(page);await ui(page,'#quickPlay');
+ const canvas=page.locator('#canvas'),box=await page.locator('#motionMonitorButton').boundingBox();
+ const gridPixels=await canvas.evaluate(c=>c.toDataURL());
+ // A short tap does not hold.
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.clock.runFor(100);await page.mouse.up();await page.clock.runFor(400);
+ await expect(canvas).toHaveAttribute('data-animation-frame','');
+ await page.mouse.down();await page.clock.runFor(350);
+ await expect(canvas).toHaveAttribute('data-animation-frame',/^\d+$/);
+ await page.clock.runFor(400);expect(await canvas.evaluate(c=>c.toDataURL())).not.toBe(gridPixels);
+ await page.mouse.up();
+ await expect(canvas).toHaveAttribute('data-animation-frame','');
+ await expect.poll(()=>canvas.evaluate(c=>c.toDataURL())).toBe(gridPixels);
+ await expect(page.locator('#paint')).toBeEnabled();await clickCell(page,3,0);expect(await grid(page)).toEqual([160,'','',160]);
+});
+
+test('holding Space on the focused monitor shows it full size until the key is released',async({page})=>{
+ await scrollingProject(page);await ui(page,'#quickPlay');
+ await page.locator('#motionMonitorButton').focus();await page.keyboard.down(' ');
+ await expect(page.locator('#canvas')).toHaveAttribute('data-animation-frame',/^\d+$/);
+ await page.keyboard.up(' ');await expect(page.locator('#canvas')).toHaveAttribute('data-animation-frame','');
+});
+
+test('Pause freezes the monitor and resumes it; ✕ stops it and returns focus to Play',async({page})=>{
+ await page.clock.install();await scrollingProject(page);await ui(page,'#quickPlay');
+ const pause=page.locator('#motionPause');await expect(pause).toHaveAttribute('aria-pressed','false');
+ await ui(page,'#motionPause');await expect(pause).toHaveAttribute('aria-pressed','true');await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');
+ const frozen=await monitorPixels(page);await page.clock.runFor(700);expect(await monitorPixels(page)).toBe(frozen);
+ await expect(page.locator('#motionMonitor')).toBeVisible();
+ await ui(page,'#motionPause');await expect(pause).toHaveAttribute('aria-pressed','false');await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
+ await ui(page,'#motionStop');await expect(page.locator('#motionMonitor')).toBeHidden();await expect(page.locator('#quickPlay')).toBeFocused();
+ await expect(page.locator('#motionMonitorCanvas')).toHaveAttribute('data-animation-frame','');
+});
+
+test('no playback state disables drawing tools or moves the canvas',async({page})=>{
+ await scrollingProject(page);const canvasBox=await page.locator('#canvas').boundingBox();
+ const toolsOn=async()=>{for(const id of ['#paint','#erase'])await expect(page.locator(id)).toBeEnabled();await expect(page.locator('#stageCanvasView')).not.toHaveAttribute('inert','')};
+ await ui(page,'#quickPlay');await toolsOn();expect(await page.locator('#canvas').boundingBox()).toEqual(canvasBox);
+ await ui(page,'#motionPause');await toolsOn();
+ await ui(page,'#motionPause');await ui(page,'#erase');await clickCell(page,0,0);expect(await grid(page)).toEqual(['','','','']);
+ await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#previewBanner')).toHaveCount(0);await expect(page.locator('#returnDrawing')).toHaveCount(0);
+});
