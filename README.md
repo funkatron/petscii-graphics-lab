@@ -151,7 +151,9 @@ The C64 download panel checks readiness before downloading: dimensions, distinct
 
 | Do this | Result |
 | --- | --- |
+| Hold one finger still on a cell (Draw or Erase) | Pick its glyph and ink, following the **Glyph** and **Ink** keys; the tool stays selected |
 | Tap with two fingers | **Undo** |
+| Tap with three fingers | **Redo** |
 | Hold **Option** (Mac) or **Alt** | Pick from the canvas; release to return to your tool |
 | Hold **Space** and drag (zoomed in) | Move around the canvas without drawing |
 | **⌘Z** / **Ctrl+Z**, **⇧⌘Z** / **Ctrl+Y** | Undo / Redo |

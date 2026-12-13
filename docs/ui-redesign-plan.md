@@ -431,8 +431,18 @@ Every pass mark in the [checklist](physical-device-checklist.md#phase-6-monitor-
 
 ### Done when
 
-- [ ] Continuous drawing still paints every crossed cell (existing interpolation tests pass).
+- [x] Continuous drawing still paints every crossed cell (existing interpolation tests pass).
 - [ ] No accidental picks in a 60-second free-drawing session on a physical iPad.
+
+**As built (0.42.0).** `editor/touch-gestures.js` holds `classifyGesture` and `initTouchGestures`; it replaced the inline two-finger tap in `index.html`. Differences from the plan:
+
+- Hold-pick works with **Draw** and **Erase**. Other tools act on pointer down (Fill, Pick, Text) or own their drag (Line, Rect, Select), so a hold would race them.
+- A second finger never cancels a stroke while the gesture is undecided. Only a confirmed tap reverts what the first finger began, so a resting finger or palm cannot stop drawing.
+- A hold on an empty cell picks its ink only; the brush never turns into an eraser while **Draw** stays selected.
+- The status keeps the existing wording, which names the ink: **Picked glyph and Green ink**.
+- The gestures are listed in a new row, **Commands → Touch and keyboard shortcuts**, and in the drawing help.
+
+Physical iPad steps are in the [device checklist](physical-device-checklist.md#phase-7-touch-gestures-ipad).
 
 ---
 
