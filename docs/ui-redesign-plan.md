@@ -355,6 +355,8 @@ Measured in Chromium at 1180 × 820: 45 rows, five columns, no scrolling while t
 
 ### Spike (throwaway branch)
 
+**As built (0.39.4):** the spike ships on `main` behind an address switch instead of a branch, so it can run on a physical iPad from GitHub Pages: `?monitorSpike=1`. Without the switch nothing loads. `editor/motion-monitor-spike.js` draws `animationCells()` into its own canvas through the new `renderGridTo(context, canvas, cells, inks, palette, {gridLines})` (step 1 below, done early), takes a new snapshot when the editor's autosave runs (250 ms after edits settle) or a setting changes, and shows monitor fps, page fps, the longest frame pause, picture cost and stroke lag. The test script is in [physical device checklist → Phase 6 monitor test](physical-device-checklist.md#phase-6-monitor-test-ipad). Delete the file and the switch once the result is recorded.
+
 1. Add a second canvas, 320 × 200 device pixels. On each animation frame, compute `animationCells(frame, animationSource())` and draw it to that canvas while the user keeps drawing on the main canvas.
 2. Measure on a physical iPad with a 40 × 25 picture and three effects: Scroll, Plasma field color, Rotating cube.
 3. **Pass:** drawing strokes still paint every crossed cell with no visible lag, and the monitor holds at least 25 frames per second.

@@ -210,6 +210,7 @@ const WEBKIT_SPECS = [
   'tests/ui-theme.spec.cjs',
   'tests/screen-look.spec.cjs',
   'tests/command-sheet.spec.cjs',
+  'tests/motion-monitor-spike.spec.cjs',
 ];
 // Browser jobs as {project, shard, total, files} entries (files '' = whole suite).
 // - Chromium desktop and Chromium at iPad sizes: every run; full mode uses 3 shards.

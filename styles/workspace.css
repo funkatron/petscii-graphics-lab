@@ -268,3 +268,9 @@ header .header-project{min-width:0;flex:0 1 auto}
 #replaceInkForm .replace-ink-grid:not(.ted-grid) button{aspect-ratio:1;min-height:0;font-size:.62rem}
 #replaceInkForm .replace-ink-pair{gap:6px}
 #replaceInkForm .note{margin:6px 0 0}
+/* Phase 6 spike (opt-in with ?monitorSpike=1): a small animation monitor in the stage's lower corner. */
+.motion-monitor-spike{position:absolute;right:8px;bottom:calc(var(--stage-hint-height) + 10px);z-index:6;width:min(260px,32%);display:grid;gap:4px;padding:6px;border:1px solid var(--case-edge);border-radius:10px;background:var(--surface-panel);color:var(--text);box-shadow:0 6px 20px #0008}
+.motion-monitor-spike canvas{width:100%;height:auto;image-rendering:pixelated;background:#000;border-radius:4px}
+.motion-monitor-readout{margin:0;font:600 .68rem/1.35 ui-monospace,monospace;white-space:pre-wrap}
+.motion-monitor-keys{display:flex;gap:4px}
+.motion-monitor-keys button{flex:1 1 0;min-height:38px;padding:0 4px!important;font-size:.72rem}

@@ -1,5 +1,11 @@
 # Agent log
 
+## 2026-12-12 — Phase 6 monitor spike behind ?monitorSpike=1 (0.39.4)
+
+**What:** Throwaway test for decision D6. `editor/motion-monitor-spike.js` plays the animation in a small monitor while the canvas stays editable and reports monitor/page fps, the longest pause, picture cost and stroke lag, with **Pause**, **Every frame** and **Copy results**. `renderGridTo()` split out of `renderGrid()` (plan Phase 6 step 1). `afterAutosave` hook list in `index.html`. Off unless the address has `?monitorSpike=1`.
+
+**Tested:** see the pull request.
+
 ## 2026-12-12 — Symmetry and Grid as top-strip keys (0.39.3)
 
 **What:** Closes the last Phase 5 “Done when” line. `<details id="symmetryMenu">` became a slot holding `#symmetrySummary` (a button with `popovertarget`) and `#symmetryPopover` (`popover="auto"`, placed by `positionSymmetryPopover()`, `aria-expanded` kept in step). `syncSymmetryChrome` takes `refs.popover`. Grid's label is styled as a toggle key. Test helper `reveal()` opens the Symmetry popover for controls inside it.
