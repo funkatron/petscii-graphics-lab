@@ -22,7 +22,7 @@ test('Sine scroller preview, save, reload and Undo preserve diagonal settings an
  const {f,pixels:actual}=await previewSample(page,7,5),expected=reference(p,'down-right',f/24);
  expect(actual).toEqual(expected.cells.map((g,i)=>rgb[g===''?6:expected.inks[i]]));
  expect(JSON.parse(await download(page,'#saveProject'))).toEqual(original);
- await ui(page,'#returnDrawing');
+ await ui(page,'#motionStop');
  await loadProject(page,project([160],1,1));await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(original);
  for(const d of directions){
   await ui(page,'#scrollDirection','selectOption',d);const saved=JSON.parse(await download(page,'#saveProject'));

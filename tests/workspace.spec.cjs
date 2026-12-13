@@ -36,9 +36,9 @@ test('pinned glyph tray remains open on tablet selection and the picture refits 
  expect(c.height).toBeLessThan(closed.height);expect(c.y+c.height).toBeLessThanOrEqual(tray.y);expect(c.width).toBeLessThanOrEqual(f.width);expect(c.height).toBeLessThanOrEqual(f.height);
  await page.locator('#glyphClose').click();await expect.poll(()=>page.locator('#canvas').boundingBox()).toEqual(closed);
 });
-test('preview labels stay explicit when paused and Return restores original colored drawing',async({page})=>{
+test('the monitor names the effect and its paused state, and the canvas keeps the original colored drawing',async({page})=>{
  await loadProject(page,project([160,160],2,1,{cellColors:[2,3],animation:{effect:'none',colorEffect:'color-wave',seconds:.5,scale:2,background:'dark'}}));const readPixels=()=>page.locator('#canvas').evaluate(c=>[.25,.75].map(x=>Array.from(c.getContext('2d').getImageData(c.width*x,c.height*.5,1,1).data)));const before=await readPixels();
- await ui(page,'#quickPlay');await expect(page.locator('#previewLabel')).toContainText('Rainbow wave');await ui(page,'#quickPlay');await expect(page.locator('#previewLabel')).toContainText('Paused');await page.locator('#returnDrawing').click();await expect(page.locator('#previewBanner')).toBeHidden();
+ await ui(page,'#quickPlay');await expect(page.locator('#motionMonitorButton')).toHaveAccessibleName(/Rainbow wave/);expect(await readPixels()).toEqual(before);await ui(page,'#quickPlay');await expect(page.locator('#motionMonitorButton')).toHaveAccessibleName(/Rainbow wave \(paused\)/);await page.locator('#motionStop').click();await expect(page.locator('#motionMonitor')).toBeHidden();
  expect(await readPixels()).toEqual(before);expect(JSON.parse(await download(page,'#saveProject')).cellColors).toEqual([2,3]);
 });
 test('download sheet shows actual dimensions and matching grid-free colors, with keyboard dismissal',async({page})=>{
@@ -68,13 +68,13 @@ test('dock ink selection leaves settings and artwork alone, and is undoable',asy
  // The next stroke uses the newly selected brush.
  const p=JSON.parse(await download(page,'#saveProject'));expect(p.cellColors).toEqual([2,5]);expect(p.grid).toEqual([160,160]);await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual([160,'']);await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject')).colors.ink).toBe(14);
 });
-test('paint and eraser select consistent tools, with read-only preview made explicit',async({page})=>{
+test('paint and eraser select consistent tools and stay available while the monitor plays or is paused',async({page})=>{
  await loadProject(page,project([160,''],2,1,{selectedGlyph:160}));
  await ui(page,'#erase');await ui(page,'#erase');await expect(page.locator('#erase')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#stageHint')).toContainText('Erase');
  await ui(page,'#paint');await ui(page,'#paint');await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');
- await ui(page,'#quickPlay');await expect(page.locator('#erase')).toBeDisabled();await expect(page.locator('#previewLabel')).toContainText('Read-only preview');
- await ui(page,'#quickPlay');await expect(page.locator('#erase')).toBeDisabled();await expect(page.locator('#previewLabel')).toContainText('Paused');
- await ui(page,'#returnDrawing');await expect(page.locator('#erase')).toBeEnabled();await expect(page.locator('#previewBanner')).toBeHidden();
+ await ui(page,'#quickPlay');await ui(page,'#erase');await expect(page.locator('#erase')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#stageHint')).toContainText('Erase');
+ await ui(page,'#quickPlay');await ui(page,'#paint');await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#erase')).toBeEnabled();
+ await ui(page,'#motionStop');await expect(page.locator('#erase')).toBeEnabled();await expect(page.locator('#motionMonitor')).toBeHidden();
 });
 test('glyph codes are optional device preferences and do not change project contents',async({page})=>{
  const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#glyphFamilyTab-blocks');await expect(page.locator('#palette button[data-g="160"] small')).toBeHidden();await expect(page.locator('#palette button[data-g="160"]')).toHaveAttribute('aria-label','C64 glyph ID 160');

@@ -21,7 +21,7 @@ for(const effect of effects)test('browser preview pacing: '+effect,async({page},
  await ui(page,'#quickPlay');
  await waitForPreviewAdvance(page);
  const sample=await page.evaluate(async()=>{
-  const c=document.querySelector('#canvas'),times=[],markers=[];
+  const c=document.querySelector('#motionMonitorCanvas'),times=[],markers=[];
   for(let i=0;i<100;i++)await new Promise(resolve=>requestAnimationFrame(now=>{times.push(now);markers.push(c.dataset.animationFrame||null);resolve()}));
   const intervals=times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b);
   const quantile=q=>Math.round(intervals[Math.min(intervals.length-1,Math.floor(q*(intervals.length-1)))]*1000)/1000;
@@ -31,7 +31,7 @@ for(const effect of effects)test('browser preview pacing: '+effect,async({page},
  expect(sample.differentPreviewMarkers).toBeGreaterThan(1);
  await info.attach('depth-preview-pacing-'+effect,{body:JSON.stringify({effect,browser:info.project.name,...sample,scope:'requestAnimationFrame cadence, not complete renderer CPU cost or physical device performance'},null,2),contentType:'application/json'});
  await info.attach('depth-preview-'+effect,{body:await page.screenshot(),contentType:'image/png'});
- await ui(page,'#returnDrawing');
+ await ui(page,'#motionStop');
  expect(await download(page,'#saveProject')).toEqual(configured);
  // Changing animation settings is expected; preview itself must not touch artwork.
  expect(JSON.parse(configured).grid).toEqual(JSON.parse(before).grid);

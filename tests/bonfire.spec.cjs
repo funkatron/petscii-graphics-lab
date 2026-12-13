@@ -15,7 +15,7 @@ for(const [effect,color] of [['bonfire','none'],['none','bonfire'],['bonfire','b
  expect(gif.numFrames()).toBe(48);expect(timing).toMatchObject({effect,colorEffect:color,durationMs:4000});expect(timing.frames.reduce((a,f)=>a+f.durationMs,0)).toBe(4000);
  for(let f=0;f<48;f++){const b=Buffer.alloc(56*40*4);gif.decodeAndBlitFrameRGBA(f,b);expect(b).toEqual(raster(pictures[f]));expect(PNG.sync.read(zip.readFile(timing.frames[f].file)).data).toEqual(b)}
  await ui(page,'#quickPlay');await waitForPreviewAdvance(page);await ui(page,'#quickPlay');const {f,pixels}=await previewSample(page,7,5);expect(pixels).toEqual(pictures[f].cells.map((g,i)=>palette[g===''?6:pictures[f].inks[i]]));
- expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);await ui(page,'#returnDrawing');
+ expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);await ui(page,'#motionStop');
  await waitForProjectAutosave(page,before);await page.reload();await page.locator('.app[data-ready=true]').waitFor();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
 });
 test('Bonfire selectors, independent rates, empty input and undo preserve source',async({page})=>{

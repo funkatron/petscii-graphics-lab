@@ -24,7 +24,7 @@ test('capture Commodore enclosure styling in the full editor viewport',async({pa
  await page.locator('#motionPanelClose').click(); // Close the panel: it covers this part of the canvas.
  await page.locator('#canvas').click({position:{x:30,y:30}}); // Seed a cell: empty artwork cannot preview.
  await page.locator('#quickPlay').click();
- await expect(page.locator('#previewBanner')).toBeVisible();
+ await expect(page.locator('#motionMonitor')).toBeVisible();
  await page.locator('#quickPlay').click(); // Pause to keep the capture deterministic.
  await page.locator('.strip-view .help-trigger').click();
  await expect(page.locator('#contextHelp')).toBeVisible();

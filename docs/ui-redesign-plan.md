@@ -385,6 +385,8 @@ Every pass mark in the [checklist](physical-device-checklist.md#phase-6-monitor-
 8. **Remove** `#previewBanner`, `#returnDrawing`, `#editAnimationFromPreview` and `noteLeftPreview` once nothing sets the editor preview state.
 9. **Warnings.** `animationPlan(...).warning` appears under the monitor instead of in the status slot.
 
+**As built (0.40.0, Phase 6a: steps 2, 3, 4, 7, 8).** Header ▶ plays in `#motionMonitor` (stage lower right) with no editor lock; holding the monitor 300 ms shows frames on the canvas; **Pause** and **✕** sit under it. Step 4 reads the live grid each frame instead of a stroke-end snapshot (the monitor redraws when the frame changes or `redraw()` marks it dirty); measure on iPad before adding a snapshot. The preview banner, Return to drawing and `noteLeftPreview` are gone, and so is the spike. Phase 6b (steps 5, 6, 9: the Motion tray, visible choices and warnings under the monitor) follows; `#motionPanel` and the Animation key are unchanged until then.
+
 ### Tests
 
 - With Motion open and playing, draw a stroke: cells change, one Undo step is recorded, and the monitor canvas pixels differ between two samples 500 ms apart.
@@ -438,6 +440,7 @@ Every pass mark in the [checklist](physical-device-checklist.md#phase-6-monitor-
 2. **Docs:** update `README.md` control names, `docs/maintainer-reference.md` (new modules, saved keys below), `styles/README.md` (new `workspace.css`), `docs/architecture.md` module table, and mark the open items in `docs/ui-review-raskin-2026-11.md` that this work closes (H3, M3, M4, M5, L1).
 3. **Delete** unused CSS for `.sidebar`, `.tool-mode-menu`, `.glyph-backdrop`, `.preview-banner` and the popovers removed above.
 4. **Review** the three machine themes at both iPad sizes and attach screenshots.
+5. **Spacing, white space, toggle states, icons and per-theme checks:** see [roadmap → UI review and cleanup](roadmap.md#ui-review-and-cleanup--open).
 
 ## Saved keys added by this plan
 

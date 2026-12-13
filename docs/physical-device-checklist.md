@@ -45,7 +45,9 @@ Note screen size, orientation, which control failed, and whether autosave still 
 
 ## Phase 6 monitor test (iPad)
 
-This test decides whether the redesign keeps the read-only animation preview or replaces it with a small monitor that plays while you draw ([plan](ui-redesign-plan.md#phase-6-motion-tray-and-monitor), decision D6).
+**Historical.** The test passed on 13 December 2026 (results in the [plan](ui-redesign-plan.md#phase-6-motion-tray-and-monitor)). The `?monitorSpike=1` switch and its readouts were removed in 0.40.0, when the Motion monitor shipped; the steps below no longer work and are kept as the record.
+
+This test decided whether the redesign keeps the read-only animation preview or replaces it with a small monitor that plays while you draw ([plan](ui-redesign-plan.md#phase-6-motion-tray-and-monitor), decision D6).
 
 1. Open https://funkatron.github.io/petscii-graphics-lab/?monitorSpike=1 in Safari. A monitor with three lines of numbers appears in the lower right of the picture.
 2. Choose **Commands → Canvas size → Full screen · 40 × 25**, then **Apply size**.

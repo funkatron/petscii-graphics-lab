@@ -1,5 +1,11 @@
 # Agent log
 
+## 2026-12-13 — Phase 6a: live Motion monitor, no editor lock (0.40.0)
+
+**What:** Header ▶ now plays in `#motionMonitor` (stage lower right, overlay) while the canvas stays fully editable; `previewTarget` is `'monitor'` or `'dialog'`, and only the dialog sets `animationPreview`. The monitor reads the live grid and redraws when the frame changes or `redraw()` marks it dirty. Holding the monitor 300 ms (or Space/Enter) shows frames on `#canvas` until release; **Pause** and **✕** sit under it. Removed `#previewBanner`, `#returnDrawing`, `#editAnimationFromPreview`, `noteLeftPreview`, `preview-locked`, the `?monitorSpike=1` spike, `afterAutosave` and the spike tests. Test helpers `previewSample`/`waitForPreviewAdvance` read `#motionMonitorCanvas`; new `tests/motion-monitor.spec.cjs` (WebKit-focused). Handoff: `agents/handoff-2026-12-13-phase-6-plan.md`.
+
+**Tested:** see the pull request.
+
 ## 2026-12-13 — Monitor spike fixes from the first iPad run (0.39.6)
 
 **What:** From Edward's first iPad results (iPad, Safari 27.0.1, 16 × 16): the monitor gets a ✕ (and a **Monitor** key to bring it back); stroke lag and a new “longest pause while drawing” cover the last 30 s, because the 2-second window had emptied by the time Copy results was tapped (every run read 0 ms); lag is measured with `performance.now()` at the next frame. Edward could not find Animation settings inside Commands, so the row moved out to an **Animation** key (`#openAnimationSettings`) beside Play; a second tap closes the panel, and taps on the monitor no longer close it. Separately, `html` `colorScheme` now follows the interface theme (light for C64/C128, dark for Plus/4 and Dark neutral); it was `dark` on the light themes, which made WebKit draw dark selects with dark text.

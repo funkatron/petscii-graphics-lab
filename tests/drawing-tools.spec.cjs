@@ -38,12 +38,11 @@ test('selection moves overlapping cells and duplicates',async({page})=>{
  await ui(page,'#duplicateSelection');await drag(page,[1,2],[1,2]);p=await saved(page);expect(p.grid.slice(9,11)).toEqual([1,257]);expect(p.grid.slice(5,7)).toEqual([1,257]);
 
 });
-test('unfinished previews stay out of files; Escape cancels and selection delete is undoable',async({page})=>{
+test('unfinished previews stay out of files; Escape cancels, selection delete is undoable, and tools stay on while playing',async({page})=>{
  await ui(page,'#tool-rectangle');await page.locator('#canvas').evaluate(c=>{const r=c.getBoundingClientRect();for(const [type,x] of [['pointerdown',.1],['pointermove',.9]])c.dispatchEvent(new PointerEvent(type,{pointerId:42,pointerType:'pen',isPrimary:true,bubbles:true,cancelable:true,clientX:r.left+r.width*x,clientY:r.top+r.height*x}))});
  expect((await saved(page)).grid).toEqual(Array(16).fill(''));await page.keyboard.press('Escape');await drag(page,[0,0],[3,3]);const original=(await saved(page)).grid;
  await ui(page,'#tool-select');await drag(page,[0,0],[3,3]);await ui(page,'#deleteSelection');expect((await saved(page)).grid).toEqual(Array(16).fill(''));await ui(page,'#undo');expect((await saved(page)).grid).toEqual(original);
- await ui(page,'#quickPlay');for(const tool of ['#tool-fill','#tool-picker','#paint','#brushGlyphKey','#brushInkKey'])await expect(page.locator(tool)).toBeDisabled();
- for(const tool of ['#tool-line','#tool-rectangle','#tool-select'])await expect(page.locator(tool)).toBeDisabled();
+ await ui(page,'#quickPlay');for(const tool of ['#tool-fill','#tool-picker','#paint','#brushGlyphKey','#brushInkKey','#tool-line','#tool-rectangle','#tool-select'])await expect(page.locator(tool)).toBeEnabled();
 });
 test('symmetry slot stays put; only active for paint and eraser',async({page})=>{
  const inactive=async()=>page.locator('#symmetryMenu').evaluate(e=>e.inert);
@@ -54,8 +53,8 @@ test('symmetry slot stays put; only active for paint and eraser',async({page})=>
  await armFill(page,'both');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(true);
  await ui(page,'#paint');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(false);
  await drag(page,[0,0],[1,0]);
- await ui(page,'#quickPlay');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(true);
- await ui(page,'#returnDrawing');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(false);
+ await ui(page,'#quickPlay');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(false);
+ await ui(page,'#motionStop');await expect(page.locator('#symmetryMenu')).toBeVisible();expect(await inactive()).toBe(false);
 });
 test('undo and redo respond to standard keyboard shortcuts',async({page})=>{
  const blank=Array(16).fill('');
