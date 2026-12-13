@@ -9,7 +9,8 @@ test('without the switch, no monitor loads',async({page})=>{
 
 test('the monitor animates while drawing stays live and one stroke is one Undo step',async({page})=>{
  await page.goto('/?monitorSpike=1');await page.locator('.app[data-ready=true]').waitFor();
- await loadProject(page,project([160,'',160,'',160,'',160,''],4,2));
+ // One glyph in one corner, so a scroll in any direction changes the picture.
+ await loadProject(page,project([160,'','','','','','',''],4,2));
  await ui(page,'#animationEffect','selectOption','scroll');await ui(page,'#animationSeconds','selectOption','1');
  const monitor=page.locator('#motionMonitorCanvas');
  await expect(monitor).toBeVisible();
@@ -34,4 +35,24 @@ test('the monitor animates while drawing stays live and one stroke is one Undo s
  const paused=await monitorPixels(page);
  await page.waitForFunction(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))));
  expect(await monitorPixels(page)).toBe(paused);
+});
+
+test('Copy results reports the build, device, picture and how it was drawn',async({page,context,browserName})=>{
+ test.skip(browserName!=='chromium','Clipboard reads need Chromium permissions');
+ await context.grantPermissions(['clipboard-read','clipboard-write']);
+ await page.goto('/?monitorSpike=1');await page.locator('.app[data-ready=true]').waitFor();
+ await loadProject(page,project([160,'',160,''],2,2));
+ await ui(page,'#animationEffect','selectOption','scroll');
+ const box=await page.locator('#canvas').boundingBox();
+ await page.mouse.move(box.x+5,box.y+5);await page.mouse.down();await page.mouse.move(box.x+box.width-5,box.y+box.height-5,{steps:6});await page.mouse.up();
+ await page.locator('#motionMonitorCopy').click();
+ await expect(page.locator('#motionMonitorReadout')).toContainText('Copied.');
+ const {APP_VERSION}=await import('../app-version.js');
+ const text=await page.evaluate(()=>navigator.clipboard.readText());
+ expect(text).toContain('App '+APP_VERSION+' · build not published');
+ expect(text).toMatch(/Picture 2 × 2 · C64 · Pepto · Movement Scroll/);
+ expect(text).toMatch(/Drawn with mouse \(\d+ moves\)/);
+ expect(text).toMatch(/Screen \d+ × \d+ at [\d.]+× · window \d+ × \d+/);
+ expect(text).toContain('Monitor ');
+ expect(text).toContain('Browser string Mozilla/');
 });

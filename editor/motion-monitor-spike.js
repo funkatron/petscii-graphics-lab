@@ -49,6 +49,61 @@ export function readoutText(summary, { everyFrame }) {
   return lines.join('\n');
 }
 
+/**
+ * Name the browser and device from what the browser reports. iPad Safari presents itself as a Mac,
+ * so a "Macintosh" with touch points is reported as an iPad; Safari's version follows iPadOS's.
+ */
+export function describeDevice({ userAgent = '', platform = '', maxTouchPoints = 0 }) {
+  const ipadAsMac = /Macintosh/.test(userAgent) && maxTouchPoints > 1;
+  const ios = /\b(iPad|iPhone|iPod)\b/.exec(userAgent);
+  const device = ipadAsMac ? 'iPad (Safari reports a Mac)' : ios ? ios[1] : /Android/.test(userAgent) ? 'Android' : /Mac/.test(platform) ? 'Mac' : /Win/.test(platform) ? 'Windows PC' : /Linux/.test(platform) ? 'Linux' : platform || 'Unknown';
+  const browser =
+    (/Edg\/([\d.]+)/.exec(userAgent) && 'Edge ' + /Edg\/([\d.]+)/.exec(userAgent)[1]) ||
+    (/CriOS\/([\d.]+)/.exec(userAgent) && 'Chrome for iOS ' + /CriOS\/([\d.]+)/.exec(userAgent)[1]) ||
+    (/FxiOS\/([\d.]+)/.exec(userAgent) && 'Firefox for iOS ' + /FxiOS\/([\d.]+)/.exec(userAgent)[1]) ||
+    (/Firefox\/([\d.]+)/.exec(userAgent) && 'Firefox ' + /Firefox\/([\d.]+)/.exec(userAgent)[1]) ||
+    (/Chrome\/([\d.]+)/.exec(userAgent) && 'Chrome ' + /Chrome\/([\d.]+)/.exec(userAgent)[1]) ||
+    (/Version\/([\d.]+).*Safari/.exec(userAgent) && 'Safari ' + /Version\/([\d.]+).*Safari/.exec(userAgent)[1]) ||
+    'Unknown browser';
+  return { device, browser, appleTouch: ipadAsMac || !!ios };
+}
+
+/**
+ * The text Copy results puts on the clipboard: when, which build, which device and browser,
+ * the picture and animation tested, how the person drew, then the timing readout.
+ */
+export function formatReport({ now, app, env, picture, input }, summary, { everyFrame }) {
+  const { device, browser, appleTouch } = describeDevice(env);
+  const lines = [
+    'PETSCII Graphics Lab · monitor test · ' + now,
+    'App ' + app.version + ' · build ' + app.build,
+    'Device ' + device + ' · ' + env.maxTouchPoints + ' touch points · ' + (env.hardwareConcurrency || '?') + ' cores' + (env.deviceMemory ? ' · ' + env.deviceMemory + ' GB memory' : ''),
+    'Browser ' + browser + (appleTouch ? ' (Safari’s version follows the iPadOS version)' : ''),
+    'Screen ' + env.screenWidth + ' × ' + env.screenHeight + ' at ' + env.devicePixelRatio + '× · window ' + env.viewportWidth + ' × ' + env.viewportHeight + ' (' + (env.viewportWidth >= env.viewportHeight ? 'landscape' : 'portrait') + ')',
+    'Picture ' + picture.columns + ' × ' + picture.rows + ' · ' + picture.machine + ' · Movement ' + picture.movement + ' · Color ' + picture.color + ' · loop ' + picture.seconds + ' s',
+    'Drawn with ' + (Object.entries(input).filter(([, n]) => n).map(([kind, n]) => kind + ' (' + n + ' moves)').join(', ') || 'nothing yet'),
+    readoutText(summary, { everyFrame }),
+    'Browser string ' + env.userAgent,
+  ];
+  return lines.join('\n');
+}
+
+/** What the browser reports about this device and window, read when Copy results is tapped. */
+export function readEnvironment() {
+  return {
+    userAgent: navigator.userAgent,
+    platform: navigator.userAgentData?.platform || navigator.platform || '',
+    maxTouchPoints: navigator.maxTouchPoints || 0,
+    hardwareConcurrency: navigator.hardwareConcurrency || 0,
+    deviceMemory: navigator.deviceMemory || 0,
+    devicePixelRatio: window.devicePixelRatio || 1,
+    screenWidth: screen.width,
+    screenHeight: screen.height,
+    viewportWidth: innerWidth,
+    viewportHeight: innerHeight,
+  };
+}
+
 const WINDOW_MS = 2000;
 const MONITOR_PX_PER_CELL = 8;
 
@@ -61,8 +116,10 @@ const MONITOR_PX_PER_CELL = 8;
  * @param {(s: object) => number} deps.count                    animationCount
  * @param {(index: number, s: object) => number} deps.delay     animationDelay (ms)
  * @param {(context: CanvasRenderingContext2D, target: HTMLCanvasElement, cells: object) => void} deps.draw
+ * @param {{version: string, build: string}} deps.app
+ * @param {() => object} deps.picture   Columns, rows, machine and the animation's names, for the report
  */
-export function initMotionMonitorSpike({ stage, canvas, source, cells, count, delay, draw }) {
+export function initMotionMonitorSpike({ stage, canvas, source, cells, count, delay, draw, app, picture }) {
   const box = document.createElement('section');
   box.id = 'motionMonitorSpike';
   box.className = 'motion-monitor-spike';
@@ -105,7 +162,13 @@ export function initMotionMonitorSpike({ stage, canvas, source, cells, count, de
   addEventListener('change', () => requestAnimationFrame(snapshot), true);
 
   // Stroke lag: from a move on the canvas to the frame that follows it.
-  canvas.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') pendingInputs.push(e.timeStamp); }, { passive: true });
+  // Which kind of pointer drew (finger, Pencil, mouse), for the report.
+  const input = { touch: 0, pen: 0, mouse: 0 };
+  canvas.addEventListener('pointermove', (e) => {
+    if (!e.buttons && e.pointerType !== 'touch') return;
+    pendingInputs.push(e.timeStamp);
+    if (e.pointerType in input) input[e.pointerType]++;
+  }, { passive: true });
 
   pauseKey.onclick = () => {
     paused = !paused;
@@ -118,7 +181,8 @@ export function initMotionMonitorSpike({ stage, canvas, source, cells, count, de
     everyKey.setAttribute('aria-pressed', String(everyFrame));
   };
   box.querySelector('#motionMonitorCopy').onclick = async () => {
-    const text = 'Monitor spike · ' + navigator.userAgent + '\n' + readoutText(summary, { everyFrame });
+    const now = new Date().toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    const text = formatReport({ now, app, env: readEnvironment(), picture: picture(), input: { finger: input.touch, Pencil: input.pen, mouse: input.mouse } }, summary, { everyFrame });
     try { await navigator.clipboard.writeText(text); readout.textContent = 'Copied.\n' + readout.textContent; }
     catch { readout.textContent = text; }
   };
