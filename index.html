@@ -1921,6 +1921,8 @@ if(new URLSearchParams(location.search).get('monitorSpike')==='1'){
   source:()=>{const s=animationSource();return {...s,grid:s.grid.slice(),base:s.base.slice(),events:s.events.slice(),inks:s.inks.slice(),baseColors:s.baseColors.slice(),eventColors:s.eventColors.slice()}},
   cells:animationCells,count:animationCount,delay:animationDelay,
   draw:(context,target,frame)=>renderGridTo(context,target,frame,undefined,undefined,{gridLines:false}),
+  app:{version:APP_VERSION,build:BUILD_INFO.published?BUILD_INFO.sha:'not published'},
+  picture:()=>{const chosen=id=>$(id).selectedOptions[0]?.textContent||$(id).value;return {columns:W,rows:H,machine:$('machineSummary').textContent,movement:chosen('animationEffect'),color:chosen('animationColor'),seconds:$('animationSeconds').value}},
  });
  afterAutosave.push(monitorSpike.snapshot);
 }

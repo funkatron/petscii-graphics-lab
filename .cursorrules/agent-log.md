@@ -1,5 +1,11 @@
 # Agent log
 
+## 2026-12-13 — Monitor spike: Copy results reports the device (0.39.5)
+
+**What:** Copy results now includes the time, app version and build, device and browser (`describeDevice`: iPad Safari reports a Mac, so a Mac with touch points is named iPad), cores, memory where reported, screen, pixel ratio, window and orientation, the picture and animation, finger/Pencil/mouse move counts, the timings and the full browser string. Pure `describeDevice` and `formatReport` have unit tests. The spike spec's scrolling fixture is now one glyph in a corner, so any scroll direction changes the monitor.
+
+**Tested:** see the pull request.
+
 ## 2026-12-12 — Phase 6 monitor spike behind ?monitorSpike=1 (0.39.4)
 
 **What:** Throwaway test for decision D6. `editor/motion-monitor-spike.js` plays the animation in a small monitor while the canvas stays editable and reports monitor/page fps, the longest pause, picture cost and stroke lag, with **Pause**, **Every frame** and **Copy results**. `renderGridTo()` split out of `renderGrid()` (plan Phase 6 step 1). `afterAutosave` hook list in `index.html`. Off unless the address has `?monitorSpike=1`.

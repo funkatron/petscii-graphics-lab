@@ -64,4 +64,4 @@ This test decides whether the redesign keeps the read-only animation preview or 
 | Page fps · longest pause | About 60 fps; longest pause under about 50 ms |
 | Stroke lag | Under about 30 ms; strokes still paint every cell you cross |
 
-Record the iPad model and iPadOS version with the results.
+**Copy results** includes the app build, the device and browser as Safari reports them, screen and window size, the picture and animation, whether you drew with a finger or the Pencil, and the timings. Safari cannot report the iPad model, so add the model (for example, iPad Air M2) when you paste.
