@@ -57,11 +57,14 @@ This test decides whether the redesign keeps the read-only animation preview or 
 5. After each, tap **Copy results** and paste the text into the chat. Also say whether drawing felt any different from usual.
 6. Tap **Every frame** and draw again; copy those results too. This shows the most the iPad can manage.
 
+Tap **✕** on the monitor to put it away (it keeps measuring); **Monitor** brings it back. The stroke lag and the longest pause while drawing cover the last 30 seconds, so finish a stroke and then tap **Copy results**.
+
 | Reading | Pass |
 | --- | --- |
 | Monitor _n_ fps of _m_ needed | _n_ equals _m_ while you draw |
 | Every frame | Monitor at least 25 fps |
 | Page fps · longest pause | About 60 fps; longest pause under about 50 ms |
-| Stroke lag | Under about 30 ms; strokes still paint every cell you cross |
+| While drawing: stroke lag | Under about 30 ms; strokes still paint every cell you cross |
+| While drawing: longest pause | Under about 50 ms |
 
 **Copy results** includes the app build, the device and browser as Safari reports them, screen and window size, the picture and animation, whether you drew with a finger or the Pencil, and the timings. Safari cannot report the iPad model, so add the model (for example, iPad Air M2) when you paste.

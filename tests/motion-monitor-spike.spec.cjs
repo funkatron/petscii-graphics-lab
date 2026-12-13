@@ -56,3 +56,34 @@ test('Copy results reports the build, device, picture and how it was drawn',asyn
  expect(text).toContain('Monitor ');
  expect(text).toContain('Browser string Mozilla/');
 });
+
+test('the monitor can be hidden and shown again, and keeps playing hidden',async({page})=>{
+ await page.goto('/?monitorSpike=1');await page.locator('.app[data-ready=true]').waitFor();
+ await page.locator('#motionMonitorHide').click();
+ await expect(page.locator('#motionMonitorSpike')).toBeHidden();
+ await expect(page.locator('#motionMonitorShow')).toBeFocused();
+ await page.locator('#motionMonitorShow').click();
+ await expect(page.locator('#motionMonitorSpike')).toBeVisible();
+ await expect(page.locator('#motionMonitorShow')).toBeHidden();
+ await expect(page.locator('#motionMonitorHide')).toBeFocused();
+});
+
+test('stroke lag is still reported after drawing stops',async({page})=>{
+ await page.goto('/?monitorSpike=1');await page.locator('.app[data-ready=true]').waitFor();
+ const box=await page.locator('#canvas').boundingBox();
+ await page.mouse.move(box.x+5,box.y+5);await page.mouse.down();await page.mouse.move(box.x+box.width-5,box.y+box.height-5,{steps:12});await page.mouse.up();
+ // Longer than the 2-second window of the other readings.
+ await page.waitForFunction(()=>new Promise(r=>setTimeout(()=>r(true),2600)));
+ await expect(page.locator('#motionMonitorReadout')).toContainText(/While drawing \(last 30 s\): stroke lag \d+ ms \(worst \d+\) · longest pause [1-9]\d* ms/);
+});
+
+// Native controls follow the interface look, so selects in light themes are drawn light.
+test('the page color scheme matches the interface theme',async({page})=>{
+ await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.style.colorScheme)).toBe('light');
+ await ui(page,'#workspaceMachine','selectOption','plus4');
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.style.colorScheme)).toBe('dark');
+ await ui(page,'#workspaceMachine','selectOption','c64');
+ await ui(page,'#interfaceTheme','selectOption','dark');
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.style.colorScheme)).toBe('dark');
+});

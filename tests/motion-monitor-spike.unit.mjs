@@ -22,6 +22,12 @@ test('summarize reports rates, the longest pause and lag over a window', () => {
   assert.equal(s.worstInputLagMs, 30);
 });
 
+test('summarize reports the longest pause while drawing', () => {
+  const s = summarize({ frames: [], draws: [], inputs: [], drawingGaps: [{ t: 1, ms: 17 }, { t: 2, ms: 64 }] }, 2000, 0);
+  assert.equal(s.drawingPauseMs, 64);
+  assert.equal(summarize({ frames: [], draws: [], inputs: [] }, 2000, 0).drawingPauseMs, 0);
+});
+
 test('summarize copes with no samples', () => {
   const s = summarize({ frames: [], draws: [], inputs: [] }, 2000, 0);
   assert.deepEqual([s.pageFps, s.worstGapMs, s.drawMs, s.inputLagMs], [0, 0, 0, 0]);
@@ -29,7 +35,7 @@ test('summarize copes with no samples', () => {
 
 test('readoutText names what the monitor needed, or that it drew every frame', () => {
   const s = { monitorFps: 11.6, expectedFps: 12, pageFps: 59.8, worstGapMs: 33.4, drawMs: 2.25, inputLagMs: 9, worstInputLagMs: 21 };
-  assert.equal(readoutText(s, { everyFrame: false }), 'Monitor 12 fps of 12 needed\nPage 60 fps · longest pause 33 ms\nPicture 2.3 ms · stroke lag 9 ms (worst 21)');
+  assert.equal(readoutText({ ...s, drawingPauseMs: 40 }, { everyFrame: false }), 'Monitor 12 fps of 12 needed\nPage 60 fps · longest pause 33 ms\nPicture 2.3 ms\nWhile drawing (last 30 s): stroke lag 9 ms (worst 21) · longest pause 40 ms');
   assert.match(readoutText(s, { everyFrame: true }), /^Monitor 12 fps \(every frame\)/);
 });
 

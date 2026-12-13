@@ -472,7 +472,9 @@ function syncBackdropEffectSelect(backgroundEffect){const select=$('backdropEffe
 function applyMachineAppearance(){
  applyMachineChrome(workspaceMachine,workspacePalette);
  const theme=applyUiTheme(uiThemeFor(workspaceMachine,interfaceTheme),{persist:false});
- document.documentElement.style.colorScheme=theme!=='dark'&&isTedMachine(workspaceMachine)?'light':'dark';
+ // Native controls (selects, checkboxes) follow the interface look: light on the C64 and C128 themes,
+ // dark on Plus/4 and Dark neutral. A dark scheme on a light theme left WebKit drawing dark selects with dark text.
+ document.documentElement.style.colorScheme=theme==='plus4'||theme==='dark'?'dark':'light';
 }
 // Lists are contextual: VIC machines get VIC effects, Plus/4 gets TED-native effects.
 // Older VIC projects may still name a plus4-* effect (the former Pepto-twin bridge); keep it selectable so loading never drops it.
