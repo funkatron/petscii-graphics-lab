@@ -3,8 +3,10 @@ const {ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 const grid=async page=>JSON.parse(await download(page,'#saveProject')).grid;
 async function clickCell(page,x,y,columns=4,rows=1){const b=await page.locator('#canvas').boundingBox();await page.mouse.click(b.x+b.width*(x+.5)/columns,b.y+b.height*(y+.5)/rows)}
-// Cells whose centre pixel differs from the background, read from the monitor's backing pixels.
-const inkedCells=page=>page.locator('#motionMonitorCanvas').evaluate(c=>{const t=c.getContext('2d'),columns=4,bg=Array.from(t.getImageData(0,0,1,1).data).join();let n=0;for(let x=0;x<columns;x++){const d=Array.from(t.getImageData(Math.floor(c.width*(x+.5)/columns),Math.floor(c.height/2),1,1).data).join();if(d!==bg)n++}return n});
+// Cells whose centre pixel differs from the background (C64 blue, the default), read from the monitor's backing
+// pixels. Not sampled from the canvas: a scrolled block can sit in any column, including the first.
+const BACKGROUND='53,40,121,255';
+const inkedCells=page=>page.locator('#motionMonitorCanvas').evaluate((c,bg)=>{const t=c.getContext('2d'),columns=4;let n=0;for(let x=0;x<columns;x++){const d=Array.from(t.getImageData(Math.floor(c.width*(x+.5)/columns),Math.floor(c.height/2),1,1).data).join();if(d!==bg)n++}return n},BACKGROUND);
 const monitorPixels=page=>page.locator('#motionMonitorCanvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).join());
 async function scrollingProject(page,cells=[160,'','','']){
  await loadProject(page,project(cells,4,1,{selectedGlyph:160,animation:{effect:'scroll-x',seconds:1,scale:1,background:'dark'}}));
