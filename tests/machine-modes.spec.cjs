@@ -48,7 +48,7 @@ test('header machine control switches chrome and persists machine in JSON',async
    legacyFg:style.getPropertyValue('--chrome-fg').trim()
   };
  });
- expect(chrome.caseBg).toBe('#2f2f2f');
+ expect(chrome.caseBg).toBe('#262626');
  expect(chrome.textStatus).toBe('#f0f0f0');
  expect(chrome.legacyFg).toBe('');
  await expect(page.locator('#displayPaletteField')).toBeHidden();

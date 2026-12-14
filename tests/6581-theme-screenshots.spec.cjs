@@ -12,7 +12,7 @@ test('capture Commodore enclosure styling in the full editor viewport',async({pa
   trim:getComputedStyle(document.documentElement).getPropertyValue('--case-trim').trim(),
   highlight:getComputedStyle(document.documentElement).getPropertyValue('--case-highlight').trim()
  }));
- expect(theme).toEqual({id:'c64c',trim:'#d4cbb7',highlight:'#c94e1a'});
+ expect(theme).toEqual({id:'c64c',trim:'#d3c9b5',highlight:'#bf4a19'});
  await testInfo.attach('editor-viewport-'+testInfo.project.name,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
  // One tray opens at a time: capture the Motion tray, then the glyph tray (which closes it).
  if(!(await page.locator('#motionTray').isVisible())){await page.locator('#openAnimationSettings').click()}

@@ -183,6 +183,7 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
 // so a new spec file must be classified there or here.
 const WEBKIT_SPECS = [
   'tests/layout.spec.cjs',
+  'tests/design-tokens.spec.cjs',
   'tests/interaction.spec.cjs',
   'tests/canvas-view.spec.cjs',
   'tests/canvas-space.spec.cjs',

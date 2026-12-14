@@ -30,7 +30,7 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
  await page.locator('.app[data-ready=true]').waitFor();
  const before=await themeTokens(page);
  expect(before.theme).toBe('c64c');
- expect(before.caseBg).toBe('#d4cbb7');
+ expect(before.caseBg).toBe('#d3c9b5');
  await expect(page.locator('#machineSummary')).toHaveText('C64 · Pepto');
  await page.locator('#canvas').click({position:{x:24,y:24}});
  const painted=await themeTokens(page);
@@ -40,7 +40,7 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
  await ui(page,'#workspaceMachine','selectOption','plus4');
  const plus4=await themeTokens(page);
  expect(plus4.theme).toBe('plus4');
- expect(plus4.caseBg).toBe('#2f2f2f');
+ expect(plus4.caseBg).toBe('#262626');
  // Plus/4 remaps inks into TED space (undoable); it must still publish artwork tokens.
  expect(plus4.artInk).toBeTruthy();
  expect(plus4.artBg).toBeTruthy();
@@ -125,13 +125,13 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
    paintColor:paint.color
   };
  });
- expect(c128Accent.keyActive).toBe('#9ec27a');
+ expect(c128Accent.keyActive).toBe('#4f7a34');
  expect(c128Accent.keyEdge).toBe('#6a8a4a');
- expect(c128Accent.caseHighlight).toBe('#9ec27a');
- expect(c128Accent.textOnAccent).toBe('#1a2414');
- expect(c128Pressed.keyActive).toBe('#9ec27a');
- expect(c128Pressed.paintBg).toMatch(/rgb\(\s*158,\s*194,\s*122\s*\)/);
- expect(c128Pressed.paintColor).toMatch(/rgb\(\s*26,\s*36,\s*20\s*\)/);
+ expect(c128Accent.caseHighlight).toBe('#4f7a34');
+ expect(c128Accent.textOnAccent).toBe('#ffffff');
+ expect(c128Pressed.keyActive).toBe('#4f7a34');
+ expect(c128Pressed.paintBg).toMatch(/rgb\(\s*79,\s*122,\s*52\s*\)/);
+ expect(c128Pressed.paintColor).toMatch(/rgb\(\s*255,\s*255,\s*255\s*\)/);
  await testInfo.attach('theme-c128-'+testInfo.project.name,{
   body:await page.screenshot({animations:'disabled',fullPage:true}),
   contentType:'image/png'
@@ -189,7 +189,7 @@ test('dark neutral interface theme overrides the machine look, keeps artwork and
  await expect(page.locator('#interfaceTheme-choice-machine')).toHaveAttribute('aria-pressed','false');
  const dark=await themeTokens(page);
  expect(dark.theme).toBe('dark');
- expect(dark.caseBg).toBe('#1e1f22');
+ expect(dark.caseBg).toBe('#101116');
  expect(dark.artInk).toBe(before.artInk);
  expect(dark.artBg).toBe(before.artBg);
  await expect(page.locator('html')).toHaveAttribute('data-machine','c64');
