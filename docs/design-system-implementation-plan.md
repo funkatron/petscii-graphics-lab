@@ -233,14 +233,15 @@ Fix those assertions to the new tokens. Do not delete them.
    | Line | Element | Style | Contents |
    |---|---|---|---|
    | 1 | `.project-name-label` | 15/600 | The project name |
-   | 2 | new `<span class="project-subtitle">` | 12/400, `--text-muted` | Machine · palette · size · save word, for example "C64 · Pepto · 40 × 25 · ✓ Saved" |
+   | 2 | new `<span class="project-subtitle">` | 12/400, `--text-muted` | Machine · palette · size · save mark, for example "C64 · Pepto · 40 × 25 · ✓" |
 
    - Move `id="dimensions"` onto a span inside the subtitle, so the existing writers keep working.
-   - The save word comes from the function that sets `#saveStatus[data-state]`. It writes the same text into `.project-subtitle .save-word`.
+   - The save mark comes from the function that sets `#saveStatus[data-state]`. When saved, `.project-subtitle .save-mark` shows only "✓", with `role=img` and `aria-label="Saved"`. Edward chose the bare checkmark on 2026-12-14; it replaces the visible save word from Raskin review M2.
+   - Other states keep words, so they never rely on a symbol alone: "Saving…", and "Not saved" in the error colour.
    - A failed save shows "Not saved" in `#ffb4b4` on dark themes or `#9e1c1c` on light themes. Check 4.5:1 against `--bg-control`.
    - `#saveStatus` stays in the DOM as a visually hidden `role=status` live region, outside the button, so announcements still happen. Its round pill is removed.
    - The save help "?" stays right after the project button.
-   - Below 1300 px, drop the palette from the subtitle. Below 1080 px, drop the machine as well. The save word always stays.
+   - Below 1300 px, drop the palette from the subtitle. Below 1080 px, drop the machine as well. The save mark always stays.
 
 3. **Fit button**, which replaces the visible `#editorZoom` select.
    - Markup: `<button id="zoomButton" aria-haspopup="true" aria-controls="zoomPopover" aria-expanded="false">`. Its text is the selected option's label ("Fit", "200%", …). Its accessible name is "Canvas zoom: " plus that label.
@@ -278,7 +279,7 @@ Fix those assertions to the new tokens. Do not delete them.
   - Escape closes the popover and returns focus;
   - Ctrl+wheel updates the label.
 - Update the two specs that call `selectOption` on `#editorZoom` to use the Fit popover. Find them with `grep -ln editorZoom tests/`.
-- `tests/status-feedback.spec.cjs`, new test: after an edit, the subtitle reads "Saved" and `#saveStatus` still announces. A forced storage failure shows "Not saved".
+- `tests/status-feedback.spec.cjs`, new test: after an edit, the subtitle shows the ✓ with accessible name "Saved", and `#saveStatus` still announces. A forced storage failure shows "Not saved".
 - `tests/motion-monitor.spec.cjs`: Play shows the word "Pause" while playing. The existing level test stays.
 
 **Done when:**
@@ -395,7 +396,7 @@ Fix those assertions to the new tokens. Do not delete them.
 
 1. **`README.md`:** describe the new controls:
    - the Fit button;
-   - the subtitle save word;
+   - the subtitle save mark (✓ when saved, words otherwise);
    - brush keys without "On";
    - the empty Rect slot.
 2. **`docs/maintainer-reference.md`:** record the token names, the font provenance, and the rule "toggles use the on-fill, never a ring".
