@@ -148,9 +148,13 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .tray-bar{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin:0}
 .tray-bar h2{flex:none;margin:0 4px 0 0}
 .family-tabs{flex:1 1 0;min-width:0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-.family-tabs [role=tab]{flex:none;min-width:44px;height:42px;min-height:42px;padding:0 12px;box-sizing:border-box;font-size:.8rem;white-space:nowrap;border-radius:8px}
-.tray-bar .letters-toggle{flex:none;min-height:42px;font-size:.8rem;white-space:nowrap}
-.tray-bar>button{flex:none}
+.family-tabs [role=tab]{flex:none;min-width:44px;height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-3);box-sizing:border-box;font-size:14px;font-weight:500;white-space:nowrap;border-radius:var(--radius-lg)}
+.tray-bar>button{flex:none;width:var(--control-h);min-width:var(--control-h);height:var(--control-h);padding:0!important}
+/* Letters & numbers (design system phase 7): a toggle key. The checkbox stays for the keyboard and for saved settings. */
+.tray-bar .letters-toggle{position:relative;flex:none;height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-3);box-sizing:border-box;border-radius:var(--radius-lg);background:var(--bg-control);color:var(--text);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer}
+.tray-bar .letters-toggle input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.tray-bar .letters-toggle:has(input:checked){background:var(--bg-control-on);color:var(--text-on)}
+.tray-bar .letters-toggle:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
 
 /* Brush dock (design system phase 6): labelled groups on their own cool surface, parted by short rules.
    Each group is an 11px overline over an 84px row. The dock is 112px tall and nothing in it moves. */

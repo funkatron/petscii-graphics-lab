@@ -63,7 +63,8 @@ test('choices follow loaded projects and machine-specific color lists',async({pa
 
 test('an outside tap closes the unpinned tray; a tap on the picture only closes it',async({page})=>{
  await loadProject(page,project(['','','',''],4,1,{selectedGlyph:160}));await openTray(page);
- const c=await box(page,'#canvas');await page.mouse.click(c.x+c.width/8,c.y+c.height/2);
+ // Tap near the top of the picture: the open tray covers the lower part of the stage.
+ const c=await box(page,'#canvas');await page.mouse.click(c.x+c.width/8,c.y+c.height/8);
  await expect(page.locator('#motionTray')).toBeHidden();expect(await grid(page)).toEqual(['','','','']);
 });
 

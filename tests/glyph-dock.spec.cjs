@@ -148,3 +148,18 @@ test('the Background key is filled with the background colour and names it',asyn
  // The name is dark on a light colour.
  await expect(page.locator('#backgroundKeyName')).toHaveCSS('color','rgb(0, 0, 0)');
 });
+
+// Design system phase 7: tray keys are 44px, and Letters & numbers is a toggle key.
+test('glyph tray tabs and keys are 44px tall, and Letters & numbers shows its state by its fill',async({page})=>{
+ await open(page,[1180,820]);await ui(page,'#glyphToggle');
+ for(const tab of await page.locator('#glyphFamilyTabs [role=tab]').all())expect((await tab.boundingBox()).height).toBe(44);
+ for(const id of ['favoriteGlyph','glyphPin','glyphClose']){const b=await page.locator('#'+id).boundingBox();expect([b.width,b.height],id).toEqual([44,44])}
+ const toggle=page.locator('.letters-toggle');
+ expect((await toggle.boundingBox()).height).toBe(44);
+ const off=await toggle.evaluate(e=>getComputedStyle(e).backgroundColor);
+ await page.getByRole('checkbox',{name:'Letters & numbers'}).check();
+ await expect(page.locator('#showAlphanumerics')).toBeChecked();
+ expect(await toggle.evaluate(e=>getComputedStyle(e).backgroundColor)).not.toBe(off);
+ // It stays the last control in the tab row, before the tray's own keys.
+ expect(await page.evaluate(()=>document.querySelector('.letters-toggle').compareDocumentPosition(document.querySelector('#glyphFamilyTabs'))&Node.DOCUMENT_POSITION_PRECEDING)).toBeTruthy();
+});
