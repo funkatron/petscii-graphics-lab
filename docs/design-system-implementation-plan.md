@@ -243,13 +243,13 @@ Fix those assertions to the new tokens. Do not delete them.
    - A failed save shows "Not saved" in `#ffb4b4` on dark themes or `#9e1c1c` on light themes. Check 4.5:1 against `--bg-control`.
    - `#saveStatus` stays in the DOM as a visually hidden `role=status` live region, outside the button, so announcements still happen. Its round pill is removed.
    - The save help "?" stays right after the project button.
-   - Below 1300 px, drop the palette from the subtitle. Below 1080 px, drop the machine as well. The save mark always stays.
+   - At 1000 px and wider the subtitle reads machine · palette · size · ✓. Below 1000 px (iPad portrait), drop the palette. Below 600 px (phone), only the ✓ stays. See boards 9–12.
 
 3. **Message slot**, as Edward asked on 2026-12-14: every message lives in the strip, so no text sits on top of the canvas.
-   - One centred block, `<div class="strip-messages">`, takes the spare width between the project button and the view controls.
+   - One block, `<div class="strip-messages">`, takes the spare width between the project button and the view controls. Both lines are left-aligned and start 4 px after the project button, as Edward asked on 2026-12-14.
    - Line 1 is `#status`, the result of the last action ("Filled 212 cells"), in `--text-soft` at 13px.
    - Line 2 is `#stageHint`, the current tool and brush ("Rect · drag two corners · Outline"), in `--text-muted` at 12px. Move the element into the slot and keep its id, so `buildDrawingHintText()` and the canvas's `aria-describedby="stageHint"` keep working. Remove `.stagefoot` from under the canvas.
-   - Each line is one line high and ends in an ellipsis when too long. With only one message, it shows alone, centred.
+   - Each line is one line high and ends in an ellipsis when too long. With only one message, it shows alone on the first line.
    - While an animation export runs, `#stageExportStatus` takes line 1 and `#status` waits behind it. Its progress bar and Cancel stay where they are.
    - Both lines keep their live regions: `#status` is `role=status`, and `#stageHint` keeps `aria-live="polite"`.
 
@@ -276,7 +276,7 @@ Fix those assertions to the new tokens. Do not delete them.
 7. **Animation and Play: one segmented group.** Edward asked for this on 2026-12-14.
    - Wrap `#openAnimationSettings` and `#quickPlay` in `<div class="strip-segment" role="group" aria-label="Animation">`, with `display:flex;gap:2px`. The 2 px of panel between them marks the join.
    - Radii: Animation `var(--radius-lg) 0 0 var(--radius-lg)`; Play `0 var(--radius-lg) var(--radius-lg) 0`. Use logical properties (`border-start-start-radius` and so on) so the group mirrors in right-to-left layouts.
-   - Animation keeps its icon and word. Below 600 px the word hides, as it does today.
+   - Animation keeps its icon and word. Below 1000 px wide, Grid, Symmetry and Animation show their icons only, at 44 × 44, and keep their accessible names (boards 6, 11 and 12).
    - Play is icon only, 44 × 44: ▶ when stopped, ❚❚ while playing. Line ~1163 sets `textContent`. Replace that with a small `renderPlayKey(playing)` that writes the SVG and nothing else.
    - Keep `aria-label` ("Play animation" or "Pause animation") and `aria-pressed` as they are, so the state still reaches assistive technology.
    - Play stays `accent` and keeps the level fix from 793e929.
@@ -315,7 +315,7 @@ Fix those assertions to the new tokens. Do not delete them.
 
 2. Set `#toolRail{padding:8px 3px 8px 4px;gap:var(--space-1);background:var(--bg-panel);border-inline-end:1px solid var(--line)}`. In left-handed mode it mirrors to `padding-inline`.
 3. Undo and Redo form one vertical segmented group, as Edward asked on 2026-12-14: `#toolRail .recovery-group{gap:2px}`; Undo gets `border-end-start-radius:0;border-end-end-radius:0`, Redo gets `border-start-start-radius:0;border-start-end-radius:0`. In the portrait rail row they join side by side instead, with the inline radii.
-4. Keep the short-screen rule (`max-height:760px` gives 48px keys) and the phone rule as they are.
+4. Keep the short-screen rule (`max-height:760px` gives 68 × 48 keys), so Undo and Redo still fit at 1280 × 720 (board 9). Keep the phone rule: the tools scroll sideways in one row, and Undo and Redo stay pinned at its end (board 12).
 
 **Tests:** `tests/workspace.spec.cjs`: tool keys are 68 × 60 and sit 4px from the rail's outer edge, in both handed modes.
 
@@ -395,6 +395,12 @@ Fix those assertions to the new tokens. Do not delete them.
 - Check this first. If it overflows, the portrait rule reduces the recent glyphs to 3 and hides the group overlines. It never shrinks the targets below 40px.
 - Compare against `Target-Portrait` before you choose.
 
+**Phone (below 600 px), board 12:**
+
+- The strip has two rows. Row 1: Commands as a 44 px icon (accessible name "Commands"), the project button (name and ✓), Fit, then Grid, Symmetry and the Animation group as icons. Row 2: the two message lines.
+- The dock's first row holds the brush keys, All glyphs (overline "Glyphs"), Background, and a 50 px tool-options slot, with separators between groups. Recent glyphs are not shown.
+- The inks are one row of 44 px swatches that scrolls sideways.
+
 **Done when:** the dock matches `Main` and `Target-Portrait`, and the canvas width test still passes. The canvas loses 14px of height to the dock.
 
 ## Phase 7: trays and Commands sheet
@@ -424,6 +430,17 @@ Fix those assertions to the new tokens. Do not delete them.
 6. **Screenshots:** regenerate the review screenshots in `docs/review-screenshots/`.
 
 ## Verification at the end
+
+- **Boards by test size.** Each Playwright project has a board on the canvas's Target page. Compare screenshots at that size against it:
+
+  | Board | Size | Projects |
+  |---|---|---|
+  | 1 · Drawing | 1180 × 820 | Explicit-size layout tests |
+  | 9 · Desktop | 1280 × 720 | `chromium` |
+  | 10 · iPad (gen 7) landscape | 1080 × 810 | `chromium-ipad`, `ipad-touch` |
+  | 11 · iPad (gen 7) portrait | 810 × 1080 | `chromium-ipad-portrait`, `ipad-portrait` |
+  | 12 · Phone | 390 × 844 | `tests/phone-workspace.spec.cjs` |
+
 
 - **Tests:** the full suite on the three Chromium projects, with the actual counts reported.
 - **CI:** `ci: webkit` and `ci: full` on the PR.
