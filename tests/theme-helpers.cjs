@@ -13,6 +13,8 @@ async function openTheme(page,id){
  const theme=THEMES[id];
  page.on('dialog',dialog=>dialog.accept());
  await page.goto('/');
+ // Let the first load finish: WebKit reports a reload during module loading as a failed import.
+ await page.locator('.app[data-ready=true]').waitFor();
  await page.evaluate(()=>{localStorage.removeItem('petscii-workspace-prefs');localStorage.removeItem('petscii-graphics-project-v3')});
  await page.reload();
  await page.locator('.app[data-ready=true]').waitFor();

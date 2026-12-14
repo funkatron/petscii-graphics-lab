@@ -34,9 +34,9 @@ test('Escape closes the zoom choices, changes nothing and returns focus to the F
 });
 
 test('zooming with Ctrl and the wheel updates the Fit button',async({page})=>{
+ // A dispatched wheel event, because mobile WebKit has no mouse wheel to drive.
  const box=await page.locator('#frame').boundingBox();
- await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
- await page.keyboard.down('Control');await page.mouse.wheel(0,-240);await page.keyboard.up('Control');
+ await page.locator('#frame').dispatchEvent('wheel',{deltaY:-240,ctrlKey:true,clientX:box.x+box.width/2,clientY:box.y+box.height/2,bubbles:true,cancelable:true});
  await expect.poll(()=>zoom(page)).toBeGreaterThan(1);
  const label=Math.round(await zoom(page)*100)+'%';
  await expect(page.locator('#zoomButton')).toHaveText(label);
