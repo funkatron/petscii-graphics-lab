@@ -75,3 +75,11 @@ test('no playback state disables drawing tools or moves the canvas',async({page}
  await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#previewBanner')).toHaveCount(0);await expect(page.locator('#returnDrawing')).toHaveCount(0);
 });
+
+test('playing keeps Play level with its neighbours: no pressed shift or shadow',async({page})=>{
+ await scrollingProject(page);await ui(page,'#quickPlay');
+ const play=page.locator('#quickPlay');await expect(play).toHaveAttribute('aria-pressed','true');
+ await expect(play).toHaveCSS('transform','none');await expect(play).toHaveCSS('box-shadow','none');
+ const [p,a]=await Promise.all([play.boundingBox(),page.locator('#openAnimationSettings').boundingBox()]);
+ expect(p.y).toBeCloseTo(a.y,1);expect(p.height).toBeCloseTo(a.height,1);
+});
