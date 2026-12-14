@@ -467,3 +467,28 @@ Fix those assertions to the new tokens. Do not delete them.
 | Hidden select breaks zoom shortcuts | Ctrl+wheel and pinch tests in `zoom-choices.spec.cjs` |
 | Save announcements lost when the pill goes | `#saveStatus` stays a live region; test in phase 4 |
 | Font flash or offline failure | Phase 3 test with the network blocked |
+
+## As built (0.43.0)
+
+Phases 1 to 7 are in the app. These points differ from the steps above; each has a reason.
+
+| Step | Plan | As built | Why |
+|---|---|---|---|
+| Phase 3, font files | Whole-family files, under 120 KB | The packages' Latin1 subset files, about 84 KB | Stays inside the budget. Characters outside the subset use the system font |
+| Phase 4, Grid | Hide the checkbox with `clip-path` | The checkbox covers the whole key at zero opacity | A tap or click anywhere on the key reaches the real checkbox; the look is the same |
+| Phase 4, save mark | The character "✓" | A small check-mark picture with the name **Saved** | The Latin1 font subset has no "✓", so a picture keeps it sharp and consistent |
+| Phase 4, one message | The hint moves to the first line | A lone line is centred in the slot | It moves less when a result message fades |
+| Phase 4, export status | `#stageExportStatus` takes line 1 | `#status` already shows the export text on line 1; the progress bar, its label and Cancel stay under the canvas while an export runs | That text was already mirrored into `#status`; nothing sits on the picture |
+| Phase 4, widths | Two rows below 1080 px | One row above 600 px; two rows at 600 px and narrower; one row again on short landscape phones | Icon-only keys below 1000 px leave room for one row on iPad portrait |
+| Phase 6, inks | 40 px swatches, 4 px apart | 44 px targets with a clear 2 px border, so each swatch looks 40 px and sits 4 px from the next | AGENTS.md requires 44 px targets; only the Rect pair is excepted |
+| Phase 6, ink ring | `--ring-swatch` | Hairline edge plus a 2 px accent ring outside the clear border | Same look as `--ring-swatch`; the clear border is the 2 px gap |
+| Phase 6, recent glyphs | As many as fit | 6 at 1240 px and wider, 5 from 1160 px, 3 below that and in portrait; none on phones. Plus/4 shows 5, 3 or none, because it adds a **Brightness** group | Fixed counts keep the dock from overflowing; the stored list is unchanged |
+| Phase 6, Rect slot | `visibility:hidden` on `#rectStyle` | `visibility:hidden` on the slot's whole group, label included (`.slot-empty`) | The "Rect" label hides with its buttons, as the plan's label table asks |
+| Phase 6, brush key name | "Glyph: <glyph name>" | "Glyph: ID 160" | Glyphs have IDs, not names |
+| Phase 7, Commands sheet | Restyle rows and headings | No further change | Phases 2 and 3 already gave rows the set-member fill and headings the 13/600 accent style |
+
+Still open:
+
+- Phase 8, step 5: point the design system artifact's `meta.ref` at the merge commit, after the merge.
+- Phase 8, step 6: regenerate `docs/review-screenshots/`.
+- Verification: the axe run (the checker is not installed) and the physical iPad Safari script above.
