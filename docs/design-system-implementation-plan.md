@@ -237,7 +237,7 @@ Fix those assertions to the new tokens. Do not delete them.
 
    - Move `id="dimensions"` onto a span inside the subtitle, so the existing writers keep working.
    - The save mark comes from the function that sets `#saveStatus[data-state]`. When saved, `.project-subtitle .save-mark` shows only "✓", with `role=img` and `aria-label="Saved"`. Edward chose the bare checkmark on 2026-12-14; it replaces the visible save word from Raskin review M2.
-   - Other states keep words, so they never rely on a symbol alone: "Saving…", and "Not saved" in the error colour.
+   - `setSaveStatus()` has only two states, `saved` and `failed`. The failed state keeps the words "Not saved" in the error colour, so it never relies on a symbol alone.
    - A failed save shows "Not saved" in `#ffb4b4` on dark themes or `#9e1c1c` on light themes. Check 4.5:1 against `--bg-control`.
    - `#saveStatus` stays in the DOM as a visually hidden `role=status` live region, outside the button, so announcements still happen. Its round pill is removed.
    - The save help "?" stays right after the project button.
