@@ -413,7 +413,7 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=range]):focus{
 /* The picture sits straight on the stage: no bezel. A 1 px edge keeps a stage-coloured background readable. */
 .canvas-frame{border:0;border-radius:0;background:transparent;box-shadow:none}
 .canvas-frame canvas{outline:1px solid var(--line-strong)}
-.stagebar,.stagefoot,.stage #stageHint,.preview-banner{color:var(--text-muted)}
+.stagebar,.preview-banner{color:var(--text-muted)}
 .selection-dock,.strip-view>.text-entry{background:var(--bg-panel)}
 .context-help{
  background:var(--bg-sheet);color:var(--text);border:0;
