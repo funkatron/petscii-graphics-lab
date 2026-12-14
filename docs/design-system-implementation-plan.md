@@ -200,11 +200,12 @@ Fix those assertions to the new tokens. Do not delete them.
 2. Add `@font-face` rules at the top of `editor.css`. Set `:root{font-family:'IBM Plex Sans',system-ui,-apple-system,sans-serif}`.
 3. Apply the type steps from the design system:
    - tool and brush-key words: 12px/500;
-   - dock overlines: 11px/500, uppercase, `letter-spacing:.06em`, `--text-muted`;
+   - dock overlines: 11px/500, uppercase, `letter-spacing:.04em`, `--text-muted`;
    - strip buttons: 14px/500;
    - project name: 15px/600.
-4. Glyph code labels (`.glyph small`) use Plex Mono. Nothing else uses mono.
-5. Fit and the steppers get `font-variant-numeric:tabular-nums`.
+4. Letter spacing: `:root{letter-spacing:-0.01em}` plus `button,input,select,textarea{letter-spacing:inherit}`, because browsers reset it on form controls. Uppercase overlines and section headings use `0.04em`. Edward asked for slightly tighter text on 2026-12-14 to save room.
+5. Glyph code labels (`.glyph small`) use Plex Mono with `letter-spacing:normal`. Nothing else uses mono.
+6. Fit and the steppers get `font-variant-numeric:tabular-nums`.
 
 **Tests:** in `tests/design-tokens.spec.cjs`, check that `document.fonts.check('500 12px "IBM Plex Sans"')` is true after `document.fonts.ready`.
 
