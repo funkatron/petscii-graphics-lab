@@ -139,7 +139,7 @@
    | Actions | everything else | `bg-control` (rule 1) | none |
 
    - Toggles never get a ring.
-   - **Segmented groups** (Animation with Play, Undo with Redo, the Rect style pair) are 2 px apart with only their outer corners rounded, and every segment has a fill. Add one `.segmented` helper class for the gap and corner rules.
+   - **Segmented groups** (Animation with Play, Undo with Redo, the Glyph and Ink brush keys, the Rect style pair) are 2 px apart with only their outer corners rounded, and every segment has a fill. Add one `.segmented` helper class for the gap and corner rules.
    - Play is the one exception: `#quickPlay` is always `background:var(--accent);color:var(--on-accent)`.
 
 3. **Remove these everywhere:**
@@ -324,6 +324,7 @@ Fix those assertions to the new tokens. Do not delete them.
    - `--dock-key-height: 84px`;
    - the dock is 112px tall;
    - `padding:var(--space-1)`, `gap:var(--space-4)` between groups;
+   - a separator between neighbouring groups, as Edward asked on 2026-12-14: `<div class="dock-separator" aria-hidden="true">`, 1 × 64 px in `--line`, aligned to the bottom with `margin-bottom:10px` so it centres on the 84 px key row. It matches the 1 × 28 px divider in the top strip. No separator before an empty tool-options slot. In portrait, where the dock has two rows, separators sit only between groups in the same row;
    - `border-top:1px solid var(--line)`, `align-items:flex-end`.
 
 2. **Group labels.** Wrap each group in `<div class="dock-group">`, with a visible overline `<span class="dock-label">` above it:
@@ -339,6 +340,7 @@ Fix those assertions to the new tokens. Do not delete them.
    The existing `role` and `aria-label` stay on the inner elements.
 
 3. **Brush keys.**
+   - Glyph and Ink are one horizontal segmented group (`role="group"`, `aria-label="Brush puts down"`), as Edward asked on 2026-12-14: 2 px apart, outer corners rounded. Each key keeps its own toggle state.
    - The word ("Glyph" or "Ink") sits above a 40px chip: `#glyphPreview` drawn at 40, `#inkChip` at 40.
    - Delete the `.brush-key-state` "On"/"Off" span. `aria-pressed` and the on-fill carry the state.
    - The accessible name becomes "Glyph: <glyph name>" or "Ink: <ink name>", followed by `keyLabel()`'s text as the description through `title`.
