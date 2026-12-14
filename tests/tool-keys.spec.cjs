@@ -25,14 +25,22 @@ test('tool keys keep their places when the tool changes',async({page})=>{
  for(const id of ['tool-rectangle','tool-select','tool-text','erase','tool-fill','paint']){await ui(page,'#'+id);expect(await places()).toEqual(before)}
 });
 
-test('the Rect style switch is dimmed and inert unless Rect is selected',async({page})=>{
- const style=page.locator('#rectStyle');
- await expect(style).toBeVisible();await expect(style).toHaveAttribute('inert','');
+// Design system phase 6: the tool-options slot is empty unless Rect is selected, and keeps its footprint.
+test('the Rect style switch shows only while Rect is selected, in a slot that never moves',async({page})=>{
+ const style=page.locator('#rectStyle'),slot=page.locator('#toolOptions');
+ await expect(style).toBeHidden();await expect(style).toHaveAttribute('inert','');
+ const empty=await slot.boundingBox();expect(empty.width).toBeGreaterThan(0);
  await ui(page,'#tool-rectangle');
- await expect(style).not.toHaveAttribute('inert','');
+ await expect(style).toBeVisible();await expect(style).not.toHaveAttribute('inert','');
+ expect(await slot.boundingBox()).toEqual(empty);
+ // Two stacked 40px keys, 2px apart: the one agreed exception to 44px targets.
+ const [outline,filled]=await Promise.all([page.locator('#rectOutline').boundingBox(),page.locator('#rectFilled').boundingBox()]);
+ expect(outline.height).toBe(40);expect(filled.height).toBe(40);expect(filled.y-(outline.y+outline.height)).toBe(2);expect(filled.x).toBe(outline.x);
+ await page.locator('#rectFilled').focus();await expect(page.locator('#rectFilled')).toBeFocused();
  await expect(page.locator('#rectOutline')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#stageHint')).toHaveText(/^Rect · Outline · .+ · Drag$/);
- await ui(page,'#tool-line');await expect(style).toHaveAttribute('inert','');
+ await ui(page,'#tool-line');await expect(style).toHaveAttribute('inert','');await expect(style).toBeHidden();
+ expect(await slot.boundingBox()).toEqual(empty);
 });
 
 test('Filled draws the whole rectangle in one Undo step; Outline draws the border',async({page})=>{

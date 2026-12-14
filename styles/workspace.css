@@ -5,9 +5,11 @@
 :root{
  --top-strip-height:53px;
  --rail-width:76px;
- --dock-swatch:44px;
+ --dock-swatch:40px;
+ --dock-target:44px;
  --dock-key-width:68px;
- --dock-key-height:88px;
+ --dock-key-height:84px;
+ --dock-label-height:16px;
  --tray-height:min(292px,42vh);
 }
 
@@ -82,10 +84,14 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .app.left-handed #toolRail{grid-column:2}
 .app.left-handed .stage{grid-column:1}
 
-/* Tool rail: eight tools, then Undo and Redo at the far end. */
-#toolRail{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:4px;padding:6px 0;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;border-bottom:0;box-shadow:none}
-#toolRail .tool-keys{flex-direction:column;flex:none}
+/* Tool rail (design system phase 5): eight 68 x 60 tools, then Undo and Redo joined as one group at the far end. */
+#toolRail{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:var(--space-1);padding:8px 3px 8px 4px;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;background:var(--bg-panel);border:0;border-inline-end:1px solid var(--line);box-shadow:none}
+.app.left-handed #toolRail{padding:8px 4px 8px 3px;border-inline-end:0;border-inline-start:1px solid var(--line)}
+#toolRail .tool-keys{flex-direction:column;flex:none;gap:3px}
 #toolRail .recovery-group{flex-direction:column;flex:none;margin:auto 0 0}
+#toolRail .recovery-group>button{width:68px;min-width:68px;height:var(--control-h);min-height:var(--control-h);padding:0 2px!important;font-size:12px;font-weight:500;border-radius:0}
+#toolRail .recovery-group>button:first-child{border-start-start-radius:var(--radius-lg);border-start-end-radius:var(--radius-lg)}
+#toolRail .recovery-group>button:last-child{border-end-start-radius:var(--radius-lg);border-end-end-radius:var(--radius-lg)}
 @media(max-height:760px){
  #toolRail .tool-key{height:48px;min-height:48px}
 }
@@ -146,72 +152,124 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .tray-bar .letters-toggle{flex:none;min-height:42px;font-size:.8rem;white-space:nowrap}
 .tray-bar>button{flex:none}
 
-/* Brush dock: brush keys, recent glyphs, All glyphs, every ink, Background, Rect style. */
-#brushDock{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;padding:5px 8px;box-sizing:border-box;overflow:hidden;background:var(--bg-dock)}
-.brush-key,.dock-key{flex:none;width:var(--dock-key-width);min-width:var(--dock-key-width);height:var(--dock-key-height);min-height:0;padding:4px 2px!important;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.72rem;line-height:1.1;font-weight:600;white-space:nowrap}
-#backgroundKey{width:76px;min-width:76px}
-.brush-key #glyphPreview{width:32px;height:32px;image-rendering:pixelated;flex:none}
-.brush-key .color-chip,.dock-key .color-chip{width:32px;height:32px;margin:0;border-radius:4px;flex:none}
-.brush-key-state{font-size:.68rem;font-weight:700}
+/* Brush dock (design system phase 6): labelled groups on their own cool surface, parted by short rules.
+   Each group is an 11px overline over an 84px row. The dock is 112px tall and nothing in it moves. */
+#brushDock{display:flex;flex-wrap:nowrap;align-items:flex-end;justify-content:flex-start;gap:var(--space-4);height:112px;padding:var(--space-1);box-sizing:border-box;overflow:hidden;background:var(--bg-dock);border:0}
+.dock-group{flex:none;display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
+.dock-group:has(>#tedLuma[hidden]){display:none}
+.dock-label{height:var(--dock-label-height);font:var(--overline);line-height:var(--dock-label-height);letter-spacing:var(--overline-spacing);text-transform:uppercase;color:var(--text-muted);white-space:nowrap;padding-inline-start:2px}
+.dock-label-phone{display:none}
+.dock-row{display:flex;align-items:flex-end;gap:var(--space-2);height:var(--dock-key-height)}
+.dock-separator{flex:none;width:1px;height:64px;margin-bottom:10px;background:var(--line)}
+.brush-keys{height:var(--dock-key-height)}
+.brush-key,.dock-key{flex:none;width:var(--dock-key-width);min-width:var(--dock-key-width);height:var(--dock-key-height);min-height:0;padding:6px 2px!important;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;line-height:1.1;font-weight:500;white-space:nowrap}
+.brush-key #glyphPreview{width:40px;height:40px;image-rendering:pixelated;flex:none;border-radius:var(--radius-sm)}
+.brush-key .color-chip{width:40px;height:40px;margin:0;border:0;border-radius:var(--radius-sm);box-shadow:var(--ring-edge);flex:none}
 .brush-part-off #glyphPreview,.brush-part-off .color-chip{opacity:.3}
 .dock-key svg{width:26px;height:26px;flex:none}
-.recent-strip{flex:none;display:grid;grid-template-columns:repeat(3,var(--dock-swatch));grid-auto-rows:var(--dock-swatch);gap:0}
-.recent-glyph{width:var(--dock-swatch);min-width:0;height:var(--dock-swatch);min-height:0;padding:0!important;display:grid;place-items:center;border-radius:0!important}
-.recent-glyph canvas{width:28px;height:28px;image-rendering:pixelated;background:#000}
-.recent-glyph:disabled canvas{opacity:.25}
-.color-grid.dock-inks{flex:none;grid-template-columns:repeat(8,var(--dock-swatch));grid-auto-rows:var(--dock-swatch);margin:0}
-.color-grid.dock-inks button{width:auto;height:auto;aspect-ratio:auto;font-size:.62rem}
+/* Recent glyphs: one row of 44px keys. The current glyph wears the swatch ring; an empty slot is a dashed outline. */
+.recent-strip{flex:none;display:flex;gap:var(--space-1)}
+.recent-glyph{width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;display:grid;place-items:center;border-radius:var(--radius-md)!important;background:transparent!important}
+.recent-glyph canvas{width:32px;height:32px;image-rendering:pixelated;background:#000;border-radius:var(--radius-sm)}
+.recent-glyph[aria-pressed=true]{box-shadow:var(--ring-swatch)}
+.recent-glyph:disabled{box-shadow:inset 0 0 0 2px var(--bg-dock);outline:2px dashed var(--line-dashed);outline-offset:-2px;opacity:1}
+.recent-glyph:disabled canvas{visibility:hidden}
+.recent-glyph:nth-child(n+6){display:none}
+@media(min-width:1240px){.recent-glyph:nth-child(n+6){display:grid}}
+@media(max-width:1159px){.recent-glyph:nth-child(n+4){display:none}}
+/* Plus/4 adds a brightness group, so it shows fewer recent glyphs. */
+@media(max-width:1239px){#brushDock:has(#tedLuma:not([hidden])) .recent-glyph:nth-child(n+4){display:none}}
+@media(max-width:1159px){
+ #brushDock:has(#tedLuma:not([hidden])) .recent-strip,#brushDock:has(#tedLuma:not([hidden])) .dock-label-wide{display:none}
+ #brushDock:has(#tedLuma:not([hidden])) .dock-label-phone{display:inline}
+}
+/* Inks: two rows of eight 40px swatches. Every swatch has a hairline edge; the brush's ink wears the ring.
+   Each target is 44px with no gap; a clear 2px border leaves a 40px swatch showing, 4px from its neighbours. */
+.color-grid.dock-inks{flex:none;height:calc(var(--dock-key-height) + 4px);grid-template-columns:repeat(8,var(--dock-target));grid-auto-rows:var(--dock-target);gap:0;margin:-2px;border:0;overflow:visible}
+.color-grid.dock-inks button{width:auto;height:auto;aspect-ratio:auto;font-size:11px;border:2px solid transparent;border-radius:var(--radius-lg);background-clip:padding-box!important;box-shadow:var(--ring-edge)}
+.color-grid.dock-inks button[aria-pressed=true]{box-shadow:var(--ring-edge),0 0 0 2px var(--accent)}
 .color-grid.dock-inks button[hidden]{display:none}
-.ted-luma{flex:none;display:grid;grid-template-columns:repeat(4,32px);grid-auto-rows:var(--dock-swatch);gap:0}
+.ted-luma{flex:none;height:calc(var(--dock-key-height) + 4px);display:grid;grid-template-columns:repeat(4,36px);grid-auto-rows:var(--dock-target);gap:0;margin:-2px}
 .ted-luma[hidden]{display:none}
-.ted-luma button{min-width:0;min-height:0;padding:0!important;border-radius:0!important;font-size:.72rem;font-weight:700}
-#brushDock .rect-style{margin-left:0;flex:none}
-#brushDock .rect-style>button{min-height:var(--dock-key-height)}
+.ted-luma button{min-width:0;min-height:0;padding:0!important;border:2px solid transparent;border-radius:var(--radius-lg)!important;background-clip:padding-box;font-size:12px;font-weight:600}
+.dock-group-luma{margin-inline-start:calc(var(--space-2)*-1)}
+/* Background: the key is the colour, with its name at the foot. */
+#backgroundKey{position:relative;width:76px;min-width:76px;justify-content:flex-end;overflow:hidden;box-shadow:var(--ring-edge)}
+#backgroundKey .color-chip{position:absolute;inset:0;width:auto;height:auto;margin:0;border:0;border-radius:inherit}
+.background-key-name{position:relative;max-width:100%;padding:0 3px;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:500}
+/* Tool options: a fixed slot after Background. Only Rect uses it; otherwise it is empty and keeps its place. */
+.dock-group-options{margin-inline-start:calc(var(--space-2)*-1)}
+.tool-options{width:76px;height:var(--dock-key-height);display:flex}
+.dock-group.slot-empty{visibility:hidden}
+.rect-style{flex:1;justify-content:flex-end}
+.rect-style>button{width:100%;height:var(--control-h-pair);min-height:var(--control-h-pair);padding:0 4px!important;font-size:12px;font-weight:500;background:var(--bg-control)}
 #backgroundPopover{inset:auto;top:auto}
 
-/* Portrait: the rail becomes a row above the dock, and the inks take one full-width row. */
+/* Portrait: the rail becomes a row above the dock, and the inks take their own full-width row. */
 @media(max-aspect-ratio:1/1){
- :root{--dock-key-height:64px}
  .layout,.app.left-handed .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
  .stage,.app.left-handed .stage,.motion-panel.motion-tray,.app.left-handed .motion-panel.motion-tray,.glyph-picker,.app.left-handed .glyph-picker{grid-column:1;grid-row:1}
- #toolRail,.app.left-handed #toolRail{grid-column:1;grid-row:2;flex-direction:row;justify-content:flex-start;padding:4px 8px;overflow-x:auto;overflow-y:hidden}
+ #toolRail,.app.left-handed #toolRail{grid-column:1;grid-row:2;flex-direction:row;justify-content:flex-start;padding:4px;overflow-x:auto;overflow-y:hidden;border:0;border-block-start:1px solid var(--line)}
  #toolRail .tool-keys,#toolRail .recovery-group{flex-direction:row}
  /* Narrow screens: the tools scroll sideways; Undo and Redo stay on screen. */
  #toolRail .tool-keys{flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none}
  #toolRail .tool-keys>*{flex:none}
  #toolRail .recovery-group{margin:0 0 0 auto;flex:none}
- #brushDock{flex-wrap:wrap;row-gap:6px}
- .brush-key #glyphPreview,.brush-key .color-chip,.dock-key .color-chip{width:22px;height:22px}
- .dock-key svg{width:20px;height:20px}
- .brush-key,.dock-key{gap:1px}
- .recent-strip{grid-template-columns:repeat(6,var(--dock-swatch))}
- .color-grid.dock-inks{order:9;flex:1 1 60%;min-width:0;grid-template-columns:repeat(16,minmax(0,1fr))}
- .ted-luma{order:10;grid-template-columns:repeat(8,32px)}
+ #toolRail .recovery-group{align-self:stretch}
+ #toolRail .recovery-group>button{height:auto;min-height:var(--control-h);border-radius:0}
+ #toolRail .recovery-group>button:first-child{border-start-start-radius:var(--radius-lg);border-end-start-radius:var(--radius-lg)}
+ #toolRail .recovery-group>button:last-child{border-start-end-radius:var(--radius-lg);border-end-end-radius:var(--radius-lg)}
+ #brushDock{flex-wrap:wrap;height:auto;row-gap:var(--space-2)}
+ .recent-glyph:nth-child(n+4){display:none}
+ .dock-group-ink{order:9;flex:1 0 100%}
+ .dock-separator-ink{display:none}
+ .color-grid.dock-inks{height:auto;grid-template-columns:repeat(16,var(--dock-target))}
  /* Pinned in portrait: picture, then tray, then the tool row above the dock. */
  .layout.tray-pinned,.app.left-handed .layout.tray-pinned{grid-template-rows:minmax(0,1fr) var(--tray-height) auto}
  .layout.tray-pinned .glyph-picker,.app.left-handed .layout.tray-pinned .glyph-picker,.layout.tray-pinned .motion-panel.motion-tray,.app.left-handed .layout.tray-pinned .motion-panel.motion-tray{grid-row:2}
  .layout.tray-pinned #toolRail,.app.left-handed .layout.tray-pinned #toolRail{grid-row:3}
 }
-/* Phones: brush keys, All glyphs and Background on one row; the inks scroll sideways in a single row. */
+/* Phones: brush keys, All glyphs, Background and a small options slot on one row; the inks scroll sideways in a single row. */
 @media(max-width:600px){
- :root{--dock-key-width:56px;--dock-key-height:52px}
- #brushDock{gap:4px;padding:4px 5px}
- #backgroundKey{width:64px;min-width:64px;font-size:.62rem}
+ :root{--dock-key-width:56px;--dock-key-height:60px}
+ #brushDock{flex-wrap:wrap;height:auto;gap:var(--space-2);row-gap:var(--space-1)}
+ .dock-separator{height:40px}
+ .brush-key #glyphPreview,.brush-key .color-chip{width:26px;height:26px}
+ .brush-key,.dock-key{gap:3px;padding:4px 2px!important}
+ .dock-key svg{width:20px;height:20px}
+ #backgroundKey{width:64px;min-width:64px}
  .recent-strip{display:none}
- #brushDock .rect-style>button{min-width:50px}
- .color-grid.dock-inks{flex:1 0 100%;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:var(--dock-swatch);overflow-x:auto;scrollbar-width:none}
- .ted-luma{flex:1 0 100%;grid-template-columns:repeat(8,minmax(0,1fr))}
+ .dock-label-wide{display:none}.dock-label-phone{display:inline}
+ .dock-group-options{margin-inline-start:0}
+ .tool-options{width:50px}
+ .rect-style>button{height:29px;min-height:29px;font-size:10px;padding:0!important}
+ .dock-group-ink,.dock-group-luma{order:9;flex:1 0 100%;margin:0}
+ .dock-group-ink .dock-label,.dock-group-luma .dock-label{display:none}
+ .dock-separator-ink{display:none}
+ .color-grid.dock-inks{height:auto;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:var(--dock-target);overflow-x:auto;scrollbar-width:none;margin:0;padding:2px 0}
+ .ted-luma{height:auto;grid-template-columns:repeat(8,minmax(0,1fr))}
 }
 /* Short landscape phones: smaller dock keys, and a rail two keys wide, so every tool, Undo and Redo stay on screen. */
 @media(max-height:500px) and (orientation:landscape){
- :root{--dock-swatch:32px;--dock-key-height:64px;--dock-key-width:56px;--top-strip-height:49px;--rail-columns:2;--rail-width:calc(var(--rail-columns)*52px + 4px)}
- #toolRail{padding:2px 0;gap:2px;overflow:hidden}
+ :root{--dock-target:36px;--dock-key-height:52px;--dock-key-width:56px;--top-strip-height:49px;--rail-columns:2;--rail-width:calc(var(--rail-columns)*52px + 4px)}
+ #toolRail,.app.left-handed #toolRail{padding:2px 0;gap:2px;overflow:hidden}
  #toolRail .tool-keys{display:grid;grid-template-columns:repeat(var(--rail-columns),50px);gap:2px}
  #toolRail .recovery-group{flex-direction:row;gap:2px;margin:auto 0 0}
+ #toolRail .recovery-group>button{width:50px;min-width:50px;height:38px;min-height:38px}
  #toolRail .tool-key{width:50px;min-width:50px;height:38px;min-height:38px}
  .recent-strip{display:none}
- #brushDock{gap:4px;padding:3px 6px}
- .color-grid.dock-inks{grid-template-columns:repeat(8,44px)}
+ #brushDock{height:auto;gap:var(--space-2);padding:3px 6px}
+ .dock-label{display:none}
+ .dock-separator{height:44px}
+ .brush-key #glyphPreview,.brush-key .color-chip{width:22px;height:22px}
+ .brush-key,.dock-key{gap:2px;padding:2px!important}
+ .rect-style>button{height:25px;min-height:25px}
+ /* One strip row: the view keys follow the project button, and the messages take whatever width is left. */
+ header{flex-wrap:nowrap;height:var(--top-strip-height);padding-block:2px}
+ .strip-view{order:0;flex:1 1 0}
+ .strip-messages{order:0}
+ header .header-project{flex:0 1 auto}
+ .project-identity{width:auto}
 }
 @media(max-height:360px) and (orientation:landscape){
  :root{--rail-columns:3}
@@ -224,8 +282,11 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
  header .header-project .help-trigger,header .header-save-wrap .help-trigger{display:none}
  .strip-view{column-gap:2px}
  .strip-view .stage-canvas-view{gap:2px;flex-wrap:nowrap}
- #brushDock .rect-style>button{min-width:40px;padding:4px 2px!important;font-size:.62rem}
- #backgroundKey{width:56px;min-width:56px;font-size:.56rem}
+ #brushDock{gap:var(--space-1)}
+ .dock-separator{display:none}
+ #backgroundKey{width:56px;min-width:56px}
+ .background-key-name{font-size:10px}
+ .tool-options{width:44px}
 }
 /* Narrow stages: the family tabs take their own row under the tray's title and buttons. */
 @media(max-width:900px){

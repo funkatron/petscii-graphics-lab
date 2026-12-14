@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { brushMode, keyLabel, normalizeBrushKeys, toggleKey } from '../editor/brush-keys.js';
+import { brushMode, keyLabel, keyName, normalizeBrushKeys, toggleKey } from '../editor/brush-keys.js';
 
 test('brushMode names the three legal states', () => {
   assert.equal(brushMode({ glyphOn: true, inkOn: true }), 'both');
@@ -35,4 +35,10 @@ test('normalizeBrushKeys defaults to both on and repairs an empty brush', () => 
 test('keyLabel says what the brush does with that part', () => {
   assert.equal(keyLabel('glyph', true), 'Brush puts down the glyph');
   assert.equal(keyLabel('ink', false), 'Brush keeps each cell’s ink');
+});
+
+test('keyName names the part and what is loaded', () => {
+  assert.equal(keyName('glyph', 'ID 160'), 'Glyph: ID 160');
+  assert.equal(keyName('ink', 'Light blue'), 'Ink: Light blue');
+  assert.equal(keyName('ink'), 'Ink');
 });

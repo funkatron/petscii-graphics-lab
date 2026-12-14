@@ -123,13 +123,15 @@
 </details></aside>
 </div>
 <footer id="brushDock" class="drawing-strip brush-dock" role="toolbar" aria-label="Brush">
-<button id="brushGlyphKey" type="button" class="brush-key" aria-pressed="true"><canvas id="glyphPreview" width="24" height="24" aria-hidden="true"></canvas><span class="brush-key-word">Glyph</span><span class="brush-key-state">On</span></button>
-<button id="brushInkKey" type="button" class="brush-key" aria-pressed="true"><span id="inkChip" class="color-chip" aria-hidden="true"></span><span class="brush-key-word">Ink</span><span class="brush-key-state">On</span></button>
-<div id="recentStrip" class="recent-strip" role="group" aria-label="Recent glyphs"></div>
-<button id="glyphToggle" type="button" class="dock-key" aria-expanded="false" aria-controls="glyphPicker" title="Choose a glyph"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>All glyphs</span></button>
-<div id="quickInkPalette" class="color-grid dock-inks" role="group" aria-label="Brush ink colors"></div>
-<div id="tedLuma" class="ted-luma" role="group" aria-label="Ink brightness" hidden></div>
-<button id="backgroundKey" type="button" class="dock-key" popovertarget="backgroundPopover" aria-controls="backgroundPopover"><span id="backgroundChip" class="color-chip" aria-hidden="true"></span><span>Background</span></button>
+<div class="dock-group dock-group-brush"><span class="dock-label" aria-hidden="true">Brush puts down</span><div class="brush-keys segmented" role="group" aria-label="Brush puts down"><button id="brushGlyphKey" type="button" class="brush-key" aria-pressed="true"><span class="brush-key-word">Glyph</span><canvas id="glyphPreview" width="40" height="40" aria-hidden="true"></canvas></button><button id="brushInkKey" type="button" class="brush-key" aria-pressed="true"><span class="brush-key-word">Ink</span><span id="inkChip" class="color-chip" aria-hidden="true"></span></button></div></div>
+<div class="dock-separator" aria-hidden="true"></div>
+<div class="dock-group dock-group-recent"><span class="dock-label" aria-hidden="true"><span class="dock-label-wide">Recent glyphs</span><span class="dock-label-phone">Glyphs</span></span><div class="dock-row"><div id="recentStrip" class="recent-strip" role="group" aria-label="Recent glyphs"></div><button id="glyphToggle" type="button" class="dock-key" aria-expanded="false" aria-controls="glyphPicker" title="Choose a glyph"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>All glyphs</span></button></div></div>
+<div class="dock-separator dock-separator-ink" aria-hidden="true"></div>
+<div class="dock-group dock-group-ink"><span class="dock-label" aria-hidden="true">Ink</span><div id="quickInkPalette" class="color-grid dock-inks" role="group" aria-label="Brush ink colors"></div></div>
+<div class="dock-group dock-group-luma"><span class="dock-label" aria-hidden="true">Brightness</span><div id="tedLuma" class="ted-luma" role="group" aria-label="Ink brightness" hidden></div></div>
+<div class="dock-separator" aria-hidden="true"></div>
+<div class="dock-group dock-group-background"><span class="dock-label" aria-hidden="true">Background</span><button id="backgroundKey" type="button" class="dock-key background-key" popovertarget="backgroundPopover" aria-controls="backgroundPopover"><span id="backgroundChip" class="color-chip" aria-hidden="true"></span><span id="backgroundKeyName" class="background-key-name"></span></button></div>
+<div class="dock-group dock-group-options"><span class="dock-label" aria-hidden="true">Rect</span><div id="toolOptions" class="tool-options"></div></div>
 </footer>
 <section id="backgroundPopover" popover="auto" aria-labelledby="backgroundTitle"><div class="dialog-heading"><h2 id="backgroundTitle">Background</h2><button id="backgroundClose" type="button" popovertarget="backgroundPopover" popovertargetaction="hide" aria-label="Close background palette">✕</button></div><p class="note" id="backgroundCurrent">Current: <span id="backgroundName"></span></p><div id="colorPalette" class="color-grid" role="group" aria-label="C64 color palette"></div></section>
 </div>
@@ -472,7 +474,7 @@ function setTedLuma(level){tedLuma=level;syncTedLuma()}
 function updateColorUI(){
  const name=inkLabel(colors.ink),backgroundName=inkLabel(colors.background);
  $('inkChip').style.background=colorHex('ink');$('backgroundChip').style.background=colorHex('background');
- $('backgroundKey').title='Background: '+backgroundName;$('backgroundKey').setAttribute('aria-label','Choose background color: '+backgroundName);
+ $('backgroundKey').title='Background: '+backgroundName;$('backgroundKeyName').textContent=backgroundName;$('backgroundKeyName').style.color=contrastOn(colorHex('background'));$('backgroundKey').setAttribute('aria-label','Choose background color: '+backgroundName);
  document.documentElement.style.setProperty('--art-ink',colorHex('ink'));document.documentElement.style.setProperty('--art-bg',colorHex('background'));
  $('backgroundName').textContent=inkLabel(colors.background);
  rebuildInkPalettes();
@@ -788,6 +790,8 @@ $('favoriteGlyph').onclick=()=>{if(typeof glyph!=='number')return;const i=favori
 function familyCodes(family){return familyGlyphCodes(family,recentGlyphs,favoriteGlyphs)}
 // Dock recent strip (redesign phase 3): six fixed slots holding the newest recent glyphs.
 const RECENT_STRIP_SLOTS=6;
+// The brush glyph key draws its glyph at this size (the canvas's width and height attributes).
+const BRUSH_PREVIEW_PX=40;
 let recentStripKey='';
 function drawRecentStrip(){
  const codes=rom?recentGlyphs.filter(g=>g[0]===0&&visibleGlyph(g[1])).slice(0,RECENT_STRIP_SLOTS).map(g=>g[1]):[];
@@ -1434,13 +1438,13 @@ let tapEndpointsPref=prefs.tapEndpoints===true;
 const toolNames={picker:toolIcons.TOOL_WORDS.picker,fill:toolIcons.TOOL_WORDS.fill,line:toolIcons.TOOL_WORDS.line,rectangle:toolIcons.TOOL_WORDS.rectangle,select:toolIcons.TOOL_WORDS.select,text:toolIcons.TOOL_WORDS.text};
 const toolBar=document.createElement('div');toolBar.setAttribute('role','group');toolBar.setAttribute('aria-label','Drawing tools');toolBar.className='tool-keys';$('erase').after(toolBar);
 function setBrushKeys(next){brushGlyphOn=next.glyphOn;brushInkOn=next.inkOn;writeWorkspacePrefs(prefsPayload());refresh();setStatus('Brush: '+({both:'glyph and ink',glyph:'glyph only',ink:'ink only'})[currentBrushMode()])}
-const brushKeysUi=brushKeys.initBrushKeys({glyphKey:$('brushGlyphKey'),inkKey:$('brushInkKey'),getState:()=>({glyphOn:brushGlyphOn,inkOn:brushInkOn}),setState:setBrushKeys});
+const brushKeysUi=brushKeys.initBrushKeys({glyphKey:$('brushGlyphKey'),inkKey:$('brushInkKey'),getState:()=>({glyphOn:brushGlyphOn,inkOn:brushInkOn}),getValues:()=>({glyph:typeof glyph==='number'?'ID '+glyph:'',ink:inkLabel(colors.ink)}),setState:setBrushKeys});
 // Tool keys (redesign phase 2): every tool is a picture and a word, in one group. No tool has a menu.
 toolIcons.makeToolKey($('paint'),'paint').onclick=()=>setDrawingTool('paint');toolIcons.makeToolKey($('erase'),'erase');toolBar.append($('paint'),$('erase'));
 for(const name of Object.keys(toolNames)){const b=document.createElement('button');b.id='tool-'+name;b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>setDrawingTool(name);toolBar.append(toolIcons.makeToolKey(b,name))}
 // Rect style (owner decision D9): a visible two-way switch in a fixed dock slot. It stays in place and is dimmed unless Rect is selected.
 let rectFilled=prefs.rectFilled===true;
-$('backgroundKey').insertAdjacentHTML('afterend','<span id="rectStyle" class="rect-style" role="group" aria-label="Rectangle style"><button id="rectOutline" type="button">Outline</button><button id="rectFilled" type="button">Filled</button></span>');
+$('toolOptions').innerHTML='<span id="rectStyle" class="rect-style segmented vertical" role="group" aria-label="Rectangle style"><button id="rectOutline" type="button">Outline</button><button id="rectFilled" type="button">Filled</button></span>';
 function setRectFilled(filled){rectFilled=filled;writeWorkspacePrefs(prefsPayload());refresh();setStatus(filled?'Rect draws filled rectangles':'Rect draws outlines')}
 $('rectOutline').onclick=()=>setRectFilled(false);$('rectFilled').onclick=()=>setRectFilled(true);
 function floodFillAt(index,mode){
@@ -1484,7 +1488,7 @@ function updateToolPalette(){updateTextUI();const toolLock=animationPreview||!ro
  for(const name of Object.keys(toolNames)){const b=$('tool-'+name),on=drawingTool===name||(name==='select'&&['move','duplicate'].includes(drawingTool));b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);b.disabled=toolLock;b.setAttribute('aria-disabled',String(toolLock))}
  const paintOn=drawingTool==='paint';
  $('paint').setAttribute('aria-pressed',String(paintOn));$('paint').classList.toggle('active',paintOn);$('paint').toggleAttribute('disabled',toolLock);$('paint').setAttribute('aria-disabled',String(toolLock));
- brushKeysUi.refresh(toolLock);const rectOn=drawingTool==='rectangle'&&!toolLock;$('rectStyle').toggleAttribute('inert',!rectOn);$('rectStyle').classList.toggle('dimmed',!rectOn);$('rectOutline').setAttribute('aria-pressed',String(!rectFilled));$('rectFilled').setAttribute('aria-pressed',String(rectFilled));
+ brushKeysUi.refresh(toolLock);const rectOn=drawingTool==='rectangle'&&!toolLock;$('rectStyle').toggleAttribute('inert',!rectOn);$('toolOptions').closest('.dock-group').classList.toggle('slot-empty',!rectOn);$('rectOutline').setAttribute('aria-pressed',String(!rectFilled));$('rectFilled').setAttribute('aria-pressed',String(rectFilled));
 $('brushGlyphKey').classList.toggle('brush-part-off',!brushGlyphOn);$('brushInkKey').classList.toggle('brush-part-off',!brushInkOn);
  selectionBar.hidden=!selection||animationPreview;$('selectionInfo').textContent=selection?selection.w+' × '+selection.h+' selected':'';}
 function selectionData(){return {w:selection.w,h:selection.h,cells:Array.from({length:selection.w*selection.h},(_,i)=>grid[(selection.y+Math.floor(i/selection.w))*W+selection.x+i%selection.w]),inks:Array.from({length:selection.w*selection.h},(_,i)=>cellColors[(selection.y+Math.floor(i/selection.w))*W+selection.x+i%selection.w])}}
@@ -1599,7 +1603,7 @@ function updateDrawingHint(){
  updateToolPalette();
  $('stageHint').textContent=stageHint.buildDrawingHintText(drawingHintState());
 }
-function refresh(){updateDrawingHint();updateSymmetryChrome();updateWholeDrawingActions();updateReplaceGlyphUI();$('hiddenGlyph').hidden=typeof glyph!=='number'||!!palette.querySelector('button[data-g="'+glyph+'"]');const preview=$('glyphPreview').getContext('2d');preview.clearRect(0,0,24,24);preview.fillStyle=colorHex('ink');if(erasing){preview.font='20px sans-serif';preview.fillText('⌫',0,20)}else if(typeof glyph==='number')romCanvasGlyph(preview,glyph,0,0,24);for(const b of palette.querySelectorAll('button')){const active=b.dataset.g===String(glyph)&&!erasing;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))}$('erase').classList.toggle('active',erasing);$('erase').setAttribute('aria-pressed',String(erasing));$('paint').setAttribute('aria-pressed',String(drawingTool==='paint'));const favorite=typeof glyph==='number'&&favoriteGlyphs.some(g=>g[0]===0&&g[1]===glyph);$('favoriteGlyph').setAttribute('aria-pressed',String(favorite));$('favoriteGlyph').textContent=favorite?'★':'☆';$('favoriteGlyph').setAttribute('aria-label',favorite?'Remove selected glyph from favorites':'Add selected glyph to favorites');$('quickglyph').textContent=erasing?'⌫':typeof glyph==='number'?'#'+glyph:glyph;drawRecentStrip();clearTimeout(saveTimer);saveTimer=setTimeout(autosave,250);}
+function refresh(){updateDrawingHint();updateSymmetryChrome();updateWholeDrawingActions();updateReplaceGlyphUI();$('hiddenGlyph').hidden=typeof glyph!=='number'||!!palette.querySelector('button[data-g="'+glyph+'"]');const preview=$('glyphPreview').getContext('2d');preview.clearRect(0,0,BRUSH_PREVIEW_PX,BRUSH_PREVIEW_PX);preview.fillStyle=colorHex('ink');if(erasing){preview.font='32px sans-serif';preview.fillText('⌫',2,32)}else if(typeof glyph==='number')romCanvasGlyph(preview,glyph,0,0,BRUSH_PREVIEW_PX);for(const b of palette.querySelectorAll('button')){const active=b.dataset.g===String(glyph)&&!erasing;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))}$('erase').classList.toggle('active',erasing);$('erase').setAttribute('aria-pressed',String(erasing));$('paint').setAttribute('aria-pressed',String(drawingTool==='paint'));const favorite=typeof glyph==='number'&&favoriteGlyphs.some(g=>g[0]===0&&g[1]===glyph);$('favoriteGlyph').setAttribute('aria-pressed',String(favorite));$('favoriteGlyph').textContent=favorite?'★':'☆';$('favoriteGlyph').setAttribute('aria-label',favorite?'Remove selected glyph from favorites':'Add selected glyph to favorites');$('quickglyph').textContent=erasing?'⌫':typeof glyph==='number'?'#'+glyph:glyph;drawRecentStrip();clearTimeout(saveTimer);saveTimer=setTimeout(autosave,250);}
 $('sym').onchange=()=>{$('symmetryPopover').hidePopover();refresh();autosave()};
 $('symMirror').onchange=()=>{refresh();autosave()};
 $('erase').onclick=()=>setDrawingTool('erase');
