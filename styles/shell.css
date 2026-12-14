@@ -31,7 +31,7 @@ header #saveStatus .save-status-full,header #saveStatus .save-status-compact{
 }
 header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min-height:28px;padding:0}
 .text-entry{flex:none;max-height:35%;overflow:auto;border:0;border-radius:var(--radius-lg);padding:8px}
-.text-entry textarea{min-height:48px;max-height:90px;font:1rem/1.3 ui-monospace,monospace;resize:vertical}
+.text-entry textarea{min-height:48px;max-height:90px;font:500 1rem/1.3 var(--font-code);letter-spacing:normal;resize:vertical}
 .text-entry .row{align-items:center;margin:4px 0 0}
 .text-entry .note{flex:1;min-width:140px}
 .text-entry button{flex:none}

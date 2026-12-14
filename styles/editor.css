@@ -9,10 +9,16 @@
  --control-h:44px;--control-h-pair:40px;--swatch:40px;
 }
 
-:root{font-family:system-ui,-apple-system,sans-serif;color-scheme:light;background:var(--ui-case-bg);color:var(--ui-text)}
+/* IBM Plex, self-hosted (see vendor/README.md). Latin1 subsets; other characters fall back to the system font. */
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url("../vendor/fonts/IBMPlexSans-Regular-Latin1.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url("../vendor/fonts/IBMPlexSans-Medium-Latin1.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url("../vendor/fonts/IBMPlexSans-SemiBold-Latin1.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("../vendor/fonts/IBMPlexMono-Medium-Latin1.woff2") format("woff2")}
+:root{--font-ui:"IBM Plex Sans",system-ui,-apple-system,sans-serif;--font-code:"IBM Plex Mono",ui-monospace,monospace;--overline:500 11px/1.2 var(--font-ui);--overline-spacing:.04em}
+:root{font-family:var(--font-ui);letter-spacing:-0.01em;color-scheme:light;background:var(--ui-case-bg);color:var(--ui-text)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-button,select,textarea,input{font:inherit}
+button,select,textarea,input{font:inherit;letter-spacing:inherit}
 #quickPlay{min-width:44px}
 /* Buttons have no border, bevel or shadow: a fill one step from the panel and the space around it set them apart. */
 button{border:0;background:var(--bg-control);color:var(--text);border-radius:var(--radius-lg);min-height:44px;padding:8px 11px;box-shadow:none}
@@ -50,7 +56,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.08rem;l
 .glyph-family{grid-column:1/-1;font-size:.78rem;color:var(--case-text);margin:12px 0 3px;font-weight:600}
 .palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:5px;padding:2px}
 .glyph{height:44px;font-size:23px;padding:0;display:flex;align-items:center;justify-content:center;position:relative}
-.glyph small{position:absolute;right:3px;bottom:1px;font:9px ui-monospace,monospace;color:var(--case-muted)}
+.glyph small{position:absolute;right:3px;bottom:1px;font:500 9px var(--font-code);letter-spacing:normal;color:var(--case-muted)}
 .glyph canvas{pointer-events:none}
 .palette:not(.show-codes) .glyph small{display:none}
 input[type=checkbox]{width:20px;height:20px;vertical-align:middle}

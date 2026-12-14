@@ -239,7 +239,7 @@ header .header-project{min-width:0;flex:0 1 auto}
 .command-column{min-width:0;padding:8px 10px 12px;border-inline-start:1px solid var(--line)}
 .command-column:first-child{border-inline-start:0}
 .command-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;margin:0 0 4px}
-.command-heading h3{margin:0;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.command-heading h3{margin:0;font-size:13px;font-weight:600;letter-spacing:var(--overline-spacing);text-transform:uppercase;color:var(--accent-text)}
 .command-group{margin:6px 0 2px}
 .command-group[hidden]{display:none}
 .command-group h4{margin:4px 2px 2px;font-size:.72rem;font-weight:600;color:var(--text-muted)}

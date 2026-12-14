@@ -74,3 +74,17 @@ for(const id of ['c64c','dark']){
   await expect(page.locator('#commandsButton')).toHaveCSS('outline-width','2px');
  });
 }
+
+test('interface text is set in self-hosted IBM Plex with slightly tightened spacing',async({page})=>{
+ const fontRequests=[];
+ page.on('request',request=>{if(request.resourceType()==='font')fontRequests.push(new URL(request.url()))});
+ await openTheme(page,'c64c');
+ await page.evaluate(()=>document.fonts.ready);
+ expect(await page.evaluate(()=>document.fonts.check('500 12px "IBM Plex Sans"'))).toBe(true);
+ expect(await page.evaluate(()=>getComputedStyle(document.querySelector('#commandsButton')).fontFamily)).toContain('IBM Plex Sans');
+ const size=parseFloat(await page.locator('#commandsButton').evaluate(e=>getComputedStyle(e).fontSize));
+ const spacing=parseFloat(await page.locator('#commandsButton').evaluate(e=>getComputedStyle(e).letterSpacing));
+ expect(spacing).toBeCloseTo(-0.01*size,1);
+ expect(fontRequests.length).toBeGreaterThan(0);
+ for(const url of fontRequests)expect(url.host,'fonts come from the app itself').toBe(new URL(page.url()).host);
+});
