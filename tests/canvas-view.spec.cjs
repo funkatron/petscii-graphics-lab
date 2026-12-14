@@ -6,9 +6,9 @@ test.beforeEach(async({page})=>{
 });
 
 test('zoom and guides live in the stage bar above the canvas',async({page})=>{
-  await expect(page.locator('#stageCanvasView #editorZoom')).toBeVisible();
+  await expect(page.locator('#stageCanvasView #zoomButton')).toBeVisible();
   await expect(page.locator('#stageCanvasView #centerGuides')).toBeVisible();
-  await expect(page.locator('.stage-view-guides span')).toHaveText('Grid');
+  await expect(page.locator('.stage-view-guides .strip-word')).toHaveText('Grid');
   await expect(page.locator('#stageCanvasView #symmetryMenu')).toBeVisible();
   // Tap endpoints moved to Commands → Settings and help (decision D7).
   await expect(page.locator('#stageCanvasView #tapPoints')).toHaveCount(0);
@@ -20,9 +20,9 @@ test('zoom and guides live in the stage bar above the canvas',async({page})=>{
 test('canvas zoom enlarges the editor surface without changing export pixels',async({page})=>{
   await loadProject(page,project([160],4,4));
   const read=()=>page.evaluate(()=>({w:document.getElementById('canvas').offsetWidth,z:Number(document.querySelector('.canvas-frame').dataset.zoom||1)}));
-  await page.locator('#editorZoom').selectOption('1');
+  await ui(page,'#editorZoom','selectOption','1');
   const atFit=await read();
-  await page.locator('#editorZoom').selectOption('2');
+  await ui(page,'#editorZoom','selectOption','2');
   await expect(page.locator('#editorZoom')).toHaveValue('2');
   const zoomed=await read();
   expect(zoomed.z).toBe(2);
@@ -98,7 +98,7 @@ test('center guides preference survives reload',async({page})=>{
 
 test('two-finger drag pans a zoomed canvas',async({page})=>{
   await loadProject(page,project([160],24,24));
-  await page.locator('#editorZoom').selectOption('2');
+  await ui(page,'#editorZoom','selectOption','2');
   await page.locator('#frame').evaluate(f=>{f.scrollLeft=0;f.scrollTop=0;});
   const before=await page.locator('#frame').evaluate(f=>({sl:f.scrollLeft,st:f.scrollTop,sw:f.scrollWidth,cw:f.clientWidth,sh:f.scrollHeight,ch:f.clientHeight}));
   // The stage is wide now, so a zoomed square canvas may overflow in one direction only.

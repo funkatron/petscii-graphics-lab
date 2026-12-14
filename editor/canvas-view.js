@@ -232,7 +232,7 @@ export function initCanvasView(options) {
 
   function populateZoomSelect() {
     editorZoom.replaceChildren(
-      ...zoomLevels.map((z) => new Option(z === 1 ? 'Fit (100%)' : Math.round(z * 100) + '%', String(z))),
+      ...zoomLevels.map((z) => new Option(z === 1 ? 'Fit' : Math.round(z * 100) + '%', String(z))),
     );
     editorZoom.value = String(getCanvasZoom());
     editorZoom.onchange = () => setCanvasZoom(editorZoom.value);

@@ -3,54 +3,74 @@
    The parts keep fixed slots, so a state change never moves a control or resizes the canvas. */
 
 :root{
- --top-strip-height:48px;
+ --top-strip-height:53px;
  --rail-width:76px;
  --dock-swatch:44px;
  --dock-key-width:68px;
  --dock-key-height:88px;
- --stage-hint-height:18px;
  --tray-height:min(292px,42vh);
 }
 
-/* Top strip: one fixed row. Canvas view controls sit in the middle; the message slot takes the spare width. */
-header{height:var(--top-strip-height);min-height:var(--top-strip-height);box-sizing:border-box;flex-wrap:nowrap;padding:0 8px;column-gap:6px;row-gap:0}
-header .header-project,header .header-actions{margin-inline-start:0;padding-inline-start:6px;flex-wrap:nowrap;gap:6px;flex:none}
+/* Top strip (design system phase 4): one fixed 53px row of 44px controls, 4px from every edge.
+   Commands, the project button, the message slot, the view controls, then Animation joined to Play. */
+header{height:var(--top-strip-height);min-height:var(--top-strip-height);box-sizing:border-box;flex-wrap:nowrap;padding:var(--space-1);column-gap:var(--space-2);row-gap:0}
+header .header-project,header .header-actions{margin-inline-start:0;flex-wrap:nowrap;gap:var(--space-1);flex:none}
 header .header-brand{flex:none}
-/* Commands (redesign phase 5): the one way in to every occasional command. */
-#commandsButton{gap:6px;padding-inline:10px;font-weight:600}
-#commandsButton svg{flex:none}
-/* Animation settings key beside Play. */
-#openAnimationSettings{gap:6px;padding-inline:10px}
-/* Project name and machine: one button that opens Rename. The name is cut short rather than pushing the strip. */
+header button:not(.help-trigger),header .stage-view-guides{height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-3);box-sizing:border-box}
+header svg{flex:none}
+#commandsButton,#openAnimationSettings,#symmetryMenu>#symmetrySummary,.stage-canvas-view .stage-view-guides{gap:6px;font-size:14px;font-weight:500}
+#commandsButton{font-weight:600}
+/* Project button: the name over one muted line of facts. It opens Rename. The name is cut short rather than pushing the strip. */
 header .header-project{min-width:0;flex:0 1 auto}
-.project-identity{min-width:0;max-width:min(300px,26vw);gap:6px;padding-inline:10px;font-size:.8rem;justify-content:flex-start!important}
-.project-identity .project-name-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.project-identity .machine-summary{flex:none;opacity:.8;white-space:nowrap}
-.project-identity .machine-summary::before{content:"·";margin-inline-end:6px}
-.strip-view{position:relative;display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0;height:44px;padding-inline-start:6px}
-.strip-view #dimensions{flex:none;font-size:.72rem;white-space:nowrap}
-.strip-view #status{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.strip-view .stage-canvas-view{flex:none;gap:6px}
-/* Give the message slot the room: the Symmetry word and the machine name appear only where there is space. */
-@media(max-width:1299px){.project-identity .machine-summary{display:none}}
-@media(min-width:1080px) and (max-width:1179px){.strip-view .stage-view-symmetry-label,.strip-view #dimensions{display:none}}
-/* Below one-row width the view controls take a second row whole. */
-@media(max-width:1079px){
- header{height:auto;flex-wrap:wrap}
- header .header-actions{margin-inline-start:auto}
- .strip-view{order:5;flex:1 0 100%;padding-inline-start:0;border-inline-start:0}
+.project-identity{min-width:0;max-width:min(300px,26vw);flex-direction:column;align-items:flex-start!important;justify-content:center!important;gap:1px;text-align:start}
+.project-identity .project-name-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;line-height:1.2}
+.project-subtitle{display:flex;align-items:center;max-width:100%;overflow:hidden;white-space:nowrap;font-size:12px;font-weight:400;line-height:1.2;color:var(--text-muted)}
+.project-subtitle>*{flex:none}
+.project-subtitle>:not(:last-child)::after{content:"·";margin-inline:5px}
+.project-subtitle .machine-short{display:none}
+.save-mark{display:inline-flex;align-items:center}
+.save-mark[data-state=failed]{color:var(--text-error);font-weight:600}
+.header-save-wrap{display:inline-flex;align-items:center}
+/* Message slot: every message lives here, so no words sit on the picture.
+   Line 1 is the result of the last action; line 2 is the current tool and brush. Both start at the left. */
+.strip-view{position:relative;display:flex;align-items:center;gap:var(--space-2);flex:1 1 0;min-width:0;height:var(--control-h)}
+.strip-messages{flex:1 1 0;min-width:0;height:var(--control-h);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;overflow:hidden}
+.strip-messages>*{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+.strip-messages #status{font-size:13px;color:var(--text-soft)}
+.strip-messages #status:empty{display:none}
+.strip-messages #stageHint{font-size:12px;color:var(--text-muted)}
+.strip-view .stage-canvas-view{flex:none;gap:var(--space-1)}
+/* Fit button: the zoom levels open as a short list under it. */
+.zoom-button{min-width:56px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.zoom-popover{position:fixed;inset:auto;margin:0;padding:var(--space-1);min-width:112px}
+.zoom-popover:popover-open{display:grid;gap:2px}
+.zoom-popover .zoom-choice{justify-content:flex-start;width:100%;min-height:var(--control-h);padding:0 var(--space-3);font-variant-numeric:tabular-nums;background:transparent}
+.zoom-popover .zoom-choice:where(:hover){background:var(--bg-control)}
+/* Grid: the checkbox stays for the keyboard and for saved settings; the label is the key. */
+.stage-canvas-view .stage-view-guides{position:relative}
+.stage-view-guides input[type=checkbox]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+/* Animation and Play: one group, 2px apart, with a short rule before it. */
+header .header-actions.strip-segment{position:relative;gap:2px;margin-inline-start:var(--space-2)}
+header .header-actions.strip-segment::before{content:"";position:absolute;inset-inline-start:calc(var(--space-2)*-1);top:8px;width:1px;height:28px;background:var(--line)}
+#quickPlay{width:var(--control-h);min-width:var(--control-h);padding:0!important}
+/* Below 1000px the view keys keep their pictures and lose their words; the subtitle drops the palette. */
+@media(max-width:999px){
+ header .strip-word{display:none}
+ header .stage-view-guides,#symmetryMenu>#symmetrySummary,#openAnimationSettings{width:var(--control-h);min-width:var(--control-h);padding:0;justify-content:center}
+ .project-subtitle .machine-summary{display:none}
+ .project-subtitle .machine-short{display:inline}
+ .project-identity{max-width:min(220px,30vw)}
 }
-/* Phones: view controls on one row where they fit, with a thin fixed message line under them. */
+/* Phones: two rows. Commands, project and Animation first; the view keys and the messages under them. */
 @media(max-width:600px){
- /* Commands keeps its picture and accessible name; the project name takes what is left of the row. */
- header #commandsButton .commands-word,header #openAnimationSettings .animation-word{display:none}
- .project-identity{max-width:none}
+ header{height:auto;flex-wrap:wrap;row-gap:var(--space-1)}
+ header #commandsButton .commands-word{display:none}
+ header #commandsButton{width:var(--control-h);min-width:var(--control-h);padding:0}
+ .project-identity{max-width:none;width:100%}
  header .header-project{flex:1 1 0}
- .strip-view{flex-wrap:wrap;height:auto;min-height:44px;row-gap:0}
- .strip-view #dimensions{display:none}
- .strip-view #status{order:9;flex:1 0 100%;height:16px;line-height:16px;font-size:.7rem}
- .strip-view .stage-canvas-view{flex:1 1 auto;flex-wrap:wrap;justify-content:flex-start}
- .strip-view .stage-view-symmetry-label{display:none}
+ .project-subtitle .machine-short,.project-subtitle #dimensions{display:none}
+ .strip-view{order:5;flex:1 0 100%}
+ .strip-messages{order:-1}
 }
 
 /* Page grid: rail beside the stage. The settings overlay and glyph picker float over it. */
@@ -70,9 +90,8 @@ header .header-project{min-width:0;flex:0 1 auto}
  #toolRail .tool-key{height:48px;min-height:48px}
 }
 
-/* Stage: the picture takes everything except one fixed hint line. */
+/* Stage: the picture takes everything. Messages live in the top strip. */
 .stage{position:relative;padding:4px;gap:2px;border-left:0}
-#stageHint{flex:none;height:var(--stage-hint-height);min-height:0;line-height:var(--stage-hint-height);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 /* Selection actions float beside the selection. Text entry covers the view controls in the top strip while Text is active. */
 .selection-dock{position:absolute;z-index:4;left:0;top:0;height:auto;max-width:100%;overflow-x:auto;overflow-y:hidden;border-radius:9px;box-shadow:0 4px 14px #0007}
 .selection-dock:has(>.selection-actions[hidden]){display:none}
@@ -185,7 +204,7 @@ header .header-project{min-width:0;flex:0 1 auto}
 }
 /* Short landscape phones: smaller dock keys, and a rail two keys wide, so every tool, Undo and Redo stay on screen. */
 @media(max-height:500px) and (orientation:landscape){
- :root{--dock-swatch:32px;--dock-key-height:64px;--dock-key-width:56px;--top-strip-height:44px;--rail-columns:2;--rail-width:calc(var(--rail-columns)*52px + 4px)}
+ :root{--dock-swatch:32px;--dock-key-height:64px;--dock-key-width:56px;--top-strip-height:49px;--rail-columns:2;--rail-width:calc(var(--rail-columns)*52px + 4px)}
  #toolRail{padding:2px 0;gap:2px;overflow:hidden}
  #toolRail .tool-keys{display:grid;grid-template-columns:repeat(var(--rail-columns),50px);gap:2px}
  #toolRail .recovery-group{flex-direction:row;gap:2px;margin:auto 0 0}
@@ -193,27 +212,18 @@ header .header-project{min-width:0;flex:0 1 auto}
  .recent-strip{display:none}
  #brushDock{gap:4px;padding:3px 6px}
  .color-grid.dock-inks{grid-template-columns:repeat(8,44px)}
- #stageHint{position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip-path:inset(50%)}
 }
 @media(max-height:360px) and (orientation:landscape){
  :root{--rail-columns:3}
 }
-@media(max-height:500px) and (orientation:landscape) and (max-width:600px){
- /* The message shares the view row here, so the top strip stays two rows. */
- .strip-view #status{order:0;flex:1 1 0;height:auto;line-height:inherit}
- .strip-view .stage-canvas-view{flex:none}
-}
 /* Very narrow phones: one row of icon-sized top-strip controls, one row of view controls. */
 @media(max-width:360px){
  :root{--dock-key-width:50px}
- header{padding:0 2px;column-gap:2px}
- header .header-project,header .header-actions{padding-inline-start:0;border-inline-start:0;gap:2px}
- header button{min-width:40px}
+ header{padding:var(--space-1) 2px;column-gap:2px}
+ header .header-project{gap:2px}
  header .header-project .help-trigger,header .header-save-wrap .help-trigger{display:none}
- header #commandsButton .commands-word{display:none}
  .strip-view{column-gap:2px}
  .strip-view .stage-canvas-view{gap:2px;flex-wrap:nowrap}
- .strip-view #editorZoom{width:66px;min-width:0;padding-inline:4px}
  #brushDock .rect-style>button{min-width:40px;padding:4px 2px!important;font-size:.62rem}
  #backgroundKey{width:56px;min-width:56px;font-size:.56rem}
 }
@@ -285,7 +295,7 @@ header .header-project{min-width:0;flex:0 1 auto}
 #replaceInkForm .note{margin:6px 0 0}
 /* Motion monitor: the animation plays in the stage's lower corner while the canvas stays editable.
    It floats over the stage (never takes layout width), above the canvas and below Animation settings (z-index 9). */
-.motion-monitor{position:absolute;right:8px;bottom:calc(var(--stage-hint-height) + 10px);z-index:6;width:min(260px,32%);display:grid;gap:4px;padding:6px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel);color:var(--text);box-shadow:0 6px 20px #0008}
+.motion-monitor{position:absolute;right:8px;bottom:10px;z-index:6;width:min(260px,32%);display:grid;gap:4px;padding:6px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel);color:var(--text);box-shadow:0 6px 20px #0008}
 .motion-monitor[hidden]{display:none}
 #motionMonitorButton{display:block;width:100%;min-height:0;padding:0!important;border:0;border-radius:4px;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
 #motionMonitorCanvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}

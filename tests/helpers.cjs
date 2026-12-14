@@ -91,6 +91,8 @@ async function ui(page,selector,method='click',...args){
   const forValue=value=>page.locator('[data-choice-for="'+selector.slice(1)+'"][data-value="'+value+'"]');
   let value=args[0],choice=forValue(value);
   if(!await choice.count()){const byLabel=await page.locator(selector).first().evaluate((select,label)=>[...(select.options||[])].find(o=>o.label===label)?.value??null,value);if(byLabel!==null){value=byLabel;choice=forValue(value)}}
+  // The canvas zoom choices live in the Fit button's popover.
+  if(await choice.count()&&selector==='#editorZoom')await page.locator('#zoomButton').click();
   if(await choice.count()){await choice.click();await returnFromCommands(page,selector);return [value]}
  }
  const result=await page.locator(selector).first()[method](...args);

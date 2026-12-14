@@ -186,8 +186,8 @@ test('top strip holds Commands, the project and Play; occasional commands live i
  await expect(page.locator('#motionTray')).toHaveAttribute('aria-label','Animation settings');
  for(const id of ['commandsButton','projectIdentity','openAnimationSettings','quickPlay'])await expect(page.locator('#'+id)).toBeVisible();
  for(const id of ['newProject','workspaceMachineChoices','downloadOpen','recolorDrawing'])await expect(page.locator('#commandSheet #'+id)).toHaveCount(1);
- await expect(page.locator('#saveStatus .save-status-full')).toBeAttached();
- await expect(page.locator('#saveStatus .save-status-compact')).toBeAttached();
+ await expect(page.locator('#saveStatus')).toHaveText('Saved on this device');
+ await expect(page.locator('#projectIdentity').getByRole('img',{name:'Saved'})).toBeVisible();
 });
 
 test('opening a project without machine keeps the current host',async({page})=>{
