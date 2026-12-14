@@ -58,7 +58,7 @@
 
    | Group | Tokens |
    |---|---|
-   | Fills | `--bg-stage`, `--bg-sheet`, `--bg-panel`, `--bg-control`, `--bg-control-on` |
+   | Fills | `--bg-stage`, `--bg-sheet`, `--bg-panel`, `--bg-dock`, `--bg-control`, `--bg-control-on` |
    | Lines | `--line`, `--line-strong`, `--line-dashed` |
    | Text | `--text`, `--text-soft`, `--text-muted`, `--text-faint`, `--text-on` |
    | Accent | `--accent`, `--accent-text`, `--on-accent` |
@@ -101,7 +101,7 @@
 
 **Tests:** new spec `tests/design-tokens.spec.cjs`, classified engine-neutral. For each theme, set the theme through Commands → Interface theme, then check computed values. Assert only these:
 
-- `getComputedStyle(document.documentElement)` gives the `tokens.json` value for `--accent`, `--bg-panel`, `--bg-control-on` and `--text-on`;
+- `getComputedStyle(document.documentElement)` gives the `tokens.json` value for `--accent`, `--bg-panel`, `--bg-dock`, `--bg-control-on` and `--text-on`;
 - the current tool key's background equals `--accent`.
 
 **Done when:**
@@ -325,7 +325,8 @@ Fix those assertions to the new tokens. Do not delete them.
    - the dock is 112px tall;
    - `padding:var(--space-1)`, `gap:var(--space-4)` between groups;
    - a separator between neighbouring groups, as Edward asked on 2026-12-14: `<div class="dock-separator" aria-hidden="true">`, 1 × 64 px in `--line`, aligned to the bottom with `margin-bottom:10px` so it centres on the 84 px key row. It matches the 1 × 28 px divider in the top strip. No separator before an empty tool-options slot. In portrait, where the dock has two rows, separators sit only between groups in the same row;
-   - `border-top:1px solid var(--line)`, `align-items:flex-end`.
+   - `background:var(--bg-dock)`, `align-items:flex-end`, and no top border. As Edward asked on 2026-12-14, the dock has its own cool-tinted surface so it reads apart from the tool rail; the fill also parts it from the stage, so the old `border-top` goes;
+   - `--ring-swatch` uses `--bg-dock` for its 2px gap, so the selected ink and recent glyph rings sit cleanly on the dock.
 
 2. **Group labels.** Wrap each group in `<div class="dock-group">`, with a visible overline `<span class="dock-label">` above it:
 
