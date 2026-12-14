@@ -264,13 +264,15 @@ Fix those assertions to the new tokens. Do not delete them.
    - remove the `::after` chevron;
    - keep the popover.
 
-6. **Play.**
-   - Its content becomes an icon plus a word: ▶ "Play", or ❚❚ "Pause".
-   - Line ~1163 sets `textContent`. Replace that with a small `renderPlayKey(playing)` that writes the SVG and the word.
-   - Keep `aria-label` and `aria-pressed` as they are.
-   - Below 600 px the word hides and the accessible name stays.
+6. **Animation and Play: one segmented group.** Edward asked for this on 2026-12-14.
+   - Wrap `#openAnimationSettings` and `#quickPlay` in `<div class="strip-segment" role="group" aria-label="Animation">`, with `display:flex;gap:2px`. The 2 px of panel between them marks the join.
+   - Radii: Animation `var(--radius-lg) 0 0 var(--radius-lg)`; Play `0 var(--radius-lg) var(--radius-lg) 0`. Use logical properties (`border-start-start-radius` and so on) so the group mirrors in right-to-left layouts.
+   - Animation keeps its icon and word. Below 600 px the word hides, as it does today.
+   - Play is icon only, 44 × 44: ▶ when stopped, ❚❚ while playing. Line ~1163 sets `textContent`. Replace that with a small `renderPlayKey(playing)` that writes the SVG and nothing else.
+   - Keep `aria-label` ("Play animation" or "Pause animation") and `aria-pressed` as they are, so the state still reaches assistive technology.
+   - Play stays `accent` and keeps the level fix from 793e929.
 
-7. **Strings.** Keep the new visible strings ("Play", "Pause", "Saved", "Not saved", "Canvas zoom: ") together in one `STRIP_TEXT` object near the top of the strip code.
+7. **Strings.** Keep the new strings ("Play animation", "Pause animation", "Saved", "Not saved", "Canvas zoom: ") together in one `STRIP_TEXT` object near the top of the strip code.
 
 **Tests:**
 
@@ -281,7 +283,7 @@ Fix those assertions to the new tokens. Do not delete them.
   - Ctrl+wheel updates the label.
 - Update the two specs that call `selectOption` on `#editorZoom` to use the Fit popover. Find them with `grep -ln editorZoom tests/`.
 - `tests/status-feedback.spec.cjs`, new test: after an edit, the subtitle shows the ✓ with accessible name "Saved", and `#saveStatus` still announces. A forced storage failure shows "Not saved".
-- `tests/motion-monitor.spec.cjs`: Play shows the word "Pause" while playing. The existing level test stays.
+- `tests/motion-monitor.spec.cjs`: while playing, Play's accessible name is "Pause animation" and it has no visible text; Animation and Play share a top edge and sit 2 px apart. The existing level test stays.
 
 **Done when:**
 
