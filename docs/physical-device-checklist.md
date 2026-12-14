@@ -70,3 +70,29 @@ Tap **✕** on the monitor to put it away (it keeps measuring); **Monitor** brin
 | While drawing: longest pause | Under about 50 ms |
 
 **Copy results** includes the app build, the device and browser as Safari reports them, screen and window size, the picture and animation, whether you drew with a finger or the Pencil, and the timings. Safari cannot report the iPad model, so add the model (for example, iPad Air M2) when you paste.
+
+## Phase 7 touch gestures (iPad)
+
+**Current (0.42.0).** Open https://funkatron.github.io/petscii-graphics-lab/ in Safari and choose **Draw**.
+
+1. Tap one empty cell. It should paint when your finger lifts.
+2. Drag a finger across a row. Every cell you cross should paint, starting with the first one.
+3. Hold one finger still on a painted cell for about half a second. A ring should flash on that cell, the status should say **Picked glyph and … ink**, nothing should paint, and **Draw** should stay selected.
+4. Choose **Erase** and repeat step 3. **Erase** should stay selected.
+5. Draw a stroke, then tap the canvas with two fingers together. The stroke should disappear and no extra cell should appear.
+6. Tap with three fingers together. The stroke should come back.
+7. Zoom to 200 %, then pinch and drag with two fingers. The view should zoom and move, and nothing should paint or undo.
+8. Draw freely with a finger for 60 seconds, resting your other hand naturally. Note any accidental pick, undo or redo.
+9. Repeat steps 1–3 with Apple Pencil. The Pencil paints at once and never picks by holding.
+
+| Check | Pass |
+| --- | --- |
+| Tap | One cell, painted on lift |
+| Hold | Ring, status message, no paint, tool unchanged |
+| Two-finger tap | Undo, no stray cell |
+| Three-finger tap | Redo |
+| Pinch and pan | No paint, no undo |
+| 60 seconds of free drawing | No accidental picks |
+| Pencil and palm | Note what happened |
+
+Record the iPad model, iPadOS version and results in the pull request.

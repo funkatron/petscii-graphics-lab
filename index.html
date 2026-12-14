@@ -49,7 +49,7 @@
 <button id="downloadOpen" type="button" class="command-row" data-command data-closes data-keywords="export save all options"><span class="command-label">Download artwork</span></button><button id="downloadPng" type="button" class="command-row" data-command data-closes data-download="still:png" data-keywords="png raster picture still"><span class="command-label">PNG image</span></button><button id="downloadSvg" type="button" class="command-row" data-command data-closes data-download="still:svg" data-keywords="svg still"><span class="command-label">SVG vector</span></button><button id="downloadGif" type="button" class="command-row" data-command data-closes data-download="motion:gif" data-keywords="gif animation loop"><span class="command-label">Animated GIF</span></button><button id="downloadVideo" type="button" class="command-row" data-command data-closes data-download="motion:video" data-keywords="mp4 webm movie animation"><span class="command-label">Video</span></button><button id="downloadFrames" type="button" class="command-row" data-command data-closes data-download="motion:frames" data-keywords="zip frames animation sequence"><span class="command-label">PNG frames</span></button><button id="downloadPrg" type="button" class="command-row" data-command data-closes data-download="data:prg" data-keywords="prg native run commodore"><span class="command-label">Program</span></button><button id="downloadD64" type="button" class="command-row" data-command data-closes data-download="data:d64" data-keywords="d64 1541 floppy native"><span class="command-label">Disk image</span></button>
 </section>
 <section class="command-column" data-column="settings" aria-labelledby="commandColumnSettings"><div class="command-heading"><h3 id="commandColumnSettings">Settings and help</h3></div>
-<label class="command-row command-toggle" data-command data-keywords="line rect select corners two taps"><input type="checkbox" id="tapPoints"><span class="command-label">Tap endpoints</span></label><label class="command-row command-toggle" data-command data-keywords="hex numbers labels"><input type="checkbox" id="showGlyphCodes"><span class="command-label">Show glyph codes</span></label><label class="command-row command-toggle" data-command data-keywords="tools right rail"><input type="checkbox" id="leftHanded"><span class="command-label">Left-handed layout</span></label><div class="command-group" role="group" aria-labelledby="interfaceThemeHeading"><h4 id="interfaceThemeHeading">Interface theme</h4><div id="interfaceThemeChoices" class="command-choices"></div><select id="interfaceTheme" aria-labelledby="interfaceThemeHeading" hidden><option value="machine">Match the machine</option><option value="dark">Dark neutral</option></select></div><button id="helpTopicsCommand" type="button" class="command-row" data-command data-form="helpTopicsForm" aria-expanded="false" aria-controls="helpTopicsForm" data-keywords="guide how"><span class="command-label">Help topics</span><span class="command-chevron" aria-hidden="true">›</span></button><div id="helpTopicsForm" class="command-form" hidden><div id="helpTopicList" class="help-topic-list"></div></div><button id="aboutCommand" type="button" class="command-row" data-command data-form="aboutForm" aria-expanded="false" aria-controls="aboutForm" data-keywords="version build"><span class="command-label">About</span><span class="command-chevron" aria-hidden="true">›</span></button><div id="aboutForm" class="command-form" hidden><p class="about-title">PETSCII Graphics Lab</p><p id="appVersion" class="note" aria-label="Application version"></p><p class="note" id="buildStamp" aria-label="Published build"></p></div>
+<label class="command-row command-toggle" data-command data-keywords="line rect select corners two taps"><input type="checkbox" id="tapPoints"><span class="command-label">Tap endpoints</span></label><label class="command-row command-toggle" data-command data-keywords="hex numbers labels"><input type="checkbox" id="showGlyphCodes"><span class="command-label">Show glyph codes</span></label><label class="command-row command-toggle" data-command data-keywords="tools right rail"><input type="checkbox" id="leftHanded"><span class="command-label">Left-handed layout</span></label><div class="command-group" role="group" aria-labelledby="interfaceThemeHeading"><h4 id="interfaceThemeHeading">Interface theme</h4><div id="interfaceThemeChoices" class="command-choices"></div><select id="interfaceTheme" aria-labelledby="interfaceThemeHeading" hidden><option value="machine">Match the machine</option><option value="dark">Dark neutral</option></select></div><button id="helpTopicsCommand" type="button" class="command-row" data-command data-form="helpTopicsForm" aria-expanded="false" aria-controls="helpTopicsForm" data-keywords="guide how"><span class="command-label">Help topics</span><span class="command-chevron" aria-hidden="true">›</span></button><div id="helpTopicsForm" class="command-form" hidden><div id="helpTopicList" class="help-topic-list"></div></div><button id="shortcutsCommand" type="button" class="command-row" data-command data-form="shortcutsForm" aria-expanded="false" aria-controls="shortcutsForm" data-keywords="gestures fingers hold pick tap undo redo keys keyboard"><span class="command-label">Touch and keyboard shortcuts</span><span class="command-chevron" aria-hidden="true">›</span></button><div id="shortcutsForm" class="command-form" hidden><dl class="shortcut-list"><dt>Hold one finger still</dt><dd>Pick the glyph and ink under it (following the Glyph and Ink keys). Works with Draw and Erase, and the tool stays selected.</dd><dt>Tap with two fingers</dt><dd>Undo</dd><dt>Tap with three fingers</dt><dd>Redo</dd><dt>Pinch or drag with two fingers</dt><dd>Zoom and move around a zoomed canvas</dd><dt>Hold Option (Mac) or Alt</dt><dd>Pick; release to return to your tool</dd><dt>Hold Space and drag</dt><dd>Move around a zoomed canvas without drawing</dd><dt>⌘Z or Ctrl+Z</dt><dd>Undo</dd><dt>⇧⌘Z, Ctrl+Shift+Z or Ctrl+Y</dt><dd>Redo</dd><dt>⌘K or Ctrl+K</dt><dd>Open Commands</dd></dl></div><button id="aboutCommand" type="button" class="command-row" data-command data-form="aboutForm" aria-expanded="false" aria-controls="aboutForm" data-keywords="version build"><span class="command-label">About</span><span class="command-chevron" aria-hidden="true">›</span></button><div id="aboutForm" class="command-form" hidden><p class="about-title">PETSCII Graphics Lab</p><p id="appVersion" class="note" aria-label="Application version"></p><p class="note" id="buildStamp" aria-label="Published build"></p></div>
 </section>
 </div>
 </dialog>
@@ -182,6 +182,7 @@ const toolIcons=await import('./editor/tool-icons.js');
 const downloadShellModule=await import('./editor/download-shell.js');
 const commandSheetModule=await import('./editor/command-sheet.js');
 const motionChoicesModule=await import('./editor/motion-choices.js');
+const touchGestures=await import('./editor/touch-gestures.js');
 const {animationPlan,animationCount,animationDelay,cyclePhase,effectCycles,waveValue,scrollDirection,animationCells}=await import('./animation-frames.js');
 const {backdropExportActive,prepareNativeBackdropFrames}=await import('./native-backdrop-export.js');
 function buildNativeExportFrames(s,moving){if(backdropExportActive(s)){const frames=moving?animationExportFrames(s).map(f=>({...animationCells(f.index,s),durationMs:f.durationMs})):[{...animationCells(0,s),durationMs:1000/60}];return prepareNativeBackdropFrames(frames)}return moving?animationExportFrames(s).map(f=>({...animationCells(f.index,s),durationMs:f.durationMs})):[{cells:s.grid,inks:s.inks,durationMs:1000/60}]}
@@ -700,7 +701,7 @@ let cellColors=Array(256).fill(colors.ink);
 // so the canvas shows the animation full size until it lets go.
 let previewTarget='monitor',monitorOn=false,monitorHeld=false,monitorDirty=true,monitorWarning='';
 let animationPlaying=false,animationPreview=false,animationFrame=0,animationRAF=null,animationStart=0,animationElapsed=0;
-let W=16,H=16,grid=Array(256).fill(''),glyph=64,erasing=false,painting=false,last=null,pointer=null,unit=20;
+let W=16,H=16,grid=Array(256).fill(''),glyph=64,erasing=false,painting=false,last=null,pointer=null,unit=20,touchPending=null,touchStrokeEntry=null;
 // Raskin review M1: routine stage messages clear after a few seconds so stale text ("Redid edit")
 // is not mistaken for current state; problems stay until replaced. Downloads only mirror status
 // while that dialog is open.
@@ -1440,11 +1441,13 @@ function floodFillAt(index,mode){
   const x=i%W,y=Math.floor(i/W);if(x)queue.push(i-1);if(x<W-1)queue.push(i+1);if(y)queue.push(i-W);if(y<H-1)queue.push(i+W)}
  return {cells,inks};
 }
-function pickFromCanvas(index){
+// keepTool (a held finger): the current tool stays selected, so an empty cell gives its ink only and never turns the brush into an eraser.
+function pickFromCanvas(index,{keepTool=false}={}){
  const cellInk=cellColors[index];
- const cell=grid[index],takeInk=brushInkOn,takeGlyph=brushGlyphOn;
+ const cell=grid[index],takeInk=brushInkOn,takeGlyph=brushGlyphOn&&!(keepTool&&cell==='');
+ if(keepTool&&brushGlyphOn&&!takeInk&&cell===''){setStatus('Empty cell: nothing to pick');return}
  if(takeInk)setColors({...colors,ink:cellInk});
- if(takeGlyph){if(cell===''){erasing=true;drawingTool='paint'}else{glyph=cell;erasing=false;recentGlyphs=[[0,cell],...recentGlyphs.filter(g=>g[0]!==0||g[1]!==cell)].slice(0,16);saveGlyphBrowser()}}
+ if(takeGlyph){if(cell===''){erasing=true;drawingTool='paint'}else{glyph=cell;erasing=keepTool&&drawingTool==='erase';recentGlyphs=[[0,cell],...recentGlyphs.filter(g=>g[0]!==0||g[1]!==cell)].slice(0,16);saveGlyphBrowser()}}
  if(takeGlyph&&cell==='')setStatus('Brush set to eraser (empty cell)');
  else setStatus(takeGlyph&&takeInk?'Picked glyph and '+inkLabel(cellInk)+' ink':takeGlyph?'Picked glyph':'Picked '+inkLabel(cellInk)+' ink');
  updateColorUI();drawPalette();refresh();
@@ -1531,14 +1534,22 @@ function fit(){stageView.fit()}
 function updateCanvasViewChrome(){stageView.updateCanvasViewChrome()}
 function setCanvasZoom(next,opts){stageView.setCanvasZoom(next,opts)}
 function strokeAndRedraw(a,b){stroke(a,b);redraw()}
-// Raskin review L1: shortcuts that end when released (quasimodes) plus the common two-finger tap.
-// Two-finger tap = Undo. Only a confirmed tap (both fingers down together, lifted quickly, not moved)
-// counts; it first reverts the one-cell stroke the first finger began, so no stray dot remains.
-// An accidental second touch during a drag is still ignored.
-const twoTap={pointers:new Map(),valid:false,second:0,strokeFromFirst:false};
-frame.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const t=twoTap;t.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp,moved:false});if(t.pointers.size===1){t.valid=false;t.strokeFromFirst=false;return}if(t.pointers.size===2){const [a,b]=[...t.pointers.values()];t.valid=!animationPreview&&!a.moved&&Math.abs(b.t-a.t)<300;t.second=e.timeStamp;t.strokeFromFirst=painting}else t.valid=false},true);
-frame.addEventListener('pointermove',e=>{const p=twoTap.pointers.get(e.pointerId);if(p&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>12){p.moved=true;twoTap.valid=false}},true);
-for(const type of ['pointerup','pointercancel'])frame.addEventListener(type,e=>{const t=twoTap;if(!t.pointers.has(e.pointerId))return;t.pointers.delete(e.pointerId);if(type==='pointercancel')t.valid=false;if(!t.pointers.size){const fire=t.valid&&e.timeStamp-t.second<400,stray=t.strokeFromFirst;t.valid=false;t.strokeFromFirst=false;if(!fire)return;queueMicrotask(()=>{if(stray&&undoStack.length){cancelStroke();restore(undoStack.pop());historyButtons()}if(!$('undo').disabled)$('undo').click()})}},true);
+// Phase 7 touch gestures (editor/touch-gestures.js): hold one finger still to pick, tap two fingers to undo, three to redo.
+// A finger stroke paints nothing until it moves TOUCH_PAINT_SLOP_PX or lifts, so a hold or a multi-finger tap leaves no stray cell.
+// A lifted finger paints its tap only when no second finger joined the gesture.
+const TOUCH_PAINT_SLOP_PX=touchGestures.HOLD_SLOP_PX,PICK_RING_MS=600;
+function flashPickRing([x,y]){const r=canvas.getBoundingClientRect(),w=r.width/W,h=r.height/H,ring=document.createElement('div');ring.className='pick-ring';ring.setAttribute('aria-hidden','true');Object.assign(ring.style,{left:r.left+x*w+'px',top:r.top+y*h+'px',width:w+'px',height:h+'px'});document.body.append(ring);setTimeout(()=>ring.remove(),PICK_RING_MS)}
+const gestures=touchGestures.initTouchGestures({
+ frame,canvas,
+ isEnabled:()=>!animationPreview&&!!rom&&!monitorHeld,
+ canHoldPick:()=>brushToolActive(),
+ onPick:(point)=>{if(!painting||!touchPending)return;const cell=position(point),tool=drawingTool;cancelStroke();pickFromCanvas(cell[1]*W+cell[0],{keepTool:true});if(drawingTool!==tool)setDrawingTool(tool);flashPickRing(cell)},
+ // A confirmed tap: stop the first finger's stroke and revert it if it had begun painting.
+ cancelStroke:()=>{cancelStroke();if(touchStrokeEntry&&undoStack.at(-1)===touchStrokeEntry){restore(undoStack.pop());historyButtons()}touchStrokeEntry=null;redraw()},
+ onUndo:()=>{if(!$('undo').disabled)$('undo').click()},
+ onRedo:()=>{if(!$('redo').disabled)$('redo').click()},
+});
+function beginStroke(){remember();if(touchPending){touchPending=null;touchStrokeEntry=undoStack.at(-1)}}
 // Hold Option/Alt: Pick from canvas until released, then return to the previous tool.
 let altPickFrom=null;
 function endAltPick(){if(altPickFrom===null)return;const back=altPickFrom;altPickFrom=null;if(drawingTool==='picker')setDrawingTool(back)}
@@ -1551,10 +1562,10 @@ addEventListener('keyup',e=>{if(e.code==='Space'){spaceHeld=false;spacePan=null;
 frame.addEventListener('pointerdown',e=>{if(!spaceHeld||e.pointerType==='touch')return;e.preventDefault();e.stopPropagation();spacePan={id:e.pointerId,x:e.clientX,y:e.clientY,sl:frame.scrollLeft,st:frame.scrollTop};try{frame.setPointerCapture(e.pointerId)}catch{}},true);
 frame.addEventListener('pointermove',e=>{if(!spacePan||e.pointerId!==spacePan.id)return;e.stopPropagation();frame.scrollLeft=spacePan.sl-(e.clientX-spacePan.x);frame.scrollTop=spacePan.st-(e.clientY-spacePan.y)},true);
 frame.addEventListener('pointerup',e=>{if(spacePan&&e.pointerId===spacePan.id){spacePan=null;e.stopPropagation()}},true);
-canvas.addEventListener('pointerdown',e=>{if(!rom){setStatus('Reload C64 glyphs to resume drawing');return}if(monitorHeld){if(e.cancelable)e.preventDefault();return}if(animationPreview||!brushToolActive()){if(e.cancelable&&animationPreview)e.preventDefault();return}if(stageView.panPointerCount()>=2||painting||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;if(e.cancelable)e.preventDefault();remember();painting=true;pointer=e.pointerId;last=position(e);try{canvas.setPointerCapture(pointer)}catch{}strokeAndRedraw(last,last);setStatus('Drawing…');});
-canvas.addEventListener('pointermove',e=>{if(animationPreview||!painting||e.pointerId!==pointer||stageView.panPointerCount()>=2)return;if(e.cancelable)e.preventDefault();const p=position(e);strokeAndRedraw(last,p);last=p;});
-function cancelStroke(){const active=pointer;painting=false;pointer=null;last=null;if(active!==null)try{canvas.releasePointerCapture(active)}catch{}}
-function stop(e){if(!painting||pointer!==e.pointerId)return;if(!animationPreview&&e.type==='pointerup')strokeAndRedraw(last,position(e));cancelStroke();if(!animationPreview)setStatus('Stroke complete')}
+canvas.addEventListener('pointerdown',e=>{if(!rom){setStatus('Reload C64 glyphs to resume drawing');return}if(monitorHeld){if(e.cancelable)e.preventDefault();return}if(animationPreview||!brushToolActive()){if(e.cancelable&&animationPreview)e.preventDefault();return}if(stageView.panPointerCount()>=2||painting||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;if(e.cancelable)e.preventDefault();painting=true;pointer=e.pointerId;last=position(e);try{canvas.setPointerCapture(pointer)}catch{}setStatus('Drawing…');if(e.pointerType==='touch'){touchPending={x:e.clientX,y:e.clientY};touchStrokeEntry=null;return}beginStroke();strokeAndRedraw(last,last);});
+canvas.addEventListener('pointermove',e=>{if(animationPreview||!painting||e.pointerId!==pointer||stageView.panPointerCount()>=2)return;if(e.cancelable)e.preventDefault();if(touchPending){if(Math.hypot(e.clientX-touchPending.x,e.clientY-touchPending.y)<TOUCH_PAINT_SLOP_PX)return;beginStroke()}const p=position(e);strokeAndRedraw(last,p);last=p;});
+function cancelStroke(){const active=pointer;painting=false;pointer=null;last=null;touchPending=null;if(active!==null)try{canvas.releasePointerCapture(active)}catch{}}
+function stop(e){if(!painting||pointer!==e.pointerId)return;if(touchPending&&(e.type!=='pointerup'||animationPreview||gestures.multiTouch())){cancelStroke();setStatus('');return}if(!animationPreview&&e.type==='pointerup'){if(touchPending)beginStroke();strokeAndRedraw(last,position(e))}cancelStroke();if(!animationPreview)setStatus('Stroke complete')}
 canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',e=>{if(pointer===e.pointerId)cancelStroke()});
 function drawingHintState(){
  return {
@@ -1870,7 +1881,7 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  const helpList=(intro,items,extra='')=>'<p class="help-intro">'+intro+'</p><ul class="help-points">'+items.join('')+'</ul>'+extra;
  const drawingHelp=helpList('Choose a character from the recent glyphs in the dock or with '+control('All glyphs')+', tap an ink color, and draw directly on the canvas.',[
  bullet('Brush keys','The Glyph key and the Ink key in the dock say what the brush changes, for Draw, Fill, Pick, Line and Rect. Tap a key to turn it On or Off. Both on: glyph and ink. Glyph off: cells keep their glyph and only change color. Ink off: cells keep their color and only change glyph. Paint, Fill and Pick all follow the keys.'),
- bullet('Pick','Tap a cell to copy its glyph, its ink, or both into the brush, following the brush keys.'),
+ bullet('Pick','Tap a cell to copy its glyph, its ink, or both into the brush, following the brush keys. With '+control('Draw')+' or '+control('Erase')+', hold one finger still on a cell to pick without changing tool.'),
  bullet('Fill','Tap a connected region to fill it with the brush, following the brush keys.'),
  bullet('Line &amp; Rect','Drag from end to end for a line, or corner to corner for a rectangle. With '+control('Rect')+' selected, '+control('Outline')+' / '+control('Filled')+' in the dock chooses the rectangle style. Enable '+control('Tap endpoints')+' to mark two corners without dragging.'),
  bullet('Select','Drag a rectangle, or use '+control('Tap endpoints')+' for two corners.'),
@@ -1880,7 +1891,9 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  bullet('Grid','Toggle '+control('Grid')+' in the top strip for dashed center lines when aligning symmetry. Editor only; exports stay clean.'),
  bullet('Picture commands','Whole-grid commands live under '+control('Commands')+' → Picture: recolor with brush ink, replace ink or glyph, border, checkerboard, and clear. One undo per action.'),
  bullet('Zoom','Choose zoom in the top strip, or '+key('Ctrl')+' / '+key('⌘')+' + scroll on the canvas. When zoomed in, two-finger drag on the canvas pans; one finger still draws.')
- ],'<h4>Keyboard shortcuts</h4><ul class="help-points">'+[
+ ],'<h4>Touch and keyboard shortcuts</h4><ul class="help-points">'+[
+ bullet('Two-finger tap','Undo the last edit.'),
+ bullet('Three-finger tap','Redo.'),
  bullet(key('← ↑ ↓ →'),'Move the cursor.'),
  bullet(key('Enter ↵'),'Mark an endpoint or focus text entry.'),
  bullet(key('Esc')+' / '+control('Cancel'),'Abandon a pending operation.'),
