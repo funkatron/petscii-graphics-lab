@@ -104,3 +104,62 @@ test('the palette is not a scroller of its own inside the tray',async({page})=>{
  await page.locator('#glyphPicker').evaluate(e=>e.scrollBy(0,10000));
  expect(await page.locator('#glyphPicker').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
 });
+
+// Design system phases 5 and 6: rail and dock sizes, and a dock that never overflows.
+const {openTheme}=require('./theme-helpers.cjs');
+test('the rail keys are 68 x 60 and 4px from the outer edge in both handed layouts',async({page})=>{
+ await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ const key=()=>page.locator('#tool-fill').boundingBox();
+ let box=await key();expect([box.width,box.height]).toEqual([68,60]);expect(box.x).toBe(4);
+ const [undo,redo]=await Promise.all([page.locator('#undo').boundingBox(),page.locator('#redo').boundingBox()]);
+ expect([undo.width,undo.height]).toEqual([68,44]);expect(redo.y-(undo.y+undo.height)).toBe(2);
+ // Every tool, Undo and Redo fit without scrolling.
+ expect(await page.locator('#toolRail').evaluate(r=>r.scrollHeight<=r.clientHeight)).toBe(true);
+ await ui(page,'#leftHanded','check');
+ box=await key();expect([box.width,box.height]).toEqual([68,60]);expect(1180-(box.x+box.width)).toBe(4);
+});
+for(const [name,width,height] of [['landscape',1180,820],['iPad landscape',1080,810],['iPad portrait',810,1080],['desktop',1280,720]])for(const machine of ['c64c','plus4']){
+ test('the dock fits at '+name+' size on '+machine+' with labelled groups',async({page})=>{
+  await page.setViewportSize({width,height});
+  await openTheme(page,machine);
+  const dock=page.locator('#brushDock');
+  expect(await dock.evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  if(width>height)expect((await dock.boundingBox()).height).toBe(112);
+  for(const id of ['brushGlyphKey','brushInkKey']){const b=await page.locator('#'+id).boundingBox();expect([b.width,b.height],id).toEqual([68,84])}
+  // Every dock control sits wholly inside the dock, and every ink keeps a 44px target.
+  const d=await dock.boundingBox();
+  for(const control of await dock.locator('button:visible').all()){const b=await control.boundingBox();expect(b.x).toBeGreaterThanOrEqual(d.x);expect(b.x+b.width).toBeLessThanOrEqual(d.x+d.width+.5);expect(b.y+b.height).toBeLessThanOrEqual(d.y+d.height+.5)}
+  for(const ink of await page.locator('#quickInkPalette button:visible').all()){const b=await ink.boundingBox();expect(b.width).toBeGreaterThanOrEqual(44);expect(b.height).toBeGreaterThanOrEqual(44)}
+  await expect(dock.getByRole('group',{name:'Brush puts down'})).toBeVisible();
+  for(const label of ['Brush puts down','Ink','Background'])await expect(dock.locator('.dock-label',{hasText:label}).first()).toBeVisible();
+ });
+}
+test('the Background key is filled with the background colour and names it',async({page})=>{
+ await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ const key=page.locator('#backgroundKey');
+ const box=await key.boundingBox();expect([box.width,box.height]).toEqual([76,84]);
+ const before=await page.locator('#backgroundChip').evaluate(e=>getComputedStyle(e).backgroundColor);
+ await key.click();await page.locator('#colorPalette button').nth(1).click();
+ await expect(page.locator('#backgroundKeyName')).toHaveText('White');
+ await expect(key).toHaveAccessibleName('Choose background color: White');
+ const chip=await page.locator('#backgroundChip').boundingBox();expect(chip.width).toBeCloseTo(76,0);expect(chip.height).toBeCloseTo(84,0);
+ expect(await page.locator('#backgroundChip').evaluate(e=>getComputedStyle(e).backgroundColor)).not.toBe(before);
+ // The name is dark on a light colour.
+ await expect(page.locator('#backgroundKeyName')).toHaveCSS('color','rgb(0, 0, 0)');
+});
+
+// Design system phase 7: tray keys are 44px, and Letters & numbers is a toggle key.
+test('glyph tray tabs and keys are 44px tall, and Letters & numbers shows its state by its fill',async({page})=>{
+ await open(page,[1180,820]);await ui(page,'#glyphToggle');
+ for(const tab of await page.locator('#glyphFamilyTabs [role=tab]').all())expect((await tab.boundingBox()).height).toBe(44);
+ for(const id of ['favoriteGlyph','glyphPin','glyphClose']){const b=await page.locator('#'+id).boundingBox();expect([b.width,b.height],id).toEqual([44,44])}
+ const toggle=page.locator('.letters-toggle');
+ expect((await toggle.boundingBox()).height).toBe(44);
+ const off=await toggle.evaluate(e=>getComputedStyle(e).backgroundColor);
+ await page.getByRole('checkbox',{name:'Letters & numbers'}).check();
+ await expect(page.locator('#showAlphanumerics')).toBeChecked();
+ expect(await toggle.evaluate(e=>getComputedStyle(e).backgroundColor)).not.toBe(off);
+ // It stays the last control in the tab row, before the tray's own keys.
+ expect(await page.evaluate(()=>document.querySelector('.letters-toggle').compareDocumentPosition(document.querySelector('#glyphFamilyTabs'))&Node.DOCUMENT_POSITION_PRECEDING)).toBeTruthy();
+});

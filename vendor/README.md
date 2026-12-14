@@ -1,6 +1,6 @@
 # Bundled dependencies
 
-This directory holds copies of third-party code used for animation downloads. *Vendored* means the code is included in this repository instead of fetched from a CDN while the editor runs.
+This directory holds copies of third-party code used for animation downloads, and the interface typeface. *Vendored* means the code is included in this repository instead of fetched from a CDN while the editor runs.
 
 Drawing and preview playback do not need these encoders. Each module loads only when its download format is requested.
 
@@ -11,6 +11,7 @@ Drawing and preview playback do not need these encoders. Each module loads only 
 | Animated GIF | `gifenc.esm.js` | gifenc 1.0.3 | [MIT](gifenc-LICENSE.md) |
 | PNG frame ZIP | `fflate-zip.esm.js` | fflate 0.8.3 | [MIT](fflate-LICENSE.md) |
 | Video encoding and file packaging | `mediabunny-video.esm.js` | mediabunny 1.61.6 | [MPL-2.0](mediabunny-LICENSE.md) |
+| Interface typeface | `fonts/*.woff2` | @ibm/plex-sans 2.0.0, @ibm/plex-mono 2.5.0 | [OFL-1.1](fonts/OFL.txt) |
 
 The license files retain their original wording. The application’s video integration lives separately in [`video-export.js`](../video-export.js).
 
@@ -70,6 +71,23 @@ The module loads only for video export. It uses browser-native WebCodecs, prefer
 A *muxer* packages encoded frames into the video file. Explicit timestamps preserve the animation timeline without recording the preview in real time.
 
 Tests inspect metadata with `ffprobe` and decode video with `ffmpeg`. GitHub Actions installs FFmpeg for these development checks.
+
+## Typeface: IBM Plex
+
+The interface text uses **IBM Plex Sans**; glyph codes use **IBM Plex Mono**. The four files in `fonts/` are copied unchanged from the packages' `fonts/split/woff2/` folders. They are the *Latin1* subsets: the basic Latin letters, digits and common punctuation.
+
+- Source: <https://github.com/IBM/plex>
+- npm packages: `@ibm/plex-sans@2.0.0` (tarball SHA-1 `ebf105b7fb4bbf3381ba6bfd884966e8ee19934b`) and `@ibm/plex-mono@2.5.0` (tarball SHA-1 `152c0b1dda619ef5f032db258bda798cf278125e`)
+- License: SIL Open Font License 1.1, kept verbatim in [`fonts/OFL.txt`](fonts/OFL.txt)
+
+| File | Weight | SHA-256 |
+| --- | --- | --- |
+| `IBMPlexSans-Regular-Latin1.woff2` | 400 | `bdb53f2af84b15e0a742428f5e199dacc3e6fd60776f0aebd9f700e2c97c960f` |
+| `IBMPlexSans-Medium-Latin1.woff2` | 500 | `668a0d9eabbfac0925f431988f56222b8b989ad66a0a78e91bc5889f73fe274a` |
+| `IBMPlexSans-SemiBold-Latin1.woff2` | 600 | `8251b7fc61b580c2f52550fa69b3c49fb94fc333815ad301ca6b1f6d15420f85` |
+| `IBMPlexMono-Medium-Latin1.woff2` | 500 | `41201b658a328b9d00368215c2f1102770f80b15952ab82631e4006255e6365d` |
+
+Together they are about 84 KB. `styles/editor.css` loads them with `font-display: swap`, so text shows in the system font until they arrive, and the editor makes no request to a font service. Characters outside the subset fall back to the system font.
 
 ## Check the recorded builds
 

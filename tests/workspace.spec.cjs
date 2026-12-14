@@ -45,7 +45,7 @@ test('download sheet shows actual dimensions and matching grid-free colors, with
  await loadProject(page,project([160,''],2,1,{cellColors:[2,3]}));await ui(page,'#pngScale','selectOption','2');await ui(page,'#pngBg','selectOption','transparent');await expect(page.locator('#downloadDimensions')).toContainText('64 × 32 pixels');
  expect(await page.locator('#downloadPreview').evaluate(c=>Array.from(c.getContext('2d').getImageData(4,4,1,1).data))).toEqual([104,55,43,255]);expect(await page.locator('#downloadPreview').evaluate(c=>c.getContext('2d').getImageData(12,4,1,1).data[3])).toBe(0);
  const png=PNG.sync.read(await download(page,'#png'));expect([png.width,png.height]).toEqual([64,32]);const glyphsOpen=await page.locator('#glyphPicker').isVisible();await page.keyboard.press('Escape');await expect(page.locator('#downloadDialog')).not.toBeVisible();await expect(page.locator('#commandsButton')).toBeFocused();expect(await page.locator('#glyphPicker').isVisible()).toBe(glyphsOpen);
- await ui(page,'#animationFormat','selectOption','video');await ui(page,'#videoRepeats','fill','3');await expect(page.locator('#downloadDimensions')).toContainText('12 seconds');await page.locator('#downloadClose').click();await expect(page.locator('#saveStatus')).toHaveAttribute('aria-label','Saved on this device');
+ await ui(page,'#animationFormat','selectOption','video');await ui(page,'#videoRepeats','fill','3');await expect(page.locator('#downloadDimensions')).toContainText('12 seconds');await page.locator('#downloadClose').click();await expect(page.locator('#saveStatus')).toHaveText('Saved on this device');
 });
 test('autosave failures stay visible on a small screen and do not prevent project backups',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.addInitScript(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='petscii-graphics-project-v3')throw new DOMException('Storage full','QuotaExceededError');return original.call(this,key,value)}});await page.reload();await page.locator('.app[data-ready=true]').waitFor();
@@ -116,4 +116,15 @@ test('letter toggle alone controls alphanumerics across paired glyph selection, 
   await loadProject(page,project([1],1,1,{charset:bank,selectedGlyph:1}));await expect(page.locator('#showAlphanumerics')).not.toBeChecked();await ui(page,'#undo');await expect(page.locator('#showAlphanumerics')).not.toBeChecked();
  }
  await ui(page,'#showAlphanumerics','check');await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#glyphToggle');if(await page.locator('#glyphPicker').isHidden())await page.locator('#glyphToggle').click();await expect(page.locator('#showAlphanumerics')).not.toBeChecked();await expect(page.locator('#glyphFamilyTab-similar')).toHaveAttribute('aria-selected','true');await expect(page.locator('#palette button[data-g="1"]')).toHaveCount(0);
+});
+// Design system phase 4: one 53px strip of 44px controls, 4px from the window edges.
+test('the top strip is 53px tall with 44px controls, 4px from each edge',async({page})=>{
+ await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ expect((await page.locator('header').boundingBox()).height).toBe(53);
+ for(const selector of ['#commandsButton','#projectIdentity','#zoomButton','.stage-view-guides','#symmetrySummary','#openAnimationSettings','#quickPlay']){
+  const box=await page.locator(selector).boundingBox();
+  expect(box.height,selector).toBe(44);expect(box.y,selector).toBe(4);
+ }
+ expect((await page.locator('#commandsButton').boundingBox()).x).toBe(4);
+ const play=await page.locator('#quickPlay').boundingBox();expect(play.x+play.width).toBe(1176);
 });

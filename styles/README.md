@@ -31,6 +31,16 @@ Link order in `index.html` is `editor.css`, `shell.css`, then `workspace.css`. S
 - Changing theme must not alter glyph IDs, cell inks, background index, animation settings, or export bytes.
 - Capability models (TED palette, ink conversion, native export gates) live in the machine-mode modules and `index.html`, not in these tokens. CSS only presents the selected machine.
 
+### Design-system tokens (current, 0.43.0)
+
+Each theme block sets the same token names, and every rule reads them. The names, the "role decides fill" rule, the typeface and the fixed sizes are listed in the [maintainer reference](../docs/maintainer-reference.md#design-system-0430).
+
+- Use the design-system names (`--bg-panel`, `--bg-control`, `--accent`, `--text-muted`, `--line` and so on) in new rules.
+- Controls have no borders, bevels or shadows. Do not add them back; show state by fill.
+- "Dark neutral" now uses an amber accent (`#f0b43c`).
+
+The sections below, from **Token layers** to **Visual directions**, describe the earlier names. A few remain at the top of `editor.css` as aliases that point at the design-system tokens; the keycap and bevel tokens are gone.
+
 ### Token layers
 
 1. **Shared `--ui-*`:** panel, field, control, selected, focus, and disabled surfaces.

@@ -48,7 +48,7 @@ test('header machine control switches chrome and persists machine in JSON',async
    legacyFg:style.getPropertyValue('--chrome-fg').trim()
   };
  });
- expect(chrome.caseBg).toBe('#2f2f2f');
+ expect(chrome.caseBg).toBe('#262626');
  expect(chrome.textStatus).toBe('#f0f0f0');
  expect(chrome.legacyFg).toBe('');
  await expect(page.locator('#displayPaletteField')).toBeHidden();
@@ -186,8 +186,8 @@ test('top strip holds Commands, the project and Play; occasional commands live i
  await expect(page.locator('#motionTray')).toHaveAttribute('aria-label','Animation settings');
  for(const id of ['commandsButton','projectIdentity','openAnimationSettings','quickPlay'])await expect(page.locator('#'+id)).toBeVisible();
  for(const id of ['newProject','workspaceMachineChoices','downloadOpen','recolorDrawing'])await expect(page.locator('#commandSheet #'+id)).toHaveCount(1);
- await expect(page.locator('#saveStatus .save-status-full')).toBeAttached();
- await expect(page.locator('#saveStatus .save-status-compact')).toBeAttached();
+ await expect(page.locator('#saveStatus')).toHaveText('Saved on this device');
+ await expect(page.locator('#projectIdentity').getByRole('img',{name:'Saved'})).toBeVisible();
 });
 
 test('opening a project without machine keeps the current host',async({page})=>{

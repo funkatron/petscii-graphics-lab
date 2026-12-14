@@ -34,10 +34,10 @@ The screen has four fixed parts. Controls stay in the same place whatever you ar
 
 | Part | Where | Holds |
 | --- | --- | --- |
-| Top strip | Along the top | **Commands**, the project name and machine, the save mark, messages, zoom, **Grid**, **Symmetry**, **Animation**, **Play** |
+| Top strip | Along the top | **Commands**, the project button (name, machine, size and a save mark), two lines of messages, the **Fit** zoom button, **Grid**, **Symmetry**, **Animation** joined to **Play** |
 | Rail | Left edge (a row above the dock when the screen is upright) | The eight tools, then **Undo** and **Redo** |
 | Canvas | The middle | Your picture, as large as it fits |
-| Dock | Along the bottom | The **Glyph** and **Ink** brush keys, six recent glyphs, **All glyphs**, every ink, **Background**, and **Outline / Filled** for Rect |
+| Dock | Along the bottom | Labelled groups: the **Glyph** and **Ink** brush keys, recent glyphs and **All glyphs**, every ink, **Background**, and a slot that shows **Outline / Filled** while Rect is selected |
 
 ### Commands
 
@@ -112,7 +112,7 @@ Glyph codes are hidden by default. Turn on **Commands → Show glyph codes** to 
 
 The rail shows every tool as a picture and a word. The selected tool is highlighted. Undo and Redo stay together at the end of the rail. Tap the question mark in the top strip for drawing instructions.
 
-**Brush keys.** The **Glyph** key and the **Ink** key are the first two keys in the dock. Each shows the current glyph or ink, and the word **On** or **Off**; tap a key to switch it. They say what the brush changes, and Draw, Fill, Pick, Line and Rect all follow them.
+**Brush keys.** The **Glyph** key and the **Ink** key are the first two keys in the dock. Each shows the current glyph or ink; tap a key to switch it on or off. A key that is on is lit; a key that is off is dimmed. They say what the brush changes, and Draw, Fill, Pick, Line and Rect all follow them.
 
 | Glyph key | Ink key | The brush changes |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ The rail shows every tool as a picture and a word. The selected tool is highligh
 
 One key is always on. Turning off the only lit key turns the other on. Choosing a glyph or an ink turns its key on. The keys are remembered on this device.
 
-The line under the canvas always starts with the tool name, then the option, ink and action — for example, *Draw · Ink only · Light blue · Drag to draw*.
+The top strip shows two lines of messages, so no words cover your picture. The first line is the result of your last action. The second line always starts with the tool name, then the option, ink and action — for example, *Draw · Ink only · Light blue · Drag to draw*.
 
 | Tool | Action |
 | --- | --- |
@@ -131,7 +131,7 @@ The line under the canvas always starts with the tool name, then the option, ink
 | Pick | Tap a cell to copy its glyph, its ink, or both into the brush, following the brush keys |
 | Fill | Tap a connected region to fill it with the brush, following the brush keys; empty regions ignore ink when matching |
 | Line | Drag to preview a straight line; release to apply |
-| Rect | Drag corner to corner; release to apply. **Outline** / **Filled**, beside the tools, chooses the style and is remembered on this device |
+| Rect | Drag corner to corner; release to apply. **Outline** / **Filled**, at the end of the dock, chooses the style and is remembered on this device. The two buttons show only while Rect is selected; their place stays empty otherwise, so nothing moves |
 | Select | Drag a rectangular marquee, then drag inside it to move the region |
 | Text | Tap a starting cell, type, then choose Apply text |
 | Duplicate | Select a region, choose Duplicate, then drag inside it to place a copy |
@@ -208,7 +208,7 @@ By default every copy repeats the same glyph. To make copies look truly reflecte
 
 Each copy now uses the glyph whose pixels are the reflection of your brush glyph. For example, a lower-right triangle becomes a lower-left triangle in the left/right copy. Glyphs without a reflected partner, such as most letters, stay as they are. The checkbox is dimmed while Symmetry is **Off**, and the setting is saved with the project.
 
-**Commands → Canvas size** holds dimensions and staged resizing. **Commands → Picture** holds the whole-grid commands. The top strip offers editor zoom (fit through 300%) and **Grid** (center guides) for the middle column and row when working with symmetry. **Commands → Tap endpoints** is a saved setting for Line, Rect and Select; zoom and guides affect the editor only, not PNG/SVG/animation exports. Hold **Ctrl** or **⌘** and scroll on the canvas to step zoom. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases. **Colors** keeps swap and screen look only.
+**Commands → Canvas size** holds dimensions and staged resizing. **Commands → Picture** holds the whole-grid commands. The top strip offers the **Fit** button for editor zoom (tap it to choose Fit through 300%; the button then shows the zoom you chose) and **Grid** (center guides) for the middle column and row when working with symmetry. **Commands → Tap endpoints** is a saved setting for Line, Rect and Select; zoom and guides affect the editor only, not PNG/SVG/animation exports. Hold **Ctrl** or **⌘** and scroll on the canvas to step zoom. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases. **Colors** keeps swap and screen look only.
 
 ### Resize the canvas
 
@@ -237,7 +237,7 @@ On devices that support file sharing, **Commands → Save a copy** opens the nat
 
 **Commands → Trace a reference image** places a semi-transparent PNG or JPEG over the canvas for tracing. Adjust opacity, then **Apply as import** to sample the image into glyphs and inks. The result is approximate (16 colors, one glyph per cell, no sub-pixel fidelity), one undo step, and not saved as a layer in the project file. **Remove overlay** dismisses the image without changing art.
 
-The editor also keeps **one automatic draft on this device**. Look for **Saved on this device**. If saving fails, the editor shows a backup notice.
+The editor also keeps **one automatic draft on this device**. Look for the check mark (✓) at the end of the line under the project name: it means your work is saved on this device. If saving fails, the words **Not saved** replace the check mark and the editor shows a backup notice.
 
 - Download an editable project before clearing browser storage or changing devices. Browser storage may be cleared or unavailable, including in private browsing.
 - Undo history lasts for the current session; it is not included in the project file.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#d4cbb7">
+<meta name="theme-color" content="#d3c9b5">
 <title>PETSCII Graphics Lab</title>
 <script>
 // Early paint only: machine-modes.js re-applies chrome after load. Machine owns appearance.
@@ -22,13 +22,13 @@
 <button id="commandsButton" type="button" aria-haspopup="dialog" aria-controls="commandSheet" title="Commands (⌘K)"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="commands-word">Commands</span></button>
 </div>
 <div class="header-project" role="group" aria-label="Project">
-<button id="projectIdentity" type="button" class="project-identity" title="Rename project"><span id="projectNameLabel" class="project-name-label"></span><span id="machineSummary" class="machine-summary">C64 · Pepto</span></button>
-<span id="saveStatusWrap" class="header-save-wrap"><span id="saveStatus" class="note save-status-chip" role="status" data-state="saved" aria-label="Saved on this device" title="Saved on this device"><span class="save-status-icon" aria-hidden="true">✓</span><span class="save-status-full">Saved on this device</span><span class="save-status-compact" aria-hidden="true">Saved</span></span></span>
+<button id="projectIdentity" type="button" class="project-identity" title="Rename project"><span id="projectNameLabel" class="project-name-label"></span><span class="project-subtitle"><span id="machineSummary" class="machine-summary">C64 · Pepto</span><span id="machineShort" class="machine-short" aria-hidden="true">C64</span><span id="dimensions">16 × 16</span><span id="saveMark" class="save-mark" role="img" aria-label="Saved" data-state="saved"></span></span></button>
+<span id="saveStatusWrap" class="header-save-wrap"><span id="saveStatus" class="visually-hidden" role="status" data-state="saved">Saved on this device</span></span>
 </div>
-<div class="strip-view" role="group" aria-label="Canvas view"><span id="dimensions">16 × 16</span><span id="status" class="status" role="status">Ready to draw</span><div class="stage-canvas-view" id="stageCanvasView"><select id="editorZoom" aria-label="Canvas zoom" title="Editor zoom"></select><label class="stage-view-guides"><input type="checkbox" id="centerGuides" aria-label="Show grid"><span>Grid</span></label><div id="symmetryMenu" class="symmetry-slot"><button type="button" aria-label="Symmetry options" id="symmetrySummary" popovertarget="symmetryPopover" aria-controls="symmetryPopover" aria-expanded="false">↔<span class="stage-view-symmetry-label" id="symmetryLabel">Symmetry</span></button><div id="symmetryPopover" class="tool-popover" popover="auto" role="group" aria-label="Symmetry"><div class="field"><label for="sym">Symmetry</label><select id="sym"><option value="none">Off</option><option value="horizontal">Left/right</option><option value="vertical">Top/bottom</option><option value="both">Both axes</option></select></div><label class="sym-mirror-row" id="symMirrorRow"><input type="checkbox" id="symMirror"><span>Mirror glyph shapes</span></label></div></div></div><span id="quickglyph">█</span></div>
-<div class="header-actions" role="group" aria-label="Animation">
-<button id="openAnimationSettings" type="button" aria-controls="motionTray" aria-expanded="false" title="Animation settings"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="animation-word">Animation</span></button>
-<button id="quickPlay" aria-label="Play animation" aria-pressed="false" title="Play or pause animation">▶</button>
+<div class="strip-view" role="group" aria-label="Canvas view"><div class="strip-messages"><span id="status" class="status" role="status">Ready to draw</span><span id="stageHint" class="strip-hint" aria-live="polite">Paint</span></div><div class="stage-canvas-view" id="stageCanvasView"><select id="editorZoom" aria-label="Canvas zoom" hidden></select><button type="button" id="zoomButton" class="zoom-button" popovertarget="zoomPopover" aria-haspopup="true" aria-controls="zoomPopover" aria-expanded="false" title="Canvas zoom"><span class="zoom-word">Fit</span></button><div id="zoomPopover" class="tool-popover zoom-popover" popover="auto" role="group" aria-label="Canvas zoom"></div><label class="stage-view-guides"><input type="checkbox" id="centerGuides" aria-label="Show grid"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></svg><span class="strip-word">Grid</span></label><div id="symmetryMenu" class="symmetry-slot"><button type="button" aria-label="Symmetry options" id="symmetrySummary" popovertarget="symmetryPopover" aria-controls="symmetryPopover" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18" stroke-dasharray="2.5 3"/><path d="M8.5 7 3.5 12l5 5V7ZM15.5 7l5 5-5 5V7Z"/></svg><span class="stage-view-symmetry-label strip-word" id="symmetryLabel">Symmetry</span></button><div id="symmetryPopover" class="tool-popover" popover="auto" role="group" aria-label="Symmetry"><div class="field"><label for="sym">Symmetry</label><select id="sym"><option value="none">Off</option><option value="horizontal">Left/right</option><option value="vertical">Top/bottom</option><option value="both">Both axes</option></select></div><label class="sym-mirror-row" id="symMirrorRow"><input type="checkbox" id="symMirror"><span>Mirror glyph shapes</span></label></div></div></div><span id="quickglyph">█</span></div>
+<div class="header-actions strip-segment segmented" role="group" aria-label="Animation">
+<button id="openAnimationSettings" type="button" aria-controls="motionTray" aria-expanded="false" title="Animation settings"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="animation-word strip-word">Animation</span></button>
+<button id="quickPlay" aria-label="Play animation" aria-pressed="false" title="Play or pause animation"></button>
 </div>
 </header>
 <dialog id="commandSheet" class="command-sheet" aria-labelledby="commandSheetTitle">
@@ -109,7 +109,7 @@
 <div id="referenceOverlayBar" class="preview-banner reference-overlay-bar" hidden><span>Reference overlay · approximate colors and blocks</span><label class="reference-opacity">Opacity <input type="range" id="referenceOpacity" min="10" max="100" value="50" aria-label="Reference opacity"></label><button type="button" id="referenceApply">Apply as import</button><button type="button" id="referenceCancel">Remove overlay</button></div>
 <div id="frame" class="canvas-frame"><canvas id="canvas" aria-label="Touch drawing canvas" aria-describedby="stageHint"></canvas></div>
 <div id="motionMonitor" class="motion-monitor" hidden><button id="motionMonitorButton" type="button" aria-label="Animation monitor. Hold to see it full size"><canvas id="motionMonitorCanvas"></canvas></button><div class="motion-monitor-keys"><button id="motionPause" type="button" aria-pressed="false">Pause</button><button id="motionStop" type="button" aria-label="Stop the animation" title="Stop the animation">✕</button></div><p id="motionWarning" class="motion-monitor-warning" role="status" hidden></p></div>
-<div class="task-progress"><div id="stageExportProgressWrap" class="export-progress-wrap" hidden><progress id="stageExportProgress" class="export-progress" max="100" value="0" aria-label="Animation export progress"></progress><span id="stageExportStatus" class="export-progress-label status" aria-live="polite"></span></div><button id="cancelAnimationExport" hidden>Cancel export</button></div><p id="saveFailure" class="note" role="alert" hidden>Changes could not be saved on this device. Download an editable project to keep your work.</p><div id="stageHint" class="stagefoot" aria-live="polite">Paint</div>
+<div class="task-progress"><div id="stageExportProgressWrap" class="export-progress-wrap" hidden><progress id="stageExportProgress" class="export-progress" max="100" value="0" aria-label="Animation export progress"></progress><span id="stageExportStatus" class="export-progress-label status" aria-live="polite"></span></div><button id="cancelAnimationExport" hidden>Cancel export</button></div><p id="saveFailure" class="note" role="alert" hidden>Changes could not be saved on this device. Download an editable project to keep your work.</p>
 </main>
 <aside id="glyphPicker" class="glyph-picker glyph-tray" aria-label="Glyphs" hidden>
 <div class="picker-heading"><div class="picker-title tray-bar"><h2>Glyphs</h2><div id="glyphFamilyTabs" class="family-tabs" role="tablist" aria-label="Glyph families"></div><label class="glyph-filter letters-toggle"><input id="showAlphanumerics" type="checkbox"> Letters &amp; numbers</label><button id="favoriteGlyph" aria-pressed="false" aria-label="Favorite the selected glyph" title="Favorite the selected glyph">☆</button><button id="glyphPin" aria-pressed="false" aria-label="Pin glyph tray" title="Keep the glyph tray open; the picture moves above it"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 5 5-4 1-3 4 1 4-2 2-5-5-5 7 3-9-3-3 2-2 4 1 4-3 1-4Z"/></svg></button><button id="glyphClose" aria-label="Close glyph tray">✕</button></div>
@@ -123,13 +123,15 @@
 </details></aside>
 </div>
 <footer id="brushDock" class="drawing-strip brush-dock" role="toolbar" aria-label="Brush">
-<button id="brushGlyphKey" type="button" class="brush-key" aria-pressed="true"><canvas id="glyphPreview" width="24" height="24" aria-hidden="true"></canvas><span class="brush-key-word">Glyph</span><span class="brush-key-state">On</span></button>
-<button id="brushInkKey" type="button" class="brush-key" aria-pressed="true"><span id="inkChip" class="color-chip" aria-hidden="true"></span><span class="brush-key-word">Ink</span><span class="brush-key-state">On</span></button>
-<div id="recentStrip" class="recent-strip" role="group" aria-label="Recent glyphs"></div>
-<button id="glyphToggle" type="button" class="dock-key" aria-expanded="false" aria-controls="glyphPicker" title="Choose a glyph"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>All glyphs</span></button>
-<div id="quickInkPalette" class="color-grid dock-inks" role="group" aria-label="Brush ink colors"></div>
-<div id="tedLuma" class="ted-luma" role="group" aria-label="Ink brightness" hidden></div>
-<button id="backgroundKey" type="button" class="dock-key" popovertarget="backgroundPopover" aria-controls="backgroundPopover"><span id="backgroundChip" class="color-chip" aria-hidden="true"></span><span>Background</span></button>
+<div class="dock-group dock-group-brush"><span class="dock-label" aria-hidden="true">Brush puts down</span><div class="brush-keys segmented" role="group" aria-label="Brush puts down"><button id="brushGlyphKey" type="button" class="brush-key" aria-pressed="true"><span class="brush-key-word">Glyph</span><canvas id="glyphPreview" width="40" height="40" aria-hidden="true"></canvas></button><button id="brushInkKey" type="button" class="brush-key" aria-pressed="true"><span class="brush-key-word">Ink</span><span id="inkChip" class="color-chip" aria-hidden="true"></span></button></div></div>
+<div class="dock-separator" aria-hidden="true"></div>
+<div class="dock-group dock-group-recent"><span class="dock-label" aria-hidden="true"><span class="dock-label-wide">Recent glyphs</span><span class="dock-label-phone">Glyphs</span></span><div class="dock-row"><div id="recentStrip" class="recent-strip" role="group" aria-label="Recent glyphs"></div><button id="glyphToggle" type="button" class="dock-key" aria-expanded="false" aria-controls="glyphPicker" title="Choose a glyph"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>All glyphs</span></button></div></div>
+<div class="dock-separator dock-separator-ink" aria-hidden="true"></div>
+<div class="dock-group dock-group-ink"><span class="dock-label" aria-hidden="true">Ink</span><div id="quickInkPalette" class="color-grid dock-inks" role="group" aria-label="Brush ink colors"></div></div>
+<div class="dock-group dock-group-luma"><span class="dock-label" aria-hidden="true">Brightness</span><div id="tedLuma" class="ted-luma" role="group" aria-label="Ink brightness" hidden></div></div>
+<div class="dock-separator" aria-hidden="true"></div>
+<div class="dock-group dock-group-background"><span class="dock-label" aria-hidden="true">Background</span><button id="backgroundKey" type="button" class="dock-key background-key" popovertarget="backgroundPopover" aria-controls="backgroundPopover"><span id="backgroundChip" class="color-chip" aria-hidden="true"></span><span id="backgroundKeyName" class="background-key-name"></span></button></div>
+<div class="dock-group dock-group-options"><span class="dock-label" aria-hidden="true">Rect</span><div id="toolOptions" class="tool-options"></div></div>
 </footer>
 <section id="backgroundPopover" popover="auto" aria-labelledby="backgroundTitle"><div class="dialog-heading"><h2 id="backgroundTitle">Background</h2><button id="backgroundClose" type="button" popovertarget="backgroundPopover" popovertargetaction="hide" aria-label="Close background palette">✕</button></div><p class="note" id="backgroundCurrent">Current: <span id="backgroundName"></span></p><div id="colorPalette" class="color-grid" role="group" aria-label="C64 color palette"></div></section>
 </div>
@@ -182,6 +184,7 @@ const toolIcons=await import('./editor/tool-icons.js');
 const downloadShellModule=await import('./editor/download-shell.js');
 const commandSheetModule=await import('./editor/command-sheet.js');
 const motionChoicesModule=await import('./editor/motion-choices.js');
+const zoomChoicesModule=await import('./editor/zoom-choices.js');
 const touchGestures=await import('./editor/touch-gestures.js');
 const {animationPlan,animationCount,animationDelay,cyclePhase,effectCycles,waveValue,scrollDirection,animationCells}=await import('./animation-frames.js');
 const {backdropExportActive,prepareNativeBackdropFrames}=await import('./native-backdrop-export.js');
@@ -341,8 +344,17 @@ $('downloadDialog').addEventListener('close',()=>{const el=document.activeElemen
 function positionBackgroundPopover(){const pop=$('backgroundPopover'),r=$('backgroundKey').getBoundingClientRect(),dockTop=$('brushDock').getBoundingClientRect().top,width=pop.offsetWidth||Math.min(320,innerWidth-16);pop.style.left=Math.max(8,Math.min(r.left+r.width/2-width/2,innerWidth-width-8))+'px';pop.style.bottom=(innerHeight-dockTop+6)+'px';pop.style.maxHeight=Math.max(120,dockTop-14)+'px'}
 $('backgroundPopover').addEventListener('beforetoggle',e=>{if(e.newState==='open'){$('symmetryPopover').hidePopover();positionBackgroundPopover()}});
 $('backgroundPopover').addEventListener('toggle',()=>{if($('backgroundPopover').matches(':popover-open'))requestAnimationFrame(positionBackgroundPopover)});
-window.addEventListener('resize',()=>{if($('backgroundPopover').matches(':popover-open'))positionBackgroundPopover();if($('symmetryPopover').matches(':popover-open'))positionSymmetryPopover()});
+window.addEventListener('resize',()=>{if($('backgroundPopover').matches(':popover-open'))positionBackgroundPopover();if($('symmetryPopover').matches(':popover-open'))positionSymmetryPopover();if($('zoomPopover').matches(':popover-open'))positionZoomPopover()});
 // Symmetry options open under their top-strip button (a popover, not a disclosure, so nothing in the strip reflows).
+// Top strip strings and pictures (design system phase 4), kept together for later translation.
+const STRIP_TEXT=Object.freeze({play:'Play animation',pause:'Pause animation',saved:'Saved',notSaved:'Not saved',savedFull:'Saved on this device',notSavedFull:'Not saved — download a project backup',zoomName:'Canvas zoom: '});
+const SAVED_MARK_SVG='<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.2 3.2L13 4.8"/></svg>';
+const PLAY_KEY_SVG='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>';
+const PAUSE_KEY_SVG='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/></svg>';
+function renderPlayKey(playing){$('quickPlay').innerHTML=playing?PAUSE_KEY_SVG:PLAY_KEY_SVG}
+renderPlayKey(false);$('saveMark').innerHTML=SAVED_MARK_SVG;
+function positionZoomPopover(){const pop=$('zoomPopover'),r=$('zoomButton').getBoundingClientRect(),width=pop.offsetWidth||120;pop.style.left=Math.max(8,Math.min(r.left,innerWidth-width-8))+'px';pop.style.top=(r.bottom+6)+'px'}
+$('zoomPopover').addEventListener('beforetoggle',e=>{if(e.newState==='open'){$('symmetryPopover').hidePopover();$('backgroundPopover').hidePopover();requestAnimationFrame(positionZoomPopover)}});
 function positionSymmetryPopover(){const pop=$('symmetryPopover'),r=$('symmetrySummary').getBoundingClientRect(),width=pop.offsetWidth||210;pop.style.left=Math.max(8,Math.min(r.right-width,innerWidth-width-8))+'px';pop.style.top=(r.bottom+6)+'px'}
 $('symmetryPopover').addEventListener('beforetoggle',e=>{const open=e.newState==='open';$('symmetrySummary').setAttribute('aria-expanded',String(open));if(open){$('backgroundPopover').hidePopover();requestAnimationFrame(positionSymmetryPopover)}});
 
@@ -462,7 +474,7 @@ function setTedLuma(level){tedLuma=level;syncTedLuma()}
 function updateColorUI(){
  const name=inkLabel(colors.ink),backgroundName=inkLabel(colors.background);
  $('inkChip').style.background=colorHex('ink');$('backgroundChip').style.background=colorHex('background');
- $('backgroundKey').title='Background: '+backgroundName;$('backgroundKey').setAttribute('aria-label','Choose background color: '+backgroundName);
+ $('backgroundKey').title='Background: '+backgroundName;$('backgroundKeyName').textContent=backgroundName;$('backgroundKeyName').style.color=contrastOn(colorHex('background'));$('backgroundKey').setAttribute('aria-label','Choose background color: '+backgroundName);
  document.documentElement.style.setProperty('--art-ink',colorHex('ink'));document.documentElement.style.setProperty('--art-bg',colorHex('background'));
  $('backgroundName').textContent=inkLabel(colors.background);
  rebuildInkPalettes();
@@ -628,7 +640,7 @@ function syncMachineControls(){
  const ted=isTedMachine(workspaceMachine),vdc=isVdcMachine(workspaceMachine);
  $('workspaceMachine').value=workspaceMachine;$('workspacePalette').value=workspacePalette;$('workspaceCellAspect').value=workspaceCellAspect;
  $('displayPaletteField').hidden=ted||vdc;$('displayPaletteField').toggleAttribute('data-unavailable',ted||vdc);
- $('machineSummary').textContent=machineSummary(workspaceMachine,workspacePalette,workspaceCellAspect);syncProjectIdentity();commandSheet.syncChoices();
+ $('machineSummary').textContent=machineSummary(workspaceMachine,workspacePalette,workspaceCellAspect);$('machineShort').textContent=getMachine(workspaceMachine).shortLabel;syncProjectIdentity();commandSheet.syncChoices();
  const cellShapeNote=' Cell shape (Square or CRT) applies to the editor and to PNG, SVG, GIF, and video. Native programs stay hardware-true.';
  if(ted){
   $('machineHelp').textContent='System host: Plus/4 uses the TED character set and full TED drawing palette (121 colors). Native Plus/4 program/disk download is available; C64 color RAM export is not.'+cellShapeNote;
@@ -778,6 +790,8 @@ $('favoriteGlyph').onclick=()=>{if(typeof glyph!=='number')return;const i=favori
 function familyCodes(family){return familyGlyphCodes(family,recentGlyphs,favoriteGlyphs)}
 // Dock recent strip (redesign phase 3): six fixed slots holding the newest recent glyphs.
 const RECENT_STRIP_SLOTS=6;
+// The brush glyph key draws its glyph at this size (the canvas's width and height attributes).
+const BRUSH_PREVIEW_PX=40;
 let recentStripKey='';
 function drawRecentStrip(){
  const codes=rom?recentGlyphs.filter(g=>g[0]===0&&visibleGlyph(g[1])).slice(0,RECENT_STRIP_SLOTS).map(g=>g[1]):[];
@@ -1160,8 +1174,8 @@ function animationButtons(){
  $('motionPause').setAttribute('aria-pressed',String(monitorOn&&!animationPlaying));
  // A setting that cannot play keeps the monitor open with the reason under it (plan step 9).
  $('motionWarning').hidden=!monitorWarning;$('motionWarning').textContent=monitorWarning;$('motionMonitor').classList.toggle('blocked',!!monitorWarning);
- $('quickPlay').textContent=monitorPlaying?'❚❚':'▶';
- $('quickPlay').setAttribute('aria-pressed',String(monitorPlaying));$('quickPlay').setAttribute('aria-label',monitorPlaying?'Pause animation':'Play animation');
+ renderPlayKey(monitorPlaying);
+ $('quickPlay').setAttribute('aria-pressed',String(monitorPlaying));$('quickPlay').setAttribute('aria-label',monitorPlaying?STRIP_TEXT.pause:STRIP_TEXT.play);
  const dialogPreview=animationPreview&&previewTarget==='dialog';
  for(const id of ['motionPreview','c64Preview']){$(id).textContent=dialogPreview?'■ Stop preview':'▶ Play preview';$(id).setAttribute('aria-pressed',String(dialogPreview))}
  $('erase').disabled=animationPreview;
@@ -1424,13 +1438,13 @@ let tapEndpointsPref=prefs.tapEndpoints===true;
 const toolNames={picker:toolIcons.TOOL_WORDS.picker,fill:toolIcons.TOOL_WORDS.fill,line:toolIcons.TOOL_WORDS.line,rectangle:toolIcons.TOOL_WORDS.rectangle,select:toolIcons.TOOL_WORDS.select,text:toolIcons.TOOL_WORDS.text};
 const toolBar=document.createElement('div');toolBar.setAttribute('role','group');toolBar.setAttribute('aria-label','Drawing tools');toolBar.className='tool-keys';$('erase').after(toolBar);
 function setBrushKeys(next){brushGlyphOn=next.glyphOn;brushInkOn=next.inkOn;writeWorkspacePrefs(prefsPayload());refresh();setStatus('Brush: '+({both:'glyph and ink',glyph:'glyph only',ink:'ink only'})[currentBrushMode()])}
-const brushKeysUi=brushKeys.initBrushKeys({glyphKey:$('brushGlyphKey'),inkKey:$('brushInkKey'),getState:()=>({glyphOn:brushGlyphOn,inkOn:brushInkOn}),setState:setBrushKeys});
+const brushKeysUi=brushKeys.initBrushKeys({glyphKey:$('brushGlyphKey'),inkKey:$('brushInkKey'),getState:()=>({glyphOn:brushGlyphOn,inkOn:brushInkOn}),getValues:()=>({glyph:typeof glyph==='number'?'ID '+glyph:'',ink:inkLabel(colors.ink)}),setState:setBrushKeys});
 // Tool keys (redesign phase 2): every tool is a picture and a word, in one group. No tool has a menu.
 toolIcons.makeToolKey($('paint'),'paint').onclick=()=>setDrawingTool('paint');toolIcons.makeToolKey($('erase'),'erase');toolBar.append($('paint'),$('erase'));
 for(const name of Object.keys(toolNames)){const b=document.createElement('button');b.id='tool-'+name;b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>setDrawingTool(name);toolBar.append(toolIcons.makeToolKey(b,name))}
 // Rect style (owner decision D9): a visible two-way switch in a fixed dock slot. It stays in place and is dimmed unless Rect is selected.
 let rectFilled=prefs.rectFilled===true;
-$('backgroundKey').insertAdjacentHTML('afterend','<span id="rectStyle" class="rect-style" role="group" aria-label="Rectangle style"><button id="rectOutline" type="button">Outline</button><button id="rectFilled" type="button">Filled</button></span>');
+$('toolOptions').innerHTML='<span id="rectStyle" class="rect-style segmented vertical" role="group" aria-label="Rectangle style"><button id="rectOutline" type="button">Outline</button><button id="rectFilled" type="button">Filled</button></span>';
 function setRectFilled(filled){rectFilled=filled;writeWorkspacePrefs(prefsPayload());refresh();setStatus(filled?'Rect draws filled rectangles':'Rect draws outlines')}
 $('rectOutline').onclick=()=>setRectFilled(false);$('rectFilled').onclick=()=>setRectFilled(true);
 function floodFillAt(index,mode){
@@ -1474,7 +1488,7 @@ function updateToolPalette(){updateTextUI();const toolLock=animationPreview||!ro
  for(const name of Object.keys(toolNames)){const b=$('tool-'+name),on=drawingTool===name||(name==='select'&&['move','duplicate'].includes(drawingTool));b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);b.disabled=toolLock;b.setAttribute('aria-disabled',String(toolLock))}
  const paintOn=drawingTool==='paint';
  $('paint').setAttribute('aria-pressed',String(paintOn));$('paint').classList.toggle('active',paintOn);$('paint').toggleAttribute('disabled',toolLock);$('paint').setAttribute('aria-disabled',String(toolLock));
- brushKeysUi.refresh(toolLock);const rectOn=drawingTool==='rectangle'&&!toolLock;$('rectStyle').toggleAttribute('inert',!rectOn);$('rectStyle').classList.toggle('dimmed',!rectOn);$('rectOutline').setAttribute('aria-pressed',String(!rectFilled));$('rectFilled').setAttribute('aria-pressed',String(rectFilled));
+ brushKeysUi.refresh(toolLock);const rectOn=drawingTool==='rectangle'&&!toolLock;$('rectStyle').toggleAttribute('inert',!rectOn);$('toolOptions').closest('.dock-group').classList.toggle('slot-empty',!rectOn);$('rectOutline').setAttribute('aria-pressed',String(!rectFilled));$('rectFilled').setAttribute('aria-pressed',String(rectFilled));
 $('brushGlyphKey').classList.toggle('brush-part-off',!brushGlyphOn);$('brushInkKey').classList.toggle('brush-part-off',!brushInkOn);
  selectionBar.hidden=!selection||animationPreview;$('selectionInfo').textContent=selection?selection.w+' × '+selection.h+' selected':'';}
 function selectionData(){return {w:selection.w,h:selection.h,cells:Array.from({length:selection.w*selection.h},(_,i)=>grid[(selection.y+Math.floor(i/selection.w))*W+selection.x+i%selection.w]),inks:Array.from({length:selection.w*selection.h},(_,i)=>cellColors[(selection.y+Math.floor(i/selection.w))*W+selection.x+i%selection.w])}}
@@ -1517,6 +1531,7 @@ toolSession.attachToolListeners();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawingTool==='text'&&textOrigin&&!$('downloadDialog').open){$('cancelText').click();return}if(e.key==='Escape'&&(toolDrag||selection)){cancelToolDrag();selection=null;if(['move','duplicate'].includes(drawingTool))drawingTool='select';refresh();redraw()}});
 function editingShortcutTarget(){const el=document.activeElement;if(!el||el===document.body||el===document.documentElement)return false;if(el.isContentEditable)return true;if(el.tagName==='TEXTAREA'){if(el.id==='output')return false;return !el.readOnly}if(el.tagName==='SELECT')return true;if(el.tagName==='INPUT'){const type=(el.getAttribute('type')||'text').toLowerCase();if(!['button','checkbox','radio','submit','reset','range','color','hidden'].includes(type))return true}return $('downloadDialog').open||$('backgroundPopover').matches(':popover-open')||$('commandSheet').open}
 document.addEventListener('keydown',e=>{if(editingShortcutTarget())return;const mod=e.metaKey||e.ctrlKey;if(!mod)return;const key=e.key.toLowerCase();if(key==='z'&&!e.shiftKey){if($('undo').disabled)return;e.preventDefault();$('undo').click()}else if((key==='z'&&e.shiftKey)||key==='y'){if($('redo').disabled)return;e.preventDefault();$('redo').click()}});
+let zoomChoices=null;
 const stageView=canvasView.initCanvasView({
  frame,canvas,editorZoom:$('editorZoom'),zoomLevels:CANVAS_ZOOM_LEVELS,isCanvasZoom,
  getCanvasZoom:()=>canvasZoom,
@@ -1525,7 +1540,7 @@ const stageView=canvasView.initCanvasView({
  getGridContext:()=>({columns:W,rows:H,machine:workspaceMachine,cellAspect:workspaceCellAspect}),
  cellAspectUnits,
  redraw,
- updateDrawingHint:()=>updateDrawingHint(),
+ updateDrawingHint:()=>{updateDrawingHint();zoomChoices?.sync()},
  getAnimationPreview:()=>animationPreview,
  onCancelStroke:()=>cancelStroke(),
  setUnit:(u)=>{unit=u},
@@ -1588,7 +1603,7 @@ function updateDrawingHint(){
  updateToolPalette();
  $('stageHint').textContent=stageHint.buildDrawingHintText(drawingHintState());
 }
-function refresh(){updateDrawingHint();updateSymmetryChrome();updateWholeDrawingActions();updateReplaceGlyphUI();$('hiddenGlyph').hidden=typeof glyph!=='number'||!!palette.querySelector('button[data-g="'+glyph+'"]');const preview=$('glyphPreview').getContext('2d');preview.clearRect(0,0,24,24);preview.fillStyle=colorHex('ink');if(erasing){preview.font='20px sans-serif';preview.fillText('⌫',0,20)}else if(typeof glyph==='number')romCanvasGlyph(preview,glyph,0,0,24);for(const b of palette.querySelectorAll('button')){const active=b.dataset.g===String(glyph)&&!erasing;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))}$('erase').classList.toggle('active',erasing);$('erase').setAttribute('aria-pressed',String(erasing));$('paint').setAttribute('aria-pressed',String(drawingTool==='paint'));const favorite=typeof glyph==='number'&&favoriteGlyphs.some(g=>g[0]===0&&g[1]===glyph);$('favoriteGlyph').setAttribute('aria-pressed',String(favorite));$('favoriteGlyph').textContent=favorite?'★':'☆';$('favoriteGlyph').setAttribute('aria-label',favorite?'Remove selected glyph from favorites':'Add selected glyph to favorites');$('quickglyph').textContent=erasing?'⌫':typeof glyph==='number'?'#'+glyph:glyph;drawRecentStrip();clearTimeout(saveTimer);saveTimer=setTimeout(autosave,250);}
+function refresh(){updateDrawingHint();updateSymmetryChrome();updateWholeDrawingActions();updateReplaceGlyphUI();$('hiddenGlyph').hidden=typeof glyph!=='number'||!!palette.querySelector('button[data-g="'+glyph+'"]');const preview=$('glyphPreview').getContext('2d');preview.clearRect(0,0,BRUSH_PREVIEW_PX,BRUSH_PREVIEW_PX);preview.fillStyle=colorHex('ink');if(erasing){preview.font='32px sans-serif';preview.fillText('⌫',2,32)}else if(typeof glyph==='number')romCanvasGlyph(preview,glyph,0,0,BRUSH_PREVIEW_PX);for(const b of palette.querySelectorAll('button')){const active=b.dataset.g===String(glyph)&&!erasing;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))}$('erase').classList.toggle('active',erasing);$('erase').setAttribute('aria-pressed',String(erasing));$('paint').setAttribute('aria-pressed',String(drawingTool==='paint'));const favorite=typeof glyph==='number'&&favoriteGlyphs.some(g=>g[0]===0&&g[1]===glyph);$('favoriteGlyph').setAttribute('aria-pressed',String(favorite));$('favoriteGlyph').textContent=favorite?'★':'☆';$('favoriteGlyph').setAttribute('aria-label',favorite?'Remove selected glyph from favorites':'Add selected glyph to favorites');$('quickglyph').textContent=erasing?'⌫':typeof glyph==='number'?'#'+glyph:glyph;drawRecentStrip();clearTimeout(saveTimer);saveTimer=setTimeout(autosave,250);}
 $('sym').onchange=()=>{$('symmetryPopover').hidePopover();refresh();autosave()};
 $('symMirror').onchange=()=>{refresh();autosave()};
 $('erase').onclick=()=>setDrawingTool('erase');
@@ -1762,17 +1777,17 @@ function applyProjectName(data){
  $('projectFilename').removeAttribute('aria-invalid');
  writeStoredProjectStem(stem);syncProjectIdentity();
 }
-function setSaveStatus(state,fullText,compactText){
+function setSaveStatus(state,fullText){
  const el=$('saveStatus');
  el.dataset.state=state;
- el.title=fullText;
- el.setAttribute('aria-label',fullText);
- el.querySelector('.save-status-full').textContent=fullText;
- el.querySelector('.save-status-compact').textContent=compactText;
- const icon=el.querySelector('.save-status-icon');
- if(icon)icon.textContent=state==='failed'?'!':'✓';
+ // The hidden live region announces a change of state; repeating the same words would be noise.
+ if(el.textContent!==fullText)el.textContent=fullText;
+ const mark=$('saveMark'),failed=state==='failed';
+ mark.dataset.state=state;
+ mark.setAttribute('aria-label',failed?STRIP_TEXT.notSaved:STRIP_TEXT.saved);
+ if(failed)mark.textContent=STRIP_TEXT.notSaved;else mark.innerHTML=SAVED_MARK_SVG;
 }
-function autosave(){if(!initialized)return;try{localStorage.setItem(PROJECT_KEY,JSON.stringify(projectData()));setSaveStatus('saved','Saved on this device','Saved');$('saveFailure').hidden=true}catch{setSaveStatus('failed','Not saved — download a project backup','Not saved');$('saveFailure').hidden=false;setStatus('Autosave unavailable; download JSON to keep your work')}}
+function autosave(){if(!initialized)return;try{localStorage.setItem(PROJECT_KEY,JSON.stringify(projectData()));setSaveStatus('saved',STRIP_TEXT.savedFull);$('saveFailure').hidden=true}catch{setSaveStatus('failed',STRIP_TEXT.notSavedFull);$('saveFailure').hidden=false;setStatus('Autosave unavailable; download JSON to keep your work')}}
 function applyProject(data){
  stopAnimation();
  // Missing machine/palette: keep the current workspace host (do not force C64 / Pepto).
@@ -2011,7 +2026,7 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
 $('motionTray').inert=true;$('glyphPicker').inert=true;$('glyphToggle').disabled=true;canvas.style.pointerEvents='none';
 try{await loadBuiltinGlyphs();glyph=64;updateSourceInfo()}catch{updateSourceInfo();setStatus('C64 glyphs unavailable. Reload glyphs to resume drawing.')}
 try{const saved=JSON.parse(localStorage.getItem(PROJECT_KEY));if(saved){validateProject(saved,{fallbackMachine:workspaceMachine});applyProject(saved);setStatus('Autosaved project restored'+(!rom&&grid.some(g=>typeof g==='number')?'; reload C64 glyphs to render codes':''))}}catch{setStatus('Saved draft could not be restored; load a JSON backup')}
-stageView.populateZoomSelect();stageView.attachWheelAndPan();
+stageView.populateZoomSelect();zoomChoices=zoomChoicesModule.initZoomChoices({select:$('editorZoom'),button:$('zoomButton'),popover:$('zoomPopover'),namePrefix:STRIP_TEXT.zoomName});stageView.attachWheelAndPan();
 $('leftHanded').checked=leftHanded;$('leftHanded').onchange=()=>{leftHanded=$('leftHanded').checked;applyLeftHanded();writeWorkspacePrefs(prefsPayload());setStatus(leftHanded?'Tools on the right':'Tools on the left')};
 $('centerGuides').checked=centerGuidesEnabled;$('centerGuides').onchange=()=>{centerGuidesEnabled=$('centerGuides').checked;writeWorkspacePrefs(prefsPayload());redraw()};
 $('showAlphanumerics').checked=false;syncMachineControls();updateAnimationOptions();updateColorUI();updateCanvasViewChrome();initialized=true;autosave();$('glyphPicker').inert=false;$('glyphToggle').disabled=false;$('motionTray').inert=false;canvas.style.pointerEvents='';document.querySelector('.app').dataset.ready='true';drawPalette();requestAnimationFrame(fit);

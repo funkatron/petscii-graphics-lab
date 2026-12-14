@@ -38,8 +38,9 @@ test('phone text entry remains reachable after the viewport shrinks',async({page
 test('short landscape gives idle space to artwork and shows selection actions without resizing the canvas',async({page},info)=>{
  await page.setViewportSize({width:568,height:320});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();await loadProject(page,project([160,'','',''],2,2));await ui(page,'#paint');
  await expect(page.locator('.selection-dock')).toBeHidden();const canvas=page.locator('#canvas');
- const legacy=await page.addStyleTag({content:'#stageHint{position:static!important;width:auto!important;height:auto!important;min-height:1.6em!important;margin:0!important;clip-path:none!important;white-space:normal!important}'});
- const oldHeight=(await canvas.boundingBox()).height;await legacy.evaluate(e=>e.remove());await expect.poll(async()=>(await canvas.boundingBox()).height).toBeGreaterThan(oldHeight);
+ // The tool hint lives in the top strip now, so no line of words takes height from the picture.
+ await expect(page.locator('header #stageHint')).toHaveCount(1);await expect(page.locator('.stage #stageHint')).toHaveCount(0);
+ expect((await page.locator('header').boundingBox()).height).toBeLessThanOrEqual(53);
  await ui(page,'#tool-select');await expect(page.locator('.selection-dock')).toBeHidden();const b=await canvas.boundingBox();await page.mouse.move(b.x+b.width/4,b.y+b.height/4);await page.mouse.down();await page.mouse.move(b.x+b.width*3/4,b.y+b.height*3/4);await page.mouse.up();
  await expect(page.locator('#selectionInfo')).toHaveText('2 × 2 selected');await expect(page.locator('#deselect')).toBeInViewport();expect((await canvas.boundingBox()).height).toBe(b.height);
  await ui(page,'#deselect');await ui(page,'#paint');await expect(page.locator('.selection-dock')).toBeHidden();await info.attach('compact-phone-landscape',{body:await page.screenshot(),contentType:'image/png'});

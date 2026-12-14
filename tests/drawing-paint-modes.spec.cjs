@@ -70,8 +70,9 @@ test('the brush can never have both keys off', async ({page}) => {
   await expect(glyphKey).toHaveAttribute('aria-pressed', 'true');
   await expect(inkKey).toHaveAttribute('aria-pressed', 'true');
   await glyphKey.click();
-  await expect(glyphKey.locator('.brush-key-state')).toHaveText('Off');
-  await expect(inkKey.locator('.brush-key-state')).toHaveText('On');
+  // The keys no longer print On and Off; aria-pressed and the fill carry the state.
+  await expect(glyphKey).toHaveAttribute('aria-pressed','false');
+  await expect(inkKey).toHaveAttribute('aria-pressed','true');
   // Turning off the only lit key lights the other one.
   await inkKey.click();
   await expect(inkKey).toHaveAttribute('aria-pressed', 'false');

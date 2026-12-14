@@ -30,7 +30,7 @@ test('holding Space and dragging pans a zoomed canvas without drawing',async({pa
  await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
  await loadProject(page,project(Array(256).fill(''),16,16));
  const before=await download(page,'#saveProject');
- await page.locator('#editorZoom').selectOption({index:(await page.locator('#editorZoom option').count())-1});
+ await ui(page,'#editorZoom','selectOption',await page.locator('#editorZoom option').last().getAttribute('value'));
  const frame=page.locator('#frame');await expect.poll(()=>frame.evaluate(f=>f.scrollWidth>f.clientWidth)).toBe(true);
  const start=await frame.evaluate(f=>[f.scrollLeft,f.scrollTop]);
  const b=await frame.boundingBox();

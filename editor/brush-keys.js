@@ -45,9 +45,19 @@ const KEY_TEXT = Object.freeze({
   ink: { on: 'Brush puts down the ink', off: 'Brush keeps each cell’s ink' },
 });
 
-/** Accessible name and tooltip for one key. */
+/** What one key does now, in a sentence. Shown as the key's tooltip. */
 export function keyLabel(key, on) {
   return KEY_TEXT[key][on ? 'on' : 'off'];
+}
+
+const KEY_NAME = Object.freeze({
+  glyph: { bare: 'Glyph', withValue: (value) => `Glyph: ${value}` },
+  ink: { bare: 'Ink', withValue: (value) => `Ink: ${value}` },
+});
+
+/** Accessible name: the part and what is loaded, for example "Ink: Light blue". `aria-pressed` carries on or off. */
+export function keyName(key, value = '') {
+  return value ? KEY_NAME[key].withValue(value) : KEY_NAME[key].bare;
 }
 
 /**
@@ -56,24 +66,24 @@ export function keyLabel(key, on) {
  * @param {HTMLButtonElement} options.inkKey
  * @param {() => {glyphOn: boolean, inkOn: boolean}} options.getState
  * @param {(next: {glyphOn: boolean, inkOn: boolean}) => void} options.setState
+ * @param {() => {glyph: string, ink: string}} [options.getValues] Names of the loaded glyph and ink
  */
-export function initBrushKeys({ glyphKey, inkKey, getState, setState }) {
+export function initBrushKeys({ glyphKey, inkKey, getState, setState, getValues = () => ({ glyph: '', ink: '' }) }) {
   const keys = { glyph: glyphKey, ink: inkKey };
 
-  function paintKey(key, on, locked) {
+  function paintKey(key, on, locked, value) {
     const button = keys[key];
     button.setAttribute('aria-pressed', String(on));
-    button.setAttribute('aria-label', keyLabel(key, on));
+    button.setAttribute('aria-label', keyName(key, value));
     button.title = keyLabel(key, on);
-    // The key also shows its preview and its word; only the state text changes.
-    button.querySelector('.brush-key-state').textContent = on ? 'On' : 'Off';
     button.disabled = locked;
   }
 
   function refresh(locked = false) {
     const state = getState();
-    paintKey('glyph', state.glyphOn, locked);
-    paintKey('ink', state.inkOn, locked);
+    const values = getValues();
+    paintKey('glyph', state.glyphOn, locked, values.glyph);
+    paintKey('ink', state.inkOn, locked, values.ink);
   }
 
   glyphKey.addEventListener('click', () => setState(toggleKey(getState(), 'glyph')));

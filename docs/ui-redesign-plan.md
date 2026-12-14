@@ -454,6 +454,8 @@ Physical iPad steps are in the [device checklist](physical-device-checklist.md#p
 4. **Review** the three machine themes at both iPad sizes and attach screenshots.
 5. **Spacing, white space, toggle states, icons and per-theme checks:** see [roadmap → UI review and cleanup](roadmap.md#ui-review-and-cleanup--open).
 
+**Visual pass done (0.43.0).** The design system (tokens, borderless controls, IBM Plex, the 53 px strip, the labelled dock and the tool-options slot) is built as described in the [design-system implementation plan](design-system-implementation-plan.md). Differences from that plan are listed at its end.
+
 ## Saved keys added by this plan
 
 | Storage key | New fields | Phase | Default when missing |
