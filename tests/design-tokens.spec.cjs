@@ -40,3 +40,37 @@ for(const id of Object.keys(THEMES)){
   await expect(page.locator('.tool-key[aria-pressed=true]')).toHaveCSS('background-color',rgb(theme.accent));
  });
 }
+
+const FLAT_CONTROLS=['#commandsButton','#undo','#paint','#tool-fill','#brushGlyphKey','#openAnimationSettings'];
+for(const id of ['c64c','dark']){
+ test('theme '+id+' controls carry no border or shadow; fill alone shows the role',async({page})=>{
+  await openTheme(page,id);
+  for(const selector of FLAT_CONTROLS){
+   const control=page.locator(selector);
+   await expect(control,selector).toHaveCSS('border-top-width','0px');
+   await expect(control,selector).toHaveCSS('box-shadow','none');
+  }
+  await page.locator('#glyphToggle').click();
+  const tab=page.locator('#glyphFamilyTabs [role=tab]:not([aria-selected=true])').first();
+  await expect(tab).toHaveCSS('border-top-width','0px');
+  await expect(tab).toHaveCSS('box-shadow','none');
+ });
+
+ test('theme '+id+' toggles that are on take the on fill, and focus shows a 2px outline',async({page})=>{
+  const theme=await openTheme(page,id);
+  const grid=page.locator('.stage-view-guides');
+  if(!await page.locator('#centerGuides').isChecked())await page.locator('#centerGuides').check({force:true});
+  await expect(grid).toHaveCSS('background-color',rgb(theme.controlOn));
+  await expect(grid).toHaveCSS('color',rgb(theme.textOn));
+  await page.locator('#symmetrySummary').click();
+  await page.locator('#sym').selectOption('horizontal');
+  await page.keyboard.press('Escape');
+  const symmetry=page.locator('#symmetrySummary');
+  await expect(symmetry).toHaveCSS('background-color',rgb(theme.controlOn));
+  await expect(symmetry).toHaveCSS('color',rgb(theme.textOn));
+  await page.locator('#commandsButton').focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#commandsButton')).toHaveCSS('outline-width','2px');
+ });
+}

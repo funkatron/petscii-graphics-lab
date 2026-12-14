@@ -13,7 +13,7 @@
 }
 
 /* Top strip: one fixed row. Canvas view controls sit in the middle; the message slot takes the spare width. */
-header{height:var(--top-strip-height);min-height:var(--top-strip-height);box-sizing:border-box;flex-wrap:nowrap;padding:0 8px;column-gap:6px;row-gap:0;border-top-width:2px;border-bottom-width:2px}
+header{height:var(--top-strip-height);min-height:var(--top-strip-height);box-sizing:border-box;flex-wrap:nowrap;padding:0 8px;column-gap:6px;row-gap:0}
 header .header-project,header .header-actions{margin-inline-start:0;padding-inline-start:6px;flex-wrap:nowrap;gap:6px;flex:none}
 header .header-brand{flex:none}
 /* Commands (redesign phase 5): the one way in to every occasional command. */
@@ -21,14 +21,13 @@ header .header-brand{flex:none}
 #commandsButton svg{flex:none}
 /* Animation settings key beside Play. */
 #openAnimationSettings{gap:6px;padding-inline:10px}
-#openAnimationSettings[aria-expanded=true]{background:var(--sym-summary-on-bg);color:var(--sym-summary-on-fg);border-color:var(--sym-summary-on-border)}
 /* Project name and machine: one button that opens Rename. The name is cut short rather than pushing the strip. */
 header .header-project{min-width:0;flex:0 1 auto}
 .project-identity{min-width:0;max-width:min(300px,26vw);gap:6px;padding-inline:10px;font-size:.8rem;justify-content:flex-start!important}
 .project-identity .project-name-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .project-identity .machine-summary{flex:none;opacity:.8;white-space:nowrap}
 .project-identity .machine-summary::before{content:"·";margin-inline-end:6px}
-.strip-view{position:relative;display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0;height:44px;padding-inline-start:6px;border-inline-start:1px solid color-mix(in srgb,var(--case-seam) 70%,transparent)}
+.strip-view{position:relative;display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0;height:44px;padding-inline-start:6px}
 .strip-view #dimensions{flex:none;font-size:.72rem;white-space:nowrap}
 .strip-view #status{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .strip-view .stage-canvas-view{flex:none;gap:6px}
@@ -73,7 +72,6 @@ header .header-project{min-width:0;flex:0 1 auto}
 
 /* Stage: the picture takes everything except one fixed hint line. */
 .stage{position:relative;padding:4px;gap:2px;border-left:0}
-.canvas-frame{padding:0;border-width:4px;border-radius:8px;box-shadow:0 0 0 1px var(--panel-well-border),inset 0 3px 8px #000b}
 #stageHint{flex:none;height:var(--stage-hint-height);min-height:0;line-height:var(--stage-hint-height);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 /* Selection actions float beside the selection. Text entry covers the view controls in the top strip while Text is active. */
 .selection-dock{position:absolute;z-index:4;left:0;top:0;height:auto;max-width:100%;overflow-x:auto;overflow-y:hidden;border-radius:9px;box-shadow:0 4px 14px #0007}
@@ -93,14 +91,14 @@ header .header-project{min-width:0;flex:0 1 auto}
    Unpinned, it overlays the bottom of the stage cell and the picture stays put.
    Pinned, .layout.tray-pinned gives it its own row and the picture refits above it.
    The tray is the only scroller; the palette inside it never scrolls on its own. */
-.glyph-picker{position:relative;inset:auto;grid-column:2;grid-row:1;justify-self:stretch;align-self:end;width:auto;height:var(--tray-height);min-height:0;margin:0;padding:0 10px 10px;box-sizing:border-box;border:1px solid var(--case-edge);border-bottom:0;border-radius:12px 12px 0 0;z-index:7;box-shadow:0 -8px 30px #0008;flex:none;scroll-padding-top:64px}
+.glyph-picker{position:relative;inset:auto;grid-column:2;grid-row:1;justify-self:stretch;align-self:end;width:auto;height:var(--tray-height);min-height:0;margin:0;padding:0 10px 10px;box-sizing:border-box;border:0;border-radius:var(--radius-xl) var(--radius-xl) 0 0;z-index:7;box-shadow:0 -8px 30px #0008;flex:none;scroll-padding-top:64px}
 .app.left-handed .glyph-picker{grid-column:1}
 .layout.tray-pinned{grid-template-rows:minmax(0,1fr) var(--tray-height)}
 .layout.tray-pinned #toolRail{grid-row:1/3}
 .layout.tray-pinned .glyph-picker,.layout.tray-pinned .motion-tray{grid-row:2;box-shadow:none}
 /* Motion tray (redesign phase 6b): the animation settings rise like the glyph tray; one tray is open at a time.
    Pin and Close float over the right end of the Animation heading and stay there while the settings scroll. */
-.motion-panel.motion-tray{position:relative;inset:auto;grid-column:2;grid-row:1;justify-self:stretch;align-self:end;width:auto;height:var(--tray-height);min-height:0;margin:0;padding:0 10px 10px;box-sizing:border-box;border:1px solid var(--case-edge);border-bottom:0;border-radius:12px 12px 0 0;z-index:7;box-shadow:0 -8px 30px #0008;overflow-y:auto;overscroll-behavior:contain;transition:none}
+.motion-panel.motion-tray{position:relative;inset:auto;grid-column:2;grid-row:1;justify-self:stretch;align-self:end;width:auto;height:var(--tray-height);min-height:0;margin:0;padding:0 10px 10px;box-sizing:border-box;border:0;border-radius:var(--radius-xl) var(--radius-xl) 0 0;z-index:7;box-shadow:0 -8px 30px #0008;overflow-y:auto;overscroll-behavior:contain;transition:none}
 .motion-panel.motion-tray[hidden]{display:none}
 .app.left-handed .motion-panel.motion-tray{grid-column:1}
 .motion-tray-bar{position:sticky;top:0;z-index:2;height:0;display:flex;justify-content:flex-end;gap:6px;overflow:visible}
@@ -112,7 +110,6 @@ header .header-project{min-width:0;flex:0 1 auto}
 .motion-tray #animationDetails>.group-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;align-items:start}
 .motion-tray #animationDetails>.group-body>*{margin:0}
 .motion-tray #animationDetails>.group-body>#animationWarning,.motion-tray #animationDetails>.group-body>.help-disclosure{grid-column:1/-1}
-#motionPin[aria-pressed=true]{background:var(--key-active);color:var(--text-on-accent);border-color:var(--key-active-edge);box-shadow:var(--key-pressed-shadow)}
 /* Choice rows: buttons for the common values, backed by the selects that animationSettings() reads. */
 .motion-choices{display:flex;flex-wrap:wrap;gap:6px}
 .motion-choices:empty{display:none}
@@ -131,7 +128,7 @@ header .header-project{min-width:0;flex:0 1 auto}
 .tray-bar>button{flex:none}
 
 /* Brush dock: brush keys, recent glyphs, All glyphs, every ink, Background, Rect style. */
-#brushDock{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;padding:5px 8px;box-sizing:border-box;overflow:hidden;border-bottom:0}
+#brushDock{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;padding:5px 8px;box-sizing:border-box;overflow:hidden;background:var(--bg-dock)}
 .brush-key,.dock-key{flex:none;width:var(--dock-key-width);min-width:var(--dock-key-width);height:var(--dock-key-height);min-height:0;padding:4px 2px!important;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.72rem;line-height:1.1;font-weight:600;white-space:nowrap}
 #backgroundKey{width:76px;min-width:76px}
 .brush-key #glyphPreview{width:32px;height:32px;image-rendering:pixelated;flex:none}
@@ -140,7 +137,7 @@ header .header-project{min-width:0;flex:0 1 auto}
 .brush-part-off #glyphPreview,.brush-part-off .color-chip{opacity:.3}
 .dock-key svg{width:26px;height:26px;flex:none}
 .recent-strip{flex:none;display:grid;grid-template-columns:repeat(3,var(--dock-swatch));grid-auto-rows:var(--dock-swatch);gap:0}
-.recent-glyph{width:var(--dock-swatch);min-width:0;height:var(--dock-swatch);min-height:0;padding:0!important;display:grid;place-items:center;border-radius:0!important;transform:none!important}
+.recent-glyph{width:var(--dock-swatch);min-width:0;height:var(--dock-swatch);min-height:0;padding:0!important;display:grid;place-items:center;border-radius:0!important}
 .recent-glyph canvas{width:28px;height:28px;image-rendering:pixelated;background:#000}
 .recent-glyph:disabled canvas{opacity:.25}
 .color-grid.dock-inks{flex:none;grid-template-columns:repeat(8,var(--dock-swatch));grid-auto-rows:var(--dock-swatch);margin:0}
@@ -148,7 +145,7 @@ header .header-project{min-width:0;flex:0 1 auto}
 .color-grid.dock-inks button[hidden]{display:none}
 .ted-luma{flex:none;display:grid;grid-template-columns:repeat(4,32px);grid-auto-rows:var(--dock-swatch);gap:0}
 .ted-luma[hidden]{display:none}
-.ted-luma button{min-width:0;min-height:0;padding:0!important;border-radius:0!important;transform:none!important;font-size:.72rem;font-weight:700}
+.ted-luma button{min-width:0;min-height:0;padding:0!important;border-radius:0!important;font-size:.72rem;font-weight:700}
 #brushDock .rect-style{margin-left:0;flex:none}
 #brushDock .rect-style>button{min-height:var(--dock-key-height)}
 #backgroundPopover{inset:auto;top:auto}
@@ -233,13 +230,13 @@ header .header-project{min-width:0;flex:0 1 auto}
 .command-sheet{width:min(1240px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);height:auto;margin:auto;padding:0;box-sizing:border-box;border-radius:14px;overflow:hidden;display:none}
 .command-sheet[open]{display:flex;flex-direction:column}
 .command-sheet::backdrop{background:#0009}
-.command-sheet-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--case-edge);flex:none}
+.command-sheet-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex:none}
 .command-sheet-bar h2{margin:0;font-size:1rem;flex:none}
 #commandFilter{flex:1 1 220px;min-width:0;max-width:360px;height:40px;min-height:40px;padding:0 10px;box-sizing:border-box;border-radius:9px;border:1px solid var(--select-border);background:var(--surface-field);color:var(--text);font-size:.9rem}
 #commandFilterEmpty{margin:0;flex:1 1 auto}
 #commandSheetClose{margin-inline-start:auto;flex:none;font-weight:600}
 .command-columns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;overflow-y:auto;overscroll-behavior:contain;min-height:0}
-.command-column{min-width:0;padding:8px 10px 12px;border-inline-start:1px solid color-mix(in srgb,var(--case-edge) 60%,transparent)}
+.command-column{min-width:0;padding:8px 10px 12px;border-inline-start:1px solid var(--line)}
 .command-column:first-child{border-inline-start:0}
 .command-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;margin:0 0 4px}
 .command-heading h3{margin:0;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
@@ -247,7 +244,8 @@ header .header-project{min-width:0;flex:0 1 auto}
 .command-group[hidden]{display:none}
 .command-group h4{margin:4px 2px 2px;font-size:.72rem;font-weight:600;color:var(--text-muted)}
 .command-group-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.command-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:40px;min-height:40px;margin:0 0 2px;padding:0 8px!important;box-sizing:border-box;text-align:start;font-size:.84rem;border-radius:8px;justify-content:flex-start;cursor:pointer;transform:none!important}
+.command-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:40px;min-height:40px;margin:0 0 2px;padding:0 8px!important;box-sizing:border-box;text-align:start;font-size:.84rem;border-radius:var(--radius-lg);justify-content:flex-start;cursor:pointer;background:transparent}
+.command-row:where(:hover),.command-row[aria-expanded=true]{background:var(--bg-control)}
 .command-row[hidden]{display:none!important}
 .command-row .command-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .command-row .command-value{flex:0 1 auto;min-width:0;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.74rem;color:var(--text-muted)}
@@ -255,12 +253,12 @@ header .header-project{min-width:0;flex:0 1 auto}
 .command-row[aria-expanded=true] .command-chevron{transform:rotate(90deg)}
 .command-choice .command-state{flex:none;font-size:.7rem;font-weight:700;visibility:hidden}
 .command-choice[aria-pressed=true] .command-state{visibility:visible}
-.command-toggle{border:1px solid var(--case-edge);background:var(--case-raised);color:var(--case-text)}
-.command-toggle input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;flex:none;display:grid;place-items:center;border:2px solid var(--case-edge);border-radius:5px;background:var(--surface-field)}
-.command-toggle input:checked{background:var(--key-active);border-color:var(--key-active-edge)}
+.command-toggle{color:var(--text)}
+.command-toggle input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;flex:none;display:grid;place-items:center;border:2px solid var(--line-strong);border-radius:5px;background:var(--bg-sheet)}
+.command-toggle input:checked{background:var(--accent);border-color:var(--accent)}
 .command-toggle input:checked::after{content:"";width:6px;height:11px;margin-top:-2px;border:solid var(--text-on-accent);border-width:0 3px 3px 0;transform:rotate(45deg)}
-.command-toggle input:focus-visible{outline:3px solid var(--ui-focus-border);outline-offset:2px}
-.command-form{margin:2px 0 8px;padding:8px;border:1px solid var(--panel-well-border);border-radius:8px;background:var(--surface-well)}
+.command-toggle input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.command-form{margin:2px 0 8px;padding:8px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel)}
 .command-form[hidden]{display:none}
 .command-form fieldset{border:0;margin:0;padding:0;min-width:0}
 .command-form .row{display:flex;gap:6px;flex-wrap:wrap}
@@ -287,7 +285,7 @@ header .header-project{min-width:0;flex:0 1 auto}
 #replaceInkForm .note{margin:6px 0 0}
 /* Motion monitor: the animation plays in the stage's lower corner while the canvas stays editable.
    It floats over the stage (never takes layout width), above the canvas and below Animation settings (z-index 9). */
-.motion-monitor{position:absolute;right:8px;bottom:calc(var(--stage-hint-height) + 10px);z-index:6;width:min(260px,32%);display:grid;gap:4px;padding:6px;border:1px solid var(--case-edge);border-radius:10px;background:var(--surface-panel);color:var(--text);box-shadow:0 6px 20px #0008}
+.motion-monitor{position:absolute;right:8px;bottom:calc(var(--stage-hint-height) + 10px);z-index:6;width:min(260px,32%);display:grid;gap:4px;padding:6px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel);color:var(--text);box-shadow:0 6px 20px #0008}
 .motion-monitor[hidden]{display:none}
 #motionMonitorButton{display:block;width:100%;min-height:0;padding:0!important;border:0;border-radius:4px;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
 #motionMonitorCanvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}

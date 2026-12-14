@@ -83,14 +83,16 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
   const style=getComputedStyle(el);
   const canvas=el.querySelector('canvas');
   return {
-   keyToken:root.getPropertyValue('--glyph-key-bg').trim(),
-   backgroundImage:style.backgroundImage,
+   panel:root.getPropertyValue('--bg-panel').trim(),
+   background:style.backgroundColor,
+   borderWidth:style.borderTopWidth,
    filter:canvas?getComputedStyle(canvas).filter:''
   };
  });
- expect(plus4Glyph.keyToken).toContain('#4a4a4a');
- expect(plus4Glyph.backgroundImage).toMatch(/linear-gradient/i);
- expect(plus4Glyph.backgroundImage.toLowerCase()).toContain('rgb(74, 74, 74)');
+ // Glyph keys are flat panel-coloured beds with no border.
+ expect(plus4Glyph.panel).toBe('#3a3a3a');
+ expect(plus4Glyph.background).toBe('rgb(58, 58, 58)');
+ expect(plus4Glyph.borderWidth).toBe('0px');
  expect(plus4Glyph.filter==='none'||plus4Glyph.filter==='').toBeTruthy();
  await testInfo.attach('theme-plus4-glyphs-'+testInfo.project.name,{
   body:await page.screenshot({animations:'disabled',fullPage:true}),
@@ -109,10 +111,8 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
  const c128Accent=await page.evaluate(()=>{
   const root=getComputedStyle(document.documentElement);
   return {
-   keyActive:root.getPropertyValue('--key-active').trim(),
-   keyEdge:root.getPropertyValue('--key-active-edge').trim(),
-   caseHighlight:root.getPropertyValue('--case-highlight').trim(),
-   textOnAccent:root.getPropertyValue('--text-on-accent').trim(),
+   keyActive:root.getPropertyValue('--accent').trim(),
+   textOnAccent:root.getPropertyValue('--on-accent').trim(),
    paint:getComputedStyle(document.querySelector('#paint[aria-pressed=true]')||document.querySelector('#paint')).backgroundColor
   };
  });
@@ -120,14 +120,12 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
  const c128Pressed=await page.evaluate(()=>{
   const paint=getComputedStyle(document.querySelector('#paint'));
   return {
-   keyActive:getComputedStyle(document.documentElement).getPropertyValue('--key-active').trim(),
+   keyActive:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
    paintBg:paint.backgroundColor,
    paintColor:paint.color
   };
  });
  expect(c128Accent.keyActive).toBe('#4f7a34');
- expect(c128Accent.keyEdge).toBe('#6a8a4a');
- expect(c128Accent.caseHighlight).toBe('#4f7a34');
  expect(c128Accent.textOnAccent).toBe('#ffffff');
  expect(c128Pressed.keyActive).toBe('#4f7a34');
  expect(c128Pressed.paintBg).toMatch(/rgb\(\s*79,\s*122,\s*52\s*\)/);
