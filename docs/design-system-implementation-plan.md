@@ -139,6 +139,7 @@
    | Actions | everything else | `bg-control` (rule 1) | none |
 
    - Toggles never get a ring.
+   - **Segmented groups** (Animation with Play, Undo with Redo, the Rect style pair) are 2 px apart with only their outer corners rounded, and every segment has a fill. Add one `.segmented` helper class for the gap and corner rules.
    - Play is the one exception: `#quickPlay` is always `background:var(--accent);color:var(--on-accent)`.
 
 3. **Remove these everywhere:**
@@ -301,10 +302,11 @@ Fix those assertions to the new tokens. Do not delete them.
    | `.tool-key` | 68 × 60, gap 3px |
    | Icon | 24px, stroke 1.9 |
    | Word | 12px/500 |
-   | Undo and Redo | 68 × 44 |
+   | Undo and Redo | 68 × 44 each, one vertical segmented group (see below) |
 
 2. Set `#toolRail{padding:8px 3px 8px 4px;gap:var(--space-1);background:var(--bg-panel);border-inline-end:1px solid var(--line)}`. In left-handed mode it mirrors to `padding-inline`.
-3. Keep the short-screen rule (`max-height:760px` gives 48px keys) and the phone rule as they are.
+3. Undo and Redo form one vertical segmented group, as Edward asked on 2026-12-14: `#toolRail .recovery-group{gap:2px}`; Undo gets `border-end-start-radius:0;border-end-end-radius:0`, Redo gets `border-start-start-radius:0;border-start-end-radius:0`. In the portrait rail row they join side by side instead, with the inline radii.
+4. Keep the short-screen rule (`max-height:760px` gives 48px keys) and the phone rule as they are.
 
 **Tests:** `tests/workspace.spec.cjs`: tool keys are 68 × 60 and sit 4px from the rail's outer edge, in both handed modes.
 
@@ -360,7 +362,8 @@ Fix those assertions to the new tokens. Do not delete them.
 
 7. **Tool-options slot.**
    - Replace the inserted `#rectStyle` with a fixed `<div id="toolOptions" class="tool-options">`, 76 × 84, placed after Background in the markup.
-   - `#rectStyle` lives inside it as two stacked 40px set buttons, "Outline" and "Filled", with `aria-pressed`.
+   - `#rectStyle` lives inside it as a vertical segmented group, as Edward asked on 2026-12-14: two stacked 40px set buttons, "Outline" and "Filled", 2 px apart, with `aria-pressed`. The top one has only its top corners rounded and the bottom one only its bottom corners.
+   - In a segmented group every segment is filled, so the group reads as one shape: the unselected segment is `bg-control` and the selected one is `accent`. This is the one place a set member rests on a fill.
    - When Rect is not current, set `#rectStyle` to `visibility:hidden` and `inert`. The slot keeps its footprint, so nothing moves. This is the "deliberate empty placeholder" that AGENTS.md allows.
    - Update the refresh at line 1477: drop the `dimmed` class and add `toggleAttribute('hidden-slot')`, or set `style.visibility`.
    - Update `tests/tool-options-visible.spec.cjs`. Its premise ("visible but dimmed") changes to "empty slot, same footprint". Assert that the slot's bounding box is the same with Draw and with Rect current, and that the Rect buttons are focusable only with Rect current.
