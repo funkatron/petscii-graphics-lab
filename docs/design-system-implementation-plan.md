@@ -490,5 +490,5 @@ Phases 1 to 7 are in the app. These points differ from the steps above; each has
 Still open:
 
 - Phase 8, step 5: point the design system artifact's `meta.ref` at the merge commit, after the merge.
-- Phase 8, step 6: regenerate `docs/review-screenshots/`.
+- Phase 8, step 6 is done in a new folder: [`docs/review-screenshots/design-system/`](review-screenshots/design-system/INDEX.md).
 - Verification: the axe run (the checker is not installed) and the physical iPad Safari script above.
