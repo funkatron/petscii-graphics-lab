@@ -1,6 +1,6 @@
 # Design system implementation plan
 
-**Status:** proposed, 2026-12-14. Nothing here is built yet, apart from the Play fix (793e929).
+**Status:** proposed, 2026-12-14. Annotated artboard: board 8, "The implementation plan, annotated", in the design cleanup canvas. Nothing here is built yet, apart from the Play fix (793e929).
 
 **Goal:** make the app look and measure like the design system and the target artboards:
 
@@ -328,6 +328,7 @@ Fix those assertions to the new tokens. Do not delete them.
    | "Recent glyphs" | Recent glyphs plus All glyphs |
    | "Ink" | The ink swatches |
    | "Background" | The Background key |
+   | "Rect" | The tool-options slot. The label shows only while Rect is current, like the buttons under it |
 
    The existing `role` and `aria-label` stay on the inner elements.
 
@@ -399,7 +400,7 @@ Fix those assertions to the new tokens. Do not delete them.
    - the empty Rect slot.
 2. **`docs/maintainer-reference.md`:** record the token names, the font provenance, and the rule "toggles use the on-fill, never a ring".
 3. **`docs/ui-redesign-plan.md`:** mark the visual pass done.
-4. **`AGENTS.md`:** the "Compact icons use 38 px targets" line becomes 44 px, to match the design system. Ask Edward before changing AGENTS.md.
+4. **`AGENTS.md`:** done. Edward approved 44 px targets on 2026-12-14, with the stacked 40 px Rect pair as the one exception.
 5. **Design system artifact:** remove the "Not synced" section from `README.md` and point `meta.ref` in `tokens.json` at the merge commit.
 6. **Screenshots:** regenerate the review screenshots in `docs/review-screenshots/`.
 
