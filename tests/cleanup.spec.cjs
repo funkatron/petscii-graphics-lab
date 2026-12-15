@@ -14,9 +14,9 @@ test('help opens by keyboard, closes without painting, and returns focus',async(
 test('section help stays beside collapsed headings and selection actions never cover the selection',async({page})=>{
  await openMotionPanel(page);
  {
-  const section=page.locator('#animationDetails'),help=section.locator('..').locator('> .help-trigger');
+  const help=page.locator('#motionTray').getByRole('button',{name:/help/i}).first();
   await expect(help).toBeVisible();
-  const h=await help.boundingBox(),s=await section.locator('summary').first().boundingBox();expect(h.width).toBe(28);expect(Math.abs(h.y+h.height/2-s.y-s.height/2)).toBeLessThan(12);
+  const h=await help.boundingBox(),s=await page.locator('#motionTabs').boundingBox();expect(h.width).toBeGreaterThanOrEqual(44);expect(Math.abs(h.y+h.height/2-s.y-s.height/2)).toBeLessThan(12);
   await help.click();await page.locator('#closeHelp').click();await expect(help).toBeFocused();
  }
  await closeMotionPanel(page);

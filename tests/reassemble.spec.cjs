@@ -2,7 +2,7 @@ const {GifReader} = require('omggif');
 const AdmZip = require('adm-zip');
 const {PNG} = require('pngjs');
 const {spawnSync} = require('node:child_process');
-const {test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
+const {expectOffered,test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
 
 const palette = ['000000', 'ffffff', '68372b', '70a4b2', '6f3d86', '588d43', '352879', 'b8c76f', '6f4f25', '433900', '9a6759', '444444', '6c6c6c', '9ad284', '6c5eb5', '959595'];
 const rgb = (ink) => [0, 2, 4].map((n) => parseInt(palette[ink].slice(n, n + 2), 16));
@@ -48,17 +48,17 @@ test.beforeEach(async ({page}) => {
 test('Reassemble shows its scatter style and stagger controls', async ({page}) => {
   await ui(page, '#animationEffect', 'selectOption', 'reassemble');
   await expect(page.locator('#animationEffect')).toHaveValue('reassemble');
-  await expect(page.locator('#reassembleStyle')).toBeVisible();
+  await expectOffered(page,'#reassembleStyle');
   await expect(page.locator('#reassembleStyle option')).toHaveText(['Scatter', 'Explode', 'Gather']);
   await expect(page.locator('#reassembleStyle')).toHaveValue('scatter');
-  await expect(page.locator('#waveAmplitude')).toBeVisible();
+  await expectOffered(page,'#waveAmplitude');
   await expect(page.locator('label[for=waveAmplitude]')).toHaveText('Stagger');
-  await expect(page.locator('#waveShape')).toBeHidden();
-  await expect(page.locator('#waveLength')).toBeHidden();
-  await expect(page.locator('#scrollDirection')).toBeHidden();
+  await expectOffered(page,'#waveShape',false);
+  await expectOffered(page,'#waveLength',false);
+  await expectOffered(page,'#scrollDirection',false);
   await expect(page.locator('#introMotionHelp')).toContainText('flies home');
   await ui(page, '#animationEffect', 'selectOption', 'screen-melt');
-  await expect(page.locator('#reassembleStyle')).toBeHidden();
+  await expectOffered(page,'#reassembleStyle',false);
 });
 
 test('8×8 GIF, ZIP, and C64 program share one reassemble timeline', async ({page}) => {

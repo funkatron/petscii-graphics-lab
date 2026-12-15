@@ -247,15 +247,25 @@ The editor opens version 3 projects containing numeric glyph IDs across both sou
 
 ## Preview an animation
 
-Controls are grouped into **Timeline & preview**, **Movement**, **Color**, and **Backdrop**. Related wave options sit side by side; options appear only for the selected effect. Duration, movement/color/backdrop cycles and playback are together at the top. **Movement**, **Color**, and **Backdrop** stack: glyphs move, cell inks change, and the shared background can step independently. Direction pairs with waveform; wavelength pairs with height.
+The animation tray has four tabs: **Timing**, **Movement**, **Color**, and **Backdrop**. Each tab shows its current value under its name, so you can read the whole animation at a glance. **Movement**, **Color**, and **Backdrop** stack: glyphs move, cell inks change, and the shared background can step independently.
+
+No setting opens a menu. Every choice applies at once and the tray stays open.
+
+| Control | What it sets | How to use it |
+|---|---|---|
+| Buttons | A choice in words, such as a movement or a waveform | Tap the one you want |
+| **− value +** | An amount, such as cycles, wavelength or an angle | Tap **−** or **+** to step through the values |
+| Arrow pad | A direction | Tap the arrow that points the way you want. Arrows a movement cannot use are dimmed |
 
 1. Tap **Animation** beside **Play** in the top strip. The animation tray rises from the bottom of the picture. Tap **Animation** again, **✕**, or the picture to close it. A tap on the picture only closes the tray; it does not paint.
-2. Open **Animation glossary** in that section for a short primer on generated frames, cycles, and exports.
-3. Choose **Movement** and **Color animation** independently. For example, combine **Scroll** with **Rainbow wave**. Use **Still drawing** for color alone, or **Original colors** for movement alone. Common choices are buttons; every choice applies at once and the tray stays open. **Movement** has buttons for six common movements; the list under them holds all of them.
-4. Set the direction and waveform controls that appear for your selected effects.
-5. Choose **Loop duration**, the length of the complete timeline: half a second to 12 seconds.
-6. Set **Movement cycles per loop** and **Color cycles per loop** independently from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). More cycles make that effect faster without changing the overall loop duration.
-7. Press **▶** in the header to play.
+2. Tap **?** in the tray for the **Animation timing** help, which includes a glossary of generated frames, cycles, and exports.
+3. On the **Movement** tab, tap one of the eight **Recent movements**, or tap **All movements** to see all of them in six kinds (Basics, Waves, Effects, Logos, Depth, Solids). A movement you pick from **All movements** takes the place of the recent movement you used longest ago; the other keys stay where they are.
+4. Set the options that appear beside the movement. They change with the movement.
+5. On the **Color** tab, choose a **Color animation**. For example, combine **Scroll** with **Rainbow wave**. Use **Still drawing** for color alone, or **Still** on the Color tab for movement alone.
+6. On the **Backdrop** tab, choose a **Backdrop animation**, or **Still** for a plain background.
+7. On the **Timing** tab, choose **Loop duration**, the length of the complete timeline: half a second to 12 seconds.
+8. Also on **Timing**, set **Movement cycles**, **Color cycles** and **Backdrop cycles** independently from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). More cycles make that part faster without changing the overall loop duration. A part that is still has no cycles.
+9. Press **▶** in the header to play.
 
 The animation plays in a small **monitor** in the lower-right corner of the picture. You can keep drawing while it plays: every tool works, and new strokes appear in the monitor within one loop.
 

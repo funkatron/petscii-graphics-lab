@@ -19,13 +19,13 @@ test('iPad real touch tap draws and scroll suppression stays within drawing regi
   const outside=new Event('touchmove',{bubbles:true,cancelable:true});panel.dispatchEvent(outside);
   return {inside:inside.defaultPrevented,outside:outside.defaultPrevented,action:getComputedStyle(canvas).touchAction};
  });expect(result).toEqual({inside:true,outside:false,action:'none'});
- // Ordinary scrolling still works outside the canvas: the Animation settings panel scrolls
+ // Ordinary scrolling still works outside the canvas: the open tab of the animation tray scrolls
  // once it is taller than the stage (a short window guarantees that).
  const viewport=page.viewportSize();await page.setViewportSize({...viewport,height:480});
  await reveal(page,'#animationEffect');
- expect(await page.locator('#motionTray').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeGreaterThan(0);
- await page.locator('#motionTray').evaluate(e=>e.scrollBy(0,500));
- await expect.poll(()=>page.locator('#motionTray').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ expect(await page.locator('#animationMovement').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeGreaterThan(0);
+ await page.locator('#animationMovement').evaluate(e=>e.scrollBy(0,500));
+ await expect.poll(()=>page.locator('#animationMovement').evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
  await page.setViewportSize(viewport);
 });
 test('native Chromium touch drag paints continuously without scrolling',async({page,browserName})=>{

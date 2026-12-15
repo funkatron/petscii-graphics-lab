@@ -269,14 +269,6 @@ dialog::backdrop{background:#0009}
 .animation-section .field{min-width:0;margin:0}.animation-section .field+.field{margin-top:0}
 .animation-section label{min-height:1.3em;display:flex;align-items:end;line-height:1.3}
 .animation-section select{min-width:0;padding-inline:5px;width:100%}
-#animationEffect,#animationColor{width:100%}
-#animationMovement>.field:first-of-type,#animationColors>.field:first-of-type,#animationTimeline>.field,#animationTimeline>.row{grid-column:1/-1}
-#animationTimeline>.row{margin:0}#animationTimeline label{min-height:0}
-#scrollOptions,#waveOptions,#colorWaveOptions,#parallaxOptions,#fieldOptions{display:contents}
-#introMotionHelp{grid-column:1/-1;margin:0}
-.animation-section .wave-length{grid-column:1}
-#animationTimeline>.cycle-rate{grid-column:auto}
-#animationTimeline .cycle-rate label{min-height:2.6em}
 .sidebar-section>.row,.sidebar-section>.color-grid,.sidebar-section>button,.sidebar-section>#resizeDraft{grid-column:1/-1}
 .sidebar-section>.row{margin:0}.sidebar-section>.color-grid{margin:4px 0}
 .sidebar-section .field{min-width:0}

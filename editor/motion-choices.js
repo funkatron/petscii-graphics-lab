@@ -21,15 +21,32 @@ export const DIRECTION_ARROWS = Object.freeze({
   'down-right': '↘',
 });
 
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+function choiceIcon(pathData) {
+  const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
+  for (const [name, value] of Object.entries({
+    'aria-hidden': 'true', width: '20', height: '14', viewBox: '0 0 20 14', fill: 'none',
+    stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  })) svg.setAttribute(name, value);
+  const path = document.createElementNS(SVG_NAMESPACE, 'path');
+  path.setAttribute('d', pathData);
+  svg.append(path);
+  return svg;
+}
+
 /**
  * @param {HTMLSelectElement} select
  * @param {HTMLElement} container  Receives one button per shown option.
  * @param {object} [options]
- * @param {string[]|null} [options.values]  Show only these values (common choices); null shows every option.
+ * @param {string[]|(() => string[])|null} [options.values]  Show only these values. A function is read on
+ *   every sync and sets the order (recent lists); null shows every option.
  * @param {Record<string,string>|null} [options.pictures]  Short picture text per value; the option text becomes the accessible name.
+ * @param {Record<string,string>|null} [options.labels]  Shorter visible words per value; the option text becomes the title.
+ * @param {Record<string,string>|null} [options.icons]  SVG path data (20 × 14 box) drawn before the word.
  * @returns {{sync: () => void}}
  */
-export function initMotionChoices(select, container, { values = null, pictures = null } = {}) {
+export function initMotionChoices(select, container, { values = null, pictures = null, labels = null, icons = null } = {}) {
   let signature = '';
 
   function makeButton(option) {
@@ -44,7 +61,10 @@ export function initMotionChoices(select, container, { values = null, pictures =
       button.setAttribute('aria-label', option.textContent);
       button.title = option.textContent;
     } else {
-      button.textContent = option.textContent;
+      const label = labels?.[option.value];
+      if (icons?.[option.value]) button.append(choiceIcon(icons[option.value]));
+      button.append(label ?? option.textContent);
+      if (label) button.title = option.textContent;
     }
     button.addEventListener('click', () => {
       if (select.value !== option.value) {
@@ -57,7 +77,10 @@ export function initMotionChoices(select, container, { values = null, pictures =
   }
 
   function sync() {
-    const shown = [...select.options].filter((option) => !values || values.includes(option.value));
+    const options = [...select.options];
+    const shown = typeof values === 'function'
+      ? values().map((value) => options.find((option) => option.value === value)).filter(Boolean)
+      : options.filter((option) => !values || values.includes(option.value));
     const next = shown.map((option) => option.value + '\u0000' + option.textContent).join('\u0001');
     if (next !== signature) {
       signature = next;

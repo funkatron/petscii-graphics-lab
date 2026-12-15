@@ -2,7 +2,7 @@ const {GifReader} = require('omggif');
 const AdmZip = require('adm-zip');
 const {PNG} = require('pngjs');
 const {spawnSync} = require('node:child_process');
-const {test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
+const {expectOffered,test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
 
 const palette = ['000000', 'ffffff', '68372b', '70a4b2', '6f3d86', '588d43', '352879', 'b8c76f', '6f4f25', '433900', '9a6759', '444444', '6c6c6c', '9ad284', '6c5eb5', '959595'];
 const rgb = (ink) => [0, 2, 4].map((n) => parseInt(palette[ink].slice(n, n + 2), 16));
@@ -55,10 +55,10 @@ test.beforeEach(async ({page}) => {
 test('Diagonal wave offers four corner directions and keeps waveform controls', async ({page}) => {
   await ui(page, '#animationEffect', 'selectOption', 'diagonal-wave');
   await expect(page.locator('#animationEffect')).toHaveValue('diagonal-wave');
-  await expect(page.locator('#waveDirection')).toBeVisible();
-  await expect(page.locator('#waveShape')).toBeVisible();
-  await expect(page.locator('#waveLength')).toBeVisible();
-  await expect(page.locator('#waveAmplitude')).toBeVisible();
+  await expectOffered(page,'#waveDirection');
+  await expectOffered(page,'#waveShape');
+  await expectOffered(page,'#waveLength');
+  await expectOffered(page,'#waveAmplitude');
   await expect(page.locator('#waveDirection')).toHaveValue('down-right');
   const directions = await page.locator('#waveDirection option').evaluateAll((options) => options.map((option) => option.value));
   expect(directions).toEqual(DIAGONALS);

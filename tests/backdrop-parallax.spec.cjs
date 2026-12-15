@@ -1,4 +1,4 @@
-const {test,expect,project,loadProject,download,ui,waitForPreviewAdvance}=require('./helpers.cjs');
+const {expectOffered,test,expect,project,loadProject,download,ui,waitForPreviewAdvance}=require('./helpers.cjs');
 const {GifReader}=require('omggif');
 
 const knobs={parallaxGroup:'ink',parallaxSpread:1,parallaxTravel:'same',fieldRamp:'cycle',fieldDirection:'forward',fieldLead:1};
@@ -8,9 +8,9 @@ test('backdrop and parallax knobs persist and leave the drawing unchanged',async
  const art=project([160,''],2,1,{cellColors:[1,0],colors:{ink:1,background:6},animation:{effect:'parallax',colorEffect:'field',seconds:1,scale:1,background:'dark',scrollDirection:'left',...knobs}});
  await loadProject(page,art);
  await ui(page,'#animationDetails');
- await expect(page.locator('#parallaxGroup')).toBeVisible();
- await expect(page.locator('#fieldRamp')).toBeVisible();
- await expect(page.locator('#fieldLead')).toBeVisible();
+ await expectOffered(page,'#parallaxGroup');
+ await expectOffered(page,'#fieldRamp');
+ await expectOffered(page,'#fieldLead');
  await ui(page,'#parallaxSpread','selectOption','0');
  await ui(page,'#parallaxTravel','selectOption','opposite');
  await ui(page,'#fieldRamp','selectOption','glow');
@@ -23,9 +23,10 @@ test('backdrop and parallax knobs persist and leave the drawing unchanged',async
  await expect(page.locator('#parallaxSpread')).toHaveValue('0');
  await expect(page.locator('#fieldLead')).toHaveValue('4');
  await ui(page,'#animationEffect','selectOption','none');
- await expect(page.locator('#parallaxGroup')).toBeHidden();
+ await expectOffered(page,'#parallaxGroup',false);
  await ui(page,'#backdropEffect','selectOption','None');
- await expect(page.locator('#fieldRamp')).toBeHidden();
+ // The ramps are the Backdrop keys and stay; the backdrop's own options go away.
+ await expectOffered(page,'#fieldDirection',false);await expect(page.locator('#backdropEffectChoices [aria-pressed=true]')).toHaveText('Still');
  await ui(page,'#backdropEffect','selectOption','Backdrop');
  await ui(page,'#quickPlay');
  await waitForPreviewAdvance(page);
@@ -69,6 +70,6 @@ test('backdrop GIF fill follows the ramp and VDC hides border lead',async({page}
  await page.locator('.app[data-ready=true]').waitFor();
  await ui(page,'#workspaceMachine','selectOption','c128-80');
  await ui(page,'#backdropEffect','selectOption','Backdrop');
- await expect(page.locator('#fieldRamp')).toBeVisible();
- await expect(page.locator('#fieldLead')).toBeHidden();
+ await expectOffered(page,'#fieldRamp');
+ await expectOffered(page,'#fieldLead',false);
 });
