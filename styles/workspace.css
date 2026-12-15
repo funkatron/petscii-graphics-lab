@@ -133,7 +133,7 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .motion-tab-name{font-size:13px;font-weight:600}
 .motion-tab-value{font-size:12px;color:var(--text-muted);white-space:nowrap}
 .motion-panel .motion-tabs>button[aria-selected=true]{background:var(--accent);color:var(--on-accent)}
-.motion-tabs>button[aria-selected=true] .motion-tab-value{color:inherit;opacity:.8}
+.motion-tabs>button[aria-selected=true] .motion-tab-value{color:inherit}
 .motion-tray-bar>button{flex:none;width:44px;min-width:44px;height:44px;padding:0!important}
 .motion-help-anchor{flex:none;display:flex;align-items:center}
 .motion-help-anchor .help-trigger{width:44px;min-width:44px;height:44px;min-height:44px;border-radius:var(--radius-lg)}
