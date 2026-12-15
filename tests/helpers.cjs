@@ -37,6 +37,9 @@ async function reveal(page,selector){
  }
  else if(location.motion){
   if(await page.locator('#motionTray').isHidden()){await page.locator('#openAnimationSettings').click()}
+  // The tray shows one tab at a time; open the tab that holds the control.
+  const tab=await target.evaluate(e=>e.closest('[role=tabpanel]')?.getAttribute('aria-labelledby')??null);
+  if(tab&&await page.locator('#'+tab).getAttribute('aria-selected')!=='true')await page.locator('#'+tab).click();
  }
  else if(location.symmetry){
   if(!await page.locator('#symmetryPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#symmetrySummary').click();
@@ -90,7 +93,29 @@ async function ui(page,selector,method='click',...args){
   // The Motion tray's choice buttons work the same way. Tests may name an option by its value or its label.
   const forValue=value=>page.locator('[data-choice-for="'+selector.slice(1)+'"][data-value="'+value+'"]');
   let value=args[0],choice=forValue(value);
-  if(!await choice.count()){const byLabel=await page.locator(selector).first().evaluate((select,label)=>[...(select.options||[])].find(o=>o.label===label)?.value??null,value);if(byLabel!==null){value=byLabel;choice=forValue(value)}}
+  const byLabel=await page.locator(selector).first().evaluate((select,label)=>[...(select.options||[])].some(o=>o.value===label)?null:[...(select.options||[])].find(o=>o.label===label)?.value??null,value);
+  if(byLabel!==null){value=byLabel;choice=forValue(value)}
+  // Animation tray steppers: press − or + until the value shows, as a person would.
+  const steps=page.locator('[data-stepper-for="'+selector.slice(1)+'"]');
+  if(await steps.count()){
+   const delta=await page.locator(selector).evaluate((select,wanted)=>[...select.options].findIndex(o=>o.value===wanted)-select.selectedIndex,value);
+   const button=steps.and(page.locator('[data-step="'+(delta<0?-1:1)+'"]'));
+   for(let i=0;i<Math.abs(delta);i++)await button.click();
+   return [value];
+  }
+  // Backdrop has one key per ramp and a Still key; turning it on presses the current ramp's key.
+  if(selector==='#backdropEffect'&&value!=='none'){
+   const ramp=await page.locator('#fieldRamp').inputValue();
+   await page.locator('[data-choice-for="fieldRamp"][data-value="'+ramp+'"]').click();return [value];
+  }
+  // A movement without a key among Recent movements is chosen from All movements, under its kind.
+  if(selector==='#animationEffect'&&!await choice.locator('visible=true').count()){
+   if(await page.locator('#movementBrowser').isHidden())await page.locator('#allMovements').click();
+   const inKind=page.locator('#movementKindChoices [data-value="'+value+'"]');
+   for(const kind of await page.locator('#movementKinds button').all()){if(await inKind.count())break;await kind.click()}
+   await inKind.click();return [value];
+  }
+  if(await choice.count()>1)choice=choice.locator('visible=true');
   // The canvas zoom choices live in the Fit button's popover.
   if(await choice.count()&&selector==='#editorZoom')await page.locator('#zoomButton').click();
   if(await choice.count()){await choice.click();await returnFromCommands(page,selector);return [value]}
@@ -99,6 +124,13 @@ async function ui(page,selector,method='click',...args){
  if(method==='selectOption'&&['#columns','#rows'].includes(selector))await page.locator('#applyResize').click();
  if(method!=='click'||await page.locator(selector).first().evaluate(e=>e.matches('input')))await returnFromCommands(page,selector);
  return result;
+}
+// An animation setting is offered when neither its control nor a group around it is hidden. Its tab need
+// not be open, and its <select> is always hidden: the control drawn from it is what a person sees.
+// The backdrop ramps are keys in the Backdrop animation row, which is always offered.
+async function expectOffered(page,selector,offered=true){
+ const control=selector==='#fieldRamp'?'#backdropEffectChoices':selector+'Choices';
+ await expect.poll(()=>page.locator(control).evaluate(e=>{for(let n=e;n&&n.getAttribute('role')!=='tabpanel';n=n.parentElement)if(n.hidden)return false;return true}),{message:selector+' offered'}).toBe(offered);
 }
 const SAVE_PROJECT_SELECTOR = '#saveProject';
 
@@ -178,4 +210,4 @@ async function setBrush(page, mode) {
     if (on !== want[id]) await key.click();
   }
 }
-module.exports={chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};

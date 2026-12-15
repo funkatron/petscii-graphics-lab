@@ -132,7 +132,13 @@ test('the dock Background key sets the shared background as one undo step',async
 
 test('recent glyphs fill fixed dock slots, and a tap selects one without reordering',async({page})=>{
  await ready(page,1180,820);await loadProject(page,project([160,''],2,1));
- const slots=page.locator('#recentStrip button');await expect(slots).toHaveCount(6);
+ const slots=page.locator('#recentStrip button');await expect(slots).toHaveCount(12);
+ // Two rows of five at this width, each slot a 44 px target like the inks; the row height matches the ink grid.
+ const shown=await slots.evaluateAll(buttons=>buttons.filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),w:r.width,h:r.height}}));
+ expect(shown).toHaveLength(10);expect(new Set(shown.map(s=>s.y)).size).toBe(2);expect(new Set(shown.map(s=>s.x)).size).toBe(5);
+ for(const slot of shown){expect(slot.w).toBeGreaterThanOrEqual(44);expect(slot.h).toBeGreaterThanOrEqual(44)}
+ const strip=await page.locator('#recentStrip').boundingBox(),inks=await page.locator('#brushDock .dock-inks').boundingBox();
+ expect(Math.abs(strip.height-inks.height)).toBeLessThanOrEqual(1);expect(Math.abs(strip.y-inks.y)).toBeLessThanOrEqual(1);
  for(const code of [102,160,95]){await ui(page,'#glyphToggle');await page.locator('#palette button[data-g="'+code+'"]').click()}
  await expect(page.locator('#glyphPicker')).toBeHidden();
  const order=()=>slots.evaluateAll(buttons=>buttons.map(b=>b.dataset.g??''));
@@ -168,7 +174,7 @@ test('animation settings float over the stage, start closed, and close when draw
  await expect(panel).toBeHidden();
  const box=await canvas.boundingBox();
  await page.locator('#openAnimationSettings').click();
- await expect(panel).toBeVisible();await expect(page.locator('#openAnimationSettings')).toHaveAttribute('aria-expanded','true');await expect(page.locator('#animationEffect')).toBeFocused();
+ await expect(panel).toBeVisible();await expect(page.locator('#openAnimationSettings')).toHaveAttribute('aria-expanded','true');await expect(page.getByRole('tab',{selected:true})).toBeFocused();
  expect(await canvas.boundingBox()).toEqual(box);
  // A stroke outside the panel closes it and still draws.
  await page.mouse.click(box.x+box.width-10,box.y+10);

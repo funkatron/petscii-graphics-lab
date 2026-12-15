@@ -110,7 +110,7 @@ test('the Animation key beside Play opens and closes the settings panel',async({
  await expect(page.locator('#commandSheet #openAnimationSettings')).toHaveCount(0);
  await key.click();
  await expect(page.locator('#motionTray')).toBeVisible();await expect(key).toHaveAttribute('aria-expanded','true');
- await expect(page.locator('#animationEffect')).toBeFocused();
+ await expect(page.getByRole('tab',{selected:true})).toBeFocused();
  await key.click();
  await expect(page.locator('#motionTray')).toBeHidden();await expect(key).toHaveAttribute('aria-expanded','false');
  await key.click();await page.locator('#motionTrayClose').click();

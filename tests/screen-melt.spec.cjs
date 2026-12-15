@@ -2,7 +2,7 @@ const {GifReader} = require('omggif');
 const AdmZip = require('adm-zip');
 const {PNG} = require('pngjs');
 const {spawnSync} = require('node:child_process');
-const {test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
+const {expectOffered,test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
 
 const palette = ['000000', 'ffffff', '68372b', '70a4b2', '6f3d86', '588d43', '352879', 'b8c76f', '6f4f25', '433900', '9a6759', '444444', '6c6c6c', '9ad284', '6c5eb5', '959595'];
 const rgb = (ink) => [0, 2, 4].map((n) => parseInt(palette[ink].slice(n, n + 2), 16));
@@ -53,16 +53,16 @@ test('Screen melt shows its direction, drip pattern and stagger controls', async
   const directions = await page.locator('#scrollDirection option').evaluateAll((options) => options.map((option) => option.value));
   expect(directions).toEqual(['down', 'up']);
   await expect(page.locator('#scrollDirection')).toHaveValue('down');
-  await expect(page.locator('#meltPattern')).toBeVisible();
+  await expectOffered(page,'#meltPattern');
   await expect(page.locator('#meltPattern option')).toHaveText(['Drips', 'Sweep', 'Center first', 'Edges first']);
   await expect(page.locator('#meltPattern')).toHaveValue('drips');
-  await expect(page.locator('#waveAmplitude')).toBeVisible();
+  await expectOffered(page,'#waveAmplitude');
   await expect(page.locator('label[for=waveAmplitude]')).toHaveText('Stagger');
-  await expect(page.locator('#waveShape')).toBeHidden();
-  await expect(page.locator('#waveLength')).toBeHidden();
+  await expectOffered(page,'#waveShape',false);
+  await expectOffered(page,'#waveLength',false);
   await expect(page.locator('#introMotionHelp')).toContainText('same frames as the GIF');
   await ui(page, '#animationEffect', 'selectOption', 'wipe');
-  await expect(page.locator('#meltPattern')).toBeHidden();
+  await expectOffered(page,'#meltPattern',false);
   await expect(page.locator('label[for=waveAmplitude]')).not.toHaveText('Stagger');
 });
 

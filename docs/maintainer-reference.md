@@ -426,6 +426,19 @@ The look follows the design system artifact; the build steps are in the [impleme
 - **Fit button.** `editor/zoom-choices.js` builds the zoom choices in `#zoomPopover` from the hidden `#editorZoom` select, which stays the source of truth (wheel and pinch zoom still set it).
 - **Tests.** `tests/design-tokens.spec.cjs` (tokens, flat controls, on fills, focus, fonts), `tests/zoom-choices.spec.cjs`, and the size tests in `tests/glyph-dock.spec.cjs` and `tests/workspace.spec.cjs`. `tests/theme-helpers.cjs` opens each theme the way a person does.
 
+### Animation tray in tabs (0.44.0)
+
+The build steps are in the [animation tray plan](animation-tray-plan.md).
+
+- **Selects stay the source of truth.** Every animation `<select>` keeps its id, options and `change` event, and is `hidden`. `animationSettings()`, snapshots and `project-validation.js` are unchanged. Each control is drawn from its select into the sibling `#<selectId>Choices` element.
+- **Controls.** `editor/motion-choices.js` draws choice buttons (`labels` for shorter words, `icons` for waveform pictures, a function for `values` for recent lists). `editor/motion-controls.js` draws steppers (`initStepper`, `{wrap:true}` for Camera orbit), direction pads (`initDirectionPad`, always eight arrows, unusable ones `disabled`) and the Backdrop keys (`initBackdropChoices`, which sets `#backdropEffect` and `#fieldRamp`). `editor/motion-tabs.js` runs the tabs. All rows are in `motionChoiceRows` in `index.html`; `syncMotionChoices()` redraws them and writes each tab's value line.
+- **Button attributes.** Choice buttons carry `data-choice-for` (the select's id) and `data-value`. Stepper buttons carry `data-stepper-for` and `data-step` (`-1` or `1`).
+- **Recent movements.** `createRecentList` keeps eight slots. A movement already shown keeps its slot; a new one (from **All movements**, a loaded project, or Undo) takes the slot used longest ago. `MOVEMENT_KINDS` in `index.html` groups every `#animationEffect` option into one of six kinds for **All movements** (`#movementBrowser`).
+- **Device storage.** `petscii-motion-tray` holds `{recentMovements: {slots, used}, tab}`. Unknown movement values are dropped on read. Nothing is added to the project file.
+- **Sizes.** The open animation tray is `min(312px, 44vh)` tall (`.layout.motion-open` sets `--tray-height`): a 60 px tab row and one panel. A panel is a choice column and an options grid of equal width. At 1000 px wide or more, in landscape, every tab fits without scrolling for every movement. At 900 px wide or less the columns stack and the panel scrolls.
+- **Recent glyphs.** `#recentStrip` holds 12 fixed slots in a two-row grid of 44 px targets, the same height as the inks. CSS shows five columns by default, six from 1240 px, and three up to 1159 px or when Plus/4 brightness shows. Portrait keeps one row of three.
+- **Tests.** `tests/motion-tabs.spec.cjs` (tabs, steppers, pads, Backdrop keys, recents, All movements, fit and 44 px targets), `tests/motion-controls.unit.mjs` (the recent list), `tests/motion-tray.spec.cjs` (tray mechanics). In `tests/helpers.cjs`, `ui(page, '#select', 'selectOption', value)` opens the right tab and presses the control a person would; `expectOffered(page, '#select')` checks that a setting's control is offered.
+
 ### Workspace shell (redesign phase 3)
 
 The page is four fixed parts (`styles/workspace.css` owns the grid). State changes must not move a control or resize the canvas (Raskin review H1).

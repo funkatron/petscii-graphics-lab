@@ -1,4 +1,4 @@
-// Phase 6b: the Motion tray holds the animation settings, with common choices as buttons and warnings under the monitor.
+// The Motion tray holds the animation settings in tabs (see motion-tabs.spec.cjs), with warnings under the monitor.
 const {ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 const grid=async page=>JSON.parse(await download(page,'#saveProject')).grid;
@@ -25,25 +25,26 @@ test('the Animation key opens the tray over the stage without moving the canvas,
 
 test('choice buttons set the backing select, show one pressed choice and save with the project',async({page})=>{
  await loadProject(page,project([160,'','',''],4,1,{selectedGlyph:160}));await openTray(page);
- await choice(page,'animationSeconds','4').click();
+ await ui(page,'#animationSeconds','selectOption','4');
  await expect(page.locator('#animationSeconds')).toHaveValue('4');
  await expect(choice(page,'animationSeconds','4')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#animationSecondsChoices [aria-pressed=true]')).toHaveCount(1);
- await choice(page,'animationEffect','scroll').click();
+ await ui(page,'#animationEffect','selectOption','scroll');
  await expect(page.locator('#animationEffect')).toHaveValue('scroll');await expect(page.locator('#scrollOptions')).toBeVisible();
  // Direction buttons are arrows named by their direction.
  await page.getByRole('button',{name:'Up',exact:true}).click();await expect(page.locator('#scrollDirection')).toHaveValue('up');
- await choice(page,'animationColor','color-cycle').click();
+ await ui(page,'#animationColor','selectOption','color-cycle');
  await expect(page.locator('#animationColor')).toHaveValue('color-cycle');
  await expect(page.locator('#motionTray')).toBeVisible(); // Choices apply at once and keep the tray open.
  expect(await saved(page)).toMatchObject({seconds:4,effect:'scroll-y',colorEffect:'color-cycle'});
 });
 
-test('the full Movement list chooses effects that have no button, and no button stays pressed',async({page})=>{
+test('a movement with no key is chosen from All movements and then has a pressed key',async({page})=>{
  await openTray(page);
- await page.locator('#animationEffect').selectOption('ripple');
- await expect(page.locator('#animationEffectChoices [aria-pressed=true]')).toHaveCount(0);
- await choice(page,'animationEffect','wave').click();
+ await ui(page,'#animationEffect','selectOption','ripple');
+ await expect(page.locator('#animationEffect')).toHaveValue('ripple');
+ await expect(page.locator('#animationEffectChoices [aria-pressed=true]')).toHaveCount(1);await expect(choice(page,'animationEffect','ripple')).toHaveAttribute('aria-pressed','true');
+ await ui(page,'#animationEffect','selectOption','wave');
  await expect(page.locator('#animationEffect')).toHaveValue('wave');await expect(choice(page,'animationEffect','wave')).toHaveAttribute('aria-pressed','true');
 });
 
@@ -90,19 +91,19 @@ test('the monitor rises above an open, unpinned tray and keeps playing while cho
  await loadProject(page,project([160,'','',''],4,1,{animation:{effect:'scroll-x',seconds:1,scale:1,background:'dark'}}));
  await ui(page,'#quickPlay');await openTray(page);
  const m=await box(page,'#motionMonitor'),t=await box(page,'#motionTray');expect(m.y+m.height).toBeLessThanOrEqual(t.y);
- await choice(page,'animationSeconds','2').click();
+ await ui(page,'#animationSeconds','selectOption','2');
  await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#motionMonitor')).toBeVisible();
 });
 
 test('a setting that cannot play keeps the monitor open with the warning under it, and fixing it resumes',async({page})=>{
  await loadProject(page,project([160,'','',''],4,1,{animation:{effect:'wave',colorEffect:'none',motionCycles:16,seconds:4,scale:1,background:'dark'}}));
  await ui(page,'#quickPlay');await openTray(page);
- await choice(page,'animationSeconds','0.5').click();
+ await ui(page,'#animationSeconds','selectOption','0.5');
  const warning=page.locator('#motionWarning');
  await expect(warning).toBeVisible();await expect(warning).toContainText('Increase Loop duration');
  await expect(page.locator('#motionMonitor')).toBeVisible();await expect(page.locator('#quickPlay')).toBeDisabled();
  await expect(page.locator('#status')).not.toContainText('Increase Loop duration');await expect(page.locator('#status')).toContainText('Animation paused');
- await choice(page,'animationSeconds','4').click();
+ await ui(page,'#animationSeconds','selectOption','4');
  await expect(warning).toBeHidden();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#motionMonitorCanvas')).not.toHaveAttribute('data-animation-frame','');
 });

@@ -121,27 +121,80 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .layout.tray-pinned{grid-template-rows:minmax(0,1fr) var(--tray-height)}
 .layout.tray-pinned #toolRail{grid-row:1/3}
 .layout.tray-pinned .glyph-picker,.layout.tray-pinned .motion-tray{grid-row:2;box-shadow:none}
-/* Motion tray (redesign phase 6b): the animation settings rise like the glyph tray; one tray is open at a time.
-   Pin and Close float over the right end of the Animation heading and stay there while the settings scroll. */
-.motion-panel.motion-tray{position:relative;inset:auto;grid-column:2;grid-row:1;justify-self:stretch;align-self:end;width:auto;height:var(--tray-height);min-height:0;margin:0;padding:0 10px 10px;box-sizing:border-box;border:0;border-radius:var(--radius-xl) var(--radius-xl) 0 0;z-index:7;box-shadow:0 -8px 30px #0008;overflow-y:auto;overscroll-behavior:contain;transition:none}
+/* Animation tray (docs/animation-tray-plan.md): tabs across the top with Pin and Close in the same row, then one
+   panel. A panel is a choice column, a rule, and that choice's options; it fits the tray without scrolling on iPad. */
+.layout.motion-open{--tray-height:min(312px,44vh)}
+.motion-panel.motion-tray{position:relative;inset:auto;grid-column:2;grid-row:1;justify-self:stretch;align-self:end;width:auto;height:var(--tray-height);min-height:0;margin:0;padding:0 10px 10px;box-sizing:border-box;border:0;border-radius:var(--radius-xl) var(--radius-xl) 0 0;z-index:7;box-shadow:0 -8px 30px #0008;display:flex;flex-direction:column;overflow:hidden;transition:none}
 .motion-panel.motion-tray[hidden]{display:none}
 .app.left-handed .motion-panel.motion-tray{grid-column:1}
-.motion-tray-bar{position:sticky;top:0;z-index:2;height:0;display:flex;justify-content:flex-end;gap:6px;overflow:visible}
-.motion-tray-bar>button{flex:none;width:44px;min-width:44px;height:44px;margin-top:6px;padding:0!important}
-.motion-tray #animationDetails{margin-top:6px}
-.motion-tray .help-section>details>summary{min-height:44px;box-sizing:border-box;display:flex;align-items:center;padding-right:150px}
-.motion-tray .help-section>.help-trigger{right:104px;top:6px}
-/* Wide trays lay the sections out in columns, so Loop, Movement and Color show without scrolling. */
-.motion-tray #animationDetails>.group-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;align-items:start}
-.motion-tray #animationDetails>.group-body>*{margin:0}
-.motion-tray #animationDetails>.group-body>#animationWarning,.motion-tray #animationDetails>.group-body>.help-disclosure{grid-column:1/-1}
-/* Choice rows: buttons for the common values, backed by the selects that animationSettings() reads. */
-.motion-choices{display:flex;flex-wrap:wrap;gap:6px}
+.motion-tray-bar{flex:none;height:60px;display:flex;align-items:center;gap:var(--space-1)}
+.motion-tabs{flex:1 1 0;min-width:0;display:flex;gap:var(--space-1);overflow-x:auto;scrollbar-width:none}
+.motion-panel .motion-tabs>button{flex:none;height:var(--control-h);padding:0 var(--space-3);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.2;border-radius:var(--radius-lg);background:transparent;color:var(--text)}
+.motion-tab-name{font-size:13px;font-weight:600}
+.motion-tab-value{font-size:12px;color:var(--text-muted);white-space:nowrap}
+.motion-panel .motion-tabs>button[aria-selected=true]{background:var(--accent);color:var(--on-accent)}
+.motion-tabs>button[aria-selected=true] .motion-tab-value{color:inherit;opacity:.8}
+.motion-tray-bar>button{flex:none;width:44px;min-width:44px;height:44px;padding:0!important}
+.motion-help-anchor{flex:none;display:flex;align-items:center}
+.motion-help-anchor .help-trigger{width:44px;min-width:44px;height:44px;min-height:44px;border-radius:var(--radius-lg)}
+.motion-panels{flex:1 1 0;min-height:0;display:flex}
+.motion-tabpanel{flex:1 1 0;min-width:0;display:flex;gap:var(--space-6);padding:var(--space-1) var(--space-1) 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.motion-tabpanel[hidden]{display:none}
+.motion-col{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--space-3)}
+.motion-options{flex:1 1 0;min-width:0;display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:var(--space-3) var(--space-2);align-content:start;align-items:start;padding-inline-start:var(--space-6);border-inline-start:1px solid var(--line)}
+.motion-option-group:not([hidden]){display:contents}
+.motion-inline-options:not([hidden]){display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-2)}
+.motion-tray .field{flex:none;min-width:0;margin:0;gap:var(--space-1)}
+.motion-tray .field+.field{margin-top:0}
+.motion-options>.field,.motion-option-group>.field{grid-column:1/3}
+.motion-options .field.half{grid-column:auto}
+.motion-options .field.pad{grid-column:3;grid-row:1/span 3;justify-self:end}
+.motion-options .field.side{grid-column:3;grid-row:1;justify-self:end}
+.motion-options #floorHorizonField{grid-row:2}
+.motion-options-note{grid-column:1/-1;margin:0;max-width:46ch}
+.motion-tray .field>label,.motion-tray .field>label[id]{font-size:11px;line-height:14px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);min-height:0;white-space:nowrap}
+.motion-tray .note{margin:0;max-width:52ch;font-size:13px;line-height:1.45}
+/* Recent movements keep eight fixed slots, four to a row; a long name wraps inside its key. */
+#animationEffectChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.motion-panel #animationEffectChoices .motion-choice{min-width:0;padding:0 6px;white-space:normal;line-height:1.15;text-align:center}
+/* The description takes the height that is left and scrolls on its own, so the panel never does. */
+.motion-tray #introMotionHelp{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.motion-tray>#animationWarning{flex:none;padding:var(--space-1)}
+/* Choice rows: buttons drawn from the selects that animationSettings() reads. */
+.motion-choices{display:flex;flex-wrap:wrap;gap:var(--space-1)}
 .motion-choices:empty{display:none}
-.motion-panel .motion-choices .motion-choice{flex:0 0 auto;min-width:44px;min-height:44px;padding:0 10px;font-size:.8rem;white-space:nowrap}
-.motion-panel .direction-choices .motion-choice{width:44px;padding:0;font-size:1.1rem}
-#scrollOptions{grid-column:1/-1}
-#animationBackdrop>.field:first-of-type{grid-column:1/-1}
+.motion-panel .motion-choice{flex:0 0 auto;min-width:44px;min-height:44px;height:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:500;white-space:nowrap;border-radius:var(--radius-lg)}
+.motion-choice svg{flex:none}
+.field.waveform .motion-choices{max-width:270px}
+/* Stepper: − | value | + with 2 px gaps. Only the outer corners are rounded; the value has a fixed width. */
+.motion-stepper{flex-wrap:nowrap;gap:2px}
+.motion-panel .motion-step{flex:none;width:44px;min-width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:20px;line-height:1;background:var(--bg-control);border-radius:0}
+.motion-panel .motion-step:first-child{border-start-start-radius:var(--radius-lg);border-end-start-radius:var(--radius-lg)}
+.motion-panel .motion-step:last-child{border-start-end-radius:var(--radius-lg);border-end-end-radius:var(--radius-lg)}
+.motion-panel .motion-step:disabled{color:var(--text-faint);opacity:1}
+.motion-stepper-value{height:44px;box-sizing:border-box;padding:0 2px;display:grid;place-items:center;background:var(--bg-control);color:var(--text);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Direction pad: eight arrows where they point. Arrows a movement cannot use stay in place, dimmed. */
+.direction-pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;width:167px;height:167px;border-radius:var(--radius-lg);background:var(--bg-panel)}
+.motion-panel .direction-pad .motion-choice{width:auto;min-width:0;height:auto;min-height:0;padding:0}
+.motion-panel .direction-pad .motion-choice:disabled{color:var(--line-strong);opacity:1}
+.direction-pad-hub{display:grid;place-items:center}
+.direction-pad-hub::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-strong)}
+/* All movements: the full list in kinds, in place of the Movement tab's two columns. */
+.motion-panel #allMovements,.motion-panel #movementBrowserBack{height:44px;padding:0 var(--space-3);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;background:var(--bg-control);border-radius:var(--radius-lg)}
+.motion-panel #allMovements[aria-expanded=true]{background:var(--bg-control-on);color:var(--text-on)}
+.motion-tabpanel.browsing>:not(.movement-browser){display:none}
+.movement-browser{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:var(--space-3)}
+.movement-browser[hidden]{display:none}
+.movement-browser-bar{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
+.movement-kinds{display:flex;flex-wrap:wrap;gap:var(--space-1);flex:1 1 auto}
+/* Narrow trays (portrait, phones): the options go under the choice and the panel scrolls. */
+@media(max-width:900px){
+ .motion-tabpanel{flex-direction:column;gap:var(--space-3)}
+ .motion-col,.motion-options{flex:none}
+ .motion-tray #introMotionHelp{flex:none;overflow:visible}
+ .motion-options{padding-inline-start:0;border-inline-start:0;padding-block-start:var(--space-3);border-block-start:1px solid var(--line)}
+ .motion-options:not(:has(.field:not([hidden]))){display:none}
+}
 /* An overlay tray covers the bottom of the stage; the monitor rises above it so it stays in view. */
 .layout.tray-open:not(.tray-pinned) .motion-monitor{bottom:calc(var(--tray-height) + 10px)}
 .glyph-picker .picker-heading{top:0;padding:6px 0 4px;margin:0}
@@ -172,17 +225,18 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .brush-part-off #glyphPreview,.brush-part-off .color-chip{opacity:.3}
 .dock-key svg{width:26px;height:26px;flex:none}
 /* Recent glyphs: one row of 44px keys. The current glyph wears the swatch ring; an empty slot is a dashed outline. */
-.recent-strip{flex:none;display:flex;gap:var(--space-1)}
+.recent-strip{--recent-columns:5;flex:none;display:grid;grid-template-columns:repeat(var(--recent-columns),var(--dock-target));grid-auto-rows:var(--dock-target);gap:0;height:calc(var(--dock-target)*2);margin-block:-2px}
 .recent-glyph{width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;display:grid;place-items:center;border-radius:var(--radius-md)!important;background:transparent!important}
 .recent-glyph canvas{width:32px;height:32px;image-rendering:pixelated;background:#000;border-radius:var(--radius-sm)}
 .recent-glyph[aria-pressed=true]{box-shadow:var(--ring-swatch)}
 .recent-glyph:disabled{box-shadow:inset 0 0 0 2px var(--bg-dock);outline:2px dashed var(--line-dashed);outline-offset:-2px;opacity:1}
 .recent-glyph:disabled canvas{visibility:hidden}
-.recent-glyph:nth-child(n+6){display:none}
-@media(min-width:1240px){.recent-glyph:nth-child(n+6){display:grid}}
-@media(max-width:1159px){.recent-glyph:nth-child(n+4){display:none}}
+/* Two rows, like the inks. Five columns by default, six on wide screens, three where the dock is tight. */
+.recent-glyph:nth-child(n+11){display:none}
+@media(min-width:1240px){.recent-strip{--recent-columns:6}.recent-glyph:nth-child(n+11){display:grid}}
+@media(max-width:1159px){.recent-strip{--recent-columns:3}.recent-glyph:nth-child(n+7){display:none}}
 /* Plus/4 adds a brightness group, so it shows fewer recent glyphs. */
-@media(max-width:1239px){#brushDock:has(#tedLuma:not([hidden])) .recent-glyph:nth-child(n+4){display:none}}
+@media(max-width:1239px){#brushDock:has(#tedLuma:not([hidden])) .recent-strip{--recent-columns:3}#brushDock:has(#tedLuma:not([hidden])) .recent-glyph:nth-child(n+7){display:none}}
 @media(max-width:1159px){
  #brushDock:has(#tedLuma:not([hidden])) .recent-strip,#brushDock:has(#tedLuma:not([hidden])) .dock-label-wide{display:none}
  #brushDock:has(#tedLuma:not([hidden])) .dock-label-phone{display:inline}
@@ -224,6 +278,7 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
  #toolRail .recovery-group>button:first-child{border-start-start-radius:var(--radius-lg);border-end-start-radius:var(--radius-lg)}
  #toolRail .recovery-group>button:last-child{border-start-end-radius:var(--radius-lg);border-end-end-radius:var(--radius-lg)}
  #brushDock{flex-wrap:wrap;height:auto;row-gap:var(--space-2)}
+ .recent-strip{--recent-columns:3;height:var(--dock-target);margin-block:0}
  .recent-glyph:nth-child(n+4){display:none}
  .dock-group-ink{order:9;flex:1 0 100%}
  .dock-separator-ink{display:none}

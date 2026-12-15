@@ -2,7 +2,7 @@ const {GifReader} = require('omggif');
 const AdmZip = require('adm-zip');
 const {PNG} = require('pngjs');
 const {spawnSync} = require('node:child_process');
-const {test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
+const {expectOffered,test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
 
 const palette = ['000000', 'ffffff', '68372b', '70a4b2', '6f3d86', '588d43', '352879', 'b8c76f', '6f4f25', '433900', '9a6759', '444444', '6c6c6c', '9ad284', '6c5eb5', '959595'];
 const rgb = (ink) => [0, 2, 4].map((n) => parseInt(palette[ink].slice(n, n + 2), 16));
@@ -49,17 +49,17 @@ test.beforeEach(async ({page}) => {
 test('Page flip shows its flip, back and stagger controls', async ({page}) => {
   await ui(page, '#animationEffect', 'selectOption', 'page-flip');
   await expect(page.locator('#animationEffect')).toHaveValue('page-flip');
-  await expect(page.locator('#flipAxis')).toBeVisible();
+  await expectOffered(page,'#flipAxis');
   await expect(page.locator('#flipAxis option')).toHaveText(['Rows', 'Columns']);
   await expect(page.locator('#flipBack option')).toHaveText(['Inverse', 'Mirror']);
   await expect(page.locator('#flipAxis')).toHaveValue('rows');
   await expect(page.locator('#flipBack')).toHaveValue('inverse');
   await expect(page.locator('label[for=waveAmplitude]')).toHaveText('Stagger');
-  await expect(page.locator('#waveShape')).toBeHidden();
-  await expect(page.locator('#scrollDirection')).toBeHidden();
+  await expectOffered(page,'#waveShape',false);
+  await expectOffered(page,'#scrollDirection',false);
   await expect(page.locator('#introMotionHelp')).toContainText('turn over like cards');
   await ui(page, '#animationEffect', 'selectOption', 'life');
-  await expect(page.locator('#flipAxis')).toBeHidden();
+  await expectOffered(page,'#flipAxis',false);
 });
 
 test('8×8 GIF, ZIP, and C64 program share one page-flip timeline', async ({page}) => {

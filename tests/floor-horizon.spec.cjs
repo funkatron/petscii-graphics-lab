@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip');
-const {test,expect,project,loadProject,ui,download,waitForProjectAutosave}=require('./helpers.cjs');
+const {expectOffered,test,expect,project,loadProject,ui,download,waitForProjectAutosave}=require('./helpers.cjs');
 
 function cell(gif,frame,x,y){
  const b=Buffer.alloc(gif.width*gif.height*4);
@@ -17,7 +17,7 @@ test('still horizon keeps the top of a floor and persists',async({page})=>{
  await loadProject(page,loaded);
  // Portrait starts with the sidebar closed, so open it the same way other settings checks do.
  await ui(page,'#floorHorizon','focus');
- await expect(page.locator('#floorHorizon')).toBeVisible();
+ await expectOffered(page,'#floorHorizon');
  await expect(page.locator('#floorHorizon option')).toHaveText(['Top edge','1/8','1/4','3/8','1/2']);
  await expect(page.locator('#floorHorizon')).toHaveValue('0.5');
  const gif=new GifReader(await download(page,'#exportGif'));
@@ -42,8 +42,8 @@ test('still horizon keeps the top of a floor and persists',async({page})=>{
  await expect(page.locator('#status')).toContainText('Load failed');
  expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved);
  await ui(page,'#animationEffect','selectOption','curved-road');
- await expect(page.locator('#floorHorizon')).toBeHidden();
- await expect(page.locator('#depthTravel')).toBeVisible();
+ await expectOffered(page,'#floorHorizon',false);
+ await expectOffered(page,'#depthTravel');
  await ui(page,'#animationEffect','selectOption','none');
  await expect(page.locator('#depthOptions')).toBeHidden();
 });

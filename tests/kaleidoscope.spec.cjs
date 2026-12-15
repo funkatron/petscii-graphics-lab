@@ -2,7 +2,7 @@ const {GifReader} = require('omggif');
 const AdmZip = require('adm-zip');
 const {PNG} = require('pngjs');
 const {spawnSync} = require('node:child_process');
-const {test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
+const {expectOffered,test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
 
 // 6×6: a rounded corner (85, with partners 73 / 74 / 75 in the C64 sheet), a letter A (1, no
 // top↔bottom partner), and solid blocks, so the mirrored segments show real glyph flips.
@@ -85,14 +85,14 @@ test.beforeEach(async ({page}) => {
 
 test('Kaleidoscope shows its mirrors and direction controls', async ({page}) => {
   await ui(page, '#animationEffect', 'selectOption', 'kaleidoscope');
-  await expect(page.locator('#kaleidoLayout')).toBeVisible();
+  await expectOffered(page,'#kaleidoLayout');
   await expect(page.locator('#kaleidoLayout option')).toHaveText(['Four-way', 'Left and right', 'Top and bottom']);
   await expect(page.locator('#kaleidoLayout')).toHaveValue('four');
   const directions = await page.locator('#scrollDirection option').evaluateAll((options) => options.map((option) => option.value));
   expect(directions).toEqual(['left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right']);
   await expect(page.locator('#introMotionHelp')).toContainText('mirrored partners');
   await ui(page, '#animationEffect', 'selectOption', 'wipe');
-  await expect(page.locator('#kaleidoLayout')).toBeHidden();
+  await expectOffered(page,'#kaleidoLayout',false);
 });
 
 test('6×6 GIF, ZIP, and C64 program share one kaleidoscope timeline with flipped glyphs', async ({page}) => {

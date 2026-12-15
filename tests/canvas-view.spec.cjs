@@ -82,11 +82,11 @@ async function openAnimationGroup(page){
 
 test('animation derived frame summary appears when movement is enabled',async({page})=>{
   await openAnimationGroup(page);
-  await page.locator('#animationEffect').selectOption('wave');
+  await ui(page,'#animationEffect','selectOption','wave');
   const summary=page.locator('#animationDerivedSummary');
   await expect(summary).toBeVisible();
   await expect(summary).toContainText(/derived frames per loop/);
-  await page.locator('#animationEffect').selectOption('none');
+  await ui(page,'#animationEffect','selectOption','none');
   await expect(summary).toBeHidden();
 });
 
