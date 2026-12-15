@@ -426,6 +426,10 @@ The look follows the design system artifact; the build steps are in the [impleme
 - **Fit button.** `editor/zoom-choices.js` builds the zoom choices in `#zoomPopover` from the hidden `#editorZoom` select, which stays the source of truth (wheel and pinch zoom still set it).
 - **Tests.** `tests/design-tokens.spec.cjs` (tokens, flat controls, on fills, focus, fonts), `tests/zoom-choices.spec.cjs`, and the size tests in `tests/glyph-dock.spec.cjs` and `tests/workspace.spec.cjs`. `tests/theme-helpers.cjs` opens each theme the way a person does.
 
+### Download key in the strip (0.45.0)
+
+`#stripDownload` is a 44 px key at the end of the top strip, after its own rule (design board 19, option A). Its `onclick` calls `$('downloadOpen').click()`, so it opens the same Download dialog, with the same snapshot and focus handling, as the **Download artwork** row in Commands. It is the one command with two places; the Commands row stays. `tests/canvas-space.spec.cjs` checks its size, that it opens the dialog, and that focus returns to it on close.
+
 ### Animation tray in tabs (0.44.0)
 
 The build steps are in the [animation tray plan](animation-tray-plan.md).

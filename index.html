@@ -30,6 +30,7 @@
 <button id="openAnimationSettings" type="button" aria-controls="motionTray" aria-expanded="false" title="Animation settings"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="animation-word strip-word">Animation</span></button>
 <button id="quickPlay" aria-label="Play animation" aria-pressed="false" title="Play or pause animation"></button>
 </div>
+<button id="stripDownload" type="button" class="strip-download" aria-label="Download artwork" aria-haspopup="dialog" aria-controls="downloadDialog" title="Download artwork"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
 </header>
 <dialog id="commandSheet" class="command-sheet" aria-labelledby="commandSheetTitle">
 <div class="command-sheet-bar"><h2 id="commandSheetTitle">Commands</h2><input id="commandFilter" type="search" placeholder="Find a command" aria-label="Find a command" autocomplete="off" spellcheck="false"><p id="commandFilterEmpty" class="note" role="status" hidden>No command matches.</p><button id="commandSheetClose" type="button" autofocus>Back to drawing</button></div>
@@ -234,6 +235,8 @@ function syncProjectIdentity(){
 }
 // Each download command opens the Download dialog on its tab and format.
 const DOWNLOAD_FORMAT_SELECTS={still:'stillFormat',motion:'animationFormat',data:'c64Format'};
+// The strip's Download key is a second door to the same dialog as the Commands row.
+$('stripDownload').onclick=()=>$('downloadOpen').click();
 for(const row of document.querySelectorAll('[data-download]'))row.onclick=()=>{
  const [tab,format]=row.dataset.download.split(':'),select=$(DOWNLOAD_FORMAT_SELECTS[tab]);
  $('downloadOpen').click();
