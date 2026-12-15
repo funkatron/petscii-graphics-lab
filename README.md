@@ -259,7 +259,7 @@ No setting opens a menu. Every choice applies at once and the tray stays open.
 
 1. Tap **Animation** beside **Play** in the top strip. The animation tray rises from the bottom of the picture. Tap **Animation** again, **✕**, or the picture to close it. A tap on the picture only closes the tray; it does not paint.
 2. Tap **?** in the tray for the **Animation timing** help, which includes a glossary of generated frames, cycles, and exports.
-3. On the **Movement** tab, tap one of the eight **Recent movements**, or tap **All movements** to see all of them in six kinds (Basics, Waves, Effects, Logos, Depth, Solids). A movement you pick from **All movements** takes the place of the recent movement you used longest ago; the other keys stay where they are.
+3. On the **Movement** tab, tap one of the eight **Recent movements**, or tap **All movements** to see all of them in four kinds (Basics, Waves, Effects, 3D). A movement you pick from **All movements** takes the place of the recent movement you used longest ago; the other keys stay where they are.
 4. Set the options that appear beside the movement. They change with the movement.
 5. On the **Color** tab, choose a **Color animation**. For example, combine **Scroll** with **Rainbow wave**. Use **Still drawing** for color alone, or **Still** on the Color tab for movement alone.
 6. On the **Backdrop** tab, choose a **Backdrop animation**, or **Still** for a plain background.
