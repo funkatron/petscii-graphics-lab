@@ -196,7 +196,7 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
  .motion-options:not(:has(.field:not([hidden]))){display:none}
 }
 /* An overlay tray covers the bottom of the stage; the monitor rises above it so it stays in view. */
-.layout.tray-open:not(.tray-pinned) .motion-monitor{bottom:calc(var(--tray-height) + 10px)}
+.layout.tray-open:not(.tray-pinned) .motion-monitor{bottom:calc(var(--tray-height) + 10px);max-height:calc(100% - var(--tray-height) - 20px)}
 .glyph-picker .picker-heading{top:0;padding:6px 0 4px;margin:0}
 .tray-bar{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin:0}
 .tray-bar h2{flex:none;margin:0 4px 0 0}
@@ -415,10 +415,11 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 #replaceInkForm .note{margin:6px 0 0}
 /* Motion monitor: the animation plays in the stage's lower corner while the canvas stays editable.
    It floats over the stage (never takes layout width), above the canvas and below Animation settings (z-index 9). */
-.motion-monitor{position:absolute;right:8px;bottom:10px;z-index:6;width:min(260px,32%);display:grid;gap:4px;padding:6px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel);color:var(--text);box-shadow:0 6px 20px #0008}
+.motion-monitor{position:absolute;right:8px;bottom:10px;z-index:6;width:min(260px,32%);display:grid;grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;gap:4px;max-height:calc(100% - 20px);box-sizing:border-box;padding:6px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel);color:var(--text);box-shadow:0 6px 20px #0008}
 .motion-monitor[hidden]{display:none}
-#motionMonitorButton{display:block;width:100%;min-height:0;padding:0!important;border:0;border-radius:4px;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
-#motionMonitorCanvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}
+#motionMonitorButton{display:block;width:100%;min-height:0;overflow:hidden;padding:0!important;border:0;border-radius:4px;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
+/* The picture shrinks, keeping its shape, when the stage above an open tray is shorter than the monitor. */
+#motionMonitorCanvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:4px}
 .motion-monitor-keys{display:flex;gap:4px}
 .motion-monitor-keys button{flex:1 1 0;min-height:44px;padding:0 4px!important;font-size:.72rem}
 .motion-monitor-keys #motionStop{flex:0 0 44px}

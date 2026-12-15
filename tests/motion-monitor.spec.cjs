@@ -97,3 +97,17 @@ test('Play is a picture with a name, joined to Animation with a 2px gap',async({
  expect(p.x-(a.x+a.width)).toBeCloseTo(2,1);
  expect(p.width).toBeCloseTo(44,1);expect(p.height).toBeCloseTo(44,1);
 });
+test('the monitor stays inside the stage when a short window leaves little room above the animation tray',async({page})=>{
+ await page.setViewportSize({width:1024,height:650});
+ await loadProject(page,project(Array(256).fill(160),16,16,{selectedGlyph:160,animation:{effect:'scroll-x',seconds:1,scale:1,background:'dark'}}));
+ await page.locator('#quickPlay').click();await expect(page.locator('#motionMonitor')).toBeVisible();
+ await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionTray')).toBeVisible();
+ const box=id=>page.locator(id).boundingBox();
+ await expect.poll(async()=>(await box('#motionMonitor')).y).toBeGreaterThanOrEqual((await box('#quickPlay')).y+(await box('#quickPlay')).height);
+ const [monitor,tray,pause,picture]=await Promise.all([box('#motionMonitor'),box('#motionTray'),box('#motionPause'),box('#motionMonitorButton')]);
+ expect(monitor.y+monitor.height).toBeLessThanOrEqual(tray.y);
+ expect(pause.height).toBeGreaterThanOrEqual(44);
+ expect(picture.height).toBeGreaterThan(40);
+ // The monitor's own keys still work at the smaller size.
+ await page.locator('#motionPause').click();await expect(page.locator('#motionPause')).toHaveAttribute('aria-pressed','true');
+});

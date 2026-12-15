@@ -255,7 +255,7 @@ const MOTION_TRAY_KEY='petscii-motion-tray';
 const MOTION_STRINGS={still:'Still',movementCount:(count,kinds)=>count+' movements in '+kinds+' kinds',frames:(seconds,count)=>seconds+' s · '+count+' frames',secondsOnly:seconds=>seconds+' s'};
 const DEFAULT_RECENT_MOVEMENTS=['none','replay','scroll','parallax','wave','starfield','sine-scroll','rotating-cube'];
 // Kinds for All movements. Every option of #animationEffect appears in exactly one kind.
-const MOVEMENT_KINDS=[['Basics',['none','replay','scroll','parallax']],['Waves',['wave','diagonal-wave','column-wave','fld-blinds','sine-scroll','ripple']],['Effects',['screen-melt','kaleidoscope','reassemble','life','page-flip','wipe','bonfire']],['Logos',['logo-bounce','logo-stretch']],['Depth',['starfield','space-warp','perspective-floor','curved-road','tunnel-flight']],['Solids',['rotating-cube','spinning-globe','rolling-drum']]];
+const MOVEMENT_KINDS=[['Basics',['none','replay','scroll','parallax']],['Waves',['wave','diagonal-wave','column-wave','fld-blinds','sine-scroll','ripple']],['Effects',['screen-melt','kaleidoscope','reassemble','life','page-flip','wipe','bonfire','logo-bounce','logo-stretch']],['3D',['starfield','space-warp','perspective-floor','curved-road','tunnel-flight','rotating-cube','spinning-globe','rolling-drum']]];
 const SHORT_MOVEMENT_LABELS={'column-wave':'Column wave','fld-blinds':'Row blinds'};
 const SHORT_COLOR_LABELS={none:MOTION_STRINGS.still,bonfire:'Bonfire','plus4-bonfire':'Plus/4 bonfire'};
 let motionTrayPrefs={};try{const saved=JSON.parse(localStorage.getItem(MOTION_TRAY_KEY));if(saved&&typeof saved==='object')motionTrayPrefs=saved}catch{}
@@ -274,7 +274,7 @@ const motionChoiceRows=[
  stepper('cameraOrbit',{wrap:true}),
  ...['scrollDirection','waveDirection','colorWaveDirection','fieldWaveDirection'].map(directionPad),
  ...['waveShape','colorWaveShape','fieldWaveShape','depthWaveShape'].map(waveformChoices),
- choices('cameraDistance'),choices('cameraMotion',{labels:{1:'Orbit',2:'In and out',3:'Orbit, in and out'}}),
+ choices('cameraDistance'),choices('cameraMotion',{labels:{1:'Orbit',2:'Zoom',3:'Orbit + zoom'}}),
  choices('depthTravel',{labels:{toward:'Toward',away:'Away'}}),choices('lifeRule',{labels:{conway:'Conway',highlife:'HighLife',maze:'Maze'}}),
  ...['parallaxGroup','parallaxTravel','wipePattern','kaleidoLayout','flipAxis','flipBack','reassembleStyle','meltPattern','fieldDirection'].map(id=>choices(id)),
 ];
