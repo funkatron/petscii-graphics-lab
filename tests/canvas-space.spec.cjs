@@ -205,3 +205,13 @@ test('download dialog keeps tabs and Close in place when switching tabs',async({
  const first=await boxes();
  for(const tab of ['#export-tab-motion','#export-tab-data','#export-tab-still']){await ui(page,tab);expect(await boxes()).toEqual(first)}
 });
+test('the strip has a Download key that opens the Download dialog and takes focus back when it closes',async({page})=>{
+ await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ const key=page.getByRole('banner').getByRole('button',{name:'Download artwork'});
+ await expect(key).toBeVisible();
+ const box=await key.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
+ const play=await page.locator('#quickPlay').boundingBox();expect(box.x).toBeGreaterThanOrEqual(play.x+play.width);
+ await key.click();await expect(page.locator('#downloadDialog')).toBeVisible();
+ await page.keyboard.press('Escape');await expect(page.locator('#downloadDialog')).toBeHidden();await expect(key).toBeFocused();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});

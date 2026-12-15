@@ -55,6 +55,9 @@ header .header-project{min-width:0;flex:0 1 auto}
 header .header-actions.strip-segment{position:relative;gap:2px;margin-inline-start:var(--space-2)}
 header .header-actions.strip-segment::before{content:"";position:absolute;inset-inline-start:calc(var(--space-2)*-1);top:8px;width:1px;height:28px;background:var(--line)}
 #quickPlay{width:var(--control-h);min-width:var(--control-h);padding:0!important}
+/* Download: its own key after a short rule, so it does not read as part of Animation and Play. */
+#stripDownload{position:relative;flex:none;width:var(--control-h);min-width:var(--control-h);padding:0;display:grid;place-items:center;margin-inline-start:var(--space-2)}
+#stripDownload::before{content:"";position:absolute;inset-inline-start:calc(var(--space-2)*-1 - 4px);top:8px;width:1px;height:28px;background:var(--line);pointer-events:none}
 /* Below 1000px the view keys keep their pictures and lose their words; the subtitle drops the palette. */
 @media(max-width:999px){
  header .strip-word{display:none}

@@ -77,7 +77,7 @@ Prefer a quieter look? **Commands → Interface theme → Dark neutral** uses gr
 | Choose an animation | **Animation** (beside **Play** in the top strip) |
 | Keep or open editable artwork | **Commands → Project** |
 | Open a pasted or `.txt` glyph grid | **Commands → Open text grid**, or paste under **Download artwork → Raw bytes & text** |
-| Download a still, animation, or native program | **Commands → Download** |
+| Download a still, animation, or native program | The **Download** key (a down arrow) at the right end of the top strip, or **Commands → Download** |
 
 ## Choose glyphs
 
