@@ -121,10 +121,11 @@ test('letter toggle alone controls alphanumerics across paired glyph selection, 
 test('the top strip is 53px tall with 44px controls, 4px from each edge',async({page})=>{
  await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
  expect((await page.locator('header').boundingBox()).height).toBe(53);
- for(const selector of ['#commandsButton','#projectIdentity','#zoomButton','.stage-view-guides','#symmetrySummary','#openAnimationSettings','#quickPlay']){
+ for(const selector of ['#commandsButton','#projectIdentity','#zoomButton','.stage-view-guides','#symmetrySummary','#openAnimationSettings','#quickPlay','#stripDownload']){
   const box=await page.locator(selector).boundingBox();
   expect(box.height,selector).toBe(44);expect(box.y,selector).toBe(4);
  }
  expect((await page.locator('#commandsButton').boundingBox()).x).toBe(4);
- const play=await page.locator('#quickPlay').boundingBox();expect(play.x+play.width).toBe(1176);
+ // The Download key is the last control in the strip.
+ const last=await page.locator('#stripDownload').boundingBox();expect(last.x+last.width).toBe(1176);
 });
