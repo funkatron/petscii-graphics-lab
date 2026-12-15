@@ -49,7 +49,8 @@ test('help buttons have a 40px touch area and animation summaries span their sec
  const hit=await page.locator('.strip-view .help-trigger').first().evaluate(b=>{const r=b.getBoundingClientRect(),a=getComputedStyle(b,'::after');return r.width-parseFloat(a.left)-parseFloat(a.right)});
  expect(hit).toBeGreaterThanOrEqual(38);
  await ui(page,'#animationEffect','selectOption','scroll');
- const note=page.locator('#animationDerivedSummary');await expect(note).toBeVisible();
- const [n,s]=await note.evaluate(e=>[e.getBoundingClientRect().width,e.parentElement.getBoundingClientRect().width]);
- expect(n).toBeGreaterThan(s*.8);
+ await ui(page,'#motionTabTiming');const note=page.locator('#animationDerivedSummary');await expect(note).toBeVisible();
+ // Tray notes are capped at a readable line length; the note must fill its column up to that cap, not be squeezed into one cell.
+ const [n,s,cap]=await note.evaluate(e=>[e.getBoundingClientRect().width,e.parentElement.getBoundingClientRect().width,parseFloat(getComputedStyle(e).maxWidth)||Infinity]);
+ expect(n).toBeGreaterThan(Math.min(s,cap)-1);
 });

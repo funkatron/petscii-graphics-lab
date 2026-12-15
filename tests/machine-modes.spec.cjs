@@ -218,7 +218,7 @@ test('the Animation key opens settings while the monitor plays, without stopping
  await ui(page,'#quickPlay');
  await expect(page.locator('#motionMonitor')).toBeVisible();
  await page.locator('#openAnimationSettings').click();
- await expect(page.locator('#animationDetails')).toHaveJSProperty('open',true);
+ await expect(page.locator('#animationDetails')).toBeVisible();
  await expect(page.locator('#motionTray')).not.toBeHidden();
  await expect(page.locator('#motionMonitor')).toBeVisible();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
 });
