@@ -240,7 +240,7 @@ const commands = {
       writeOut(flag('out'), Buffer.from(disk));
       return {
         ok: true, out: flag('out'), machine, format: 'd64', mode, expandedMemory, frameCount: result.frameCount, bytes: disk.length,
-        player: d.renderer, pictures: d.pictures, dataFiles: d.chunks, diskBlocks: d.diskBlocks, playerBytes: d.programBytes,
+        player: d.renderer, framesPerSecond: result.framesPerSecond ?? 'editor timing', pictures: d.pictures, dataFiles: d.chunks, diskBlocks: d.diskBlocks, playerBytes: d.programBytes,
         ...(d.renderer.endsWith('-layouts') ? { glyphLayouts: d.glyphLayouts, colorLayouts: d.colorLayouts, changeBytes: d.changeBytes } : {}),
         ...(expandedMemory === 'reu'
           ? { reuBytes: d.reuBytes, reuSize: d.reuSize }

@@ -90,6 +90,8 @@ test('a color effect on a still drawing downloads the smaller-frames REU player,
  await expect(readiness).toContainText('Player: smaller frames');
  await expect(readiness).toContainText('1 glyph layout and');
  await expect(readiness).toContainText('bytes of changes');
+ // It fits at the editor's timing, so the frame rate is not lowered and nothing says it was.
+ await expect(readiness).not.toContainText('Frame rate:');
  await expect(readiness).toContainText('RUN/STOP can take up to one frame');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;
  await expect(page.locator('#status')).toContainText('smaller-frames player');
@@ -100,6 +102,26 @@ test('a color effect on a still drawing downloads the smaller-frames REU player,
  expect(run.status,run.stderr).toBe(0);const out=JSON.parse(run.stdout);
  expect(out.snapshots.length).toBeGreaterThanOrEqual(changes.length);
  changes.forEach((frame,k)=>expectPicture(out.snapshots[k],frame,W,H,'frame '+k));
+});
+
+test('the frame rate is lowered only when the animation does not fit at the editor\'s timing, and the panel says so',async({page})=>{
+ // A full-screen scroll with a color wave that does not line up with it: 160 different frames at the editor's
+ // timing, too many for one disk. At 30 frames a second it is 120 frames, which fit.
+ const dense=Array.from({length:40*25},(_,i)=>(i*7)%128),animation={effect:'scroll-x',colorEffect:'color-wave',motionCycles:4,colorCycles:3,seconds:4,scale:1,background:'dark'};
+ await loadProject(page,project(dense,40,25,{cellColors:dense.map((_,i)=>i%16),animation}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','0');await ui(page,'#c64Memory','selectOption','reu');
+ const readiness=page.locator('#c64Readiness');
+ await expect(readiness).toContainText('Ready — REU exporter checks passed');
+ await expect(readiness).toContainText('120 frames');
+ await expect(readiness).toContainText('Frame rate: 30 frames a second, lower than in the editor. At the editor’s timing this animation does not fit on one disk.');
+ const wait=page.waitForEvent('download');await ui(page,'#exportC64');await wait;
+ await expect(page.locator('#status')).toContainText('120 frames at 30 frames a second');
+ // The editor's own animation is untouched: it still plans 160 frames.
+ expect(await page.evaluate(()=>window.reuPlannedFrames(true).length)).toBe(160);
+ // The same drawing with a longer loop already has frames of 50 ms or more: no lower rate removes any, so it is refused as before.
+ await loadProject(page,project(dense,40,25,{cellColors:dense.map((_,i)=>i%16),animation:{...animation,seconds:8}}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','reu');
+ await expect(readiness).toContainText('Needs adjustment');await expect(readiness).not.toContainText('Frame rate:');
 });
 
 test('REU reports mixed character sets, and other machines cannot choose it',async({page})=>{
@@ -144,10 +166,11 @@ test('Expanded memory C128 extra RAM downloads a disk whose player shows the pla
  await loadProject(page,project(dense,40,25,{machine:'c128',animation:{effect:'scroll-x',motionCycles:2,seconds:8,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
  await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('40 glyph layouts and 1 color layout stored whole');await expect(page.locator('#c64Readiness')).toContainText('Player: smaller frames');await expect(page.locator('#c64Readiness')).toContainText('41,000 / 97,792 bytes in banks 0 and 1');
- // A color wave that does not line up with the scroll makes more than 48 different pictures: too many as whole pictures, but they fit as smaller frames.
+ // A color wave that does not line up with the scroll makes 78 different pictures with 78 different color layouts: too many for either player.
+ // Its frames already last 100 ms, so no lower frame rate removes any. Wait for this case's own text; the panel still shows the last case until the check finishes.
  await loadProject(page,project(dense,40,25,{machine:'c128',cellColors:dense.map((_,i)=>i%16),animation:{effect:'scroll-x',colorEffect:'color-wave',motionCycles:2,colorCycles:3,seconds:8,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
- await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('Player: smaller frames');await expect(page.locator('#c64Readiness')).not.toContainText('Needs adjustment');
+ await expect(page.locator('#c64Readiness')).toContainText('Needs adjustment');await expect(page.locator('#c64Readiness')).toContainText('78 frames');await expect(page.locator('#c64Readiness')).toContainText('C128 extra RAM holds 96,000');await expect(page.locator('#c64Readiness')).not.toContainText('Frame rate:');
 });
 
 test('C128 80-col extra RAM downloads a disk whose player copies the planned frames to the VDC',async({page})=>{
