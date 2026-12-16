@@ -109,8 +109,8 @@ function frames(W,H,count,durationMs){
   inks:Array.from({length:W*H},(_,i)=>tedIndex(1+(i+f*3)%15,(i+f)%8)),durationMs}));
 }
 const workloads={
- // 70 whole pictures need more than one bank; about 2,100 bytes each.
- 'every cell changes, 12 jiffies a frame, two banks':{planned:frames(40,25,70,200),jitter:3,shown:74},
+ // 70 whole pictures of about 2,100 bytes each fill the three expansion banks and reach the built-in memory.
+ 'every cell changes, 12 jiffies a frame, four banks':{planned:frames(40,25,70,200),jitter:3,shown:74},
  // About 100 separate runs a frame: close to the most this player draws in two jiffies.
  'a few cells change, 2 jiffies a frame':{planned:Array.from({length:16},(_,f)=>({
   cells:Array.from({length:1000},(_,i)=>i%41===f?81:(i%7?160:'')),inks:Array.from({length:1000},(_,i)=>i%41===f?INK:tedIndex(1+(i>>3)%15,4)),durationMs:1000/30})),jitter:1,shown:34},
