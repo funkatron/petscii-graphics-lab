@@ -36,8 +36,7 @@ for(const [name,data] of [['dense 40x25',dense]])for(const colorEffect of (proce
 // ---- Full frame rate first: the exporter's own encoder (encodeLayouts in c64-reu-export.js).
 // Each layout of each frame is stored as changes when preparing them fits the time available, otherwise whole.
 // ahead=false: one screen refresh per frame. ahead=true: the time the frame before is on screen (the default budget).
-const {encodeLayouts,LAYOUT_CYCLES}=await import(root+'c64-reu-export.js');
-const ONE_REFRESH=Math.floor(985248/60)-LAYOUT_CYCLES.loopMargin;
+const {encodeLayouts,layoutCycleBudget}=await import(root+'c64-reu-export.js');
 function fullRate(data,settings,ahead){
  const src=sh.animationSource(data,settings);const n=src.W*src.H;
  const times=sh.exportFrameTimes(src);
@@ -45,7 +44,7 @@ function fullRate(data,settings,ahead){
  let elapsed=0,previous=0,shortest=Infinity,oneRefresh=0;
  for(const t of times){elapsed+=t.durationMs;const end=Math.round(elapsed*60/1000);const ticks=end-previous;previous=end;shortest=Math.min(shortest,ticks);if(ticks===1)oneRefresh++}
  const pics=new Set(frames.map(f=>key(f.cells)+'|'+key(f.inks)));
- const e=encodeLayouts({columns:src.W,rows:src.H,frames,...(ahead?{}:{cycleBudget:()=>ONE_REFRESH})});
+ const e=encodeLayouts({columns:src.W,rows:src.H,frames,...(ahead?{}:{cycleBudget:layoutCycleBudget(frames.map(()=>1),{columns:src.W,rows:src.H})})});
  const changeFrames=e.frames.filter(f=>f.glyphs.changes&&f.colors.changes).length;
  return {frames:frames.length,shortest,oneRefresh,now:pics.size*2*n,bytes:e.wholeBytes+e.changeBytes+frames.length*2,changeFrames};
 }

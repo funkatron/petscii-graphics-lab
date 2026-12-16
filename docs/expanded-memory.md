@@ -170,7 +170,14 @@ Still open: physical C128 timing (the estimate is VICE-based), 64 KB VDC block-c
 
 ## Phase 6 (in progress): smaller frames at full frame rate
 
-**Status (2026-12-16):** step 1, the encoder, is built and unit-tested. No player uses it yet, so downloads are unchanged.
+**Status (2026-12-16):** steps 1 to 3 are built: the encoder, the C64 + REU player, and measured cycle costs. The new player sits behind an internal option (`layouts: true` in `createC64ReuProgram`); the editor does not offer it yet, so downloads are unchanged.
+
+| Check | Result |
+| --- | --- |
+| Unit tests with the py65 harness (`tests/c64-reu-export.unit.mjs`) | 19 of 19 passed |
+| VICE 3.7.1, PAL and NTSC, 512 KB REU, three workloads each (`npm run test:vice:expanded`) | 14 of 14 passed, the six new cases included |
+
+In VICE every picture was complete within one jiffy of its schedule, with no drift, at 6, 2 and 1 jiffies a frame. Not checked: real hardware.
 
 **Goal.** Play the whole animation, as smoothly as the hardware allows, on every supported machine. Store frames in fewer bytes so that longer animations fit, without slowing playback to do it.
 
@@ -192,8 +199,8 @@ A **jiffy** is 1/60 of a second, the unit the players count in. The editor never
 | Today: whole pictures, one byte per color | 1,709 | 1,967 | Yes |
 | Glyphs and colors stored separately | 1,647 | 1,828 | Yes |
 | Separate, colors at half a byte | 1,251 | 1,336 | Only frames of two jiffies or longer |
-| Changes only, applied within one screen refresh | 1,150 | 1,393 | Yes, any frame |
-| **Changes only, prepared ahead** (proposed) | **941** | **1,080** | **Yes, any frame** |
+| Changes only, limited to one jiffy of preparation | 1,514 | 1,718 | Yes, any frame |
+| **Changes only, prepared ahead** (built for C64 + REU) | **946** | **1,091** | **Yes, any frame** |
 | Changes only, with no time limit | 781 | 882 | No: busy frames play late |
 
 Reading the table:
@@ -203,7 +210,7 @@ Reading the table:
 - In these 4-second loops the shortest frame was two jiffies (Starfield); most were five or more. Shorter loops do reach one-jiffy frames.
 - Unique rows with a row table (measured earlier) is uneven and is not proposed.
 
-The cycle costs behind "plays on time" are estimates (40 cycles per run, 25 per changed byte, 1,100 per whole layout). They must be replaced by counts from the assembled player.
+The cycle costs behind "plays on time" were measured from the assembled C64 + REU player in the py65 harness (`LAYOUT_CYCLES` in `c64-reu-export.js`): 120 cycles per change record, 126 per run, 20 per changed byte, and for 40 × 25 about 1,050 per whole layout and 9,200 to stash and show a frame. The KERNAL's interrupt is allowed 1,200 cycles a jiffy; that figure is an allowance, not a measurement.
 
 ### Proposed format
 
@@ -246,8 +253,8 @@ Cost: one picture of REU and one picture of main memory, once.
 Each step leaves the tests passing.
 
 1. **Encoder (done).** `c64-reu-export.js`: `encodeLayouts({columns, rows, frames, cycleBudget})` returns the whole layouts, the change records and, per frame, which kind each layout uses. `cycleBudget(frameIndex)` defaults to `layoutCycleBudget`, from the frame durations. The first frame is always stored whole, so playback can start from nothing and a loop can restart from any state. `decodeLayouts` is the reference decoder for the players and tests. `encodeReuPictures` stays for the current players. Unit tests (`tests/c64-reu-export.unit.mjs`): every kind of difference round-trips; decoding reproduces every frame; a frame over budget falls back to a whole layout, costliest first; malformed records and mixed character sets are rejected.
-2. **C64 REU player.** A prepare routine applies the next frame's records to the working copy and stashes it; `emitReuCopy` shows the scratch area. The py65 harness (`tests/c64-emulate.py`) asserts that screen and color memory change only inside the REU copies and equal the editor's frame afterwards, and reports the cycles each frame took.
-3. **Calibrate.** Replace the estimated cycle costs in the encoder and in `scripts/measure-frame-packing.mjs` with the measured ones. Re-run the table above.
+2. **C64 REU player (done, behind `layouts: true`).** The player keeps a working copy in the load buffer. For each frame it fetches whole layouts or applies change records (`emitLayoutPrepare`), stashes the result after the data in the REU, waits out the frame before, then shows it with the existing row copy. Frame records hold the wait for the frame before, so the last frame of a loop gets its full time. RUN/STOP is read during the wait, so it can take up to one frame to respond.
+3. **Calibrate (done).** Costs measured in the py65 harness replaced the estimates; the table above was re-run.
 4. **C128 extra RAM player.** Same stream in bank 1, applied by the processor. `bank1CopyCycles` gains a per-frame form. `tests/c128-emulate.py` must show every frame equal to the editor's.
 5. **Frame-rate rule.** When the animation does not fit at full rate, re-derive frames with a shortest frame of two jiffies (30 a second), then three (20 a second), and take the first that fits. Applies to every native player. The Download panel states the rate used.
 6. **Readiness and diagnostics.** Report whole layouts, change bytes and the frame rate used. Mirror in `agents/petscii-preview/pgl-shared.mjs`; run `smoke/editor_parity.py`.
