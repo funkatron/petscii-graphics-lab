@@ -18,7 +18,8 @@ It does not emulate the VIC-II, CIA, IRQ latency, real ROM, the 1571 or physical
   select must happen with IRQs masked (the screen editor's IRQ also selects VDC registers).
 It does not emulate VDC timing, the VDC block copy, or the VDC display itself.
 
-Input: {prg, files:{name:[PRG bytes]}, stopAfterTicks, clockHz, maxSteps, expectClears, display:'vic'|'vdc', mode80}.
+Input: {prg, files:{name:[PRG bytes]}, stopAfterTicks, clockHz, maxSteps, expectClears, display:'vic'|'vdc', mode80,
+        marks:{copy, drawn}} (optional addresses; drawCycles then lists the CPU cycles of each picture draw).
 Output: {snapshots:[{tick,screen,colors}], printed, loads, exitTick, cycles, maxIrqMaskCycles, fastCycles}.
 For display 'vdc', snapshots hold 2000 VDC screen bytes (from $0000) and 2000 attribute bytes (from $0800).
 """
@@ -165,6 +166,9 @@ state = {'sa': 0, 'name': '', 'loadBank': 0, 'nameBank': 0}
 loads = []
 mask_started = None
 max_mask = 0
+marks = p.get('marks') or {}
+draw_started = None
+draw_cycles = []
 for step in range(p.get('maxSteps', 6000000)):
     step_cycles = m.processorCycles - previous_cycles
     previous_cycles = m.processorCycles
@@ -175,6 +179,11 @@ for step in range(p.get('maxSteps', 6000000)):
     tick = int(elapsed * 60 / p.get('clockHz', 985248))
     bank0[0xa2] = tick & 255
     pc = m.pc
+    if pc == marks.get('copy'):
+        draw_started = m.processorCycles
+    elif pc == marks.get('drawn') and draw_started is not None:
+        draw_cycles.append(m.processorCycles - draw_started)
+        draw_started = None
     if mem.cr != 0x00:
         assert m.p & 4, f'MMU ${mem.cr:02x} mapped with IRQs enabled at ${pc:04x}'
         assert mem.common_bank0(pc), f'Executing banked RAM at ${pc:04x}'
@@ -254,5 +263,5 @@ assert mem.vram[0x2000:0x4000] == bytes(range(256)) * 32, 'VDC character sets ch
 assert not m.p & 4, 'Exited with IRQs masked'
 assert clears == p.get('expectClears', 1), 'Unexpected number of clear-screen requests'
 print(json.dumps({'snapshots': snapshots, 'exitTick': tick, 'cycles': m.processorCycles, 'printed': bytes(printed).decode('latin-1'),
-                  'loads': loads, 'maxIrqMaskCycles': max_mask, 'fastCycles': fast_cycles, 'vdcSelects': mem.selects,
+                  'loads': loads, 'maxIrqMaskCycles': max_mask, 'drawCycles': draw_cycles, 'fastCycles': fast_cycles, 'vdcSelects': mem.selects,
                   'finalMode80': bool(bank0[0xd7] & 0x80), 'finalD030': io[0x30], 'finalD506': io[0x506]}))

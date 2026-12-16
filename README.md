@@ -467,8 +467,15 @@ A C128 has 128 KB of RAM. **Expanded memory → C128 extra RAM** puts every fram
 
 1. Set **Commands → Machine** to **Commodore 128 (40-col)**.
 2. In **Download artwork → Native program (PRG)**, set **Expanded memory** to **C128 extra RAM**. The format switches to **Disk image (.d64)**.
-3. Check the readiness panel: bytes used of 96 KB, copy time per frame, and disk blocks.
+3. Check the readiness panel: which player the disk will hold, bytes used of about 96 KB, how long a frame takes to draw, and disk blocks.
 4. Download the disk, then on the C128 type `DLOAD "ANIMATION"` and `RUN`.
+
+The editor picks the player. You do not choose it.
+
+| Readiness panel says | What the disk holds |
+| --- | --- |
+| **Player: whole pictures** | Every different frame as a complete picture: up to 48 full-screen pictures, each drawn in about 50 ms. |
+| **Player: smaller frames** | Only what changes from one frame to the next. More frames fit, and a frame with few changes appears sooner. Used when whole pictures do not fit, or when it is smaller and no frame draws more slowly. |
 
 Keep **None** for animations that already fit: the standard program is smaller for them. Same limits as the REU option, and the same testing status (VICE PAL and NTSC; real hardware still to come). See [C64 output](docs/c64-output.md#use-the-c128s-extra-ram).
 

@@ -47,6 +47,22 @@ const PAL_CYCLES_PER_TICK = 985248 / 60;
 export function bank1CopyCycles(columns, rows) {
   return rows * (44 * columns + 200) + 200;
 }
+// Smaller frames on the C128 (phase 6, step 4). A layout is one screen-width strip (rows × 40) so changes apply
+// straight to the screen. `fetch` copies banked bytes to common RAM with the processor (16 cycles a byte);
+// whole colors and every change record pass through a common-RAM buffer. Counted from the emitted loops, with
+// the setup figures rounded up; tests/c128-bank1-export.unit.mjs checks them against the py65 run.
+export const BANK1_LAYOUT_CYCLES = {fetchPerByte: 16, fetchPerChunk: 70, fetchSetup: 120, colorWritePerByte: 14, colorWriteSetup: 40, frameSetup: 80};
+const SCREEN_COLUMNS = 40;
+function bank1FetchCycles(bytes) {
+  return BANK1_LAYOUT_CYCLES.fetchSetup + Math.ceil(bytes / 256) * BANK1_LAYOUT_CYCLES.fetchPerChunk + bytes * BANK1_LAYOUT_CYCLES.fetchPerByte;
+}
+/** Cost model for `encodeLayouts` on the C128 extra RAM player, for a strip of `cells` bytes. */
+export function bank1LayoutCosts(cells) {
+  return {
+    whole: (kind) => bank1FetchCycles(cells) + (kind === 'colors' ? BANK1_LAYOUT_CYCLES.colorWriteSetup + cells * BANK1_LAYOUT_CYCLES.colorWritePerByte : 0),
+    changes: (record) => (record.length ? bank1FetchCycles(record.length) + changeCycles(record) : 0),
+  };
+}
 // Test-only breakpoint addresses (host metadata; no program bytes), as in c64-export.js debugSymbols.
 function debugSymbols(entry, labels) {
   return {entry, copy: labels.copy, drawn: labels.drawn, hold: labels.hold, exit: labels.exit, loadError: labels.loadError, noReu: labels.noReu};
@@ -201,12 +217,14 @@ export function layoutCycleBudget(ticks, {columns, rows}, cyclesPerTick = PAL_CY
  * `cycleBudget(frameIndex)` gives the cycles available to prepare that frame; by default it comes from the frame durations.
  * Returns, per frame and per kind, either `{whole: slot}` or `{changes: Uint8Array}`. Frame 0 is always whole,
  * so playback can start from nothing and the loop can restart from any state.
+ * `costs` ({whole(kind), changes(record, kind)}, in cycles) describes another player; by default the C64 REU player's.
  */
-export function encodeLayouts({columns, rows, frames, cycleBudget}) {
+export function encodeLayouts({columns, rows, frames, cycleBudget, costs}) {
   const charset = reuCharset({columns, rows, frames});
   const cellCount = columns * rows;
   const budgetFor = cycleBudget ?? layoutCycleBudget(cumulativeJiffies(frames, 'REU'), {columns, rows});
   const {wholeLayout} = layoutFrameCycles(columns, rows);
+  const cost = costs ?? {whole: () => wholeLayout, changes: changeCycles};
   const planes = frames.map((frame) => {
     if (frame.cells.length !== cellCount || frame.inks.length !== cellCount) throw Error('REU frame size does not match the canvas');
     return {
@@ -230,17 +248,17 @@ export function encodeLayouts({columns, rows, frames, cycleBudget}) {
     if (index > 0) {
       for (const kind of LAYOUT_KINDS) {
         const record = encodeLayoutChanges(plane[kind], planes[index - 1][kind]);
-        if (record.length < cellCount) records[kind] = {bytes: record, cycles: changeCycles(record)};
+        if (record.length < cellCount) records[kind] = {bytes: record, cycles: cost.changes(record, kind)};
       }
     }
-    const cost = () => LAYOUT_KINDS.reduce((total, kind) => total + (records[kind]?.cycles ?? wholeLayout), 0);
+    const frameCost = () => LAYOUT_KINDS.reduce((total, kind) => total + (records[kind]?.cycles ?? cost.whole(kind)), 0);
     const budget = budgetFor(index);
-    while (cost() > budget && Object.keys(records).length) {
+    while (frameCost() > budget && Object.keys(records).length) {
       // Too slow: store the costliest changed layout whole instead.
       const slowest = Object.keys(records).sort((a, b) => records[b].cycles - records[a].cycles)[0];
       delete records[slowest];
     }
-    const encoded = {cycles: cost()};
+    const encoded = {cycles: frameCost()};
     for (const kind of LAYOUT_KINDS) {
       if (records[kind]) {
         encoded[kind] = {changes: records[kind].bytes};
@@ -439,6 +457,8 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   }
   emit(0xd8);
   const banked = host.kind === 'bank1' || host.kind === 'vdc';
+  // C64 + REU prepares each frame off screen, a frame ahead. The C128 applies layouts straight to the screen when the frame is due.
+  const ahead = Boolean(layouts) && !banked;
   if (banked) {
     abs(0xad, 0xff00);
     sta('mmu');
@@ -534,7 +554,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   branch(0xd0, 'clear');
   }
 
-  if (layouts) {
+  if (ahead) {
     // Every frame is shown from the same place: the prepared picture stashed after the data.
     for (const [name, value] of [['source', layouts.scratch & 255], ['sourceMid', (layouts.scratch >> 8) & 255], ['sourceHigh', layouts.scratch >> 16]]) {
       lda(value);
@@ -579,7 +599,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     sta('lastTick');
     label('clockRunning');
   }
-  if (layouts) {
+  if (ahead) {
     // Prepare this frame off screen, then wait out the frame before it. Nothing is on screen before the first frame.
     abs(0x20, 'prepare');
     abs(0xad, 'started');
@@ -607,12 +627,12 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   abs(0xad, 'left');
   abs(0x0d, 'leftHigh');
   branch(0xd0, 'frameReady');
-  if (!layouts) abs(0x20, 'waitDelay');
+  if (!ahead) abs(0x20, 'waitDelay');
   abs(0xad, 'remaining');
   branch(0xf0, 'again');
   abs(0xce, 'remaining');
   branch(0xd0, 'again');
-  if (layouts) {
+  if (ahead) {
     // The wait normally happens before the next frame; there is none, so wait out the last frame here.
     lda(layouts.lastTicks & 255);
     sta('delay');
@@ -625,7 +645,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   abs(0x4c, 'restart');
 
   label('frameReady');
-  if (!layouts) abs(0x20, 'waitDelay');
+  if (!ahead) abs(0x20, 'waitDelay');
   abs(0x4c, 'frame');
 
   // Wait `delay` jiffies, polling RUN/STOP. Exits from inside, so drop our return address first.
@@ -721,15 +741,18 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   emit(0x60);
 
   label('drawFrame');
-  if (host.kind === 'bank1') emitBank1Copy({emit, label, abs, branch}, plan, {lda, sta});
+  if (host.kind === 'bank1' && layouts) emitBank1Layouts({emit, label, abs, branch}, plan, {lda, sta, far});
+  else if (host.kind === 'bank1') emitBank1Copy({emit, label, abs, branch}, plan, {lda, sta});
   else if (host.kind === 'vdc') emitVdcCopy({emit, label, abs, branch}, plan, {lda, sta});
   else emitReuCopy({emit, label, abs, branch}, plan, {lda, sta});
-  if (layouts) emitLayoutPrepare({emit, label, abs, branch}, plan, {lda, sta, far});
+  if (ahead) emitLayoutPrepare({emit, label, abs, branch}, plan, {lda, sta, far});
+  if (layouts) emitApplyRecord({emit, label, abs, branch});
 
   // Variables.
   for (const name of ['remaining', 'started', 'lastTick', 'delay', 'delayHigh', 'source', 'sourceMid', 'sourceHigh',
     'dest', 'destHigh', 'from', 'fromMid', 'fromHigh', 'left', 'leftHigh', ...(banked ? ['mmu'] : []),
     ...(layouts ? [...layoutNames, 'remain', 'remainHigh', 'run'] : []),
+    ...(layouts && banked ? ['fetchLen', 'fetchLenHigh', 'fetchMmu'] : []),
     ...(host.kind === 'vdc' ? ['savedMode', 'savedCursor', 'savedColors', 'fullDraw', 'rowIndex', 'maskBits', 'attrBits', 'rowFlags',
       'vdcScreen', 'vdcScreenHigh', 'vdcAttr', 'vdcAttrHigh', ...Array.from({length: VDC_MASK_BYTES}, (_, m) => `mask${m}`)] : [])]) {
     label(name);
@@ -783,20 +806,6 @@ function emitLayoutPrepare({emit, label, abs, branch}, plan, {lda, sta, far}) {
       sta(register);
     }
   };
-  // 16-bit add or subtract, in place, on a zero-page or absolute low/high pair.
-  let site = 0;
-  const adjust = (subtract, low, high, operand, zeroPage) => {
-    const name = `layoutCarry${site++}`;
-    emit(subtract ? 0x38 : 0x18);
-    if (zeroPage) emit(0xa5, low); else abs(0xad, low);
-    operand(subtract ? 0xe9 : 0x69, subtract ? 0xed : 0x6d);
-    if (zeroPage) emit(0x85, low); else sta(low);
-    branch(subtract ? 0xb0 : 0x90, name);
-    if (zeroPage) emit(subtract ? 0xc6 : 0xe6, high); else abs(subtract ? 0xce : 0xee, high);
-    label(name);
-  };
-  const by = (value) => (immediate) => emit(immediate, value);
-  const byRun = (immediate, absolute) => abs(absolute, 'run');
 
   label('prepare'); // test-only breakpoint: preparation starts
   emit(0xa5, 0xfb, 0x48, 0xa5, 0xfc, 0x48); // the frame-record pointer is borrowed to read the change record
@@ -828,6 +837,25 @@ function emitLayoutPrepare({emit, label, abs, branch}, plan, {lda, sta, far}) {
   emit(0x68, 0x85, 0xfc, 0x68, 0x85, 0xfb);
   label('prepared'); // test-only breakpoint: the next frame is ready to show
   emit(0x60);
+}
+
+// Applies a change record: $FB/$FC reads it, $FD/$FE writes the layout, `remain` holds its length.
+function emitApplyRecord({emit, label, abs, branch}) {
+  const sta = (a) => abs(0x8d, a);
+  // 16-bit add or subtract, in place, on a zero-page or absolute low/high pair.
+  let site = 0;
+  const adjust = (subtract, low, high, operand, zeroPage) => {
+    const name = `layoutCarry${site++}`;
+    emit(subtract ? 0x38 : 0x18);
+    if (zeroPage) emit(0xa5, low); else abs(0xad, low);
+    operand(subtract ? 0xe9 : 0x69, subtract ? 0xed : 0x6d);
+    if (zeroPage) emit(0x85, low); else sta(low);
+    branch(subtract ? 0xb0 : 0x90, name);
+    if (zeroPage) emit(subtract ? 0xc6 : 0xe6, high); else abs(subtract ? 0xce : 0xee, high);
+    label(name);
+  };
+  const by = (value) => (immediate) => emit(immediate, value);
+  const byRun = (immediate, absolute) => abs(absolute, 'run');
 
   // Runs of [skip][count][count bytes]: $FB/$FC reads the record, $FD/$FE writes the working copy.
   label('applyRecord');
@@ -854,6 +882,109 @@ function emitLayoutPrepare({emit, label, abs, branch}, plan, {lda, sta, far}) {
   adjust(false, 0xfd, 0xfe, byRun, true);
   adjust(true, 'remain', 'remainHigh', byRun, false);
   abs(0x4c, 'applyRecord');
+}
+
+// C128 smaller frames: bring the screen strip (rows × 40 from the canvas's first row) up to this frame.
+// Whole glyphs are fetched from their bank straight to screen RAM, which is common. Color RAM is I/O, hidden
+// while a RAM bank is mapped, so whole colors and every change record are fetched to a common-RAM buffer first.
+function emitBank1Layouts({emit, label, abs, branch}, plan, {lda, sta, far}) {
+  const {cellCount, screenOffset, recordBuffer} = plan;
+  const operand = (name) => {
+    label(name);
+    emit(0);
+    label(name + 'High');
+    emit(0);
+  };
+  const setWord = (name, value) => {
+    lda(value & 255);
+    sta(name);
+    lda(value >> 8);
+    sta(name + 'High');
+  };
+  emit(0xa5, 0xfb, 0x48, 0xa5, 0xfc, 0x48); // the frame-record pointer is borrowed to read change records
+  LAYOUT_KINDS.forEach((kind, index) => {
+    const dest = (index ? 0xd800 : 0x0400) + screenOffset;
+    abs(0xad, kind + 'Len');
+    abs(0x0d, kind + 'LenHigh');
+    far(0xf0, kind + 'Done'); // nothing changed in this layout
+    for (const [from, to] of [['Addr', 'fetchFrom'], ['AddrMid', 'fetchFromHigh'], ['AddrHigh', 'fetchMmu'], ['Len', 'fetchLen'], ['LenHigh', 'fetchLenHigh']]) {
+      abs(0xad, kind + from);
+      sta(to);
+    }
+    abs(0xad, kind + 'Changes');
+    branch(0xd0, kind + 'Record');
+    setWord('fetchTo', index ? recordBuffer : dest);
+    abs(0x20, 'fetch');
+    if (index) {
+      // Buffer to color RAM: whole pages together, then the rest.
+      const pages = cellCount >> 8;
+      const rest = cellCount & 255;
+      emit(0xa2, 0);
+      if (pages) {
+        label('colorPages');
+        for (let page = 0; page < pages; page++) {
+          abs(0xbd, recordBuffer + page * 256);
+          abs(0x9d, dest + page * 256);
+        }
+        emit(0xe8);
+        branch(0xd0, 'colorPages');
+      }
+      if (rest) {
+        label('colorRest');
+        abs(0xbd, recordBuffer + pages * 256);
+        abs(0x9d, dest + pages * 256);
+        emit(0xe8, 0xe0, rest);
+        branch(0xd0, 'colorRest');
+      }
+    }
+    abs(0x4c, kind + 'Done');
+    label(kind + 'Record');
+    setWord('fetchTo', recordBuffer);
+    abs(0x20, 'fetch');
+    for (const [zeroPage, value] of [[0xfb, recordBuffer & 255], [0xfc, recordBuffer >> 8], [0xfd, dest & 255], [0xfe, dest >> 8]]) {
+      lda(value);
+      emit(0x85, zeroPage);
+    }
+    for (const [name, from] of [['remain', kind + 'Len'], ['remainHigh', kind + 'LenHigh']]) {
+      abs(0xad, from);
+      sta(name);
+    }
+    abs(0x20, 'applyRecord');
+    label(kind + 'Done');
+  });
+  emit(0x68, 0x85, 0xfc, 0x68, 0x85, 0xfb);
+  emit(0x60);
+
+  // Copy fetchLen bytes from the bank `fetchMmu` maps to common RAM, a page at a time with IRQs masked.
+  label('fetch');
+  abs(0xad, 'fetchLenHigh');
+  branch(0xf0, 'fetchLast');
+  emit(0xa2, 0);
+  abs(0x20, 'fetchChunk');
+  abs(0xee, 'fetchFromHigh');
+  abs(0xee, 'fetchToHigh');
+  abs(0xce, 'fetchLenHigh');
+  abs(0x4c, 'fetch');
+  label('fetchLast');
+  abs(0xae, 'fetchLen');
+  branch(0xd0, 'fetchChunk');
+  emit(0x60);
+  label('fetchChunk'); // X bytes (0 means 256)
+  emit(0x78);
+  abs(0xad, 'fetchMmu');
+  sta(0xff00);
+  emit(0xa0, 0);
+  label('fetchByte');
+  emit(0xb9);
+  operand('fetchFrom');
+  emit(0x99);
+  operand('fetchTo');
+  emit(0xc8, 0xca);
+  branch(0xd0, 'fetchByte');
+  abs(0xad, 'mmu');
+  sta(0xff00);
+  emit(0x58);
+  emit(0x60);
 }
 
 // C128 banks 0/1: per row, map the picture's bank (all RAM; record byte 5 holds its $FF00 value) with IRQs masked and copy with LDA abs,Y / STA abs,Y
@@ -1169,6 +1300,149 @@ function emitReuCopy({emit, label, abs, branch}, plan, {lda, sta}) {
  * BANK1_BYTES (97,792) of pictures. A picture never straddles the two banks.
  */
 export function createC128Bank1Program(input) {
+  const {background, repetitions = 0} = input;
+  if (!Number.isInteger(background) || background < 0 || background > 15) throw Error('Invalid C128 extra RAM display settings');
+  if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
+    throw Error('C128 extra RAM repetitions must be a whole number from 0 to 100 (0 loops continuously)');
+  }
+  const built = input.layouts === undefined ? bestBank1Program(input) : input.layouts ? buildC128Bank1Layouts(input) : buildC128Bank1Pictures(input);
+  const {problem, ...program} = built;
+  if (problem && !input.analyze) throw Error(problem);
+  return program;
+}
+
+/**
+ * Whole pictures unless smaller frames are needed or better. Smaller frames win when whole pictures do not fit,
+ * when they keep time and whole pictures do not, or when they are smaller on disk and no frame takes longer to draw.
+ * `layouts: true` or `false` in the input picks one player instead (tests and measurements).
+ */
+function bestBank1Program(input) {
+  const pictures = buildC128Bank1Pictures(input);
+  let layouts;
+  try {
+    layouts = buildC128Bank1Layouts(input);
+  } catch {
+    return pictures;
+  }
+  if (layouts.problem) return pictures;
+  if (pictures.problem) return layouts;
+  const [whole, smaller] = [pictures.diagnostics, layouts.diagnostics];
+  if (whole.copyTooSlow !== smaller.copyTooSlow) return smaller.copyTooSlow ? pictures : layouts;
+  return smaller.copyCycles <= whole.copyCycles && smaller.diskBlocks < whole.diskBlocks ? layouts : pictures;
+}
+
+function bank1Files(prg, chunks) {
+  return [{name: 'ANIMATION', bytes: prg}, ...chunks.map((chunk, index) => {
+    const bytes = new Uint8Array(chunk.bytes.length + 2);
+    bytes[0] = chunk.address & 255;
+    bytes[1] = chunk.address >> 8;
+    bytes.set(chunk.bytes, 2);
+    return {name: chunkName(index), bytes, bank: chunk.bank};
+  })];
+}
+
+// 16 KB data files: at most three per bank, so the disk directory (8 entries) always has room.
+function bank1Chunks(regions) {
+  const chunks = [];
+  for (const region of regions) {
+    for (let at = 0; at < region.used; at += 0x4000) {
+      chunks.push({bank: region.bank, address: BANK1_START + at, bytes: region.bytes.subarray(at, Math.min(at + 0x4000, region.used))});
+    }
+  }
+  return chunks;
+}
+
+/** C128 smaller frames: layouts as screen-width strips, whole or as changes, in banks 1 and 0. Nothing straddles the banks. */
+function buildC128Bank1Layouts(input) {
+  const {columns, rows, background, frames, repetitions = 0} = input;
+  reuCharset({columns, rows, frames});
+  const ticks = cumulativeJiffies(frames, 'C128 extra RAM');
+  const offset = centeredScreenOffset(columns, rows);
+  const left = offset % SCREEN_COLUMNS;
+  const cells = rows * SCREEN_COLUMNS;
+  // Pad every row to the screen's width, so a layout is one unbroken strip of screen or color memory.
+  const strips = frames.map((frame) => {
+    if (frame.cells.length !== columns * rows || frame.inks.length !== columns * rows) throw Error('REU frame size does not match the canvas');
+    const strip = {cells: Array(cells).fill(''), inks: Array(cells).fill(background), durationMs: frame.durationMs};
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        strip.cells[row * SCREEN_COLUMNS + left + column] = frame.cells[row * columns + column];
+        strip.inks[row * SCREEN_COLUMNS + left + column] = frame.inks[row * columns + column];
+      }
+    }
+    return strip;
+  });
+  const costs = bank1LayoutCosts(cells);
+  // A frame may take as long as whole pictures take today, and never longer than two whole layouts.
+  const ceiling = Math.max(bank1CopyCycles(columns, rows), costs.whole('glyphs') + costs.whole('colors'));
+  const encoded = encodeLayouts({columns: SCREEN_COLUMNS, rows, frames: strips, costs, cycleBudget: () => ceiling});
+
+  const regions = C128_REGIONS.map((region) => ({...region, bytes: new Uint8Array(REGION_BYTES), used: 0}));
+  let fits = true;
+  const place = (bytes) => {
+    const region = regions.find((candidate) => candidate.used + bytes.length <= REGION_BYTES);
+    if (!region) {
+      fits = false;
+      return 0;
+    }
+    const address = BANK1_START + region.used;
+    region.bytes.set(bytes, region.used);
+    region.used += bytes.length;
+    return (region.mmu << 16) | address;
+  };
+  const wholeAt = {glyphs: encoded.glyphLayouts.map(place), colors: encoded.colorLayouts.map(place)};
+  const records = encoded.frames.map((frame, index) => {
+    const record = {wait: ticks[index]};
+    for (const kind of LAYOUT_KINDS) {
+      record[kind] = frame[kind].changes
+        ? {changes: 1, address: frame[kind].changes.length ? place(frame[kind].changes) : 0, length: frame[kind].changes.length}
+        : {changes: 0, address: wholeAt[kind][frame[kind].whole], length: cells};
+    }
+    return record;
+  });
+  const chunks = bank1Chunks(regions);
+  const recordBuffer = BANK1_START - cells;
+  const stub = basicSysStub(C128_ORIGIN);
+  const program = assemble(stub.entry, (asm) => emitPlayer(asm, {
+    host: BANK1_HOST, background, charset: encoded.charset, repetitions, chunks, buffer: BANK1_START, columns: SCREEN_COLUMNS, rows,
+    screenOffset: offset - left, cellCount: cells, frameCount: frames.length, ticks, frameSlots: [], pictureBytes: cells * 2,
+    layouts: {records}, recordBuffer,
+  }));
+  const end = stub.entry + program.bytes.length;
+  const prg = new Uint8Array([C128_ORIGIN & 255, C128_ORIGIN >> 8, ...stub.stub, ...program.bytes]);
+  const files = bank1Files(prg, chunks);
+  const bank1Bytes = encoded.wholeBytes + encoded.changeBytes;
+  const frameCycles = encoded.frames.map((frame) => frame.cycles + BANK1_LAYOUT_CYCLES.frameSetup);
+  const copyCycles = Math.max(...frameCycles);
+  const diagnostics = {
+    renderer: 'c128-bank1-layouts',
+    programBytes: prg.length - 2,
+    programEnd: end,
+    bank1Bytes,
+    bank1Limit: BANK1_BYTES,
+    banksUsed: regions.filter((region) => region.used).map((region) => region.bank),
+    pictures: 0,
+    glyphLayouts: encoded.glyphLayouts.length,
+    colorLayouts: encoded.colorLayouts.length,
+    changeBytes: encoded.changeBytes,
+    frames: frames.length,
+    chunks: chunks.length,
+    diskBlocks: files.reduce((sum, file) => sum + Math.ceil(file.bytes.length / 254), 0),
+    diskLimit: 664,
+    charset: encoded.charset,
+    copyCycles,
+    copyMs: Math.round(copyCycles / 985.248),
+    // A frame that takes longer to draw than it is shown for makes the next one late.
+    copyTooSlow: frameCycles.some((cycles, index) => cycles > ticks[index] * PAL_CYCLES_PER_TICK),
+  };
+  const problem = !fits
+    ? `This animation needs ${bank1Bytes.toLocaleString('en-US')} bytes of frames; C128 extra RAM holds ${BANK1_BYTES.toLocaleString('en-US')}. Use a shorter loop or a smaller canvas.`
+    : end > recordBuffer ? 'This animation has too many frames for the C128 extra RAM player tables. Use a shorter loop.' : null;
+  diagnostics.problem = problem;
+  return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels), problem};
+}
+
+function buildC128Bank1Pictures(input) {
   const {columns, rows, background, frames, repetitions = 0} = input;
   if (!Number.isInteger(background) || background < 0 || background > 15) throw Error('Invalid C128 extra RAM display settings');
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
@@ -1231,17 +1505,16 @@ export function createC128Bank1Program(input) {
     diskBlocks,
     diskLimit: 664,
     charset: encoded.charset,
+    copyCycles,
     copyMs: Math.round(copyCycles / 985.248),
     // The jiffy clock catches up after a long copy, but frames shorter than the copy play late.
     copyTooSlow: copyCycles > shortestTicks * PAL_CYCLES_PER_TICK,
   };
-  if (!input.analyze) {
-    if (!fits) {
-      throw Error(`This animation needs ${bank1Bytes.toLocaleString('en-US')} bytes of pictures; C128 extra RAM holds ${diagnostics.bank1Limit.toLocaleString('en-US')} (${maxPictures} different ${columns} × ${rows} pictures). Use a shorter loop or a smaller canvas.`);
-    }
-    if (end > BANK1_START) throw Error('This animation has too many frames for the C128 extra RAM player tables. Use a shorter loop.');
-  }
-  return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels)};
+  const problem = !fits
+    ? `This animation needs ${bank1Bytes.toLocaleString('en-US')} bytes of pictures; C128 extra RAM holds ${diagnostics.bank1Limit.toLocaleString('en-US')} (${maxPictures} different ${columns} × ${rows} pictures). Use a shorter loop or a smaller canvas.`
+    : end > BANK1_START ? 'This animation has too many frames for the C128 extra RAM player tables. Use a shorter loop.' : null;
+  diagnostics.problem = problem;
+  return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels), problem};
 }
 
 /** D64 with the C128 extra RAM player and its data files. */

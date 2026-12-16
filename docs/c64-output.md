@@ -113,6 +113,11 @@ On **Machine → C128** (40-col), **Expanded memory → C128 extra RAM** stores 
 3. Type `DLOAD "ANIMATION"` (or `LOAD "ANIMATION",8`) and press Return, then `RUN`.
 4. Wait while the frame files load into banks 1 and 0, then the animation plays. RUN/STOP exits.
 
+Since 0.47.0 the 40-column player comes in two forms, and the readiness panel names the one the editor picked:
+
+- **Player: whole pictures** stores each different picture complete (48 full-screen pictures at most) and copies one in about 50 ms.
+- **Player: smaller frames** stores each frame's characters and colors either complete or as the changes from the frame before, and redraws only what changed. The editor uses it when whole pictures do not fit, when only it keeps time, or when it is smaller on disk and no frame draws more slowly.
+
 Use it when the standard program reports that the animation does not fit, for example a full-screen **Kaleidoscope**. For sparse animations, **None** is smaller and loads faster. Copying a full-screen picture takes about 50 ms, so frames shorter than that play late; the readiness panel says so. Start from a fresh BASIC session: the frames overwrite BASIC variable memory. Verified in the py65 CPU harness with MMU banking and in VICE 3.7.1 `x128` (PAL and NTSC, emulated 1541-II); physical C128 checks are open.
 
 #### In 80 columns
