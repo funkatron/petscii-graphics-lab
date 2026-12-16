@@ -19,6 +19,7 @@ test('test-only changes run modified browser tests',()=>{
 test('unknown source and security workflow changes never bypass checks',()=>{
   assert.ok(select(['c64-export.js']).specs.includes('tests/machine-modes.spec.cjs'));
   assert.ok(select(['plus4-export.js']).specs.includes('tests/machine-modes.spec.cjs'));
+  for(const file of ['plus4-export.js','plus4-extra-export.js','tests/plus4-emulate.py'])assert.ok(select([file]).specs.includes('tests/c64-reu.spec.cjs'),file);
   assert.ok(select(['c128-vdc-export.js']).specs.includes('tests/machine-modes.spec.cjs'));
   assert.deepEqual(select(['.github/workflows/security.yml']),{mode:'focused',specs:['tests/layout.spec.cjs']});
 });
