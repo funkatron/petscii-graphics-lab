@@ -426,6 +426,15 @@ The look follows the design system artifact; the build steps are in the [impleme
 - **Fit button.** `editor/zoom-choices.js` builds the zoom choices in `#zoomPopover` from the hidden `#editorZoom` select, which stays the source of truth (wheel and pinch zoom still set it).
 - **Tests.** `tests/design-tokens.spec.cjs` (tokens, flat controls, on fills, focus, fonts), `tests/zoom-choices.spec.cjs`, and the size tests in `tests/glyph-dock.spec.cjs` and `tests/workspace.spec.cjs`. `tests/theme-helpers.cjs` opens each theme the way a person does.
 
+### Procedural C64 player fixes (0.45.1)
+
+The movement-only player for Column wave and Row blinds (`c64-procedural-codegen.js`) had two faults, found by `npm run test:vice` on 2026-12-16:
+
+- **Leftover text around a small canvas.** The player repainted only the artwork's own cells, so BASIC's `LOAD` and `RUN` text stayed on screen beside a canvas smaller than 40 × 25. It now blanks all 1,000 cells and their colors once at start (four 256-byte passes that stop before the sprite pointers at `$07F8`).
+- **Last frame of each loop skipped.** The frame counter advanced before the wait, so the final frame of a loop was replaced at once by the first. The counter now advances after the wait, as in the standard player.
+
+Covered in CI by two py65 cases in `tests/c64-procedural-playback.spec.cjs` (the whole screen, and the time the last frame is shown), and by the four procedural-v2 cases in `tests/vice.integration.mjs`.
+
 ### Download key in the strip (0.45.0)
 
 `#stripDownload` is a 44 px key at the end of the top strip, after its own rule (design board 19, option A). Its `onclick` calls `$('downloadOpen').click()`, so it opens the same Download dialog, with the same snapshot and focus handling, as the **Download artwork** row in Commands. It is the one command with two places; the Commands row stays. `tests/canvas-space.spec.cjs` checks its size, that it opens the dialog, and that focus returns to it on close.

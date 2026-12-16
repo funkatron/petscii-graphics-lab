@@ -19,9 +19,9 @@ function stopTickForFrame(motionSource, frameIndex) {
   return Math.max(1, ticks - 1);
 }
 
-function emulatePy65(prg, stopAfterTicks) {
+function emulatePy65(prg, stopAfterTicks, observe = {}) {
   const result = spawnSync('python3', ['tests/c64-emulate.py'], {
-    input: JSON.stringify({prg: [...prg], stopAfterTicks, maxSteps: 8_000_000}),
+    input: JSON.stringify({prg: [...prg], stopAfterTicks, observe, maxSteps: 8_000_000}),
     encoding: 'utf8',
   });
   expect(result.status).toBe(0);
@@ -93,6 +93,65 @@ test.describe('procedural v2 PRG playback (py65)', () => {
     }
     expect(program.bytes.length).toBeGreaterThan(800);
     expect(program.bytes.length).toBeLessThan(1200);
+  });
+
+  test('cells outside a small canvas are blanked, not left as BASIC text', () => {
+    const grid = Array.from({length: 40}, (_, i) => (i % (8 + 1) === 0 ? 160 : ''));
+    const motionSource = {
+      W: 8,
+      H: 5,
+      grid,
+      inks: grid.map((_, i) => (i + 2) % 16),
+      colors: {background: 6, ink: 2},
+      effect: COLUMN_WAVE_EFFECT,
+      scrollDirection: 'left',
+      waveShape: 'sine',
+      waveAmplitude: 50,
+      waveLength: 50,
+      seconds: 2,
+      motionCycles: 1,
+      colorEffect: 'none',
+      backgroundEffect: 'none',
+    };
+    const {bytes} = compileProceduralVicProgram({
+      columns: 8, rows: 5, background: 6, ink: 2, charset: 0, repetitions: 1, motionSource,
+    });
+    const out = emulatePy65(bytes, stopTickForFrame(motionSource, 0));
+    const snap = out.snapshots[0];
+    const exp = expectedProceduralVicLayout({columns: 8, rows: 5, ink: 2, motionSource, frameIndex: 0});
+    expect(snap.screen).toEqual(exp.screen);
+    expect(snap.colors.map((value) => value & 15)).toEqual(exp.colors);
+  });
+
+  test('the last frame of a loop is shown for its full time before the loop restarts', () => {
+    const grid = Array.from({length: 40}, (_, i) => (i % (8 + 1) === 0 ? 160 : ''));
+    const motionSource = {
+      W: 8,
+      H: 5,
+      grid,
+      inks: grid.map((_, i) => (i + 2) % 16),
+      colors: {background: 6, ink: 2},
+      effect: COLUMN_WAVE_EFFECT,
+      scrollDirection: 'left',
+      waveShape: 'sine',
+      waveAmplitude: 50,
+      waveLength: 50,
+      seconds: 2,
+      motionCycles: 1,
+      colorEffect: 'none',
+      backgroundEffect: 'none',
+    };
+    const frameCount = animationCount(motionSource);
+    const lastFrameTicks = Math.max(1, Math.round(animationDelay(frameCount - 1, motionSource) * 60 / 1000));
+    const {bytes, debugSymbols} = compileProceduralVicProgram({
+      columns: 8, rows: 5, background: 6, ink: 2, charset: 0, repetitions: 0, motionSource,
+    });
+    const loopTicks = stopTickForFrame(motionSource, frameCount - 1) + 1;
+    const out = emulatePy65(bytes, loopTicks + lastFrameTicks, {frameStart: debugSymbols.frameStart});
+    const starts = out.observations.frameStart.map((hit) => hit.tick);
+    expect(starts.length).toBeGreaterThan(frameCount);
+    const lastFrameShownFor = starts[frameCount] - starts[frameCount - 1];
+    expect(Math.abs(lastFrameShownFor - lastFrameTicks)).toBeLessThanOrEqual(1);
   });
 
   test('8×6 fld-blinds sparse spot-check', () => {
