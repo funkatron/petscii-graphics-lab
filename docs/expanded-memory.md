@@ -176,15 +176,15 @@ Still open: physical C128 timing (the estimate is VICE-based), 64 KB VDC block-c
 
 ### What was measured
 
-`node scripts/measure-frame-packing.mjs` derives the real frames for 24 movements on a dense 40 × 25 picture (every cell inked, 12 glyphs, 15 inks, 4 s loop) and totals the bytes each scheme needs. Totals over all 24 movements, in KB:
+`node scripts/measure-frame-packing.mjs` derives the real frames for 24 of the 27 movements (Diagonal wave, Screen melt and Bonfire are not in the script yet) on a dense 40 × 25 picture (every cell inked, 12 glyphs, 15 inks, 4 s loop) and totals the bytes each scheme needs. Totals over those movements, in KB (the first column leaves out the still drawing, which has one frame):
 
 | Scheme | No color effect | Color wave | Plasma |
 | --- | ---: | ---: | ---: |
-| Today: whole pictures, one byte per color | 1,631 | 1,781 | 1,967 |
-| A. Glyphs and colors stored separately | 1,569 | 1,735 | 1,828 |
-| B. Colors at half a byte | 1,223 | 1,336 | 1,475 |
-| **C. A and B together** | **1,192** | **1,290** | **1,336** |
-| D. Unique rows with a row table per frame | 1,263 | 1,439 | 1,595 |
+| Today: whole pictures, one byte per color | 1,709 | 1,781 | 1,967 |
+| A. Glyphs and colors stored separately | 1,647 | 1,735 | 1,828 |
+| B. Colors at half a byte | 1,282 | 1,336 | 1,475 |
+| **C. A and B together** | **1,251** | **1,290** | **1,336** |
+| D. Unique rows with a row table per frame | 1,345 | 1,439 | 1,595 |
 
 Reading the table:
 
