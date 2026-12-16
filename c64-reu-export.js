@@ -314,6 +314,36 @@ function placeLayouts(encoded, ticks) {
  * Input matches createC64Program: {columns, rows, background, frames: [{cells, inks, durationMs}], repetitions}.
  */
 export function createC64ReuProgram(input) {
+  const program = input.layouts === undefined ? smallestReuProgram(input) : buildC64ReuProgram(input, Boolean(input.layouts));
+  if (!input.analyze && program.diagnostics.diskBlocks > program.diagnostics.diskLimit) {
+    throw Error('This animation does not fit on one D64 disk. Use a shorter loop or a smaller canvas.');
+  }
+  return program;
+}
+
+/**
+ * Both players show every frame on time, so the one that needs fewer disk blocks is used.
+ * `layouts: true` or `false` in the input picks one player instead (tests and measurements).
+ */
+function smallestReuProgram(input) {
+  const attempt = (useLayouts) => {
+    try {
+      return {program: buildC64ReuProgram(input, useLayouts)};
+    } catch (error) {
+      return {error};
+    }
+  };
+  const pictures = attempt(false);
+  const layouts = attempt(true);
+  if (!layouts.program) {
+    if (pictures.error) throw pictures.error;
+    return pictures.program;
+  }
+  if (!pictures.program) return layouts.program;
+  return layouts.program.diagnostics.diskBlocks < pictures.program.diagnostics.diskBlocks ? layouts.program : pictures.program;
+}
+
+function buildC64ReuProgram(input, useLayouts) {
   const {columns, rows, background, frames, repetitions = 0} = input;
   if (!Number.isInteger(background) || background < 0 || background > 15) throw Error('Invalid REU display settings');
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
@@ -321,8 +351,7 @@ export function createC64ReuProgram(input) {
   }
   const ticks = cumulativeJiffies(frames, 'REU');
   const cellCount = columns * rows;
-  // `layouts: true` selects the smaller-frames player. It is not offered in the editor until it is validated.
-  const layouts = input.layouts ? placeLayouts(encodeLayouts({columns, rows, frames}), ticks) : null;
+  const layouts = useLayouts ? placeLayouts(encodeLayouts({columns, rows, frames}), ticks) : null;
   const encoded = layouts ? {charset: layouts.charset, pictures: [], pictureBytes: cellCount * 2, frameSlots: []} : encodeReuPictures({columns, rows, frames});
   const data = layouts ? layouts.data : new Uint8Array(encoded.pictures.length * encoded.pictureBytes);
   encoded.pictures.forEach((picture, slot) => data.set(picture, slot * encoded.pictureBytes));
@@ -382,7 +411,6 @@ export function createC64ReuProgram(input) {
     diskLimit: 664,
     charset: encoded.charset,
   };
-  if (!input.analyze && diskBlocks > 664) throw Error('This animation does not fit on one D64 disk. Use a shorter loop or a smaller canvas.');
   return {bytes: prg, files, diagnostics, debugSymbols: {...debugSymbols(program.stub.entry, program.labels), ...(layouts ? {prepare: program.labels.prepare, prepared: program.labels.prepared} : {})}};
 }
 

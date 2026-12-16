@@ -61,6 +61,7 @@ test('Expanded memory REU downloads a disk whose player shows the planned frames
  await expect(page.locator('#c64Readiness')).toContainText('Ready — REU exporter checks passed');
  await expect(page.locator('#c64Readiness')).toContainText('needs at least a 128 KB REU');
  await expect(page.locator('#c64Readiness')).toContainText('/ 664 blocks');
+ await expect(page.locator('#c64Readiness')).toContainText('Player:');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
  expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-c64-reu-.*-'+W+'x'+H+'\\.d64$'));
  await expect(page.locator('#status')).toContainText('C64 REU disk:');await expect(page.locator('#status')).toContainText('REU bytes');
@@ -77,6 +78,28 @@ test('Expanded memory REU downloads a disk whose player shows the planned frames
  // The same settings download the cached disk; None restores the standard choices.
  const url=await page.locator('#exportC64').getAttribute('data-download-url');await download(page,'#exportC64');await expect(page.locator('#exportC64')).toHaveAttribute('data-download-url',url);
  await ui(page,'#c64Memory','selectOption','none');await expect(page.locator('#c64Format')).toBeEnabled();await expect(page.locator('#exportC64')).toHaveText('Download C64 disk (.d64)');
+});
+
+test('a color effect on a still drawing downloads the smaller-frames REU player, and says so',async({page})=>{
+ // Only colors change, so the glyphs are stored once and each frame stores its color changes.
+ const W=20,H=10,grid=Array.from({length:W*H},(_,i)=>[160,102,81,87,90][i%5]),cellColors=grid.map((_,i)=>(i*3)%15+1);
+ await loadProject(page,project(grid,W,H,{cellColors,animation:{effect:'none',colorEffect:'color-wave',motionCycles:1,colorCycles:1,seconds:1,scale:1,background:'dark'}}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','0');await ui(page,'#c64Memory','selectOption','reu');
+ const readiness=page.locator('#c64Readiness');
+ await expect(readiness).toContainText('Ready — REU exporter checks passed');
+ await expect(readiness).toContainText('Player: smaller frames');
+ await expect(readiness).toContainText('1 glyph layout and');
+ await expect(readiness).toContainText('bytes of changes');
+ await expect(readiness).toContainText('RUN/STOP can take up to one frame');
+ const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;
+ await expect(page.locator('#status')).toContainText('smaller-frames player');
+ const files=readFiles(await contents(file));
+ const planned=await page.evaluate(()=>window.reuPlannedFrames(true));expect(planned.length).toBeGreaterThan(2);
+ const changes=planned.filter((f,k)=>k===0||JSON.stringify([f.cells,f.inks])!==JSON.stringify([planned[k-1].cells,planned[k-1].inks]));
+ const run=spawnSync('python3',['tests/c64-emulate.py'],{input:JSON.stringify({prg:[...files[0].bytes],files:Object.fromEntries(files.slice(1).map(f=>[f.name,[...f.bytes]])),reu:131072,stopAfterTicks:80,maxSteps:20000000}),encoding:'utf8',maxBuffer:1e8});
+ expect(run.status,run.stderr).toBe(0);const out=JSON.parse(run.stdout);
+ expect(out.snapshots.length).toBeGreaterThanOrEqual(changes.length);
+ changes.forEach((frame,k)=>expectPicture(out.snapshots[k],frame,W,H,'frame '+k));
 });
 
 test('REU reports mixed character sets, and other machines cannot choose it',async({page})=>{

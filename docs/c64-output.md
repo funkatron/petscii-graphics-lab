@@ -87,6 +87,11 @@ A physical 1541 cannot read a D64 file directly: it needs a compatible tool to w
 
 **Expanded memory → REU** writes a disk with a small player, `ANIMATION`, and frame files `F00`, `F01`, …. The player checks for an REU, loads each frame file with the KERNAL from the drive it was loaded from (device 8 by default), copies it into the REU, and then plays each frame by DMA into screen and color memory. Repetitions, RUN/STOP and the exit path match the standard player.
 
+Since 0.46.0 the editor builds two REU players and keeps the one that needs fewer disk blocks. The readiness panel names it:
+
+- **Player: whole pictures** stores each different picture complete, as described above.
+- **Player: smaller frames** stores each frame's characters and colors either complete or as the changes from the frame before. It prepares the next frame in main memory while the current one is on screen, then shows it with the same DMA copy, so frames are never later than with whole pictures. It reads RUN/STOP only between frames, so stopping can take up to one frame.
+
 1. Attach the REU. In VICE, start `x64sc -reu -reusize 512` (any size the readiness panel names or larger), or turn on **Settings → Cartridge → RAM Expansion Module**.
 2. Attach the `.d64` as device 8.
 3. Type `LOAD "ANIMATION",8` and press Return, then `RUN`.

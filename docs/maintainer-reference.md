@@ -426,6 +426,18 @@ The look follows the design system artifact; the build steps are in the [impleme
 - **Fit button.** `editor/zoom-choices.js` builds the zoom choices in `#zoomPopover` from the hidden `#editorZoom` select, which stays the source of truth (wheel and pinch zoom still set it).
 - **Tests.** `tests/design-tokens.spec.cjs` (tokens, flat controls, on fills, focus, fonts), `tests/zoom-choices.spec.cjs`, and the size tests in `tests/glyph-dock.spec.cjs` and `tests/workspace.spec.cjs`. `tests/theme-helpers.cjs` opens each theme the way a person does.
 
+### Smaller-frames REU player in the editor (0.46.0)
+
+`createC64ReuProgram(input)` in `c64-reu-export.js` now chooses the player:
+
+- `input.layouts === undefined`: `smallestReuProgram` builds the whole-picture player (`renderer: 'reu-raw'`) and the smaller-frames player (`renderer: 'reu-layouts'`) and returns the one with fewer `diskBlocks`. Smaller frames must be strictly smaller to win. If only one builds, that one is used; if neither does, the whole-picture error is thrown.
+- `input.layouts: true` or `false` forces one player (tests use this).
+- The one-disk check runs after the choice. With `analyze: true` it is skipped, as before.
+
+The Download dialog's readiness details add a **Player:** sentence (`reuPlayerText` in `index.html`) and, for smaller frames, the layout and change-byte counts (`reuFramesText`). The status line says "smaller-frames player". `agents/petscii-preview/pgl_cli.mjs` reports `player`, `glyphLayouts`, `colorLayouts` and `changeBytes`; `pgl-shared.mjs` needed no change (`smoke/editor_parity.py`: 31 comparisons, 0 mismatches).
+
+Tests: `tests/c64-reu-export.unit.mjs` (the choice, and the one-disk refusal), `tests/c64-reu.spec.cjs` (a color effect on a still drawing downloads the smaller-frames player and the panel says so), `tests/vice-expanded.integration.mjs` (both players, PAL and NTSC). Format and measured costs: [Expanded memory, phase 6](expanded-memory.md#phase-6-in-progress-smaller-frames-at-full-frame-rate).
+
 ### Procedural C64 player fixes (0.45.1)
 
 The movement-only player for Column wave and Row blinds (`c64-procedural-codegen.js`) had two faults, found by `npm run test:vice` on 2026-12-16:

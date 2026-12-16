@@ -132,7 +132,7 @@ async function ready(m,screenStart=0x400,bank='ram'){
 
 for(const model of ['c64','ntsc']){
  test(`C64 ${model} + 512 KB REU: full-screen D64 loads through the 1541-II, plays every frame, RUN/STOP returns to BASIC`,{timeout:600000},async t=>{
-  const planned=frames(40,25,12,100),out=createC64ReuDisk({columns:40,rows:25,background:6,frames:planned,repetitions:0});
+  const planned=frames(40,25,12,100),out=createC64ReuDisk({columns:40,rows:25,background:6,frames:planned,repetitions:0,layouts:false});
   const {monitor:m}=await launch(t,'c64',model,out.disk,['-reu','-reusize','512']);
   assert.equal(await resource(m,'REU'),1);
   const before=await start(m,out.debugSymbols,0x801,out.bytes);
