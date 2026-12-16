@@ -19,6 +19,11 @@ export function proceduralFramePicture(motionSource, frameIndex) {
   return animationCells(frameIndex, motionSource);
 }
 
+const SCREEN_RAM = 0x0400;
+const COLOR_RAM = 0xd800;
+// Start offsets of four 256-byte passes; the last ends on cell 999 (0x2e8 + 0xff).
+const FULL_SCREEN_PASSES = [0x000, 0x100, 0x200, 0x2e8];
+
 function screenOffsetFor(rows, columns) {
   return Math.floor((25 - rows) / 2) * 40 + Math.floor((40 - columns) / 2);
 }
@@ -181,6 +186,21 @@ function compileProceduralPlayer(opts) {
     emit(0xa9, value);
     abs(0x8d, address);
   }
+  // Blank everything outside the artwork once: drawFrame only repaints the artwork's own cells,
+  // so BASIC's LOAD and RUN text would otherwise stay on screen around a small canvas.
+  // Four overlapping 256-byte passes cover the 1,000 cells and stop short of the sprite pointers.
+  emit(0xa2, 0);
+  label('blankScreenLoop');
+  emit(0xa9, 32);
+  for (const page of FULL_SCREEN_PASSES) {
+    abs(0x9d, SCREEN_RAM + page);
+  }
+  emit(0xa9, ink);
+  for (const page of FULL_SCREEN_PASSES) {
+    abs(0x9d, COLOR_RAM + page);
+  }
+  emit(0xe8);
+  branch(0xd0, 'blankScreenLoop');
   emit(0xa9, repetitions);
   abs(0x8d, 'remaining');
   emit(0xa9, 0);
@@ -199,17 +219,6 @@ function compileProceduralPlayer(opts) {
   abs(0xbd, 'tickTableHi');
   abs(0x8d, 'delayHigh');
   abs(0x20, 'drawFrame');
-  abs(0xee, 'frameIndex');
-  abs(0xad, 'frameIndex');
-  emit(0xc9, frameTicks.length);
-  branch(0xd0, 'frameReady');
-  emit(0xa9, 0);
-  abs(0x8d, 'frameIndex');
-  abs(0xad, 'remaining');
-  branch(0xf0, 'restart');
-  abs(0xce, 'remaining');
-  branch(0xd0, 'restart');
-  abs(0x4c, 'hold');
 
   label('frameReady');
   abs(0xad, 'started');
@@ -234,7 +243,20 @@ function compileProceduralPlayer(opts) {
   abs(0xad, 'delay');
   abs(0x0d, 'delayHigh');
   branch(0xd0, 'wait');
+  // Advance only after the wait, so the last frame of a loop is shown for its full time too.
+  abs(0xee, 'frameIndex');
+  abs(0xad, 'frameIndex');
+  emit(0xc9, frameTicks.length);
+  branch(0xf0, 'loopEnd');
   abs(0x4c, 'frame');
+  label('loopEnd');
+  abs(0xad, 'remaining');
+  branch(0xd0, 'countedLoop');
+  abs(0x4c, 'restart');
+  label('countedLoop');
+  abs(0xce, 'remaining');
+  branch(0xf0, 'hold');
+  abs(0x4c, 'restart');
 
   label('hold');
   abs(0x20, 0xffe1);
