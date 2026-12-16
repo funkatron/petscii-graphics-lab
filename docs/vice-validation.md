@@ -46,7 +46,7 @@ These steps were run on Ubuntu 24.04 on 2026-12-16. Nothing they download goes i
 
    Expect `# pass 3` and `# fail 0`. Then run `npm run test:vice` and `npm run test:vice:expanded` the same way.
 
-**Result with this setup (2026-12-16, main at 0.45.0):** `test:vice:hosts` 3 of 3 passed; `test:vice:expanded` 8 of 8 passed; `test:vice` 16 of 20 passed. The four failures are the procedural-v2 cases (column-wave and fld-blinds, PAL and NTSC): the screen codes differ from the expected picture. Cause not yet investigated.
+**Result with this setup (2026-12-16, main at 0.45.0):** `test:vice:hosts` 3 of 3 passed; `test:vice:expanded` 8 of 8 passed; `test:vice` 16 of 20 passed. The four failures are the procedural-v2 cases (column-wave and fld-blinds, PAL and NTSC): the player left BASIC's text around a small canvas and skipped the last frame of each loop. Both are fixed in 0.45.1 (branch `claude/procedural-clear-screen`), after which `test:vice` passes 20 of 20. One standard-player timing case (NTSC, full-screen fragmented runs) failed once in five runs and passed on every rerun; treat it as intermittent until explained.
 
 **Rule: never commit ROM files** (owner decision, restated 2026-12-16). The ROM images are Commodore's code. They are not open source, although VICE distributes them. They stay outside the repository for any reason: not as fixtures, not in a branch, not in a pull request. `.gitignore` blocks the usual folder names as a backstop.
 
