@@ -67,13 +67,12 @@ export const REU_SIZES = [128, 256, 512, 1024, 2048, 4096, 8192, 16384].map((kb)
 export const REU_MISSING_TEXT = 'REU NOT FOUND';
 export const REU_LOAD_ERROR_TEXT = 'LOAD ERROR';
 
-/** Unique raw pictures (screen codes, then color nibbles) and each frame's picture slot. */
-export function encodeReuPictures({columns, rows, frames}) {
+/** Checks the canvas and frames, and returns the one character set (0 or 1) the frames use. */
+function reuCharset({columns, rows, frames}) {
   if (!Number.isInteger(columns) || columns < 1 || columns > 40 || !Number.isInteger(rows) || rows < 1 || rows > 25) {
     throw Error('REU programs support up to 40 columns × 25 rows. Resize the canvas first.');
   }
   if (!Array.isArray(frames) || !frames.length) throw Error('No REU frames to export');
-  const cellCount = columns * rows;
   let charset = null;
   for (const frame of frames) {
     for (const glyph of frame.cells) {
@@ -86,6 +85,13 @@ export function encodeReuPictures({columns, rows, frames}) {
       }
     }
   }
+  return charset ?? 0;
+}
+
+/** Unique raw pictures (screen codes, then color nibbles) and each frame's picture slot. */
+export function encodeReuPictures({columns, rows, frames}) {
+  const charset = reuCharset({columns, rows, frames});
+  const cellCount = columns * rows;
   const pictures = [];
   const slots = new Map();
   const frameSlots = frames.map((frame) => {
@@ -103,7 +109,149 @@ export function encodeReuPictures({columns, rows, frames}) {
     }
     return slots.get(key);
   });
-  return {charset: charset ?? 0, pictureBytes: cellCount * 2, pictures, frameSlots};
+  return {charset, pictureBytes: cellCount * 2, pictures, frameSlots};
+}
+
+/*
+ * Smaller frames (docs/expanded-memory.md, phase 6). A frame has two layouts: glyphs (screen codes)
+ * and colors. Each is stored either whole, once however many frames use it, or as the changes from
+ * the frame before. The rule: a frame is never later than with whole pictures, so changes are used
+ * only when they are smaller and can be applied in the time available.
+ */
+const LAYOUT_KINDS = ['glyphs', 'colors'];
+const MAX_RUN = 255;
+const RUN_HEADER_BYTES = 2; // [cells to skip][bytes that follow]
+// Unchanged cells this short inside a run of changes are stored as literals: a new run header costs as much.
+const SHORT_GAP = RUN_HEADER_BYTES;
+// Estimated player costs in CPU cycles. Replace with counts from the assembled player (phase 6, step 3).
+export const LAYOUT_CYCLES = {perRun: 40, perChangedByte: 25, perFetchedByte: 1, wholeLayout: 1100, showFrame: 4400, loopMargin: 2400};
+
+/** Changes that turn `before` into `now`: runs of [skip][count][count bytes]. Unchanged cells at the end are left out. */
+export function encodeLayoutChanges(now, before) {
+  const out = [];
+  let position = 0;
+  let lastChange = now.length - 1;
+  while (lastChange >= 0 && now[lastChange] === before[lastChange]) lastChange--;
+  while (position <= lastChange) {
+    let skip = 0;
+    while (position <= lastChange && now[position] === before[position] && skip < MAX_RUN) {
+      position++;
+      skip++;
+    }
+    const start = position;
+    while (position <= lastChange && position - start < MAX_RUN) {
+      let gap = 0;
+      while (gap <= SHORT_GAP && now[position + gap] === before[position + gap]) gap++;
+      if (gap > SHORT_GAP) break;
+      position++;
+    }
+    out.push(skip, position - start, ...now.slice(start, position));
+  }
+  return Uint8Array.from(out);
+}
+
+/** Applies a change record to `layout` in place. The reference for the players and the tests. */
+export function applyLayoutChanges(layout, record) {
+  let position = 0;
+  for (let at = 0; at < record.length;) {
+    position += record[at];
+    const count = record[at + 1];
+    if (at + RUN_HEADER_BYTES + count > record.length || position + count > layout.length) throw Error('Invalid layout change record');
+    layout.set(record.subarray(at + RUN_HEADER_BYTES, at + RUN_HEADER_BYTES + count), position);
+    position += count;
+    at += RUN_HEADER_BYTES + count;
+  }
+  return layout;
+}
+
+function changeCycles(record) {
+  let runs = 0;
+  for (let at = 0; at < record.length; at += RUN_HEADER_BYTES + record[at + 1]) runs++;
+  const changed = record.length - runs * RUN_HEADER_BYTES;
+  return runs * LAYOUT_CYCLES.perRun + changed * LAYOUT_CYCLES.perChangedByte + record.length * LAYOUT_CYCLES.perFetchedByte;
+}
+
+/**
+ * Cycles available to prepare frame `index`: the time the frame before it is on screen, less the cost of
+ * showing it. A one-jiffy frame leaves a single refresh.
+ */
+export function layoutCycleBudget(ticks, cyclesPerTick = PAL_CYCLES_PER_TICK) {
+  return (index) => {
+    const held = ticks[(index + ticks.length - 1) % ticks.length];
+    const refresh = cyclesPerTick - LAYOUT_CYCLES.loopMargin;
+    return held > 1 ? held * cyclesPerTick - LAYOUT_CYCLES.loopMargin - LAYOUT_CYCLES.showFrame : refresh;
+  };
+}
+
+/**
+ * Encodes frames as whole layouts and change records.
+ * `cycleBudget(frameIndex)` gives the cycles available to prepare that frame; by default it comes from the frame durations.
+ * Returns, per frame and per kind, either `{whole: slot}` or `{changes: Uint8Array}`. Frame 0 is always whole,
+ * so playback can start from nothing and the loop can restart from any state.
+ */
+export function encodeLayouts({columns, rows, frames, cycleBudget}) {
+  const charset = reuCharset({columns, rows, frames});
+  const cellCount = columns * rows;
+  const budgetFor = cycleBudget ?? layoutCycleBudget(cumulativeJiffies(frames, 'REU'));
+  const planes = frames.map((frame) => {
+    if (frame.cells.length !== cellCount || frame.inks.length !== cellCount) throw Error('REU frame size does not match the canvas');
+    return {
+      glyphs: Uint8Array.from(frame.cells, (glyph) => (glyph === '' ? 32 : glyph & 255)),
+      colors: Uint8Array.from(frame.inks, (ink) => ink & 15),
+    };
+  });
+  const whole = {glyphs: [], colors: []};
+  const slots = {glyphs: new Map(), colors: new Map()};
+  const slotFor = (kind, layout) => {
+    const key = layout.join(',');
+    if (!slots[kind].has(key)) {
+      slots[kind].set(key, whole[kind].length);
+      whole[kind].push(layout);
+    }
+    return slots[kind].get(key);
+  };
+  let changeBytes = 0;
+  const encodedFrames = planes.map((plane, index) => {
+    const records = {};
+    if (index > 0) {
+      for (const kind of LAYOUT_KINDS) {
+        const record = encodeLayoutChanges(plane[kind], planes[index - 1][kind]);
+        if (record.length < cellCount) records[kind] = {bytes: record, cycles: changeCycles(record)};
+      }
+    }
+    const cost = () => LAYOUT_KINDS.reduce((total, kind) => total + (records[kind]?.cycles ?? LAYOUT_CYCLES.wholeLayout), 0);
+    const budget = budgetFor(index);
+    while (cost() > budget && Object.keys(records).length) {
+      // Too slow: store the costliest changed layout whole instead.
+      const slowest = Object.keys(records).sort((a, b) => records[b].cycles - records[a].cycles)[0];
+      delete records[slowest];
+    }
+    const encoded = {cycles: cost()};
+    for (const kind of LAYOUT_KINDS) {
+      if (records[kind]) {
+        encoded[kind] = {changes: records[kind].bytes};
+        changeBytes += records[kind].bytes.length;
+      } else {
+        encoded[kind] = {whole: slotFor(kind, plane[kind])};
+      }
+    }
+    return encoded;
+  });
+  const wholeBytes = (whole.glyphs.length + whole.colors.length) * cellCount;
+  return {charset, cellCount, glyphLayouts: whole.glyphs, colorLayouts: whole.colors, frames: encodedFrames, wholeBytes, changeBytes};
+}
+
+/** Rebuilds every frame's layouts from `encodeLayouts` output, in playback order. */
+export function decodeLayouts(encoded) {
+  const current = {glyphs: new Uint8Array(encoded.cellCount), colors: new Uint8Array(encoded.cellCount)};
+  const wholeOf = {glyphs: encoded.glyphLayouts, colors: encoded.colorLayouts};
+  return encoded.frames.map((frame) => {
+    for (const kind of LAYOUT_KINDS) {
+      if (frame[kind].changes) applyLayoutChanges(current[kind], frame[kind].changes);
+      else current[kind].set(wholeOf[kind][frame[kind].whole]);
+    }
+    return {glyphs: current.glyphs.slice(), colors: current.colors.slice()};
+  });
 }
 
 /** Smallest common REU size that holds `bytes`, or null when none does. */

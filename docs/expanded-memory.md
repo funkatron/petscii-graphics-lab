@@ -168,7 +168,9 @@ VICE 3.7.1 `x128` (FAST, 40 copies per size): the CPU spends most of each byte w
 
 Still open: physical C128 timing (the estimate is VICE-based), 64 KB VDC block-copy storage, run-length fills (VDC fill mode) for uniform rows.
 
-## Phase 6 (proposed, not built): smaller frames at full frame rate
+## Phase 6 (in progress): smaller frames at full frame rate
+
+**Status (2026-12-16):** step 1, the encoder, is built and unit-tested. No player uses it yet, so downloads are unchanged.
 
 **Goal.** Play the whole animation, as smoothly as the hardware allows, on every supported machine. Store frames in fewer bytes so that longer animations fit, without slowing playback to do it.
 
@@ -190,13 +192,13 @@ A **jiffy** is 1/60 of a second, the unit the players count in. The editor never
 | Today: whole pictures, one byte per color | 1,709 | 1,967 | Yes |
 | Glyphs and colors stored separately | 1,647 | 1,828 | Yes |
 | Separate, colors at half a byte | 1,251 | 1,336 | Only frames of two jiffies or longer |
-| Changes only, applied within one screen refresh | 1,137 | 1,386 | Yes, any frame |
-| **Changes only, prepared ahead** (proposed) | **923** | **1,064** | **Yes, any frame** |
+| Changes only, applied within one screen refresh | 1,150 | 1,393 | Yes, any frame |
+| **Changes only, prepared ahead** (proposed) | **941** | **1,080** | **Yes, any frame** |
 | Changes only, with no time limit | 781 | 882 | No: busy frames play late |
 
 Reading the table:
 
-- **The proposal stores about 54 percent of today's bytes and keeps every frame on time.**
+- **The proposal stores about 55 percent of today's bytes and keeps every frame on time.** These two rows come from the exporter's own encoder (`encodeLayouts`), so they include one whole first frame per animation.
 - Savings are uneven. Replay drawing, Life, Page flip, Wipe and the three solids shrink to a tenth or less. Scroll and Column wave save about a fifth. Starfield saves almost nothing, because nearly every cell changes on every frame.
 - In these 4-second loops the shortest frame was two jiffies (Starfield); most were five or more. Shorter loops do reach one-jiffy frames.
 - Unique rows with a row table (measured earlier) is uneven and is not proposed.
@@ -243,7 +245,7 @@ Cost: one picture of REU and one picture of main memory, once.
 
 Each step leaves the tests passing.
 
-1. **Encoder.** `c64-reu-export.js`: add `encodeLayouts({columns, rows, frames, cycleBudget})` returning the whole layouts, the change records and, per frame, which kind each layout uses. `cycleBudget(frameIndex)` comes from the frame durations. Keep `encodeReuPictures` for the 80-column player. Unit tests (`tests/c64-reu.unit.mjs`): decoding the stream reproduces every frame, including the wrap from the last frame to the first; a frame over budget falls back to a whole layout; the mixed-charset error.
+1. **Encoder (done).** `c64-reu-export.js`: `encodeLayouts({columns, rows, frames, cycleBudget})` returns the whole layouts, the change records and, per frame, which kind each layout uses. `cycleBudget(frameIndex)` defaults to `layoutCycleBudget`, from the frame durations. The first frame is always stored whole, so playback can start from nothing and a loop can restart from any state. `decodeLayouts` is the reference decoder for the players and tests. `encodeReuPictures` stays for the current players. Unit tests (`tests/c64-reu-export.unit.mjs`): every kind of difference round-trips; decoding reproduces every frame; a frame over budget falls back to a whole layout, costliest first; malformed records and mixed character sets are rejected.
 2. **C64 REU player.** A prepare routine applies the next frame's records to the working copy and stashes it; `emitReuCopy` shows the scratch area. The py65 harness (`tests/c64-emulate.py`) asserts that screen and color memory change only inside the REU copies and equal the editor's frame afterwards, and reports the cycles each frame took.
 3. **Calibrate.** Replace the estimated cycle costs in the encoder and in `scripts/measure-frame-packing.mjs` with the measured ones. Re-run the table above.
 4. **C128 extra RAM player.** Same stream in bank 1, applied by the processor. `bank1CopyCycles` gains a per-frame form. `tests/c128-emulate.py` must show every frame equal to the editor's.
