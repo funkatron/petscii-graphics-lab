@@ -136,8 +136,13 @@ jobs:
       - name: Install py65 for native export checks
         if: needs.select.outputs.py65 == 'true'
         run: |
-          apt-get update
-          apt-get install -y --no-install-recommends python3 python3-venv
+          # Ubuntu's mirrors are sometimes briefly out of step with their own package index (404 on a .deb).
+          # Another mirror usually has the file, so refresh and try again before giving up.
+          for attempt in 1 2 3 4; do
+            if apt-get update && apt-get install -y --no-install-recommends python3 python3-venv; then break; fi
+            if [ "$attempt" = 4 ]; then echo "Python install failed after 4 attempts"; exit 1; fi
+            sleep 20
+          done
           python3 -m venv /tmp/petscii-test-venv
           /tmp/petscii-test-venv/bin/python -m pip install py65==1.2.0
           echo "/tmp/petscii-test-venv/bin" >> "$GITHUB_PATH"
