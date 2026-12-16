@@ -459,6 +459,8 @@ The editor picks the player that makes the smaller disk. You do not choose it.
 
 Both play at the editor's timing.
 
+**If the animation still does not fit**, the editor tries it at 30 frames a second, and then at 20. It does this only when the animation cannot be made to fit otherwise, and the readiness panel says so on a line that starts **Frame rate:**. The loop keeps its length; it has fewer, longer frames. The same rule applies to **C128 extra RAM**.
+
 Limits: one character set per animation (mixed sets need the standard player), up to 40 × 25 cells, one D64 disk. Checked in VICE (PAL and NTSC, emulated disk drive); real-hardware checks are still to come. See [C64 output](docs/c64-output.md#use-a-ram-expansion-unit-reu).
 
 ### Use the C128's extra RAM

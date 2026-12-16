@@ -14,7 +14,7 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const load = (name) => import(pathToFileURL(join(ROOT, name)).href);
 
 const { validateProject, normalizeAnimation } = await load('project-validation.js');
-const { animationCells, animationCount, animationPlan, animationDelay } = await load('animation-frames.js');
+const { animationCells, animationCount, animationPlan, animationDelay, firstFrameRateThatFits } = await load('animation-frames.js');
 const { paletteColors, isDisplayPaletteId } = await load('c64-colors.js');
 const { PLUS4_COLORS, isPlus4ColorEffect } = await load('plus4-colors.js');
 const { VDC_COLORS } = await load('vdc-colors.js');
@@ -242,13 +242,15 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
   if (moving && animationPlan(source).warning && !allowTimingOverrun) {
     throw Error(animationPlan(source).warning);
   }
-  const timed = () => exportFrameTimes(source).map((f) => ({ ...animationCells(f.index, source), durationMs: f.durationMs }));
-  let frames;
-  if (backdropExportActive(source)) {
-    frames = prepareNativeBackdropFrames(moving ? timed() : [{ ...animationCells(0, source), durationMs: 1000 / 60 }]);
-  } else {
-    frames = moving ? timed() : [{ cells: source.grid, inks: source.inks, durationMs: 1000 / 60 }];
-  }
+  // index.html buildNativeExportFrames(s, moving)
+  const framesFor = (from) => {
+    const timed = () => exportFrameTimes(from).map((f) => ({ ...animationCells(f.index, from), durationMs: f.durationMs }));
+    if (backdropExportActive(from)) {
+      return prepareNativeBackdropFrames(moving ? timed() : [{ ...animationCells(0, from), durationMs: 1000 / 60 }]);
+    }
+    return moving ? timed() : [{ cells: from.grid, inks: from.inks, durationMs: 1000 / 60 }];
+  };
+  const frames = framesFor(source);
   const reps = moving ? repetitions : 1;
   if (expandedMemory === 'reu' || expandedMemory === 'c128-bank1') {
     // index.html expandedMemoryTarget(): REU runs in C64 mode; c128-bank1 is the C128 extra RAM player
@@ -257,11 +259,18 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
     if (reu && source.machine !== MACHINE.C64) throw Error('REU export needs Machine C64; the player runs in C64 mode.');
     if (!reu && source.machine !== MACHINE.C128 && source.machine !== MACHINE.C128_80) throw Error('C128 extra RAM export needs Machine C128 (40-col or 80-col).');
     const reuMod = await load('c64-reu-export.js');
-    const input = { columns: source.W, rows: source.H, background: source.colors.background, frames, repetitions: reps };
-    const out = reu ? reuMod.createC64ReuDisk(input)
-      : source.machine === MACHINE.C128_80 ? reuMod.createC128VdcExtraDisk({ ...input, ink: source.colors.ink })
-      : reuMod.createC128Bank1Disk(input);
-    return { machine: source.machine, result: { bytes: out.bytes, frameCount: frames.length, diagnostics: out.diagnostics }, disk: out.disk, moving };
+    // Full frame rate first; 30 then 20 frames a second only if the animation cannot be built otherwise.
+    const build = (from) => {
+      const input = { columns: source.W, rows: source.H, background: source.colors.background, frames: framesFor(from), repetitions: reps };
+      return {
+        ok: true,
+        out: reu ? reuMod.createC64ReuDisk(input)
+          : source.machine === MACHINE.C128_80 ? reuMod.createC128VdcExtraDisk({ ...input, ink: source.colors.ink })
+          : reuMod.createC128Bank1Disk(input),
+      };
+    };
+    const { out, framesPerSecond } = moving ? firstFrameRateThatFits(source, build) : { ...build(source), framesPerSecond: null };
+    return { machine: source.machine, result: { bytes: out.bytes, frameCount: out.diagnostics.frames, diagnostics: out.diagnostics, framesPerSecond }, disk: out.disk, moving };
   }
   if (expandedMemory !== 'none') throw Error(`Unsupported expanded memory: ${expandedMemory}`);
   const needsGlyphBits = frames.some((frame) => frame.cells.some((glyph) => glyph > 255));

@@ -426,6 +426,18 @@ The look follows the design system artifact; the build steps are in the [impleme
 - **Fit button.** `editor/zoom-choices.js` builds the zoom choices in `#zoomPopover` from the hidden `#editorZoom` select, which stays the source of truth (wheel and pinch zoom still set it).
 - **Tests.** `tests/design-tokens.spec.cjs` (tokens, flat controls, on fills, focus, fonts), `tests/zoom-choices.spec.cjs`, and the size tests in `tests/glyph-dock.spec.cjs` and `tests/workspace.spec.cjs`. `tests/theme-helpers.cjs` opens each theme the way a person does.
 
+### Frame-rate rule for extra-memory downloads (0.48.0)
+
+Owner rule (2026-12-16): play the whole animation at the smoothest rate the hardware can; lower the rate to 30 and then 20 frames a second only when that is needed for it to play at all.
+
+- `animation-frames.js`: `NATIVE_FRAME_RATES` (editor timing, 30, 20) and `firstFrameRateThatFits(source, attempt)`. `attempt(source)` returns `{ok, ...}` or throws. Lower rates set the transient `source.minFrameMs`, which `animationPlan` uses as the shortest frame (never below 20 ms). It is not a project field and is not validated or saved.
+- A lower rate is skipped when the plan warns or the frame count would not drop. If nothing fits, the full-rate result or error is reported unchanged.
+- `index.html`: the extra-memory readiness check and download both go through the rule; `lowerFrameRateText` writes the **Frame rate:** line. Preview, video, GIF and the standard native programs are unchanged.
+- `agents/petscii-preview/pgl-shared.mjs` `nativeProgram` mirrors it; `pgl_cli.mjs` reports `framesPerSecond`.
+- CI: the browser jobs now unpack a checksummed py65 wheel onto `PYTHONPATH` using the Playwright image's own `python3`, instead of installing venv and pip with apt (Ubuntu mirror 404s failed those jobs on 2026-12-16).
+- Tests: `tests/frame-rate-rule.unit.mjs`, and "the frame rate is lowered only when…" in `tests/c64-reu.spec.cjs`.
+- Open: the standard C64, C128 and Plus/4 programs keep their own loop-duration remedies and do not use this rule yet.
+
 ### Smaller frames on C128 extra RAM (0.47.0)
 
 `createC128Bank1Program(input)` in `c64-reu-export.js` now chooses between two 40-column players (`bestBank1Program`):

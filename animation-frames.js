@@ -136,6 +136,17 @@ function backdropWaveSource(source) {
 }
 
 const FRAME_BUDGET_MS = 20;
+// The shortest frame the plan may use. `minFrameMs` is set only while a native download tries a lower frame
+// rate (see firstFrameRateThatFits); it is never saved in a project and never shortens a frame below the editor's.
+function shortestFrameMs(source) {
+  return Math.max(FRAME_BUDGET_MS, Number(source.minFrameMs) || 0);
+}
+/** Frame rates a native download may fall back to, best first. `framesPerSecond: null` is the editor's own timing. */
+export const NATIVE_FRAME_RATES = [
+  {framesPerSecond: null, minFrameMs: FRAME_BUDGET_MS},
+  {framesPerSecond: 30, minFrameMs: 1000 / 30},
+  {framesPerSecond: 20, minFrameMs: 50},
+];
 
 function wrapIndex(value, size) {
   return (value % size + size) % size;
@@ -336,10 +347,10 @@ export function animationPlan(source) {
   const cellColorSteps = colorStepsFor(source);
   const backSteps = backgroundStepsFor(source);
   const {motion, color, background} = effectCycles(source);
-  const frameBudget = Math.floor(source.seconds * 1000 / FRAME_BUDGET_MS);
+  const frameBudget = Math.floor(source.seconds * 1000 / shortestFrameMs(source) + 1e-9);
 
   if (source.effect === 'replay' && cellColorSteps === 1 && backSteps === 1 && motion === 1) {
-    const fromDuration = Math.floor(source.seconds * 750 / FRAME_BUDGET_MS) + 1;
+    const fromDuration = Math.floor(source.seconds * 750 / shortestFrameMs(source) + 1e-9) + 1;
     const count = Math.max(2, Math.min(48, fromDuration, source.events.length + 1));
     return {count, warning: ''};
   }
@@ -363,6 +374,37 @@ export function animationPlan(source) {
     ? 'Too many cycles for this loop duration. Increase Loop duration or reduce cycles per loop.'
     : '';
   return {count: Math.max(count, minimum), warning};
+}
+
+/**
+ * The frame-rate rule for native downloads (docs/expanded-memory.md, phase 6 step 5): the editor's own timing
+ * if the animation can play on the machine that way; only if it cannot, 30 frames a second; only if that cannot
+ * either, 20. `attempt(source)` builds the download at one rate and returns `{ok, ...}` (it may throw; that
+ * counts as not ok). A lower rate that would not change the frame count, or that the plan warns about, is not tried.
+ * Returns the first attempt that is ok with `framesPerSecond` added, else the full-rate attempt
+ * (or rethrows its error) with `framesPerSecond: null`.
+ */
+export function firstFrameRateThatFits(source, attempt) {
+  const run = (candidate) => {
+    try {
+      return {result: attempt(candidate)};
+    } catch (error) {
+      return {error};
+    }
+  };
+  const full = run(source);
+  if (full.result?.ok) return {...full.result, framesPerSecond: null};
+  let count = animationPlan(source).count;
+  for (const rate of NATIVE_FRAME_RATES.slice(1)) {
+    const candidate = {...source, minFrameMs: rate.minFrameMs};
+    const plan = animationPlan(candidate);
+    if (plan.warning || plan.count >= count) continue;
+    count = plan.count;
+    const lower = run(candidate);
+    if (lower.result?.ok) return {...lower.result, framesPerSecond: rate.framesPerSecond};
+  }
+  if (full.error) throw full.error;
+  return {...full.result, framesPerSecond: null};
 }
 
 export function animationCount(source) {
