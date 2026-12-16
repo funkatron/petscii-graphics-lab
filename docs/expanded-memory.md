@@ -249,8 +249,14 @@ Each step leaves the tests passing.
 4. **C128 extra RAM player.** Same stream in bank 1, applied by the processor. `bank1CopyCycles` gains a per-frame form. `tests/c128-emulate.py` must show every frame equal to the editor's.
 5. **Frame-rate rule.** When the animation does not fit at full rate, re-derive frames with a shortest frame of two jiffies (30 a second), then three (20 a second), and take the first that fits. Applies to every native player. The Download panel states the rate used.
 6. **Readiness and diagnostics.** Report whole layouts, change bytes and the frame rate used. Mirror in `agents/petscii-preview/pgl-shared.mjs`; run `smoke/editor_parity.py`.
-7. **Validation.** `npm run test:vice:expanded` on PAL and NTSC, plus a Plasma color effect on a still drawing and a one-jiffy-frame loop.
-8. **Docs.** README capacity figures, `docs/c64-output.md`, this page's status, roadmap.
+7. **Player information and limits in the Download dialog.** For each native format, the panel states, in plain words and before the download starts:
+   - which player the file contains and what hardware it needs (for example a 512 KB REU, or a C128 in 40-column mode);
+   - the frame rate it will play at, and when that is lower than the editor's, the reason ("30 frames a second, so the animation fits in the REU");
+   - how much memory and disk the animation uses out of what is available;
+   - anything that will not play as shown: frames that may run late, a loop too long to fit even at 20 frames a second (with the size needed), a color or cell-shape setting the machine ignores.
+   Each limit is one sentence that says what happens and what to change. Text is not conveyed by color alone and is announced through the panel's existing live region. Playwright tests assert the wording for one case of each kind: full rate, reduced rate, and does not fit.
+8. **Validation.** `npm run test:vice:expanded` on PAL and NTSC, plus a Plasma color effect on a still drawing and a one-jiffy-frame loop.
+9. **Docs.** Update every place that describes the players, so none still describes whole pictures: README (capacity figures and a "what each machine can play" table), `docs/c64-output.md` (player, frame format, limits), the maintainer reference (stream format, cycle costs, the frame-rate rule), this page's status, and the roadmap. State known limits plainly, including what has only been checked in an emulator.
 
 Done when: the emulator tests show every frame equal to the editor's and no frame later than with today's player; the dense test set needs no more than 60 percent of today's bytes; the VICE checks pass on PAL and NTSC.
 
