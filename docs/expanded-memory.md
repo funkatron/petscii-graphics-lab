@@ -210,17 +210,16 @@ Out of scope: the C128 80-column player (its attribute byte also carries reverse
 
 | Target | Today | With scheme C |
 | --- | --- | --- |
-| C64 + REU | About 2 ms per frame: the REU copies glyphs and colors straight to the screen. | Glyphs still copy by REU. Colors are fetched to a 500-byte buffer, then unpacked by the processor: about 27 cycles per byte, about 14,000 cycles, **about 15 ms**. |
+| C64 + REU | About 2 ms per frame: the REU copies glyphs and colors straight to the screen. | Glyphs still copy by REU. Colors are fetched to a 500-byte buffer, then unpacked by the processor ahead of time (about 15 ms, off screen). **Showing a frame stays about 2 ms.** |
 | C128 extra RAM (40-col) | About 45 ms per frame (`bank1CopyCycles`: the processor already copies every byte). | About the same: unpacking two cells from one byte replaces copying two bytes. |
 
-The 15 ms on the C64 is longer than the time the picture takes to draw (about 12.6 ms of each 20 ms PAL or 16.7 ms NTSC refresh), so colors must be written in step with the display or the frame tears:
+Unpacking every frame in advance would use the memory the packing saved. Unpacking only the **next** frame in advance costs one picture's worth of space and removes the timing problem:
 
-1. Wait until the display has passed the top text row.
-2. Unpack colors from top to bottom. The display stays ahead, so this refresh still shows the old glyphs with the old colors.
-3. A raster interrupt at line 251 (below the last text row) copies the glyph plane by REU, about 1 ms, inside the vertical blank.
-4. The next refresh shows new glyphs with new colors.
+1. While the current frame is on screen, fetch the next color plane to a buffer and unpack it into 1,000 bytes of main memory. This takes about 15 ms and can happen at any point in the refresh, because nothing on screen changes.
+2. Stash the unpacked colors into a fixed 1,000-byte scratch area in the REU (about 1 ms).
+3. When the frame is due, fetch glyphs and the scratch colors straight to the screen by REU, about 2 ms, as today.
 
-A frame therefore changes once per refresh at most, which every current loop already satisfies (the shortest frame is several jiffies).
+Cost: 1,000 bytes of REU and 1,500 bytes of main memory, once. A frame needs about 16 ms of preparation, so the shortest frame is two refreshes; every current loop already satisfies that (the shortest frame is several jiffies). The readiness panel must flag a shorter frame.
 
 ### Steps
 
@@ -228,17 +227,16 @@ Each step leaves the tests passing.
 
 1. **Encoder.** `c64-reu-export.js`: add `encodePlanes({columns, rows, frames})` returning `{charset, glyphBytes, colorBytes, glyphPlanes, colorPlanes, frameGlyphSlots, frameColorSlots}`. Keep `encodeReuPictures` for the 80-column player. Unit tests (`tests/c64-reu.unit.mjs`): round trip for odd and even cell counts, deduplication of each plane, the mixed-charset error.
 2. **C128 extra RAM player.** `layoutC128Pictures` places planes instead of pictures; `emitBank1Copy` copies the glyph plane and unpacks the color plane. `bank1CopyCycles` is updated from the emitted code. `tests/c128-emulate.py` must show every frame's screen and color RAM equal to the editor's frames. This step comes first because it has no timing risk.
-3. **C64 REU player.** `emitReuCopy`: fetch the color plane to a buffer and unpack it behind the display; raster interrupt for the glyph copy; restore the interrupt vector and `$D01A` on exit. The py65 harness (`tests/c64-emulate.py`) gains a raster counter so the test can assert that no color row is written ahead of the display and that glyphs change only in the blank.
+3. **C64 REU player.** `emitReuCopy` keeps its two REU fetches, with colors read from the scratch area. A new prepare routine runs after each frame is shown: fetch the next color plane, unpack it, stash it to the scratch area. The py65 harness (`tests/c64-emulate.py`) asserts that screen and color RAM change only inside the two fetches and equal the editor's frame afterwards.
 4. **Readiness and diagnostics.** `diagnostics` reports `glyphPlanes`, `colorPlanes` and bytes in place of `pictures`; the readiness panel in `index.html` words them as "glyph layouts" and "color layouts". Mirror in `agents/petscii-preview/pgl-shared.mjs`; run `smoke/editor_parity.py`.
-5. **Validation.** `npm run test:vice:expanded` on PAL and NTSC, plus one new case: a Plasma color effect on a still drawing, checked for tearing by sampling screen and color RAM at the same raster line across a frame change.
+5. **Validation.** `npm run test:vice:expanded` on PAL and NTSC, plus one new case: a Plasma color effect on a still drawing, checked by comparing screen and color RAM with the editor's frame after every change.
 6. **Docs.** README capacity figures, `docs/c64-output.md`, this page's status, roadmap.
 
-Done when: the disks from steps 2 and 3 play the same frames as the editor in the emulator tests, the C128 extra RAM holds 65 different full-screen pictures, and the VICE tearing check passes on PAL and NTSC.
+Done when: the disks from steps 2 and 3 play the same frames as the editor in the emulator tests, the C128 extra RAM holds 65 different full-screen pictures, and the VICE checks pass on PAL and NTSC.
 
 ### Risks
 
-- **NTSC timing on the C64.** The unpack takes about 15.3 ms plus about 1 ms lost to the display's own memory fetches, against a 16.7 ms refresh. If it cannot finish before the display returns to the rows still being written, fall back to scheme A on NTSC (no unpacking, 3 to 7 percent saving) or unpack in two refreshes. Check this first, in VICE, before building the rest of step 3.
-- **Raster interrupts and disk loading.** Frame files load before playback starts, so the interrupt is installed only after loading ends.
+- **Preparation time on the C64.** A frame shorter than two refreshes cannot be prepared in time. None exists today; the exporter rejects one with a clear message instead of showing stale colors.
 - **Exact cycle counts are estimates** until the code is assembled; `bank1CopyCycles` and the readiness timing text must be regenerated from it.
 
 ## Phases
