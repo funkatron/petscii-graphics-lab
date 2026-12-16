@@ -146,6 +146,33 @@ for(const model of ['c64','ntsc']){
  });
 }
 
+// Smaller frames (phase 6): whole layouts and change records, prepared one frame ahead.
+// Three workloads share one disk format: every cell changing (whole layouts), a few cells changing (change records),
+// and a mix at one jiffy a frame, the shortest frame the editor makes.
+const layoutWorkloads={
+ 'every cell changes, 6 jiffies a frame':frames(40,25,12,100),
+ 'a few cells change, 2 jiffies a frame':Array.from({length:16},(_,f)=>({
+  cells:Array.from({length:1000},(_,i)=>i%41===f?81:(i%7?160:'')),inks:Array.from({length:1000},(_,i)=>i%41===f?1:(i>>3)%16),durationMs:1000/30})),
+ 'mixed, 1 jiffy a frame':Array.from({length:16},(_,f)=>({
+  cells:Array.from({length:1000},(_,i)=>f%4===3?(i+f)%200:(i<f*40?102:160)),inks:Array.from({length:1000},(_,i)=>(i>=400&&i<700?f:5)%16),durationMs:1000/60})),
+};
+for(const model of ['c64','ntsc'])for(const [name,planned] of Object.entries(layoutWorkloads)){
+ test(`C64 ${model} + 512 KB REU, smaller frames: ${name}; every frame matches and none drifts`,{timeout:600000},async t=>{
+  const out=createC64ReuDisk({columns:40,rows:25,background:6,frames:planned,repetitions:0,layouts:true});
+  assert.equal(out.diagnostics.renderer,'reu-layouts');
+  const {monitor:m}=await launch(t,'c64',model,out.disk,['-reu','-reusize','512']);
+  const before=await start(m,out.debugSymbols,0x801,out.bytes);
+  const timing=await play(m,planned,40,25,out.debugSymbols,planned.length*2+2);
+  t.diagnostic(`${planned.length*2+2} frames; picture ready ${timing.lateMin}..${timing.lateMax} jiffies after its scheduled start; `+
+   `${out.diagnostics.glyphLayouts}+${out.diagnostics.colorLayouts} whole layouts, ${out.diagnostics.changeBytes} change bytes`);
+  // The test presses RUN/STOP by writing the KERNAL's key byte, which the next interrupt overwrites. Preparing a frame
+  // can outlast a jiffy, so write it when the player is about to read the key (a held key needs no such care).
+  await at(m,0xffe1);
+  await stopAndReturn(m,out.debugSymbols,before,[]);
+  await ready(m);
+ });
+}
+
 test('C64 without an REU: prints REU NOT FOUND and returns to BASIC without clearing',{timeout:300000},async t=>{
  const planned=frames(8,2,2,100),out=createC64ReuDisk({columns:8,rows:2,background:0,frames:planned,repetitions:0});
  const {monitor:m}=await launch(t,'c64','c64',out.disk,['+reu']);

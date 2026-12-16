@@ -52,6 +52,8 @@ function debugSymbols(entry, labels) {
   return {entry, copy: labels.copy, drawn: labels.drawn, hold: labels.hold, exit: labels.exit, loadError: labels.loadError, noReu: labels.noReu};
 }
 const REU_HOST = {kind: 'reu', origin: ORIGIN, registers: REGISTERS, c128: false};
+// C64 + REU, smaller frames: whole layouts and change records, prepared one frame ahead (phase 6).
+const LAYOUT_HOST = {kind: 'layouts', origin: ORIGIN, registers: REGISTERS, c128: false};
 const BANK1_HOST = {kind: 'bank1', origin: C128_ORIGIN, registers: C128_REGISTERS, c128: true};
 // C128 80-column: only the RAM configuration and the speed register change; the VDC registers the
 // player touches (cursor 10, colors 26) are saved separately and the 40/80 mode is put back on exit.
@@ -67,13 +69,12 @@ export const REU_SIZES = [128, 256, 512, 1024, 2048, 4096, 8192, 16384].map((kb)
 export const REU_MISSING_TEXT = 'REU NOT FOUND';
 export const REU_LOAD_ERROR_TEXT = 'LOAD ERROR';
 
-/** Unique raw pictures (screen codes, then color nibbles) and each frame's picture slot. */
-export function encodeReuPictures({columns, rows, frames}) {
+/** Checks the canvas and frames, and returns the one character set (0 or 1) the frames use. */
+function reuCharset({columns, rows, frames}) {
   if (!Number.isInteger(columns) || columns < 1 || columns > 40 || !Number.isInteger(rows) || rows < 1 || rows > 25) {
     throw Error('REU programs support up to 40 columns × 25 rows. Resize the canvas first.');
   }
   if (!Array.isArray(frames) || !frames.length) throw Error('No REU frames to export');
-  const cellCount = columns * rows;
   let charset = null;
   for (const frame of frames) {
     for (const glyph of frame.cells) {
@@ -86,6 +87,13 @@ export function encodeReuPictures({columns, rows, frames}) {
       }
     }
   }
+  return charset ?? 0;
+}
+
+/** Unique raw pictures (screen codes, then color nibbles) and each frame's picture slot. */
+export function encodeReuPictures({columns, rows, frames}) {
+  const charset = reuCharset({columns, rows, frames});
+  const cellCount = columns * rows;
   const pictures = [];
   const slots = new Map();
   const frameSlots = frames.map((frame) => {
@@ -103,7 +111,161 @@ export function encodeReuPictures({columns, rows, frames}) {
     }
     return slots.get(key);
   });
-  return {charset: charset ?? 0, pictureBytes: cellCount * 2, pictures, frameSlots};
+  return {charset, pictureBytes: cellCount * 2, pictures, frameSlots};
+}
+
+/*
+ * Smaller frames (docs/expanded-memory.md, phase 6). A frame has two layouts: glyphs (screen codes)
+ * and colors. Each is stored either whole, once however many frames use it, or as the changes from
+ * the frame before. The rule: a frame is never later than with whole pictures, so changes are used
+ * only when they are smaller and can be applied in the time available.
+ */
+const LAYOUT_KINDS = ['glyphs', 'colors'];
+const MAX_RUN = 255;
+const RUN_HEADER_BYTES = 2; // [cells to skip][bytes that follow]
+// Unchanged cells this short inside a run of changes are stored as literals: a new run header costs as much.
+const SHORT_GAP = RUN_HEADER_BYTES;
+// Player costs in CPU cycles, measured from the assembled C64 REU player in the py65 harness on 2026-12-16
+// (REU transfers counted at a cycle a byte). `irqPerTick` and `loopMargin` are allowances, not measurements:
+// the harness does not run the KERNAL's jiffy interrupt.
+export const LAYOUT_CYCLES = {perRecord: 120, perRun: 126, perChangedByte: 20, wholeSetup: 50, prepareSetup: 120, showPerRow: 224, showSetup: 100,
+  irqPerTick: 1200, loopMargin: 600};
+/** Cycles to bring one layout up to date from a whole copy, and to stash and show a prepared frame. */
+export function layoutFrameCycles(columns, rows) {
+  const cellCount = columns * rows;
+  return {
+    wholeLayout: cellCount + LAYOUT_CYCLES.wholeSetup,
+    stashAndShow: LAYOUT_CYCLES.prepareSetup + cellCount * 2 + rows * (LAYOUT_CYCLES.showPerRow + columns * 2) + LAYOUT_CYCLES.showSetup,
+  };
+}
+
+/** Changes that turn `before` into `now`: runs of [skip][count][count bytes]. Unchanged cells at the end are left out. */
+export function encodeLayoutChanges(now, before) {
+  const out = [];
+  let position = 0;
+  let lastChange = now.length - 1;
+  while (lastChange >= 0 && now[lastChange] === before[lastChange]) lastChange--;
+  while (position <= lastChange) {
+    let skip = 0;
+    while (position <= lastChange && now[position] === before[position] && skip < MAX_RUN) {
+      position++;
+      skip++;
+    }
+    const start = position;
+    while (position <= lastChange && position - start < MAX_RUN) {
+      let gap = 0;
+      while (gap <= SHORT_GAP && now[position + gap] === before[position + gap]) gap++;
+      if (gap > SHORT_GAP) break;
+      position++;
+    }
+    out.push(skip, position - start, ...now.slice(start, position));
+  }
+  return Uint8Array.from(out);
+}
+
+/** Applies a change record to `layout` in place. The reference for the players and the tests. */
+export function applyLayoutChanges(layout, record) {
+  let position = 0;
+  for (let at = 0; at < record.length;) {
+    position += record[at];
+    const count = record[at + 1];
+    if (at + RUN_HEADER_BYTES + count > record.length || position + count > layout.length) throw Error('Invalid layout change record');
+    layout.set(record.subarray(at + RUN_HEADER_BYTES, at + RUN_HEADER_BYTES + count), position);
+    position += count;
+    at += RUN_HEADER_BYTES + count;
+  }
+  return layout;
+}
+
+function changeCycles(record) {
+  let runs = 0;
+  for (let at = 0; at < record.length; at += RUN_HEADER_BYTES + record[at + 1]) runs++;
+  const changed = record.length - runs * RUN_HEADER_BYTES;
+  return LAYOUT_CYCLES.perRecord + runs * LAYOUT_CYCLES.perRun + changed * LAYOUT_CYCLES.perChangedByte;
+}
+
+/**
+ * Cycles available to bring both layouts of frame `index` up to date: the time the frame before it is on screen,
+ * less the interrupt's share and the fixed cost of stashing and showing a frame.
+ */
+export function layoutCycleBudget(ticks, {columns, rows}, cyclesPerTick = PAL_CYCLES_PER_TICK) {
+  const {stashAndShow} = layoutFrameCycles(columns, rows);
+  return (index) => {
+    const held = ticks[(index + ticks.length - 1) % ticks.length];
+    return held * (cyclesPerTick - LAYOUT_CYCLES.irqPerTick) - LAYOUT_CYCLES.loopMargin - stashAndShow;
+  };
+}
+
+/**
+ * Encodes frames as whole layouts and change records.
+ * `cycleBudget(frameIndex)` gives the cycles available to prepare that frame; by default it comes from the frame durations.
+ * Returns, per frame and per kind, either `{whole: slot}` or `{changes: Uint8Array}`. Frame 0 is always whole,
+ * so playback can start from nothing and the loop can restart from any state.
+ */
+export function encodeLayouts({columns, rows, frames, cycleBudget}) {
+  const charset = reuCharset({columns, rows, frames});
+  const cellCount = columns * rows;
+  const budgetFor = cycleBudget ?? layoutCycleBudget(cumulativeJiffies(frames, 'REU'), {columns, rows});
+  const {wholeLayout} = layoutFrameCycles(columns, rows);
+  const planes = frames.map((frame) => {
+    if (frame.cells.length !== cellCount || frame.inks.length !== cellCount) throw Error('REU frame size does not match the canvas');
+    return {
+      glyphs: Uint8Array.from(frame.cells, (glyph) => (glyph === '' ? 32 : glyph & 255)),
+      colors: Uint8Array.from(frame.inks, (ink) => ink & 15),
+    };
+  });
+  const whole = {glyphs: [], colors: []};
+  const slots = {glyphs: new Map(), colors: new Map()};
+  const slotFor = (kind, layout) => {
+    const key = layout.join(',');
+    if (!slots[kind].has(key)) {
+      slots[kind].set(key, whole[kind].length);
+      whole[kind].push(layout);
+    }
+    return slots[kind].get(key);
+  };
+  let changeBytes = 0;
+  const encodedFrames = planes.map((plane, index) => {
+    const records = {};
+    if (index > 0) {
+      for (const kind of LAYOUT_KINDS) {
+        const record = encodeLayoutChanges(plane[kind], planes[index - 1][kind]);
+        if (record.length < cellCount) records[kind] = {bytes: record, cycles: changeCycles(record)};
+      }
+    }
+    const cost = () => LAYOUT_KINDS.reduce((total, kind) => total + (records[kind]?.cycles ?? wholeLayout), 0);
+    const budget = budgetFor(index);
+    while (cost() > budget && Object.keys(records).length) {
+      // Too slow: store the costliest changed layout whole instead.
+      const slowest = Object.keys(records).sort((a, b) => records[b].cycles - records[a].cycles)[0];
+      delete records[slowest];
+    }
+    const encoded = {cycles: cost()};
+    for (const kind of LAYOUT_KINDS) {
+      if (records[kind]) {
+        encoded[kind] = {changes: records[kind].bytes};
+        changeBytes += records[kind].bytes.length;
+      } else {
+        encoded[kind] = {whole: slotFor(kind, plane[kind])};
+      }
+    }
+    return encoded;
+  });
+  const wholeBytes = (whole.glyphs.length + whole.colors.length) * cellCount;
+  return {charset, cellCount, glyphLayouts: whole.glyphs, colorLayouts: whole.colors, frames: encodedFrames, wholeBytes, changeBytes};
+}
+
+/** Rebuilds every frame's layouts from `encodeLayouts` output, in playback order. */
+export function decodeLayouts(encoded) {
+  const current = {glyphs: new Uint8Array(encoded.cellCount), colors: new Uint8Array(encoded.cellCount)};
+  const wholeOf = {glyphs: encoded.glyphLayouts, colors: encoded.colorLayouts};
+  return encoded.frames.map((frame) => {
+    for (const kind of LAYOUT_KINDS) {
+      if (frame[kind].changes) applyLayoutChanges(current[kind], frame[kind].changes);
+      else current[kind].set(wholeOf[kind][frame[kind].whole]);
+    }
+    return {glyphs: current.glyphs.slice(), colors: current.colors.slice()};
+  });
 }
 
 /** Smallest common REU size that holds `bytes`, or null when none does. */
@@ -113,6 +275,38 @@ export function reuSizeFor(bytes) {
 
 function chunkName(index) {
   return 'F' + String(index).padStart(2, '0');
+}
+
+// Pictures of main memory the smaller-frames player keeps in the load buffer: the working copy, and half of one for a change record.
+const LAYOUT_WORK_PICTURES = 1.5;
+const LAYOUT_DESCRIPTOR = ['Changes', 'Addr', 'AddrMid', 'AddrHigh', 'Len', 'LenHigh'];
+
+/**
+ * REU image for `encodeLayouts` output: whole glyph layouts, whole color layouts, then the change records.
+ * Each frame record waits for the frame before it (the last frame, for frame 0), then names where each layout comes from.
+ */
+function placeLayouts(encoded, ticks) {
+  const {cellCount, glyphLayouts, colorLayouts, frames} = encoded;
+  const wholeBase = {glyphs: 0, colors: glyphLayouts.length * cellCount};
+  const data = new Uint8Array(encoded.wholeBytes + encoded.changeBytes);
+  glyphLayouts.forEach((layout, slot) => data.set(layout, wholeBase.glyphs + slot * cellCount));
+  colorLayouts.forEach((layout, slot) => data.set(layout, wholeBase.colors + slot * cellCount));
+  let next = encoded.wholeBytes;
+  const records = frames.map((frame, index) => {
+    const record = {wait: ticks[(index + ticks.length - 1) % ticks.length]};
+    for (const kind of LAYOUT_KINDS) {
+      if (frame[kind].changes) {
+        record[kind] = {changes: 1, address: next, length: frame[kind].changes.length};
+        data.set(frame[kind].changes, next);
+        next += frame[kind].changes.length;
+      } else {
+        record[kind] = {changes: 0, address: wholeBase[kind] + frame[kind].whole * cellCount, length: cellCount};
+      }
+    }
+    return record;
+  });
+  return {charset: encoded.charset, data, records, scratch: data.length, lastTicks: ticks[ticks.length - 1],
+    glyphLayouts: glyphLayouts.length, colorLayouts: colorLayouts.length, changeBytes: encoded.changeBytes};
 }
 
 /**
@@ -125,14 +319,17 @@ export function createC64ReuProgram(input) {
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
     throw Error('REU repetitions must be a whole number from 0 to 100 (0 loops continuously)');
   }
-  const encoded = encodeReuPictures({columns, rows, frames});
   const ticks = cumulativeJiffies(frames, 'REU');
-  const data = new Uint8Array(encoded.pictures.length * encoded.pictureBytes);
+  const cellCount = columns * rows;
+  // `layouts: true` selects the smaller-frames player. It is not offered in the editor until it is validated.
+  const layouts = input.layouts ? placeLayouts(encodeLayouts({columns, rows, frames}), ticks) : null;
+  const encoded = layouts ? {charset: layouts.charset, pictures: [], pictureBytes: cellCount * 2, frameSlots: []} : encodeReuPictures({columns, rows, frames});
+  const data = layouts ? layouts.data : new Uint8Array(encoded.pictures.length * encoded.pictureBytes);
   encoded.pictures.forEach((picture, slot) => data.set(picture, slot * encoded.pictureBytes));
-  const reuBytes = data.length;
+  // The prepared frame is stashed after the data, so the REU needs room for one more picture.
+  const reuBytes = data.length + (layouts ? cellCount * 2 : 0);
   if (reuBytes > 0xffffff) throw Error('This animation needs more than 16 MB of REU memory.');
   const screenOffset = centeredScreenOffset(columns, rows);
-  const cellCount = columns * rows;
   const frameCount = frames.length;
 
   // The player and its tables come first; the load buffer starts on the next page.
@@ -145,11 +342,11 @@ export function createC64ReuProgram(input) {
     const planned = bufferStart || 0x2000;
     chunkSize = BUFFER_END - planned;
     chunks = [];
-    for (let at = 0; at < reuBytes; at += chunkSize) chunks.push({offset: at, length: Math.min(chunkSize, reuBytes - at)});
+    for (let at = 0; at < data.length; at += chunkSize) chunks.push({offset: at, length: Math.min(chunkSize, data.length - at)});
     const stub = basicSysStub(ORIGIN);
     program = assemble(stub.entry, (asm) => emitPlayer(asm, {
-      host: REU_HOST, background, charset: encoded.charset, repetitions, chunks, buffer: planned, columns, rows,
-      screenOffset, cellCount, frameCount, ticks, frameSlots: encoded.frameSlots, pictureBytes: encoded.pictureBytes,
+      host: layouts ? LAYOUT_HOST : REU_HOST, background, charset: encoded.charset, repetitions, chunks, buffer: planned, columns, rows,
+      screenOffset, cellCount, frameCount, ticks, frameSlots: encoded.frameSlots, pictureBytes: encoded.pictureBytes, layouts,
     }));
     program.stub = stub;
     const end = stub.entry + program.bytes.length;
@@ -160,7 +357,7 @@ export function createC64ReuProgram(input) {
     }
     bufferStart = needed;
   }
-  if (bufferStart + 256 > BUFFER_END) throw Error('This animation has too many frames for the REU player tables.');
+  if (bufferStart + Math.max(256, layouts ? LAYOUT_WORK_PICTURES * cellCount * 2 : 0) > BUFFER_END) throw Error('This animation has too many frames for the REU player tables.');
   const prg = new Uint8Array([ORIGIN & 255, ORIGIN >> 8, ...program.stub.stub, ...program.bytes]);
   const files = [{name: 'ANIMATION', bytes: prg}, ...chunks.map((chunk, index) => {
     const bytes = new Uint8Array(chunk.length + 2);
@@ -172,11 +369,12 @@ export function createC64ReuProgram(input) {
   if (files.length > 8) throw Error('This animation needs more data files than one REU disk directory holds.');
   const diskBlocks = files.reduce((sum, file) => sum + Math.ceil(file.bytes.length / 254), 0);
   const diagnostics = {
-    renderer: 'reu',
+    renderer: layouts ? 'reu-layouts' : 'reu',
     programBytes: prg.length - 2,
     reuBytes,
     reuSize: reuSizeFor(reuBytes),
     pictures: encoded.pictures.length,
+    ...(layouts ? {glyphLayouts: layouts.glyphLayouts, colorLayouts: layouts.colorLayouts, changeBytes: layouts.changeBytes} : {}),
     frames: frameCount,
     chunks: chunks.length,
     bufferStart,
@@ -185,7 +383,7 @@ export function createC64ReuProgram(input) {
     charset: encoded.charset,
   };
   if (!input.analyze && diskBlocks > 664) throw Error('This animation does not fit on one D64 disk. Use a shorter loop or a smaller canvas.');
-  return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(program.stub.entry, program.labels)};
+  return {bytes: prg, files, diagnostics, debugSymbols: {...debugSymbols(program.stub.entry, program.labels), ...(layouts ? {prepare: program.labels.prepare, prepared: program.labels.prepared} : {})}};
 }
 
 /** D64 with the REU player and its data files. */
@@ -195,7 +393,8 @@ export function createC64ReuDisk(input) {
 }
 
 function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
-  const {host, background, charset, repetitions, chunks, buffer, columns, rows, screenOffset, cellCount, frameCount, ticks, frameSlots, pictureBytes} = plan;
+  const {host, background, charset, repetitions, chunks, buffer, columns, rows, screenOffset, cellCount, frameCount, ticks, frameSlots, pictureBytes, layouts} = plan;
+  const layoutNames = layouts ? LAYOUT_KINDS.flatMap((kind) => LAYOUT_DESCRIPTOR.map((part) => kind + part)) : [];
   const lda = (v) => emit(0xa9, v & 255);
   const sta = (a) => abs(0x8d, a);
   // Branch anywhere: the opposite branch skips a JMP (BNE↔BEQ, BCC↔BCS differ in bit 5).
@@ -307,6 +506,13 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   branch(0xd0, 'clear');
   }
 
+  if (layouts) {
+    // Every frame is shown from the same place: the prepared picture stashed after the data.
+    for (const [name, value] of [['source', layouts.scratch & 255], ['sourceMid', (layouts.scratch >> 8) & 255], ['sourceHigh', layouts.scratch >> 16]]) {
+      lda(value);
+      sta(name);
+    }
+  }
   lda(repetitions);
   sta('remaining');
   lda(0);
@@ -327,7 +533,7 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
 
   label('frame');
   emit(0xa0, 0);
-  const recordTargets = ['delay', 'delayHigh', 'source', 'sourceMid', 'sourceHigh'];
+  const recordTargets = layouts ? ['delay', 'delayHigh', ...layoutNames] : ['delay', 'delayHigh', 'source', 'sourceMid', 'sourceHigh'];
   if (host.kind === 'vdc') {
     for (let m = 0; m < VDC_MASK_BYTES; m++) recordTargets.push(`mask${m}`);
   }
@@ -345,6 +551,18 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     sta('lastTick');
     label('clockRunning');
   }
+  if (layouts) {
+    // Prepare this frame off screen, then wait out the frame before it. Nothing is on screen before the first frame.
+    abs(0x20, 'prepare');
+    abs(0xad, 'started');
+    branch(0xd0, 'layoutWait');
+    abs(0xee, 'started');
+    emit(0xa5, 0xa2);
+    sta('lastTick');
+    abs(0x4c, 'copy');
+    label('layoutWait');
+    abs(0x20, 'waitDelay');
+  }
   label('copy'); // test-only breakpoint: picture copy starts
   abs(0x20, 'drawFrame');
   label('drawn'); // test-only breakpoint: one picture fully copied
@@ -361,17 +579,25 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   abs(0xad, 'left');
   abs(0x0d, 'leftHigh');
   branch(0xd0, 'frameReady');
-  abs(0x20, 'waitDelay');
+  if (!layouts) abs(0x20, 'waitDelay');
   abs(0xad, 'remaining');
   branch(0xf0, 'again');
   abs(0xce, 'remaining');
   branch(0xd0, 'again');
+  if (layouts) {
+    // The wait normally happens before the next frame; there is none, so wait out the last frame here.
+    lda(layouts.lastTicks & 255);
+    sta('delay');
+    lda(layouts.lastTicks >> 8);
+    sta('delayHigh');
+    abs(0x20, 'waitDelay');
+  }
   abs(0x4c, 'hold');
   label('again');
   abs(0x4c, 'restart');
 
   label('frameReady');
-  abs(0x20, 'waitDelay');
+  if (!layouts) abs(0x20, 'waitDelay');
   abs(0x4c, 'frame');
 
   // Wait `delay` jiffies, polling RUN/STOP. Exits from inside, so drop our return address first.
@@ -470,10 +696,12 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
   if (host.kind === 'bank1') emitBank1Copy({emit, label, abs, branch}, plan, {lda, sta});
   else if (host.kind === 'vdc') emitVdcCopy({emit, label, abs, branch}, plan, {lda, sta});
   else emitReuCopy({emit, label, abs, branch}, plan, {lda, sta});
+  if (layouts) emitLayoutPrepare({emit, label, abs, branch}, plan, {lda, sta, far});
 
   // Variables.
   for (const name of ['remaining', 'started', 'lastTick', 'delay', 'delayHigh', 'source', 'sourceMid', 'sourceHigh',
     'dest', 'destHigh', 'from', 'fromMid', 'fromHigh', 'left', 'leftHigh', ...(banked ? ['mmu'] : []),
+    ...(layouts ? [...layoutNames, 'remain', 'remainHigh', 'run'] : []),
     ...(host.kind === 'vdc' ? ['savedMode', 'savedCursor', 'savedColors', 'fullDraw', 'rowIndex', 'maskBits', 'attrBits', 'rowFlags',
       'vdcScreen', 'vdcScreenHigh', 'vdcAttr', 'vdcAttrHigh', ...Array.from({length: VDC_MASK_BYTES}, (_, m) => `mask${m}`)] : [])]) {
     label(name);
@@ -490,6 +718,13 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     for (const c of chunkName(index)) emit(c.charCodeAt(0));
   });
   label('records');
+  for (const record of layouts?.records ?? []) {
+    emit(record.wait & 255, record.wait >> 8);
+    for (const kind of LAYOUT_KINDS) {
+      const {changes, address, length} = record[kind];
+      emit(changes, address & 255, (address >> 8) & 255, address >> 16, length & 255, length >> 8);
+    }
+  }
   frameSlots.forEach((slot, i) => {
     if (banked) {
       // C128: picture address, then the $FF00 value that maps its bank (80-col: then the changed-row mask).
@@ -501,6 +736,96 @@ function emitPlayer({emit, label, abs, branch, immLabel}, plan) {
     const address = slot * pictureBytes;
     emit(ticks[i] & 255, ticks[i] >> 8, address & 255, (address >> 8) & 255, address >> 16);
   });
+}
+
+// Smaller frames: bring the working copy (glyphs, then colors, in the load buffer) up to the next frame, off screen,
+// then stash it after the data in the REU, where drawFrame shows it from. A whole layout is one REU fetch; a change
+// record is fetched to the buffer behind the working copy and applied by the processor.
+function emitLayoutPrepare({emit, label, abs, branch}, plan, {lda, sta, far}) {
+  const {buffer, cellCount, layouts} = plan;
+  const recordBuffer = buffer + cellCount * 2;
+  const constant = (value) => () => lda(value);
+  const variable = (name) => () => abs(0xad, name);
+  // One REU transfer: every register is set each time, because a transfer leaves them advanced.
+  const transfer = (command, c64, reuAddress, length) => {
+    const registers = [[0xdf02, constant(c64)], [0xdf03, constant(c64 >> 8)], ...reuAddress.map((load, i) => [0xdf04 + i, load]),
+      [0xdf07, length[0]], [0xdf08, length[1]], [REU.control, constant(0)], [REU.command, constant(command)]];
+    for (const [register, load] of registers) {
+      load();
+      sta(register);
+    }
+  };
+  // 16-bit add or subtract, in place, on a zero-page or absolute low/high pair.
+  let site = 0;
+  const adjust = (subtract, low, high, operand, zeroPage) => {
+    const name = `layoutCarry${site++}`;
+    emit(subtract ? 0x38 : 0x18);
+    if (zeroPage) emit(0xa5, low); else abs(0xad, low);
+    operand(subtract ? 0xe9 : 0x69, subtract ? 0xed : 0x6d);
+    if (zeroPage) emit(0x85, low); else sta(low);
+    branch(subtract ? 0xb0 : 0x90, name);
+    if (zeroPage) emit(subtract ? 0xc6 : 0xe6, high); else abs(subtract ? 0xce : 0xee, high);
+    label(name);
+  };
+  const by = (value) => (immediate) => emit(immediate, value);
+  const byRun = (immediate, absolute) => abs(absolute, 'run');
+
+  label('prepare'); // test-only breakpoint: preparation starts
+  emit(0xa5, 0xfb, 0x48, 0xa5, 0xfc, 0x48); // the frame-record pointer is borrowed to read the change record
+  LAYOUT_KINDS.forEach((kind, index) => {
+    const work = buffer + index * cellCount;
+    const address = ['Addr', 'AddrMid', 'AddrHigh'].map((part) => variable(kind + part));
+    abs(0xad, kind + 'Changes');
+    branch(0xd0, kind + 'Record');
+    transfer(FETCH, work, address, [constant(cellCount), constant(cellCount >> 8)]);
+    abs(0x4c, kind + 'Ready');
+    label(kind + 'Record');
+    abs(0xad, kind + 'Len');
+    abs(0x0d, kind + 'LenHigh');
+    far(0xf0, kind + 'Ready'); // nothing changed in this layout
+    transfer(FETCH, recordBuffer, address, [variable(kind + 'Len'), variable(kind + 'LenHigh')]);
+    for (const [zeroPage, value] of [[0xfb, recordBuffer & 255], [0xfc, recordBuffer >> 8], [0xfd, work & 255], [0xfe, work >> 8]]) {
+      lda(value);
+      emit(0x85, zeroPage);
+    }
+    for (const [name, from] of [['remain', kind + 'Len'], ['remainHigh', kind + 'LenHigh']]) {
+      abs(0xad, from);
+      sta(name);
+    }
+    abs(0x20, 'applyRecord');
+    label(kind + 'Ready');
+  });
+  transfer(STASH, buffer, [layouts.scratch & 255, (layouts.scratch >> 8) & 255, layouts.scratch >> 16].map(constant),
+    [constant(cellCount * 2), constant((cellCount * 2) >> 8)]);
+  emit(0x68, 0x85, 0xfc, 0x68, 0x85, 0xfb);
+  label('prepared'); // test-only breakpoint: the next frame is ready to show
+  emit(0x60);
+
+  // Runs of [skip][count][count bytes]: $FB/$FC reads the record, $FD/$FE writes the working copy.
+  label('applyRecord');
+  abs(0xad, 'remain');
+  abs(0x0d, 'remainHigh');
+  branch(0xd0, 'applyRun');
+  emit(0x60);
+  label('applyRun');
+  emit(0xa0, 0, 0x18, 0xb1, 0xfb, 0x65, 0xfd, 0x85, 0xfd); // skip
+  branch(0x90, 'applySkipped');
+  emit(0xe6, 0xfe);
+  label('applySkipped');
+  emit(0xc8, 0xb1, 0xfb);
+  sta('run');
+  adjust(false, 0xfb, 0xfc, by(RUN_HEADER_BYTES), true);
+  adjust(true, 'remain', 'remainHigh', by(RUN_HEADER_BYTES), false);
+  abs(0xae, 'run');
+  branch(0xf0, 'applyRecord');
+  emit(0xa0, 0);
+  label('applyByte');
+  emit(0xb1, 0xfb, 0x91, 0xfd, 0xc8, 0xca);
+  branch(0xd0, 'applyByte');
+  adjust(false, 0xfb, 0xfc, byRun, true);
+  adjust(false, 0xfd, 0xfe, byRun, true);
+  adjust(true, 'remain', 'remainHigh', byRun, false);
+  abs(0x4c, 'applyRecord');
 }
 
 // C128 banks 0/1: per row, map the picture's bank (all RAM; record byte 5 holds its $FF00 value) with IRQs masked and copy with LDA abs,Y / STA abs,Y

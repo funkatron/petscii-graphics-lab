@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {createD64Disk, createD64Files} from '../c64-export.js';
 import {
-  REU_LOAD_ERROR_TEXT, REU_MISSING_TEXT, createC64ReuDisk, createC64ReuProgram, encodeReuPictures, reuSizeFor,
+  LAYOUT_CYCLES, REU_LOAD_ERROR_TEXT, REU_MISSING_TEXT, applyLayoutChanges, createC64ReuDisk, createC64ReuProgram, decodeLayouts,
+  encodeLayoutChanges, encodeLayouts, encodeReuPictures, layoutCycleBudget, layoutFrameCycles, reuSizeFor,
 } from '../c64-reu-export.js';
 
 function frames(W, H, count, {durationMs = 100, glyph = (i, f) => (i + f) % 128} = {}) {
@@ -170,4 +171,181 @@ test('without an REU, or with a missing data file, the player says so and return
   const missing = emulate({...program, files: [program.files[0]]}, {reu: 131072, expectClears: 0});
   assert.equal(missing.printed, REU_LOAD_ERROR_TEXT + '\r');
   assert.equal(missing.snapshots.length, 0);
+});
+
+// ---- Smaller frames: whole layouts and change records (docs/expanded-memory.md, phase 6).
+function expectLayouts(decoded, source, label) {
+  assert.equal(decoded.length, source.length, label + ' frame count');
+  source.forEach((frame, index) => {
+    assert.deepEqual([...decoded[index].glyphs], frame.cells.map((glyph) => (glyph === '' ? 32 : glyph & 255)), `${label} frame ${index} glyphs`);
+    assert.deepEqual([...decoded[index].colors], frame.inks.map((ink) => ink & 15), `${label} frame ${index} colors`);
+  });
+}
+const unlimited = () => Infinity;
+/** A still picture with one cell changing per frame. */
+function sparseFrames(W, H, count) {
+  return Array.from({length: count}, (_, f) => ({
+    cells: Array.from({length: W * H}, (_, i) => (i === f ? 81 : 160)),
+    inks: Array.from({length: W * H}, (_, i) => (i === f ? 1 : 14)),
+    durationMs: 100,
+  }));
+}
+
+test('layout change records rebuild the next layout, for every kind of difference', () => {
+  const before = Uint8Array.from({length: 1000}, (_, i) => i % 7);
+  const cases = {
+    'nothing changed': before.slice(),
+    'first and last cell': before.map((value, i) => (i === 0 || i === 999 ? 99 : value)),
+    'everything changed': before.map((value) => value + 100),
+    'changes more than 255 cells apart': before.map((value, i) => (i === 3 || i === 700 ? 99 : value)),
+    'a changed run longer than 255': before.map((value, i) => (i >= 100 && i < 500 ? value + 100 : value)),
+    'changes separated by short gaps': before.map((value, i) => (i % 3 === 0 ? value + 100 : value)),
+  };
+  for (const [label, now] of Object.entries(cases)) {
+    const record = encodeLayoutChanges(now, before);
+    assert.deepEqual(applyLayoutChanges(before.slice(), record), now, label);
+  }
+  assert.equal(encodeLayoutChanges(before, before).length, 0, 'no bytes when nothing changed');
+  assert.equal(encodeLayoutChanges(cases['first and last cell'], before).length > 0, true);
+});
+
+test('a malformed change record is rejected, not applied past the layout', () => {
+  assert.throws(() => applyLayoutChanges(new Uint8Array(4), Uint8Array.from([3, 2, 1, 1])), /Invalid layout change record/);
+  assert.throws(() => applyLayoutChanges(new Uint8Array(4), Uint8Array.from([0, 3, 1])), /Invalid layout change record/);
+});
+
+test('encoded layouts decode to every frame, for odd and even canvases', () => {
+  for (const [W, H] of [[40, 25], [7, 3], [1, 1]]) {
+    const source = frames(W, H, 9);
+    expectLayouts(decodeLayouts(encodeLayouts({columns: W, rows: H, frames: source})), source, `${W}x${H}`);
+    expectLayouts(decodeLayouts(encodeLayouts({columns: W, rows: H, frames: source, cycleBudget: unlimited})), source, `${W}x${H} unlimited`);
+  }
+});
+
+test('small changes are stored as changes; the first frame is always whole', () => {
+  const source = sparseFrames(40, 25, 6);
+  const encoded = encodeLayouts({columns: 40, rows: 25, frames: source});
+  assert.deepEqual(Object.keys(encoded.frames[0].glyphs), ['whole']);
+  assert.deepEqual(Object.keys(encoded.frames[0].colors), ['whole']);
+  for (const frame of encoded.frames.slice(1)) {
+    assert.ok(frame.glyphs.changes && frame.colors.changes, 'later frames store changes');
+  }
+  assert.equal(encoded.wholeBytes, 2000, 'one whole glyph layout and one whole color layout');
+  assert.ok(encoded.changeBytes < 100, `five small change records, got ${encoded.changeBytes} bytes`);
+  expectLayouts(decodeLayouts(encoded), source, 'sparse');
+});
+
+test('a frame that cannot be prepared in time is stored whole, costliest layout first', () => {
+  const source = sparseFrames(40, 25, 4);
+  const none = encodeLayouts({columns: 40, rows: 25, frames: source, cycleBudget: () => 0});
+  for (const frame of none.frames) assert.ok('whole' in frame.glyphs && 'whole' in frame.colors, 'no budget: every layout whole');
+  expectLayouts(decodeLayouts(none), source, 'no budget');
+
+  // Glyphs change everywhere (costly); colors change in one cell (cheap).
+  const mixed = Array.from({length: 3}, (_, f) => ({
+    cells: Array.from({length: 1000}, (_, i) => (i + f) % 100),
+    inks: Array.from({length: 1000}, (_, i) => (i === f ? 1 : 14)),
+    durationMs: 100,
+  }));
+  const {wholeLayout} = layoutFrameCycles(40, 25);
+  const tight = encodeLayouts({columns: 40, rows: 25, frames: mixed, cycleBudget: () => wholeLayout + 500});
+  assert.ok('whole' in tight.frames[1].glyphs, 'the costly layout falls back to whole');
+  assert.ok('changes' in tight.frames[1].colors, 'the cheap layout keeps its changes');
+  assert.ok(tight.frames[1].cycles <= wholeLayout + 500);
+  expectLayouts(decodeLayouts(tight), mixed, 'tight budget');
+});
+
+test('identical whole layouts are stored once', () => {
+  const source = frames(8, 4, 2);
+  const repeated = [source[0], source[1], source[0], source[1]];
+  const encoded = encodeLayouts({columns: 8, rows: 4, frames: repeated, cycleBudget: () => 0});
+  assert.equal(encoded.glyphLayouts.length, 2);
+  assert.equal(encoded.colorLayouts.length, 2);
+  assert.equal(encoded.wholeBytes, 4 * 32);
+});
+
+test('the default budget is the time the frame before is on screen, less the fixed costs', () => {
+  const cyclesPerTick = 16000;
+  const size = {columns: 40, rows: 25};
+  const fixed = LAYOUT_CYCLES.loopMargin + layoutFrameCycles(40, 25).stashAndShow;
+  const usable = cyclesPerTick - LAYOUT_CYCLES.irqPerTick;
+  const budget = layoutCycleBudget([1, 3, 2], size, cyclesPerTick);
+  assert.equal(budget(1), usable - fixed, 'after a one-jiffy frame');
+  assert.equal(budget(2), 3 * usable - fixed);
+  assert.equal(budget(0), 2 * usable - fixed, 'frame 0 follows the last frame');
+  assert.ok(budget(1) >= 2 * layoutFrameCycles(40, 25).wholeLayout, 'two whole layouts always fit, even at one jiffy a frame');
+});
+
+test('layout encoding rejects mixed character sets, wrong sizes and empty input', () => {
+  const source = frames(4, 2, 2);
+  assert.throws(() => encodeLayouts({columns: 4, rows: 2, frames: [{...source[0], cells: [1, 300, 1, 1, 1, 1, 1, 1]}]}), /mixing the two character sets/);
+  assert.throws(() => encodeLayouts({columns: 4, rows: 3, frames: source}), /does not match the canvas/);
+  assert.throws(() => encodeLayouts({columns: 4, rows: 2, frames: []}), /No REU frames/);
+  assert.throws(() => encodeLayouts({columns: 41, rows: 2, frames: source}), /up to 40 columns/);
+});
+
+// ---- Smaller-frames REU player (`layouts: true`): prepared one frame ahead, shown on time.
+test('the smaller-frames player shows every frame on time and loops', () => {
+  const W = 7;
+  const H = 6;
+  const planned = frames(W, H, 6);
+  const program = createC64ReuProgram({columns: W, rows: H, background: 6, frames: planned, layouts: true});
+  assert.equal(program.diagnostics.renderer, 'reu-layouts');
+  const out = emulate(program, {reu: 131072, stopAfterTicks: 75});
+  assert.ok(out.snapshots.length >= 12);
+  out.snapshots.slice(0, 12).forEach((snapshot, k) => expectPicture(snapshot, planned[k % 6], W, H, `snapshot ${k}`));
+  const gaps = out.snapshots.slice(1, 12).map((s, k) => s.tick - out.snapshots[k].tick);
+  assert.deepEqual(gaps, Array(11).fill(6));
+  assert.equal(out.printed, '');
+});
+
+test('the smaller-frames player applies change records: one cell moves across a still picture', () => {
+  const W = 40;
+  const H = 25;
+  const planned = sparseFrames(W, H, 8);
+  const program = createC64ReuProgram({columns: W, rows: H, background: 0, frames: planned, layouts: true});
+  assert.equal(program.diagnostics.glyphLayouts, 1);
+  assert.equal(program.diagnostics.colorLayouts, 1);
+  assert.ok(program.diagnostics.reuBytes < 2 * 2000 + 200, 'one whole picture, small changes and the scratch picture');
+  const out = emulate(program, {reu: 131072, stopAfterTicks: 100, maxSteps: 20000000});
+  assert.ok(out.snapshots.length >= 16);
+  out.snapshots.slice(0, 16).forEach((snapshot, k) => expectPicture(snapshot, planned[k % 8], W, H, `snapshot ${k}`));
+  const gaps = out.snapshots.slice(1, 16).map((s, k) => s.tick - out.snapshots[k].tick);
+  assert.deepEqual(gaps, Array(15).fill(6));
+});
+
+test('the smaller-frames player handles dense changes, long runs and one-jiffy frames', () => {
+  const W = 40;
+  const H = 25;
+  // Every cell changes every frame, 300-cell blocks change on alternate frames, and frames last one jiffy.
+  const planned = Array.from({length: 10}, (_, f) => ({
+    cells: Array.from({length: W * H}, (_, i) => (f % 2 ? (i + f) % 128 : (i < 300 ? f : 160))),
+    inks: Array.from({length: W * H}, (_, i) => (i >= 500 && i < 800 ? f % 16 : 3)),
+    durationMs: 1000 / 60,
+  }));
+  const program = createC64ReuProgram({columns: W, rows: H, background: 0, frames: planned, layouts: true});
+  const out = emulate(program, {reu: 131072, stopAfterTicks: 40, maxSteps: 30000000,
+    observe: {prepare: program.debugSymbols.prepare, prepared: program.debugSymbols.prepared, copy: program.debugSymbols.copy, drawn: program.debugSymbols.drawn}});
+  assert.ok(out.snapshots.length >= 20);
+  out.snapshots.slice(0, 20).forEach((snapshot, k) => expectPicture(snapshot, planned[k % 10], W, H, `snapshot ${k}`));
+  // Frame k is due k jiffies after the clock starts, just before the first copy. It must be complete within the
+  // time one copy takes after that. (Snapshots are taken at RUN/STOP polls, so they cannot time the first frames.)
+  const cyclesPerTick = 985248 / 60;
+  const copyCycles = out.observations.drawn[0].cycles - out.observations.copy[0].cycles;
+  const clockStart = out.observations.copy[0].cycles;
+  out.observations.drawn.slice(0, 20).forEach((drawn, k) => {
+    const late = drawn.cycles - clockStart - k * cyclesPerTick - copyCycles;
+    assert.ok(late <= 500, `frame ${k} complete ${Math.round(late)} cycles after it was due`);
+  });
+});
+
+test('the smaller-frames player holds the last frame after finite repetitions', () => {
+  const W = 4;
+  const H = 3;
+  const planned = frames(W, H, 3);
+  const program = createC64ReuProgram({columns: W, rows: H, background: 0, frames: planned, repetitions: 2, layouts: true});
+  const out = emulate(program, {reu: 131072, stopAfterTicks: 120});
+  assert.equal(out.snapshots.length, 6);
+  out.snapshots.forEach((snapshot, k) => expectPicture(snapshot, planned[k % 3], W, H, `snapshot ${k}`));
+  assert.ok(out.exitTick >= 120);
 });

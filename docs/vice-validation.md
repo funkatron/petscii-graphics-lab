@@ -17,6 +17,41 @@ Keep the emulator and ROM files outside this repository. Set up a VICE data dire
 | `C64/chargen-901225-01.bin` | Both character sets |
 | `DRIVES/dos1541ii-251968-03.bin` | 1541-II disk-drive firmware |
 
+### Get VICE running on Ubuntu
+
+These steps were run on Ubuntu 24.04 on 2026-12-16. Nothing they download goes into this repository.
+
+1. Install the emulators. The package needs the `multiverse` component, and it leaves out the ROM files.
+
+   ```sh
+   sudo apt-get update
+   sudo apt-get install -y --no-install-recommends vice xvfb
+   ```
+
+2. Download the matching VICE source archive **to a folder outside the repository**, and unpack only its `data` folder. It holds the ROM files in the layout the tests expect.
+
+   ```sh
+   mkdir -p ~/vice-data && cd ~/vice-data
+   curl -L -o vice-3.7.1.tar.gz https://downloads.sourceforge.net/project/vice-emu/releases/vice-3.7.1.tar.gz
+   tar xzf vice-3.7.1.tar.gz vice-3.7.1/data
+   ```
+
+3. From the repository, point the tests at both. `xvfb-run` supplies the display the emulator asks for on a machine without one.
+
+   ```sh
+   export VICE_EXECUTABLE=/usr/bin/x64sc
+   export VICE_DATA_DIR=$HOME/vice-data/vice-3.7.1/data
+   xvfb-run -a npm run test:vice:hosts
+   ```
+
+   Expect `# pass 3` and `# fail 0`. Then run `npm run test:vice` and `npm run test:vice:expanded` the same way.
+
+**Result with this setup (2026-12-16, main at 0.45.0):** `test:vice:hosts` 3 of 3 passed; `test:vice:expanded` 8 of 8 passed; `test:vice` 16 of 20 passed. The four failures are the procedural-v2 cases (column-wave and fld-blinds, PAL and NTSC): the player left BASIC's text around a small canvas and skipped the last frame of each loop. Both are fixed in 0.45.1 (branch `claude/procedural-clear-screen`), after which `test:vice` passes 20 of 20. One standard-player timing case (NTSC, full-screen fragmented runs) failed once in five runs and passed on every rerun; treat it as intermittent until explained.
+
+**Rule: never commit ROM files** (owner decision, restated 2026-12-16). The ROM images are Commodore's code. They are not open source, although VICE distributes them. They stay outside the repository for any reason: not as fixtures, not in a branch, not in a pull request. `.gitignore` blocks the usual folder names as a backstop.
+
+The open-source [MEGA65 Open ROMs](https://github.com/MEGA65/open-roms) start a C64, but cannot replace these files here: they redraw the character set (these tests check the original's fingerprint), and they do not cover the 1541 drive, the C128 or the Plus/4.
+
 Use an installed VICE data directory, including its keyboard maps and supporting files. The suite passes explicit ROM paths to the emulator and checks the character ROM fingerprint. It does not download or redistribute ROMs.
 
 ## Run the checks
