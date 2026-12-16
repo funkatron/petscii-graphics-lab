@@ -133,19 +133,24 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ffmpeg
+      # The Playwright image already has python3, but not venv or pip, and installing those needs apt. Ubuntu's
+      # mirrors were out of step with their own package index for long stretches (404 on python3.12 .debs), which
+      # failed these jobs before any test ran. py65 is pure Python, so fetch its wheel, check it, and unpack it.
       - name: Install py65 for native export checks
         if: needs.select.outputs.py65 == 'true'
+        shell: bash
+        env:
+          PY65_WHEEL: https://files.pythonhosted.org/packages/f6/3d/7171f8401bb3cf058d233af314d3e314a348488bd22b2143b3591566a172/py65-1.2.0-py2.py3-none-any.whl
+          PY65_SHA256: 8e51f149647f2c2b44e5eb54350057771ccaef97f5f3d593fa3737e44c1ce4b7
         run: |
-          # Ubuntu's mirrors are sometimes briefly out of step with their own package index (404 on a .deb).
-          # Another mirror usually has the file, so refresh and try again before giving up.
-          for attempt in 1 2 3 4; do
-            if apt-get update && apt-get install -y --no-install-recommends python3 python3-venv; then break; fi
-            if [ "$attempt" = 4 ]; then echo "Python install failed after 4 attempts"; exit 1; fi
-            sleep 20
-          done
-          python3 -m venv /tmp/petscii-test-venv
-          /tmp/petscii-test-venv/bin/python -m pip install py65==1.2.0
-          echo "/tmp/petscii-test-venv/bin" >> "$GITHUB_PATH"
+          python3 - <<'PY'
+          import hashlib, io, os, urllib.request, zipfile
+          data = urllib.request.urlopen(os.environ['PY65_WHEEL'], timeout=60).read()
+          assert hashlib.sha256(data).hexdigest() == os.environ['PY65_SHA256'], 'py65 wheel checksum mismatch'
+          zipfile.ZipFile(io.BytesIO(data)).extractall('/tmp/petscii-py65')
+          PY
+          echo "PYTHONPATH=/tmp/petscii-py65" >> "$GITHUB_ENV"
+          PYTHONPATH=/tmp/petscii-py65 python3 -c "import py65.devices.mpu6502"
       - name: Browser checks
         shell: bash
         env:

@@ -188,9 +188,17 @@ test('C64 without an REU: prints REU NOT FOUND and returns to BASIC without clea
 
 for(const model of ['c128','c128dcr','ntsc']){
  if(model==='c128dcr')continue; // PAL and NTSC are enough; the DCR differs only in drive and case.
- test(`C128 ${model} extra RAM: loads into banks 1 and 0 under ROM, plays every frame, RUN/STOP returns to BASIC`,{timeout:900000},async t=>{
-  // 30 full-screen pictures: 24 in bank 1, 6 in bank 0 above $4000.
-  const planned=frames(40,25,30,100),out=createC128Bank1Disk({columns:40,rows:25,background:6,frames:planned,repetitions:0});
+ for(const smaller of [false,true])test(`C128 ${model} extra RAM${smaller?', smaller frames':''}: loads into banks 1 and 0 under ROM, plays every frame, RUN/STOP returns to BASIC`,{timeout:900000},async t=>{
+  // Whole pictures: 30 full-screen pictures, 24 in bank 1 and 6 in bank 0 above $4000.
+  // Smaller frames: 52 full-screen frames, too many as whole pictures. 44 change everywhere (whole layouts, into
+  // both banks); the last 8 change a few cells each and are stored as changes.
+  const dense=frames(40,25,smaller?44:30,100);
+  const planned=smaller?[...dense,...Array.from({length:8},(_,k)=>({...dense[43],cells:dense[43].cells.map((g,i)=>i%97===k?81:g),inks:dense[43].inks.map((c,i)=>Math.floor(i/40)===k?1:c)}))]:dense;
+  const out=createC128Bank1Disk({columns:40,rows:25,background:6,frames:planned,repetitions:0,layouts:smaller});
+  if(smaller){
+   assert.equal(out.diagnostics.renderer,'c128-bank1-layouts');assert.ok(out.diagnostics.changeBytes>0,'some frames are stored as changes');
+   assert.throws(()=>createC128Bank1Disk({columns:40,rows:25,background:6,frames:planned,repetitions:0,layouts:false}),/C128 extra RAM holds/);
+  }
   const {monitor:m}=await launch(t,'c128',model,out.disk);
   assert.deepEqual(out.diagnostics.banksUsed,[1,0]);
   const before=await start(m,out.debugSymbols,0x1c01,out.bytes);
@@ -198,7 +206,9 @@ for(const model of ['c128','c128dcr','ntsc']){
   const ramRegs=[[0xd8,'ram'],[0x0a2c,'ram']];
   const regsBefore=await Promise.all([...io,...ramRegs].map(([a,b])=>m.memory(a,a,m.bank(b)).then(x=>x[0])));
   const mmuBefore=(await m.memory(0xff00,0xff00,m.bank('cpu')))[0];
-  const timing=await play(m,planned,40,25,out.debugSymbols,planned.length*2+2);
+  // Frames stored as changes are ready sooner than whole ones, so allow that spread; a drift would exceed it.
+  const timing=await play(m,planned,40,25,out.debugSymbols,planned.length*2+2,expectPicture,smaller?4:1);
+  assert.ok(timing.lateMax<=5,`picture ready ${timing.lateMax} jiffies after its scheduled start`);
   t.diagnostic(`${planned.length*2+2} frames checked; picture ready ${timing.lateMin}..${timing.lateMax} jiffies after its scheduled start`);
   // Frame files are where the player put them: bank 1 and bank-0 RAM under the ROMs.
   for(const file of out.files.slice(1)){

@@ -123,7 +123,7 @@ test('Expanded memory C128 extra RAM downloads a disk whose player shows the pla
  await expect(page.locator('#c64Format')).toHaveValue('d64');await expect(page.locator('#c64Format')).toBeDisabled();
  await expect(page.locator('#exportC64')).toHaveText('Download C128 extra RAM disk (.d64)');
  await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');
- await expect(page.locator('#c64Readiness')).toContainText('bytes in banks 0 and 1');
+ await expect(page.locator('#c64Readiness')).toContainText('bytes in banks 0 and 1');await expect(page.locator('#c64Readiness')).toContainText('Player: whole pictures');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
  expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-c128-ram-.*-'+W+'x'+H+'\\.d64$'));
  await expect(page.locator('#status')).toContainText('C128 extra RAM disk:');
@@ -139,15 +139,15 @@ test('Expanded memory C128 extra RAM downloads a disk whose player shows the pla
  expect(out.snapshots.length).toBeGreaterThanOrEqual(changes.length);
  changes.forEach((frame,k)=>expectPicture(out.snapshots[k],frame,W,H,'frame '+k));
  expectPicture(out.snapshots.at(-1),planned.at(-1),W,H,'held frame');
- // A full-screen 40 × 25 scroll (40 different pictures, 80,000 bytes) fits in banks 0 and 1.
+ // A full-screen 40 × 25 scroll has 40 different pictures (80,000 bytes whole). Its colors never change, so the smaller-frames player stores them once.
  const dense=Array.from({length:40*25},(_,i)=>(i*7)%128);
  await loadProject(page,project(dense,40,25,{machine:'c128',animation:{effect:'scroll-x',motionCycles:2,seconds:8,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
- await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('80,000 / 96,000 bytes in banks 0 and 1');
- // A color wave that does not line up with the scroll makes more than 48 different pictures.
+ await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('40 glyph layouts and 1 color layout stored whole');await expect(page.locator('#c64Readiness')).toContainText('Player: smaller frames');await expect(page.locator('#c64Readiness')).toContainText('41,000 / 97,792 bytes in banks 0 and 1');
+ // A color wave that does not line up with the scroll makes more than 48 different pictures: too many as whole pictures, but they fit as smaller frames.
  await loadProject(page,project(dense,40,25,{machine:'c128',cellColors:dense.map((_,i)=>i%16),animation:{effect:'scroll-x',colorEffect:'color-wave',motionCycles:2,colorCycles:3,seconds:8,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
- await expect(page.locator('#c64Readiness')).toContainText('Needs adjustment');await expect(page.locator('#c64Readiness')).toContainText('C128 extra RAM holds 96,000');
+ await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('Player: smaller frames');await expect(page.locator('#c64Readiness')).not.toContainText('Needs adjustment');
 });
 
 test('C128 80-col extra RAM downloads a disk whose player copies the planned frames to the VDC',async({page})=>{

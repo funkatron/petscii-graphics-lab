@@ -426,6 +426,22 @@ The look follows the design system artifact; the build steps are in the [impleme
 - **Fit button.** `editor/zoom-choices.js` builds the zoom choices in `#zoomPopover` from the hidden `#editorZoom` select, which stays the source of truth (wheel and pinch zoom still set it).
 - **Tests.** `tests/design-tokens.spec.cjs` (tokens, flat controls, on fills, focus, fonts), `tests/zoom-choices.spec.cjs`, and the size tests in `tests/glyph-dock.spec.cjs` and `tests/workspace.spec.cjs`. `tests/theme-helpers.cjs` opens each theme the way a person does.
 
+### Smaller frames on C128 extra RAM (0.47.0)
+
+`createC128Bank1Program(input)` in `c64-reu-export.js` now chooses between two 40-column players (`bestBank1Program`):
+
+| `diagnostics.renderer` | Builder | Used when |
+| --- | --- | --- |
+| `c128-bank1` | `buildC128Bank1Pictures` | Default. |
+| `c128-bank1-layouts` | `buildC128Bank1Layouts` | Whole pictures do not fit; or only smaller frames keep time (`copyTooSlow`); or `copyCycles` is no higher and `diskBlocks` is lower. |
+
+- `input.layouts: true` or `false` forces a player (tests). `diagnostics.problem` holds the reason an animation cannot be exported, or `null`; with `analyze: true` nothing is thrown.
+- **Storage.** Frames are padded to rows × 40 (space, background color) so a layout is one unbroken strip of screen or color memory. `encodeLayouts` runs with `costs: bank1LayoutCosts(cells)` and a budget of one whole picture (`bank1CopyCycles`), or two whole layouts if that is more. Layouts and change records fill bank 1, then bank 0, from `$4000`; nothing straddles the banks. Frame records are 14 bytes: ticks, then per layout a changes flag, address low and high, the `$FF00` value for its bank, and the length.
+- **Drawing.** `emitBank1Layouts`: `fetch` copies banked bytes to common RAM a page at a time with interrupts masked (16 cycles a byte). Whole glyphs go straight to screen memory; whole colors and change records go through `recordBuffer` (`$4000 − rows × 40`), then to color memory or through `applyRecord`, shared with the C64 REU player.
+- **Costs.** `BANK1_LAYOUT_CYCLES`, counted from the emitted loops. `copyCycles` is the slowest frame; `copyTooSlow` is true when some frame takes longer to draw than it is shown for.
+- **Editor.** The readiness panel adds a **Player:** sentence (`c128PlayerText`) and, for smaller frames, layout counts and "slowest frame draws in about N ms".
+- **Tests.** `tests/c128-bank1-export.unit.mjs` (py65 with MMU banking: changed cells, a narrow padded canvas, whole-layout fallback, draw time within the plan, the choice, refusal), `tests/c64-reu.spec.cjs` (readiness wording), `tests/vice-expanded.integration.mjs` (52 frames across both banks, PAL and NTSC). `tests/c128-emulate.py` gained optional `marks` to report each draw's cycles.
+
 ### Smaller-frames REU player in the editor (0.46.0)
 
 `createC64ReuProgram(input)` in `c64-reu-export.js` now chooses the player:
