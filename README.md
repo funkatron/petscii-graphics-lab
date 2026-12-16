@@ -446,9 +446,18 @@ A **RAM Expansion Unit (REU)** is a Commodore cartridge with extra memory (1700,
 
 1. Set **Commands → Machine** to **Commodore 64**. The REU player runs in C64 mode, so a C128 can run it after `GO64`.
 2. In **Download artwork → Native program (PRG)**, set **Expanded memory** to **REU**. The file format switches to **Disk image (.d64)**, because the frames load from disk.
-3. Check the readiness panel. It lists the REU bytes, the smallest REU that holds them, and the disk blocks used (664 fit on one disk).
+3. Check the readiness panel. It lists the REU bytes, the smallest REU that holds them, the disk blocks used (664 fit on one disk), and which player the disk will hold (see the table below).
 4. Download the disk. It holds `ANIMATION` and frame files `F00`, `F01`, ….
 5. With the REU attached, type `LOAD "ANIMATION",8` and `RUN`. The player loads the frame files into the REU, then plays. Without an REU it prints `REU NOT FOUND` and returns to BASIC.
+
+The editor picks the player that makes the smaller disk. You do not choose it.
+
+| Readiness panel says | What the disk holds |
+| --- | --- |
+| **Player: smaller frames** | Only what changes from one frame to the next. Long or busy animations need roughly half the REU memory and disk space. RUN/STOP can take up to one frame to respond. |
+| **Player: whole pictures** | Every frame as a complete picture. Used when storing changes would not be smaller. |
+
+Both play at the editor's timing.
 
 Limits: one character set per animation (mixed sets need the standard player), up to 40 × 25 cells, one D64 disk. Checked in VICE (PAL and NTSC, emulated disk drive); real-hardware checks are still to come. See [C64 output](docs/c64-output.md#use-a-ram-expansion-unit-reu).
 

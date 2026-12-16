@@ -113,7 +113,7 @@ test('REU size labels and disk diagnostics', () => {
   assert.equal(reuSizeFor(80000), 131072);
   assert.equal(reuSizeFor(131073), 262144);
   assert.equal(reuSizeFor(2 ** 25), null);
-  const program = createC64ReuProgram({columns: 40, rows: 25, background: 0, frames: frames(40, 25, 40)});
+  const program = createC64ReuProgram({columns: 40, rows: 25, background: 0, frames: frames(40, 25, 40), layouts: false});
   const d = program.diagnostics;
   assert.equal(d.renderer, 'reu');
   assert.equal(d.reuBytes, 80000);
@@ -124,16 +124,16 @@ test('REU size labels and disk diagnostics', () => {
   assert.equal(d.bufferStart % 256, 0);
   assert.ok(d.bufferStart >= 0x0801 + d.programBytes);
   assert.equal(program.files.slice(1).reduce((sum, f) => sum + f.bytes.length - 2, 0), 80000);
-  const disk = createC64ReuDisk({columns: 40, rows: 25, background: 0, frames: frames(40, 25, 40)});
+  const disk = createC64ReuDisk({columns: 40, rows: 25, background: 0, frames: frames(40, 25, 40), layouts: false});
   assert.deepEqual(readD64(disk.disk).files.map((f) => f.name), ['ANIMATION', 'F00', 'F01', 'F02']);
-  assert.throws(() => createC64ReuProgram({columns: 40, rows: 25, background: 0, frames: frames(40, 25, 90)}), /D64/);
+  assert.throws(() => createC64ReuProgram({columns: 40, rows: 25, background: 0, frames: frames(40, 25, 90), layouts: false}), /D64/);
 });
 
 test('the player loads every file, then plays each frame on time and loops', () => {
   const W = 12;
   const H = 6;
   const planned = frames(W, H, 6);
-  const program = createC64ReuProgram({columns: W, rows: H, background: 6, frames: planned});
+  const program = createC64ReuProgram({columns: W, rows: H, background: 6, frames: planned, layouts: false});
   const out = emulate(program, {reu: 131072, stopAfterTicks: 75});
   assert.deepEqual(out.loads.map((l) => [l.name, l.address]), [['F00', program.diagnostics.bufferStart]]);
   assert.ok(out.snapshots.length >= 12);
@@ -145,7 +145,7 @@ test('the player loads every file, then plays each frame on time and loops', () 
 
 test('a full 40 × 25 animation spans several data files', () => {
   const planned = frames(40, 25, 40, {durationMs: 50});
-  const program = createC64ReuProgram({columns: 40, rows: 25, background: 0, frames: planned});
+  const program = createC64ReuProgram({columns: 40, rows: 25, background: 0, frames: planned, layouts: false});
   const out = emulate(program, {reu: 131072, stopAfterTicks: 130, maxSteps: 20000000});
   assert.deepEqual(out.loads.map((l) => l.name), ['F00', 'F01', 'F02']);
   assert.ok(out.snapshots.length >= 40);
@@ -156,7 +156,7 @@ test('finite repetitions hold the last frame until RUN/STOP', () => {
   const W = 4;
   const H = 3;
   const planned = frames(W, H, 3);
-  const program = createC64ReuProgram({columns: W, rows: H, background: 0, frames: planned, repetitions: 2});
+  const program = createC64ReuProgram({columns: W, rows: H, background: 0, frames: planned, repetitions: 2, layouts: false});
   const out = emulate(program, {reu: 131072, stopAfterTicks: 120});
   assert.equal(out.snapshots.length, 6);
   out.snapshots.forEach((snapshot, k) => expectPicture(snapshot, planned[k % 3], W, H, `snapshot ${k}`));
@@ -164,7 +164,7 @@ test('finite repetitions hold the last frame until RUN/STOP', () => {
 });
 
 test('without an REU, or with a missing data file, the player says so and returns', () => {
-  const program = createC64ReuProgram({columns: 4, rows: 3, background: 0, frames: frames(4, 3, 2)});
+  const program = createC64ReuProgram({columns: 4, rows: 3, background: 0, frames: frames(4, 3, 2), layouts: false});
   const none = emulate(program, {expectClears: 0});
   assert.equal(none.printed, REU_MISSING_TEXT + '\r');
   assert.equal(none.snapshots.length, 0);
@@ -348,4 +348,22 @@ test('the smaller-frames player holds the last frame after finite repetitions', 
   assert.equal(out.snapshots.length, 6);
   out.snapshots.forEach((snapshot, k) => expectPicture(snapshot, planned[k % 3], W, H, `snapshot ${k}`));
   assert.ok(out.exitTick >= 120);
+});
+
+test('the exporter picks whichever player needs fewer disk blocks', () => {
+  // One cell moves across a still picture: changes are tiny, whole pictures are not.
+  const sparse = createC64ReuProgram({columns: 40, rows: 25, background: 0, frames: sparseFrames(40, 25, 8)});
+  assert.equal(sparse.diagnostics.renderer, 'reu-layouts');
+  const asPictures = createC64ReuProgram({columns: 40, rows: 25, background: 0, frames: sparseFrames(40, 25, 8), layouts: false});
+  assert.ok(sparse.diagnostics.diskBlocks < asPictures.diagnostics.diskBlocks);
+
+  // A single frame: whole pictures need no working copy or extra player code, so they are no larger.
+  const still = createC64ReuProgram({columns: 40, rows: 25, background: 0, frames: frames(40, 25, 1)});
+  assert.equal(still.diagnostics.renderer, 'reu');
+});
+
+test('an animation too big for one disk is refused, whichever player was picked', () => {
+  const huge = {columns: 40, rows: 25, background: 0, frames: frames(40, 25, 200)};
+  assert.throws(() => createC64ReuProgram(huge), /does not fit on one D64 disk|more data files/);
+  assert.throws(() => createC64ReuProgram({...huge, layouts: true}), /does not fit on one D64 disk|more data files/);
 });
