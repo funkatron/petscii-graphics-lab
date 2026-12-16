@@ -269,6 +269,49 @@ Out of scope here, listed under Later: a general decompressor (about a quarter o
 - **The one-disk limit** (about 168 KB) still caps the C64 + REU before the REU itself does.
 - **An earlier decision** kept whole pictures on the C128 for a fixed copy time. Step 4 changes that, which is why it follows the C64 work.
 
+## Phase 7 (proposed, not built): Plus/4 memory expansions
+
+**Goal.** Give the Plus/4 an extra-memory option, as the C64 and C128 have, following the same rule as phase 6: the whole animation, as smooth as the machine allows.
+
+**What exists.** The Plus/4 has no REU. Its expansions are internal boards that add **banks**: extra blocks of memory swapped into the same addresses. VICE 3.7.1 emulates four (confirmed from `xplus4 -help`, option `-memoryexphack <n>`):
+
+| `-memoryexphack` | Board | Extra memory |
+| ---: | --- | --- |
+| 1 | Csory 256 KB | 16 blocks of 16 KB |
+| 2 | Hannes 256 KB | 4 banks of 64 KB |
+| 3 | Hannes 1 MB | not yet researched |
+| 4 | Hannes 4 MB | not yet researched |
+
+**How the Hannes 256 KB board is controlled** (from the [Plus/4 World hardware page](https://plus4world.com/hardware/256K_RAM_Hannes); not yet checked against VICE or the schematics):
+
+- One register at `$FD16`. Bits 0 and 1 choose the bank; bank 3 is the normal one.
+- Memory below a boundary never switches. Bit 7 sets the boundary to `$1000` or `$4000`.
+- Bit 6 chooses whether the TED video chip sees the chosen bank or always bank 3.
+- The Csory board uses a second register at `$FD15` to place any 16 KB block into any quarter of memory.
+
+**Proposed design** (Hannes 256 KB first, because whole 64 KB banks are the simplest case):
+
+- The player and the screen (`$0800` attributes, `$0C00` characters) stay below the boundary, so they are visible whichever bank is chosen.
+- Frame data fills the switchable part of banks 0 to 2: about 144 KB with the boundary at `$4000`, on top of what the standard player has today.
+- To show a frame the player selects the bank, applies the frame from the phase 6 stream (changes, or a whole layout copied by the processor), and selects bank 3 again. There is no REU copy on this machine, so a whole layout costs about as much as on the C128 (tens of milliseconds); change-only frames matter more here.
+- Loading uses the same multi-file disk as the C128 player, one file per bank.
+
+### Steps
+
+1. **Spike in VICE.** A small test program proves, on `xplus4 -memoryexphack 2`: detecting the board, writing and reading each bank through `$FD16`, that the screen stays visible, that the KERNAL can load a file into a selected bank, and what happens to interrupts while memory under the ROM is in use. Record the findings here. Stop and rethink if loading into a bank does not work.
+2. **Decide the boards.** From the spike, confirm whether the 1 MB and 4 MB boards are the same design with more banks, and whether Csory is worth a second code path.
+3. **Player.** `c64-reu-export.js` (or a new `plus4-extra-export.js` if the shared loop does not fit): layout by bank, the frame loop, a py65 harness that models `$FD16`.
+4. **Editor.** A Plus/4 choice in the extra-memory menu (`#c64Memory`), which is disabled on Plus/4 today; readiness text; the player information from phase 6 step 7.
+5. **Validation.** A VICE suite on PAL and NTSC with `-memoryexphack 2`: every frame equal to the editor's, no drift, RUN/STOP, `READY.`.
+6. **Docs.** README, [machine modes](machine-modes.md), maintainer reference, roadmap.
+
+### Risks
+
+- **Rare hardware.** These boards were hobbyist modifications. Emulator support may be the only practical way most people run the result; the docs must say so.
+- **Register details come from one web page** whose bit table is partly garbled. The spike is the authority.
+- **No fast copy.** Frame rate on dense animations will be lower than on a C64 with REU. The frame-rate rule from phase 6 applies.
+- **This session's VICE has no ROM files** (the Ubuntu package leaves them out), so nothing has been run yet.
+
 ## Phases
 
 1. **REU player core (C64).** Multi-file D64 writer; raw-picture encoder with frame deduplication; REU detect/load/DMA player; py65 harness gains REU register emulation and a KERNAL `LOAD` stub that serves D64 files. Unit and emulator tests. No UI yet.
@@ -279,7 +322,7 @@ Out of scope here, listed under Later: a general decompressor (about a quarter o
 ## Later
 
 - C128 80-column: done (phase 5 above). Follow-ups: VDC block-copy storage on 64 KB VDC machines; VDC fill mode for uniform rows.
-- Plus/4 (no REU; 64 KB machine already uses most RAM).
+- Plus/4 memory expansions: proposed as phase 7 above.
 - GeoRAM, D71/D81 disks, faster loaders.
 - After phase 6: a general decompressor for slow loops, Scroll stored as one wide picture plus an offset, color effects computed from a per-frame table.
 
