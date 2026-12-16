@@ -106,6 +106,7 @@ try {
       else if (output === 'prg') bytes = await download(page, '#exportC64', { c64Mode: item.nativeMode ?? 'still', c64Memory: 'none', c64Format: 'prg' });
       else if (output === 'reu') bytes = await download(page, '#exportC64', { c64Mode: item.nativeMode ?? 'still', c64Repeats: '0', c64Memory: 'reu' });
       else if (output === 'bank1') bytes = await download(page, '#exportC64', { c64Mode: item.nativeMode ?? 'still', c64Repeats: '0', c64Memory: 'c128-bank1' });
+      else if (output === 'hannes') bytes = await download(page, '#exportC64', { c64Mode: item.nativeMode ?? 'still', c64Repeats: '0', c64Memory: 'plus4-hannes' });
       const file = join(outDir, `${item.name}.${output}`);
       writeFileSync(file, bytes);
       written[output] = file;

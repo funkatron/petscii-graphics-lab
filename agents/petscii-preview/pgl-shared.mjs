@@ -272,6 +272,24 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
     const { out, framesPerSecond } = moving ? firstFrameRateThatFits(source, build) : { ...build(source), framesPerSecond: null };
     return { machine: source.machine, result: { bytes: out.bytes, frameCount: out.diagnostics.frames, diagnostics: out.diagnostics, framesPerSecond }, disk: out.disk, moving };
   }
+  if (expandedMemory === 'plus4-hannes') {
+    // index.html plus4ExtraInput(): the Plus/4 player for the Hannes 256 KB memory expansion. Writes a D64.
+    if (source.machine !== MACHINE.PLUS4) throw Error('The Plus/4 256 KB expansion export needs Machine Plus/4.');
+    const extraMod = await load('plus4-extra-export.js');
+    const build = (from) => {
+      const planned = framesFor(from);
+      const mixed = planned.some((frame) => frame.cells.some((glyph) => glyph > 255));
+      return {
+        ok: true,
+        out: extraMod.createPlus4ExtraDisk({
+          columns: source.W, rows: source.H, background: source.colors.background, ink: source.colors.ink, frames: planned, repetitions: reps,
+          ...(mixed ? { glyphBits: glyphBits(glyphSheet(source.machine)) } : {}),
+        }),
+      };
+    };
+    const { out, framesPerSecond } = moving ? firstFrameRateThatFits(source, build) : { ...build(source), framesPerSecond: null };
+    return { machine: source.machine, result: { bytes: out.bytes, frameCount: out.diagnostics.frames, diagnostics: out.diagnostics, framesPerSecond }, disk: out.disk, moving };
+  }
   if (expandedMemory !== 'none') throw Error(`Unsupported expanded memory: ${expandedMemory}`);
   const needsGlyphBits = frames.some((frame) => frame.cells.some((glyph) => glyph > 255));
   const bits = needsGlyphBits ? { glyphBits: glyphBits(glyphSheet(source.machine)) } : {};

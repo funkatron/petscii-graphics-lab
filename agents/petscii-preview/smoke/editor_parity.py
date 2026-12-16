@@ -144,6 +144,14 @@ def main() -> int:
         assert result["ok"] and result["format"] == "d64", result
         local["c128-80-bank1"] = {"bank1": Path(result["saved_to"])}
         cases.append({"name": "c128-80-bank1", "project": vdc_data, "cellAspect": "square", "outputs": ["bank1"], "nativeMode": "animation"})
+        # Plus/4 with the Hannes 256 KB expansion: a Plus/4 project, so its inks are TED colors.
+        hannes_data = json.loads(build(folder, "plus4", None).read_text())
+        hannes_path = folder / "plus4-hannes.json"
+        hannes_path.write_text(json.dumps(hannes_data))
+        result = pgl_export.export_native(str(hannes_path), mode="animation", repetitions=0, expanded_memory="plus4-hannes", save_path=str(folder / "mcp-plus4-hannes.d64"))
+        assert result["ok"] and result["format"] == "d64", result
+        local["plus4-hannes"] = {"hannes": Path(result["saved_to"])}
+        cases.append({"name": "plus4-hannes", "project": hannes_data, "cellAspect": "square", "outputs": ["hannes"], "nativeMode": "animation"})
         cases_path = folder / "cases.json"
         cases_path.write_text(json.dumps(cases))
         editor_dir = folder / "editor"
@@ -176,9 +184,12 @@ def main() -> int:
                     elif a != b:
                         bad = [i * 10 for i, (x, y) in enumerate(zip(a, b)) if x != y]
                         failures.append(f"{name}.gif pictures differ at {bad[:10]} ms")
-                elif kind in ("reu", "bank1"):
-                    if editor_path.read_bytes() != mcp_path.read_bytes():
-                        failures.append(f"{name}.d64 ({kind}) differs: editor {editor_path.stat().st_size} bytes, mcp {mcp_path.stat().st_size} bytes")
+                elif kind in ("reu", "bank1", "hannes"):
+                    ours, theirs = mcp_path.read_bytes(), editor_path.read_bytes()
+                    if ours != theirs:
+                        first = next((i for i, (x, y) in enumerate(zip(ours, theirs)) if x != y), min(len(ours), len(theirs)))
+                        count = sum(x != y for x, y in zip(ours, theirs))
+                        failures.append(f"{name}.d64 ({kind}) differs: editor {len(theirs)} bytes, mcp {len(ours)} bytes, {count} bytes differ from offset {first}")
                 elif kind == "prg":
                     if editor_path.read_bytes() != mcp_path.read_bytes():
                         failures.append(f"{name}.prg differs: editor {editor_path.stat().st_size} bytes, mcp {mcp_path.stat().st_size} bytes")
