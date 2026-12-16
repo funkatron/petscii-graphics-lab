@@ -1,4 +1,4 @@
-# Expanded memory: REU and C128 bank 1 — design
+# Expanded memory: REU, C128 bank 1 and Plus/4 — design
 
 **Status:** design, 2026-12-10. Roadmap priority #2 ([roadmap](roadmap.md#c64-memory-expansion--reu-support--priority-2)).
 **Goal:** let large animations play on real hardware by keeping frame data outside the standard player's memory. Standard exports stay the default and unchanged.
@@ -278,48 +278,53 @@ Out of scope here, listed under Later: a general decompressor (about a quarter o
 - **The one-disk limit** (about 168 KB) still caps the C64 + REU before the REU itself does.
 - **An earlier decision** kept whole pictures on the C128 for a fixed copy time. Step 4 changes that, which is why it follows the C64 work.
 
-## Phase 7 (proposed, not built): Plus/4 memory expansions
+## Phase 7 (built 0.49.0): Plus/4 memory expansions
 
 **Goal.** Give the Plus/4 an extra-memory option, as the C64 and C128 have, following the same rule as phase 6: the whole animation, as smooth as the machine allows.
 
-**What exists.** The Plus/4 has no REU. Its expansions are internal boards that add **banks**: extra blocks of memory swapped into the same addresses. VICE 3.7.1 emulates four (confirmed from `xplus4 -help`, option `-memoryexphack <n>`):
+**Status.** The Hannes 256 KB player is built, in the editor, and checked in VICE on PAL and NTSC. No physical board has been tried.
 
-| `-memoryexphack` | Board | Extra memory |
+**What exists.** The Plus/4 has no REU. Its expansions are internal boards that add **banks**: extra blocks of memory swapped into the same addresses. VICE 3.7.1 emulates four (resource `MemoryHack`):
+
+| `MemoryHack` | Board | Result of the spike |
 | ---: | --- | --- |
-| 1 | Csory 256 KB | 16 blocks of 16 KB |
-| 2 | Hannes 256 KB | 4 banks of 64 KB |
-| 3 | Hannes 1 MB | not yet researched |
-| 4 | Hannes 4 MB | not yet researched |
+| 1 | Csory 256 KB | Does not answer `$FD16`. Not supported. |
+| 2 | Hannes 256 KB | Three extra 64 KB banks. Supported and tested. |
+| 3 | Hannes 1 MB | Same register with more bank bits. Answers the player's values the same way; not run through the full suite. |
+| 4 | Hannes 4 MB | As 1 MB. |
 
-**How the Hannes 256 KB board is controlled** (from the [Plus/4 World hardware page](https://plus4world.com/hardware/256K_RAM_Hannes); not yet checked against VICE or the schematics):
+### What the spike found (2026-12-16, `xplus4` 3.7.1)
 
-- One register at `$FD16`. Bits 0 and 1 choose the bank; bank 3 is the normal one.
-- Memory below a boundary never switches. Bit 7 sets the boundary to `$1000` or `$4000`.
-- Bit 6 chooses whether the TED video chip sees the chosen bank or always bank 3.
-- The Csory board uses a second register at `$FD15` to place any 16 KB block into any quarter of memory.
+- **Register `$FD16`.** Bits 0 and 1 choose the bank; bank 3 is the built-in memory and `$FF` is the reset value. Bit 7 set keeps everything below `$4000` in the built-in memory; clear, only what is below `$1000`. This matches VICE's source (`src/plus4/plus4memhannes256k.c`).
+- **Each bank keeps its own memory** at `$5000` and at `$9000` (read with the ROM mapped out). The screen (`$0C00`) and attributes (`$0800`) stay visible whichever bank is chosen.
+- **The KERNAL loads a file into the selected bank.** `POKE 64790,128:LOAD"F00",8,1` put the file in bank 0 and left the built-in memory untouched, through both the virtual drive and the emulated 1541-II.
+- **Interrupts.** The interrupt handler is in the ROM. Memory under the ROM is read with the ROM mapped out (`$FF3F`), so interrupts must be masked for that time.
+- **VICE crash.** `xplus4 -memoryexphack <n>` on the command line crashes this build. Setting `MemoryHack` through the monitor at run time works.
+- **The disk is the limit.** Banks 0 to 2 and the built-in memory hold 193,536 bytes above `$4000`; one disk holds 664 blocks, about 165 KB. So the larger boards add nothing with a single disk.
 
-**Proposed design** (Hannes 256 KB first, because whole 64 KB banks are the simplest case):
+### Design as built
 
-- The player and the screen (`$0800` attributes, `$0C00` characters) stay below the boundary, so they are visible whichever bank is chosen.
-- Frame data fills the switchable part of banks 0 to 2: about 144 KB with the boundary at `$4000`, on top of what the standard player has today.
-- To show a frame the player selects the bank, applies the frame from the phase 6 stream (changes, or a whole layout copied by the processor), and selects bank 3 again. There is no REU copy on this machine, so a whole layout costs about as much as on the C128 (tens of milliseconds); change-only frames matter more here.
-- Loading uses the same multi-file disk as the C128 player, one file per bank.
+- The player and the screen stay below `$4000`. Frame data fills `$4000`–`$FCFF` of banks 0, 1 and 2, then the built-in memory. One disk file per bank.
+- Frames use the **standard Plus/4 change runs** (the same encoder), one block per frame with a pointer to the next block. This replaced the phase 6 layout stream for this machine: the standard Plus/4 program already stores only changes, so nothing is gained by a second format.
+- The player draws **straight from the bank**: for each run it masks interrupts, selects the bank, maps the ROM out, draws, and puts everything back. A first version copied each frame into a buffer first; that doubled the work for a whole-picture frame and was dropped.
+- The frame-rate rule applies when the frames do not fit and also when they change too much to draw in time.
+
+Details and test list: [maintainer reference](maintainer-reference.md#plus4-memory-expansion-player-0490).
 
 ### Steps
 
-1. **Spike in VICE.** A small test program proves, on `xplus4 -memoryexphack 2`: detecting the board, writing and reading each bank through `$FD16`, that the screen stays visible, that the KERNAL can load a file into a selected bank, and what happens to interrupts while memory under the ROM is in use. Record the findings here. Stop and rethink if loading into a bank does not work.
-2. **Decide the boards.** From the spike, confirm whether the 1 MB and 4 MB boards are the same design with more banks, and whether Csory is worth a second code path.
-3. **Player.** `c64-reu-export.js` (or a new `plus4-extra-export.js` if the shared loop does not fit): layout by bank, the frame loop, a py65 harness that models `$FD16`.
-4. **Editor.** A Plus/4 choice in the extra-memory menu (`#c64Memory`), which is disabled on Plus/4 today; readiness text; the player information from phase 6 step 7.
-5. **Validation.** A VICE suite on PAL and NTSC with `-memoryexphack 2`: every frame equal to the editor's, no drift, RUN/STOP, `READY.`.
-6. **Docs.** README, [machine modes](machine-modes.md), maintainer reference, roadmap.
+1. **Spike in VICE.** Done; findings above.
+2. **Decide the boards.** Done: Hannes 256 KB; the 1 MB and 4 MB boards are the same design; Csory is not worth a second code path while one disk is the limit.
+3. **Player.** Done: `plus4-extra-export.js`, `tests/plus4-emulate.py`.
+4. **Editor.** Done: **Expanded memory → Plus/4 256 KB expansion (Hannes)**, readiness text, MCP mirror.
+5. **Validation.** Done in VICE on PAL and NTSC ([VICE validation](vice-validation.md#expanded-memory-plus4--hannes-256-kb)).
+6. **Docs.** Done.
 
-### Risks
+### Risks and open items
 
-- **Rare hardware.** These boards were hobbyist modifications. Emulator support may be the only practical way most people run the result; the docs must say so.
-- **Register details come from one web page** whose bit table is partly garbled. The spike is the authority.
-- **No fast copy.** Frame rate on dense animations will be lower than on a C64 with REU. The frame-rate rule from phase 6 applies.
-- **This session's VICE has no ROM files** (the Ubuntu package leaves them out), so nothing has been run yet.
+- **Rare hardware.** These boards were hobbyist modifications. Emulator support may be the only practical way most people run the result.
+- **Timing model.** The cost estimate is the standard Plus/4 player's flat cycles-per-jiffy figure. The TED runs the processor at two speeds; VICE playback kept time in every tested case, but the margin on real hardware is not measured.
+- **More than one disk** would be needed to use the 1 MB and 4 MB boards.
 
 ## Phases
 

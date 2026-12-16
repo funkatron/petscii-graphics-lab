@@ -483,6 +483,20 @@ Keep **None** for animations that already fit: the standard program is smaller f
 
 **In 80 columns:** on **Commands → Machine → Commodore 128 (80-col)**, the same option stores up to 24 different 80 × 25 pictures and copies changed rows to the 80-column screen. A full-screen copy takes about 160 ms, so full-screen movement needs slow frames; the readiness panel warns when frames are shorter. Color-only changes copy much faster. Type `DLOAD "ANIMATION"` and `RUN`; the player switches to 80 columns if needed and back at exit.
 
+### Use a Plus/4 memory expansion
+
+The Plus/4 has no REU. Its extra memory comes from an internal board; the editor supports the **Hannes 256 KB** board. It is a rare hobbyist part, and the VICE emulator includes it. **Expanded memory → Plus/4 256 KB expansion** stores the frames there, so animations too large for the standard program can play.
+
+1. Set **Commands → Machine** to **Commodore Plus/4**.
+2. In **Download artwork → Native program (PRG)**, set **Expanded memory** to **Plus/4 256 KB expansion (Hannes)**. The format switches to **Disk image (.d64)**.
+3. Check the readiness panel. It lists the bytes of frames, the disk blocks used (664 fit on one disk), and how much of its time on screen the slowest frame needs to draw.
+4. Download the disk and attach it as device 8.
+5. Type `LOAD "ANIMATION",8` and `RUN`. The player loads the frame files into the expansion, then plays. RUN/STOP exits. Without the expansion it prints `MEMORY EXPANSION NOT FOUND` and returns to BASIC.
+
+The player stores only what changes between frames, as the standard Plus/4 program does, so drawing speed is about the same. One disk holds about 165 KB of frames, nearly three times the standard program. If the animation does not fit, or changes more than the Plus/4 can draw in time, the editor tries 30 frames a second and then 20, and the readiness panel says which it used.
+
+Tested in VICE only (`xplus4`, PAL and NTSC); no physical board has been tried. The Hannes 1 MB and 4 MB boards use the same control and should work. The Csory 256 KB board works differently and is not supported. See [C64 output](docs/c64-output.md#use-a-plus4-memory-expansion).
+
 ## C64 terms and data
 
 You can skip this section for ordinary drawing and image downloads.

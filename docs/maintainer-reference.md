@@ -426,6 +426,20 @@ The look follows the design system artifact; the build steps are in the [impleme
 - **Fit button.** `editor/zoom-choices.js` builds the zoom choices in `#zoomPopover` from the hidden `#editorZoom` select, which stays the source of truth (wheel and pinch zoom still set it).
 - **Tests.** `tests/design-tokens.spec.cjs` (tokens, flat controls, on fills, focus, fonts), `tests/zoom-choices.spec.cjs`, and the size tests in `tests/glyph-dock.spec.cjs` and `tests/workspace.spec.cjs`. `tests/theme-helpers.cjs` opens each theme the way a person does.
 
+### Plus/4 memory expansion player (0.49.0)
+
+`plus4-extra-export.js`: `createPlus4ExtraProgram(input)` and `createPlus4ExtraDisk(input)` for the Hannes 256 KB expansion (`diagnostics.renderer` is `plus4-hannes`).
+
+- **Bank register `$FD16`** (from VICE 3.7.1 `src/plus4/plus4memhannes256k.c`, confirmed in `xplus4`): bits 0–1 choose the bank, 3 is the built-in memory and `$FF` the reset value; bit 7 set keeps everything below `$4000` in the built-in memory (clear: below `$1000`). The player writes `$80`–`$82` for banks 0–2 and `$FF` for the built-in memory. The 1 MB and 4 MB boards add bank bits 2–5 and behave the same for these values. The Csory board does not use this register.
+- **Frames.** `encodePlus4Frames(input)` in `plus4-export.js` is the encoder both Plus/4 players share; the standard program's bytes did not change when it was split out. A block is `[ticks low, high][runs][0, 0][next loop starts][next bank select][next address low, high]`. Blocks fill `$4000`–`$FCFF` of banks 0, 1, 2 and then the built-in memory; none straddles two banks. The last block turns the last frame back into the first and points at the second.
+- **Drawing.** For each run the player masks interrupts, selects the bank, maps the ROM out (`$FF3F`), draws, maps the ROM in (`$FF3E`), selects the built-in memory and enables interrupts. Interrupts are masked for one run at most (255 bytes, under 6,000 cycles), so no jiffy is lost. `PLUS4_BANK_CYCLES` (30 a run, 300 a block) is added to the standard cost model for `worstUpdateRatio`.
+- **Loading.** One file per bank at `$4000`, loaded by the KERNAL with that bank selected, from the device in `$AE` (8 if lower). The charset for mixed artwork is at `$3800` so the TED always sees it.
+- **`problem`** (null or one sentence): frames exceed 193,536 bytes, the disk exceeds 664 blocks, or `worstUpdateRatio` is above 1. `createPlus4ExtraDisk` throws it, so the frame-rate rule below tries 30 and 20 frames a second for all three.
+- **Editor.** `#c64Memory` option `plus4-hannes`; `plus4ExtraInput`, `plus4ExtraTexts`; file name suffix `-256k`. MCP: `expanded_memory="plus4-hannes"`.
+- **Tests.** `tests/plus4-extra-export.unit.mjs` with `tests/plus4-emulate.py` (py65: four banks, `$FD16`, ROM mapping, KERNAL stubs; asserts the ROM is out only with interrupts masked); two tests in `tests/c64-reu.spec.cjs`; `tests/vice-plus4-expanded.integration.mjs` (part of `npm run test:vice:expanded`); `agents/petscii-preview` smoke test and editor parity.
+- **VICE 3.7.1 note.** `xplus4 -memoryexphack <n>` on the command line crashes this build. The suite sets the `MemoryHack` resource through the binary monitor instead (command `0x52`).
+- Not verified: a physical board, the 1 MB and 4 MB boards under the full suite, the TED's two clock speeds in the cost model (it uses the standard player's flat estimate).
+
 ### Frame-rate rule for extra-memory downloads (0.48.0)
 
 Owner rule (2026-12-16): play the whole animation at the smoothest rate the hardware can; lower the rate to 30 and then 20 frames a second only when that is needed for it to play at all.
@@ -436,6 +450,7 @@ Owner rule (2026-12-16): play the whole animation at the smoothest rate the hard
 - `agents/petscii-preview/pgl-shared.mjs` `nativeProgram` mirrors it; `pgl_cli.mjs` reports `framesPerSecond`.
 - CI: the browser jobs now unpack a checksummed py65 wheel onto `PYTHONPATH` using the Playwright image's own `python3`, instead of installing venv and pip with apt (Ubuntu mirror 404s failed those jobs on 2026-12-16).
 - Tests: `tests/frame-rate-rule.unit.mjs`, and "the frame rate is lowered only when…" in `tests/c64-reu.spec.cjs`.
+- Since 0.49.0 the Plus/4 memory expansion download uses it too, and there it also applies when frames change too much to draw in time.
 - Open: the standard C64, C128 and Plus/4 programs keep their own loop-duration remedies and do not use this rule yet.
 
 ### Smaller frames on C128 extra RAM (0.47.0)
