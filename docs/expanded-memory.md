@@ -168,6 +168,79 @@ VICE 3.7.1 `x128` (FAST, 40 copies per size): the CPU spends most of each byte w
 
 Still open: physical C128 timing (the estimate is VICE-based), 64 KB VDC block-copy storage, run-length fills (VDC fill mode) for uniform rows.
 
+## Phase 6 (proposed, not built): smaller frames
+
+**Goal.** Fit more animation in the same memory by storing each frame in fewer bytes. No new hardware, no change to the standard player.
+
+**Why.** Today every different picture costs two bytes per cell: one screen code and one color (2,000 bytes for 40 × 25). A color needs only half a byte, and many animations repeat a glyph layout or a color layout that is stored again inside each whole picture.
+
+### What was measured
+
+`node scripts/measure-frame-packing.mjs` derives the real frames for 24 movements on a dense 40 × 25 picture (every cell inked, 12 glyphs, 15 inks, 4 s loop) and totals the bytes each scheme needs. Totals over all 24 movements, in KB:
+
+| Scheme | No color effect | Color wave | Plasma |
+| --- | ---: | ---: | ---: |
+| Today: whole pictures, one byte per color | 1,631 | 1,781 | 1,967 |
+| A. Glyphs and colors stored separately | 1,569 | 1,735 | 1,828 |
+| B. Colors at half a byte | 1,223 | 1,336 | 1,475 |
+| **C. A and B together** | **1,192** | **1,290** | **1,336** |
+| D. Unique rows with a row table per frame | 1,263 | 1,439 | 1,595 |
+
+Reading the table:
+
+- **C saves 27 to 32 percent overall, and never less than 25 percent** for any movement.
+- A alone saves 3 to 7 percent. It matters most when only colors change: a color effect on a still drawing drops from 47 KB to 24 KB (A) or 13 KB (C).
+- D is uneven. It is far smaller for Replay drawing, Row blinds and Page flip, and larger than today for Scroll, Parallax and Starfield. It is not proposed.
+
+### Proposed format (scheme C)
+
+- **Glyph planes:** unique screen-code layouts, `columns × rows` bytes each, deduplicated on their own.
+- **Color planes:** unique color layouts, `ceil(columns × rows / 2)` bytes each, deduplicated on their own. Cell `2k` is the low half of byte `k`; cell `2k + 1` is the high half.
+- **Frame record:** a glyph-plane slot and a color-plane slot, in place of one picture slot.
+- A 40 × 25 picture costs at most 1,500 bytes (was 2,000).
+
+| Target | Different full-screen pictures today | With scheme C (at least) |
+| --- | ---: | ---: |
+| C128 extra RAM (97,792 bytes) | 48 | 65 |
+| C64 + REU, one D64 (about 168 KB) | about 84 | about 112 |
+
+Out of scope: the C128 80-column player (its attribute byte also carries reverse, underline and blink, so it does not fit in half a byte), the standard player, the Plus/4, and larger disk images.
+
+### Cost on the machine
+
+| Target | Today | With scheme C |
+| --- | --- | --- |
+| C64 + REU | About 2 ms per frame: the REU copies glyphs and colors straight to the screen. | Glyphs still copy by REU. Colors are fetched to a 500-byte buffer, then unpacked by the processor: about 27 cycles per byte, about 14,000 cycles, **about 15 ms**. |
+| C128 extra RAM (40-col) | About 45 ms per frame (`bank1CopyCycles`: the processor already copies every byte). | About the same: unpacking two cells from one byte replaces copying two bytes. |
+
+The 15 ms on the C64 is longer than the time the picture takes to draw (about 12.6 ms of each 20 ms PAL or 16.7 ms NTSC refresh), so colors must be written in step with the display or the frame tears:
+
+1. Wait until the display has passed the top text row.
+2. Unpack colors from top to bottom. The display stays ahead, so this refresh still shows the old glyphs with the old colors.
+3. A raster interrupt at line 251 (below the last text row) copies the glyph plane by REU, about 1 ms, inside the vertical blank.
+4. The next refresh shows new glyphs with new colors.
+
+A frame therefore changes once per refresh at most, which every current loop already satisfies (the shortest frame is several jiffies).
+
+### Steps
+
+Each step leaves the tests passing.
+
+1. **Encoder.** `c64-reu-export.js`: add `encodePlanes({columns, rows, frames})` returning `{charset, glyphBytes, colorBytes, glyphPlanes, colorPlanes, frameGlyphSlots, frameColorSlots}`. Keep `encodeReuPictures` for the 80-column player. Unit tests (`tests/c64-reu.unit.mjs`): round trip for odd and even cell counts, deduplication of each plane, the mixed-charset error.
+2. **C128 extra RAM player.** `layoutC128Pictures` places planes instead of pictures; `emitBank1Copy` copies the glyph plane and unpacks the color plane. `bank1CopyCycles` is updated from the emitted code. `tests/c128-emulate.py` must show every frame's screen and color RAM equal to the editor's frames. This step comes first because it has no timing risk.
+3. **C64 REU player.** `emitReuCopy`: fetch the color plane to a buffer and unpack it behind the display; raster interrupt for the glyph copy; restore the interrupt vector and `$D01A` on exit. The py65 harness (`tests/c64-emulate.py`) gains a raster counter so the test can assert that no color row is written ahead of the display and that glyphs change only in the blank.
+4. **Readiness and diagnostics.** `diagnostics` reports `glyphPlanes`, `colorPlanes` and bytes in place of `pictures`; the readiness panel in `index.html` words them as "glyph layouts" and "color layouts". Mirror in `agents/petscii-preview/pgl-shared.mjs`; run `smoke/editor_parity.py`.
+5. **Validation.** `npm run test:vice:expanded` on PAL and NTSC, plus one new case: a Plasma color effect on a still drawing, checked for tearing by sampling screen and color RAM at the same raster line across a frame change.
+6. **Docs.** README capacity figures, `docs/c64-output.md`, this page's status, roadmap.
+
+Done when: the disks from steps 2 and 3 play the same frames as the editor in the emulator tests, the C128 extra RAM holds 65 different full-screen pictures, and the VICE tearing check passes on PAL and NTSC.
+
+### Risks
+
+- **NTSC timing on the C64.** The unpack takes about 15.3 ms plus about 1 ms lost to the display's own memory fetches, against a 16.7 ms refresh. If it cannot finish before the display returns to the rows still being written, fall back to scheme A on NTSC (no unpacking, 3 to 7 percent saving) or unpack in two refreshes. Check this first, in VICE, before building the rest of step 3.
+- **Raster interrupts and disk loading.** Frame files load before playback starts, so the interrupt is installed only after loading ends.
+- **Exact cycle counts are estimates** until the code is assembled; `bank1CopyCycles` and the readiness timing text must be regenerated from it.
+
 ## Phases
 
 1. **REU player core (C64).** Multi-file D64 writer; raw-picture encoder with frame deduplication; REU detect/load/DMA player; py65 harness gains REU register emulation and a KERNAL `LOAD` stub that serves D64 files. Unit and emulator tests. No UI yet.
