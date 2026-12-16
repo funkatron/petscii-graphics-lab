@@ -8,3 +8,9 @@ agents/**/__pycache__/
 agents/**/*.pyc
 agents/**/out/
 artifacts/
+# Commodore ROM images and emulator downloads never belong in this repository (docs/vice-validation.md).
+vice-data/
+vice-*/
+vice-*.tar.gz
+open-roms/
+*.rom
