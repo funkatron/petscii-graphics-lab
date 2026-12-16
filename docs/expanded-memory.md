@@ -168,76 +168,100 @@ VICE 3.7.1 `x128` (FAST, 40 copies per size): the CPU spends most of each byte w
 
 Still open: physical C128 timing (the estimate is VICE-based), 64 KB VDC block-copy storage, run-length fills (VDC fill mode) for uniform rows.
 
-## Phase 6 (proposed, not built): smaller frames
+## Phase 6 (proposed, not built): smaller frames at full frame rate
 
-**Goal.** Fit more animation in the same memory by storing each frame in fewer bytes. No new hardware, no change to the standard player.
+**Goal.** Play the whole animation, as smoothly as the hardware allows, on every supported machine. Store frames in fewer bytes so that longer animations fit, without slowing playback to do it.
 
-**Why.** Today every different picture costs two bytes per cell: one screen code and one color (2,000 bytes for 40 × 25). A color needs only half a byte, and many animations repeat a glyph layout or a color layout that is stored again inside each whole picture.
+**The rule the exporter follows** (owner decision, 2026-12-16):
+
+1. The whole animation must play. Nothing is cut short.
+2. Among the ways that fit, pick the smoothest. Packing must never make a frame late.
+3. Only when the full frame rate cannot fit in memory, lower the frame rate: first to 30 frames a second, then to 20. The Download panel says when this happened and why.
+4. If 20 frames a second still does not fit, say so and give the size needed.
+
+A **jiffy** is 1/60 of a second, the unit the players count in. The editor never makes a frame shorter than 20 ms, which is one jiffy on the machine.
 
 ### What was measured
 
-`node scripts/measure-frame-packing.mjs` derives the real frames for 24 of the 27 movements (Diagonal wave, Screen melt and Bonfire are not in the script yet) on a dense 40 × 25 picture (every cell inked, 12 glyphs, 15 inks, 4 s loop) and totals the bytes each scheme needs. Totals over those movements, in KB (the first column leaves out the still drawing, which has one frame):
+`node scripts/measure-frame-packing.mjs` derives the real frames for 24 of the 27 movements (Diagonal wave, Screen melt and Bonfire are not in the script yet) on a dense 40 × 25 picture (every cell inked, 12 glyphs, 15 inks, 4 s loop). Totals over those movements, in KB:
 
-| Scheme | No color effect | Color wave | Plasma |
-| --- | ---: | ---: | ---: |
-| Today: whole pictures, one byte per color | 1,709 | 1,781 | 1,967 |
-| A. Glyphs and colors stored separately | 1,647 | 1,735 | 1,828 |
-| B. Colors at half a byte | 1,282 | 1,336 | 1,475 |
-| **C. A and B together** | **1,251** | **1,290** | **1,336** |
-| D. Unique rows with a row table per frame | 1,345 | 1,439 | 1,595 |
+| Scheme | No color effect | Plasma | Plays on time? |
+| --- | ---: | ---: | --- |
+| Today: whole pictures, one byte per color | 1,709 | 1,967 | Yes |
+| Glyphs and colors stored separately | 1,647 | 1,828 | Yes |
+| Separate, colors at half a byte | 1,251 | 1,336 | Only frames of two jiffies or longer |
+| Changes only, applied within one screen refresh | 1,137 | 1,386 | Yes, any frame |
+| **Changes only, prepared ahead** (proposed) | **923** | **1,064** | **Yes, any frame** |
+| Changes only, with no time limit | 781 | 882 | No: busy frames play late |
 
 Reading the table:
 
-- **C saves 27 to 32 percent overall, and never less than 25 percent** for any movement.
-- A alone saves 3 to 7 percent. It matters most when only colors change: a color effect on a still drawing drops from 47 KB to 24 KB (A) or 13 KB (C).
-- D is uneven. It is far smaller for Replay drawing, Row blinds and Page flip, and larger than today for Scroll, Parallax and Starfield. It is not proposed.
+- **The proposal stores about 54 percent of today's bytes and keeps every frame on time.**
+- Savings are uneven. Replay drawing, Life, Page flip, Wipe and the three solids shrink to a tenth or less. Scroll and Column wave save about a fifth. Starfield saves almost nothing, because nearly every cell changes on every frame.
+- In these 4-second loops the shortest frame was two jiffies (Starfield); most were five or more. Shorter loops do reach one-jiffy frames.
+- Unique rows with a row table (measured earlier) is uneven and is not proposed.
 
-### Proposed format (scheme C)
+The cycle costs behind "plays on time" are estimates (40 cycles per run, 25 per changed byte, 1,100 per whole layout). They must be replaced by counts from the assembled player.
 
-- **Glyph planes:** unique screen-code layouts, `columns × rows` bytes each, deduplicated on their own.
-- **Color planes:** unique color layouts, `ceil(columns × rows / 2)` bytes each, deduplicated on their own. Cell `2k` is the low half of byte `k`; cell `2k + 1` is the high half.
-- **Frame record:** a glyph-plane slot and a color-plane slot, in place of one picture slot.
-- A 40 × 25 picture costs at most 1,500 bytes (was 2,000).
+### Proposed format
 
-| Target | Different full-screen pictures today | With scheme C (at least) |
-| --- | ---: | ---: |
-| C128 extra RAM (97,792 bytes) | 48 | 65 |
-| C64 + REU, one D64 (about 168 KB) | about 84 | about 112 |
+Glyphs and colors are stored as two separate **layouts** per frame. Each layout of each frame is stored in one of two ways:
 
-Out of scope: the C128 80-column player (its attribute byte also carries reverse, underline and blink, so it does not fit in half a byte), the standard player, the Plus/4, and larger disk images.
-
-### Cost on the machine
-
-| Target | Today | With scheme C |
+| Kind | Bytes | Time to apply |
 | --- | --- | --- |
-| C64 + REU | About 2 ms per frame: the REU copies glyphs and colors straight to the screen. | Glyphs still copy by REU. Colors are fetched to a 500-byte buffer, then unpacked by the processor ahead of time (about 15 ms, off screen). **Showing a frame stays about 2 ms.** |
-| C128 extra RAM (40-col) | About 45 ms per frame (`bank1CopyCycles`: the processor already copies every byte). | About the same: unpacking two cells from one byte replaces copying two bytes. |
+| **Whole layout** | `columns × rows`, stored once however many frames use it | One REU copy, about 1 ms |
+| **Changes** from the frame before | Runs of `[skip][count][count bytes]` | Grows with the number of changed cells |
 
-Unpacking every frame in advance would use the memory the packing saved. Unpacking only the **next** frame in advance costs one picture's worth of space and removes the timing problem:
+The exporter chooses per frame, per layout:
 
-1. While the current frame is on screen, fetch the next color plane to a buffer and unpack it into 1,000 bytes of main memory. This takes about 15 ms and can happen at any point in the refresh, because nothing on screen changes.
-2. Stash the unpacked colors into a fixed 1,000-byte scratch area in the REU (about 1 ms).
-3. When the frame is due, fetch glyphs and the scratch colors straight to the screen by REU, about 2 ms, as today.
+1. Use changes when they are smaller than a whole layout and can be applied in the time available.
+2. Otherwise use a whole layout. This is exactly as fast as today, so a frame is never later than it is now.
 
-Cost: 1,000 bytes of REU and 1,500 bytes of main memory, once. A frame needs about 16 ms of preparation, so the shortest frame is two refreshes; every current loop already satisfies that (the shortest frame is several jiffies). The readiness panel must flag a shorter frame.
+"Time available" is the time the frame before is on screen (prepared ahead, below), or one screen refresh when that frame lasts a single jiffy.
+
+### Preparing the next frame ahead (C64 + REU)
+
+Unpacking every frame in advance would use the memory the packing saved. Unpacking only the **next** frame costs one picture's worth of space:
+
+1. Keep a working copy of the picture (2,000 bytes for 40 × 25) in main memory.
+2. While the current frame is on screen, apply the next frame's changes to the working copy. Nothing on screen changes, so this can take several refreshes.
+3. Stash the working copy into a fixed scratch area in the REU (about 2 ms).
+4. When the frame is due, the REU copies the scratch area to the screen and color memory (about 2 ms), as today.
+
+Cost: one picture of REU and one picture of main memory, once.
+
+### Each machine
+
+| Machine | Today | Proposed |
+| --- | --- | --- |
+| C64 + REU | 2 ms per frame; limited by one disk (about 84 different full-screen pictures) | Same speed, about half the bytes. Build first. |
+| C128 extra RAM (40-col) | About 45 ms per frame, so at most about 20 frames a second; 48 pictures | Changes are faster than a whole copy when few cells change, so the frame rate can rise as well as the capacity. A whole layout stays at today's speed. |
+| C128 80-column | Already stores runs and changes in VDC memory | No change in this phase |
+| C64 standard player, Plus/4 | Already store changes in main memory | No change in this phase; the frame-rate rule (step 5) applies to them too |
 
 ### Steps
 
 Each step leaves the tests passing.
 
-1. **Encoder.** `c64-reu-export.js`: add `encodePlanes({columns, rows, frames})` returning `{charset, glyphBytes, colorBytes, glyphPlanes, colorPlanes, frameGlyphSlots, frameColorSlots}`. Keep `encodeReuPictures` for the 80-column player. Unit tests (`tests/c64-reu.unit.mjs`): round trip for odd and even cell counts, deduplication of each plane, the mixed-charset error.
-2. **C128 extra RAM player.** `layoutC128Pictures` places planes instead of pictures; `emitBank1Copy` copies the glyph plane and unpacks the color plane. `bank1CopyCycles` is updated from the emitted code. `tests/c128-emulate.py` must show every frame's screen and color RAM equal to the editor's frames. This step comes first because it has no timing risk.
-3. **C64 REU player.** `emitReuCopy` keeps its two REU fetches, with colors read from the scratch area. A new prepare routine runs after each frame is shown: fetch the next color plane, unpack it, stash it to the scratch area. The py65 harness (`tests/c64-emulate.py`) asserts that screen and color RAM change only inside the two fetches and equal the editor's frame afterwards.
-4. **Readiness and diagnostics.** `diagnostics` reports `glyphPlanes`, `colorPlanes` and bytes in place of `pictures`; the readiness panel in `index.html` words them as "glyph layouts" and "color layouts". Mirror in `agents/petscii-preview/pgl-shared.mjs`; run `smoke/editor_parity.py`.
-5. **Validation.** `npm run test:vice:expanded` on PAL and NTSC, plus one new case: a Plasma color effect on a still drawing, checked by comparing screen and color RAM with the editor's frame after every change.
-6. **Docs.** README capacity figures, `docs/c64-output.md`, this page's status, roadmap.
+1. **Encoder.** `c64-reu-export.js`: add `encodeLayouts({columns, rows, frames, cycleBudget})` returning the whole layouts, the change records and, per frame, which kind each layout uses. `cycleBudget(frameIndex)` comes from the frame durations. Keep `encodeReuPictures` for the 80-column player. Unit tests (`tests/c64-reu.unit.mjs`): decoding the stream reproduces every frame, including the wrap from the last frame to the first; a frame over budget falls back to a whole layout; the mixed-charset error.
+2. **C64 REU player.** A prepare routine applies the next frame's records to the working copy and stashes it; `emitReuCopy` shows the scratch area. The py65 harness (`tests/c64-emulate.py`) asserts that screen and color memory change only inside the REU copies and equal the editor's frame afterwards, and reports the cycles each frame took.
+3. **Calibrate.** Replace the estimated cycle costs in the encoder and in `scripts/measure-frame-packing.mjs` with the measured ones. Re-run the table above.
+4. **C128 extra RAM player.** Same stream in bank 1, applied by the processor. `bank1CopyCycles` gains a per-frame form. `tests/c128-emulate.py` must show every frame equal to the editor's.
+5. **Frame-rate rule.** When the animation does not fit at full rate, re-derive frames with a shortest frame of two jiffies (30 a second), then three (20 a second), and take the first that fits. Applies to every native player. The Download panel states the rate used.
+6. **Readiness and diagnostics.** Report whole layouts, change bytes and the frame rate used. Mirror in `agents/petscii-preview/pgl-shared.mjs`; run `smoke/editor_parity.py`.
+7. **Validation.** `npm run test:vice:expanded` on PAL and NTSC, plus a Plasma color effect on a still drawing and a one-jiffy-frame loop.
+8. **Docs.** README capacity figures, `docs/c64-output.md`, this page's status, roadmap.
 
-Done when: the disks from steps 2 and 3 play the same frames as the editor in the emulator tests, the C128 extra RAM holds 65 different full-screen pictures, and the VICE checks pass on PAL and NTSC.
+Done when: the emulator tests show every frame equal to the editor's and no frame later than with today's player; the dense test set needs no more than 60 percent of today's bytes; the VICE checks pass on PAL and NTSC.
+
+Out of scope here, listed under Later: a general decompressor (about a quarter of today's bytes, but too slow for fast frames), Scroll stored as one wide picture, color effects computed from a table, and disk images larger than one D64.
 
 ### Risks
 
-- **Preparation time on the C64.** A frame shorter than two refreshes cannot be prepared in time. None exists today; the exporter rejects one with a clear message instead of showing stale colors.
-- **Exact cycle counts are estimates** until the code is assembled; `bank1CopyCycles` and the readiness timing text must be regenerated from it.
+- **Cycle costs are estimates** until step 3. If changes cost more than assumed, more frames fall back to whole layouts and the saving shrinks; playback stays on time either way.
+- **One synthetic picture.** Real drawings with empty areas should do better; none has been measured.
+- **The one-disk limit** (about 168 KB) still caps the C64 + REU before the REU itself does.
+- **An earlier decision** kept whole pictures on the C128 for a fixed copy time. Step 4 changes that, which is why it follows the C64 work.
 
 ## Phases
 
@@ -251,6 +275,7 @@ Done when: the disks from steps 2 and 3 play the same frames as the editor in th
 - C128 80-column: done (phase 5 above). Follow-ups: VDC block-copy storage on 64 KB VDC machines; VDC fill mode for uniform rows.
 - Plus/4 (no REU; 64 KB machine already uses most RAM).
 - GeoRAM, D71/D81 disks, faster loaders.
+- After phase 6: a general decompressor for slow loops, Scroll stored as one wide picture plus an offset, color effects computed from a per-frame table.
 
 ## Test plan
 
