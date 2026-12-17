@@ -16,7 +16,7 @@
 /* Top strip (design system phase 4): one fixed 53px row of 44px controls, 4px from every edge.
    Commands, the project button, the message slot, the view controls, then Animation joined to Play. */
 header{height:var(--top-strip-height);min-height:var(--top-strip-height);box-sizing:border-box;flex-wrap:nowrap;padding:var(--space-1);column-gap:var(--space-2);row-gap:0}
-header .header-project,header .header-actions{margin-inline-start:0;flex-wrap:nowrap;gap:var(--space-1);flex:none}
+header .header-project,header .header-actions{margin-inline-start:0;flex-wrap:nowrap;gap:var(--space-2);flex:none}
 header .header-brand{flex:none}
 header button:not(.help-trigger),header .stage-view-guides{height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-3);box-sizing:border-box}
 header svg{flex:none}
@@ -41,7 +41,7 @@ header .header-project{min-width:0;flex:0 1 auto}
 .strip-messages #status{font-size:13px;color:var(--text-soft)}
 .strip-messages #status:empty{display:none}
 .strip-messages #stageHint{font-size:12px;color:var(--text-muted)}
-.strip-view .stage-canvas-view{flex:none;gap:var(--space-1)}
+.strip-view .stage-canvas-view{flex:none;gap:var(--space-2)}
 /* Fit button: the zoom levels open as a short list under it. */
 /* One fixed width for every zoom word, "Fit" to "300%", so the strip never shifts (layout stability). */
 .zoom-button{width:86px;min-width:86px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -98,13 +98,18 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 /* Tool rail (design system phase 5): eight 68 x 60 tools, then Undo and Redo joined as one group at the far end. */
 #toolRail{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:var(--space-1);padding:8px 3px 8px 4px;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;background:var(--bg-panel);border:0;border-inline-end:1px solid var(--line);box-shadow:none}
 .app.left-handed #toolRail{padding:8px 4px 8px 3px;border-inline-end:0;border-inline-start:1px solid var(--line)}
-#toolRail .tool-keys{flex-direction:column;flex:none;gap:3px}
+#toolRail .tool-keys{flex-direction:column;flex:none;gap:var(--space-2)}
 #toolRail .recovery-group{flex-direction:column;flex:none;margin:auto 0 0}
 #toolRail .recovery-group>button{width:68px;min-width:68px;height:var(--control-h);min-height:var(--control-h);padding:0 2px!important;font-size:12px;font-weight:500;border-radius:0}
 #toolRail .recovery-group>button:first-child{border-start-start-radius:var(--radius-lg);border-start-end-radius:var(--radius-lg)}
 #toolRail .recovery-group>button:last-child{border-end-start-radius:var(--radius-lg);border-end-end-radius:var(--radius-lg)}
-@media(max-height:760px){
+/* Short windows: smaller rail keys keep every tool, Undo and Redo on screen with the 8 px gap. */
+@media(max-height:819px){
  #toolRail .tool-key{height:48px;min-height:48px}
+}
+/* Shorter still: the one recorded exception to the 8 px gap, so the rail keeps fitting. */
+@media(max-height:714px){
+ #toolRail .tool-keys{gap:var(--space-1)}
 }
 
 /* Stage: the picture takes everything. Messages live in the top strip. */
