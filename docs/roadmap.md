@@ -142,6 +142,7 @@ Most of the app still lives in one `index.html` module script; smaller areas alr
 - [x] Move download/export UI orchestration behind a module boundary shared with existing exporters (slice 4, `editor/download-shell.js`).
 - [x] Move help popovers (`helpFor`, `contextHelp`) to `editor/help-popovers.js` (slice 5, **0.37.0**).
 - [ ] Reduce the boot script to imports, DOM queries, and `init()` calls (slices 4–5 and whatever remains).
+- [x] Move animation download progress to `editor/export-progress.js` (slice 6, **0.52.1**). The remaining slices are listed in [modularization slices](modularization-slices.md#what-is-left-in-the-boot-script).
 - [x] Confirm CI (Chromium + iPad WebKit) after slices 1–3. Repeat after each later slice.
 
 ## Machine modes and display palettes — shipped

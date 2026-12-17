@@ -2,7 +2,7 @@
 
 **Goal:** Shrink the `index.html` module script without a bundler or build step. GitHub Pages keeps static ESM imports.
 
-Slices **1–5** are shipped. Slice **5** (`editor/help-popovers.js`) landed in **0.37.0**. Help sentences stay in `index.html`. See [owner-program-queue.md](owner-program-queue.md).
+Slices **1–6** are shipped. Slice **5** (`editor/help-popovers.js`) landed in **0.37.0**; help sentences stay in `index.html`. Slice **6** (`editor/export-progress.js`) landed in **0.52.1**. See [owner-program-queue.md](owner-program-queue.md).
 
 ## Proposed modules (order)
 
@@ -13,6 +13,7 @@ Slices **1–5** are shipped. Slice **5** (`editor/help-popovers.js`) landed in 
 | 3 | `editor/stage-hint.js` | `updateDrawingHint`, symmetry/tap chrome hooks | Tool names, animation preview flag |
 | 4 | `editor/download-shell.js` | Download dialog open/close, tab wiring, preview refresh hooks | Exporters in existing `*-export.js` |
 | 5 | `editor/help-popovers.js` | `helpFor`, `contextHelp`, section append rules | Section HTML in `index.html` |
+| 6 | `editor/export-progress.js` | Animation download progress bars and status lines; `downloadReadyFile` | `exportAnimation`, task and cancel state |
 
 ## Contracts
 
@@ -53,3 +54,20 @@ CI: `workspace.spec.cjs` (stage hint), `animation.spec.cjs`, drawing/canvas spec
 - [x] `initHelpPopovers({ $ })` creates `#contextHelp`, `helpFor`, close/focus behavior, and `attachSection` for disclosure wrappers versus heading rows.
 - [x] Help sentences stay in `index.html`.
 - [x] `tests/help-popovers.unit.mjs` covers the anchor choice. Playwright help specs stay on `cleanup.spec.cjs` and `animation-glossary.spec.cjs`.
+
+### Slice 6 (`export-progress.js`)
+
+- [x] `initExportProgress({ $ })` returns `begin(kind)`, `frame(kind, current, total)`, `phase(message, indeterminate)` and `end()`. `index.html` binds them to the old names (`beginExportProgress`, `setExportFrameProgress`, `setExportPhase`, `endExportProgress`), so call sites did not change.
+- [x] `downloadReadyFile(file)` moved with it. The progress messages live together in the module.
+- [x] `tests/export-progress.unit.mjs` covers the labels, the percentage, both bars and the status lines. Playwright coverage stays on `download-actions.spec.cjs` and the animation download specs.
+
+## What is left in the boot script
+
+At 0.52.1 the boot script is about 200 KB with about 200 functions. Reaching "imports, DOM queries and `init()` calls" takes many more slices. Take them one at a time, smallest and most self-contained first:
+
+| Next slice | Candidate functions | Watch out for |
+| --- | --- | --- |
+| 7 | Native readiness wording: `reuSizeLabel`, `meterFact`, `timeShareFact`, `storedAsFact`, `lowerFrameRateText`, the `*PlayerInfo` builders | Mostly text; unit-test the wording |
+| 8 | Popover positioning: `positionBackgroundPopover`, `positionZoomPopover`, `positionSymmetryPopover` | Layout specs on all three Chromium projects |
+| 9 | Ink palette chrome: `makeSwatchButton`, `rebuildInkPalettes`, `syncTedLuma`, `setTedLuma`, `updateColorUI` | Plus/4 brightness row |
+| Later | Animation preview, frames, history, projects, glyph browsing | `pgl-shared.mjs` mirrors frame and color functions (run `smoke/editor_parity.py`); `tests/c64-capacity-fixtures.cjs` and `tests/c64-reu.spec.cjs` inject test bridges that call `animationSource`, `animationExportFrames`, `animationCells` and `buildNativeExportFrames` by name |
