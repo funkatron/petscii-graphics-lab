@@ -132,6 +132,7 @@ test('requested WebKit runs the focused engine-sensitive set; release tags run t
 // to WEBKIT_SPECS in scripts/ci-select-tests.cjs.
 const ENGINE_NEUTRAL_SPECS=[
   'tests/frame-rate-standard.spec.cjs',
+  'tests/readiness-panel.spec.cjs',
   'tests/6581-theme-screenshots.spec.cjs',
   'tests/alphanumeric-entry.spec.cjs',
   'tests/animation-controls.spec.cjs',

@@ -108,6 +108,26 @@ dialog button[hidden]{display:none!important}
 #c64Readiness{border:0;background:var(--bg-panel);border-radius:var(--radius-lg);padding:12px;margin:10px 0;font-size:.85rem}
 #c64Readiness p{margin:5px 0}
 #c64Readiness ul{padding-left:20px}
+#c64Readiness[data-status=ready]{border-left:4px solid var(--accent)}
+#c64Readiness[data-status=warning],#c64Readiness[data-status=blocked]{border-left:4px solid var(--text-soft)}
+#c64Readiness .readiness-heading{display:flex;align-items:center;gap:8px;font-size:1rem}
+#c64Readiness .readiness-mark{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:.8rem}
+#c64Readiness[data-status=blocked] .readiness-mark{background:var(--text-soft)}
+#c64Readiness .readiness-facts{margin:10px 0;display:grid;grid-template-columns:max-content 1fr;gap:6px 14px}
+#c64Readiness .readiness-fact{display:contents}
+#c64Readiness dt{color:var(--text-muted);margin:0}
+#c64Readiness dd{margin:0;display:flex;flex-direction:column;gap:3px;min-width:0}
+#c64Readiness .readiness-value{overflow-wrap:anywhere}
+#c64Readiness .readiness-meter{width:100%;height:8px;appearance:none;border:0;border-radius:4px;background:var(--line);overflow:hidden}
+#c64Readiness .readiness-meter::-webkit-progress-bar{background:var(--line)}
+#c64Readiness .readiness-meter::-webkit-progress-value{background:var(--accent)}
+#c64Readiness .readiness-meter::-moz-progress-bar{background:var(--accent)}
+#c64Readiness .readiness-meter.over::-webkit-progress-value{background:var(--text-soft)}
+#c64Readiness .readiness-section{margin:10px 0 0}
+#c64Readiness h4{margin:0 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
+#c64Readiness .readiness-limits{margin:0;padding-left:20px}
+#c64Readiness .readiness-notice,#c64Readiness .readiness-issue{border-top:1px solid var(--line);padding-top:8px}
+#c64Readiness .readiness-issue{font-weight:600}
 
 @media(max-width:600px){
  .drawing-strip{gap:4px}

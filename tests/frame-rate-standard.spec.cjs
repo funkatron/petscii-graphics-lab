@@ -13,7 +13,7 @@ for(const [machine,host,limit] of [['c64','C64',38911],['c128','C128',58109],['p
   const panel=page.locator('#c64Readiness');
   await expect(panel).toContainText('Ready — exporter checks passed');
   await expect(panel).toContainText('Frame rate: 30 frames a second, lower than in the editor');
-  await expect(panel).toContainText('/ '+limit.toLocaleString('en-US')+' program bytes');
+  await expect(panel).toContainText('of '+limit.toLocaleString('en-US')+' bytes');
   const bytes=await download(page,'#exportC64');
   expect(bytes.length).toBeLessThanOrEqual(limit+2);
   await expect(page.locator('#status')).toContainText(host+' program: 30 frames at 30 frames a second');

@@ -27,7 +27,7 @@ test('paired player exports the exact dense cube and keeps its loop deadlines',a
  await ui(page,'#c64Repeats','fill','2');
  await page.locator('#c64Repeats').press('Tab');
  await expect(page.locator('#c64Readiness')).toContainText('Ready — exporter checks passed');
- await expect(page.locator('#c64Readiness')).toContainText(diagnostics.programBytes.toLocaleString()+' / ');
+ await expect(page.locator('#c64Readiness')).toContainText(diagnostics.programBytes.toLocaleString()+' of ');
  await ui(page,'#c64Format','selectOption','prg');
  expect([...(await download(page,'#exportC64'))]).toEqual(bytes);
  await ui(page,'#c64Format','selectOption','d64');

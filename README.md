@@ -147,6 +147,8 @@ Optional explanations are available through compact question marks beside sectio
 
 The C64 download panel checks readiness before downloading: dimensions, distinct patterns, program memory and estimated update time. PRG and D64 share the same limits. When the animation does not fit or changes too much at the editor’s timing, the editor tries 30 frames a second and then 20, and the panel shows a **Frame rate:** line when it does. If that is not enough, a longer loop is offered only after the exporter accepts that candidate. Applying it is undoable. When needed, the exporter tries a faster row renderer while preserving the sampled frames and requested speed. If timing is the remaining blocker, check **Download despite timing warning** to try the animation anyway. The warning stays visible; memory and artwork limits still apply. Changing the artwork or animation settings clears this choice. These estimates do not guarantee smooth physical-hardware playback; broader capacity validation remains on the roadmap.
 
+**Reading the readiness panel.** Since 0.50.0 the panel is a short table. Its heading says **Ready**, **Timing warning** or **Needs adjustment**. Under it, each row names one fact: the machine, the canvas, the program or frame memory, the disk blocks, and how much of its time budget the slowest update uses. Rows that have a limit also draw a bar, and every bar has its numbers written beside it. **Player** says how the frames are stored. **Limits** lists what the check cannot promise, such as hardware that was only tested in an emulator. Notices (such as a lowered frame rate) and problems come last.
+
 ### Shortcuts
 
 | Do this | Result |
