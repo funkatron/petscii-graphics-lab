@@ -46,6 +46,9 @@ test('zooming with Ctrl and the wheel updates the Fit button',async({page})=>{
 test('the zoom choices open under the Fit button and never move the canvas',async({page})=>{
  const before=await page.locator('#canvas').boundingBox();
  await page.locator('#zoomButton').click();
+ // The choices are filled in as the popover opens; measure only once they are on screen.
+ await expect(page.locator('#zoomPopover')).toBeVisible();
+ await expect(page.locator('#zoomPopover button').first()).toBeVisible();
  const [button,list]=await Promise.all([page.locator('#zoomButton').boundingBox(),page.locator('#zoomPopover').boundingBox()]);
  expect(list.y).toBeGreaterThanOrEqual(button.y+button.height);
  expect(list.x+list.width).toBeLessThanOrEqual(page.viewportSize().width);
