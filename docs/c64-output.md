@@ -89,9 +89,9 @@ A physical 1541 cannot read a D64 file directly: it needs a compatible tool to w
 
 Since 0.46.0 the editor builds two REU players and keeps the one that needs fewer disk blocks. The readiness panel names it:
 
-- **Player: whole pictures** stores each different picture complete, as described above.
+- **Player → Whole pictures.** stores each different picture complete, as described above.
 - **Frame rate.** Since 0.48.0 (and since 0.50.0 for the standard C64, C128 and Plus/4 programs too), when an animation does not fit at the editor's timing, the REU, C128 extra RAM and standard downloads are tried at 30 frames a second and then at 20. This happens only when nothing else fits; the readiness panel then shows a line starting **Frame rate:**. Animations whose frames already last 50 ms or more are not changed by this.
-- **Player: smaller frames** stores each frame's characters and colors either complete or as the changes from the frame before. It prepares the next frame in main memory while the current one is on screen, then shows it with the same DMA copy, so frames are never later than with whole pictures. It reads RUN/STOP only between frames, so stopping can take up to one frame.
+- **Player → Smaller frames.** stores each frame's characters and colors either complete or as the changes from the frame before. It prepares the next frame in main memory while the current one is on screen, then shows it with the same DMA copy, so frames are never later than with whole pictures. It reads RUN/STOP only between frames, so stopping can take up to one frame.
 
 1. Attach the REU. In VICE, start `x64sc -reu -reusize 512` (any size the readiness panel names or larger), or turn on **Settings → Cartridge → RAM Expansion Module**.
 2. Attach the `.d64` as device 8.
@@ -116,8 +116,8 @@ On **Machine → C128** (40-col), **Expanded memory → C128 extra RAM** stores 
 
 Since 0.47.0 the 40-column player comes in two forms, and the readiness panel names the one the editor picked:
 
-- **Player: whole pictures** stores each different picture complete (48 full-screen pictures at most) and copies one in about 50 ms.
-- **Player: smaller frames** stores each frame's characters and colors either complete or as the changes from the frame before, and redraws only what changed. The editor uses it when whole pictures do not fit, when only it keeps time, or when it is smaller on disk and no frame draws more slowly.
+- **Player → Whole pictures.** stores each different picture complete (48 full-screen pictures at most) and copies one in about 50 ms.
+- **Player → Smaller frames.** stores each frame's characters and colors either complete or as the changes from the frame before, and redraws only what changed. The editor uses it when whole pictures do not fit, when only it keeps time, or when it is smaller on disk and no frame draws more slowly.
 
 Use it when the standard program reports that the animation does not fit, for example a full-screen **Kaleidoscope**. For sparse animations, **None** is smaller and loads faster. Copying a full-screen picture takes about 50 ms, so frames shorter than that play late; the readiness panel says so. Start from a fresh BASIC session: the frames overwrite BASIC variable memory. Verified in the py65 CPU harness with MMU banking and in VICE 3.7.1 `x128` (PAL and NTSC, emulated 1541-II); physical C128 checks are open.
 

@@ -147,6 +147,19 @@ Optional explanations are available through compact question marks beside sectio
 
 The C64 download panel checks readiness before downloading: dimensions, distinct patterns, program memory and estimated update time. PRG and D64 share the same limits. When the animation does not fit or changes too much at the editor’s timing, the editor tries 30 frames a second and then 20, and the panel shows a **Frame rate:** line when it does. If that is not enough, a longer loop is offered only after the exporter accepts that candidate. Applying it is undoable. When needed, the exporter tries a faster row renderer while preserving the sampled frames and requested speed. If timing is the remaining blocker, check **Download despite timing warning** to try the animation anyway. The warning stays visible; memory and artwork limits still apply. Changing the artwork or animation settings clears this choice. These estimates do not guarantee smooth physical-hardware playback; broader capacity validation remains on the roadmap.
 
+**What each machine can play.** Limits are for the animation data; the readiness panel shows your exact numbers. All were checked in the VICE emulator only, not on physical hardware.
+
+| Machine and option | Program or frame memory | Notes |
+|---|---|---|
+| C64, standard | 38,911 bytes | One PRG or D64. |
+| C64 + REU | One disk, 664 blocks (about 165 KB) | Needs the REU size the panel names. |
+| C128 (40-col), standard | 58,109 bytes | One PRG or D64. |
+| C128 extra RAM | 97,792 bytes in banks 0 and 1 | 40 columns; 80 columns copies whole pictures to the VDC. |
+| Plus/4, standard | 60,671 bytes | One PRG or D64. |
+| Plus/4 256 KB expansion (Hannes) | 193,536 bytes of frames | One disk limits it to about 165 KB. |
+
+Every option plays at the editor's frame rate first. It drops to 30, then 20 frames a second only when the animation would not play otherwise, and the panel says so.
+
 **Reading the readiness panel.** Since 0.50.0 the panel is a short table. Its heading says **Ready**, **Timing warning** or **Needs adjustment**. Under it, each row names one fact: the machine, the canvas, the program or frame memory, the disk blocks, and how much of its time budget the slowest update uses. Rows that have a limit also draw a bar, and every bar has its numbers written beside it. **Player** says how the frames are stored. **Limits** lists what the check cannot promise, such as hardware that was only tested in an emulator. Notices (such as a lowered frame rate) and problems come last.
 
 ### Shortcuts
@@ -456,8 +469,8 @@ The editor picks the player that makes the smaller disk. You do not choose it.
 
 | Readiness panel says | What the disk holds |
 | --- | --- |
-| **Player: smaller frames** | Only what changes from one frame to the next. Long or busy animations need roughly half the REU memory and disk space. RUN/STOP can take up to one frame to respond. |
-| **Player: whole pictures** | Every frame as a complete picture. Used when storing changes would not be smaller. |
+| **Player → Smaller frames.** | Only what changes from one frame to the next. Long or busy animations need roughly half the REU memory and disk space. RUN/STOP can take up to one frame to respond. |
+| **Player → Whole pictures.** | Every frame as a complete picture. Used when storing changes would not be smaller. |
 
 Both play at the editor's timing.
 
@@ -478,8 +491,8 @@ The editor picks the player. You do not choose it.
 
 | Readiness panel says | What the disk holds |
 | --- | --- |
-| **Player: whole pictures** | Every different frame as a complete picture: up to 48 full-screen pictures, each drawn in about 50 ms. |
-| **Player: smaller frames** | Only what changes from one frame to the next. More frames fit, and a frame with few changes appears sooner. Used when whole pictures do not fit, or when it is smaller and no frame draws more slowly. |
+| **Player → Whole pictures.** | Every different frame as a complete picture: up to 48 full-screen pictures, each drawn in about 50 ms. |
+| **Player → Smaller frames.** | Only what changes from one frame to the next. More frames fit, and a frame with few changes appears sooner. Used when whole pictures do not fit, or when it is smaller and no frame draws more slowly. |
 
 Keep **None** for animations that already fit: the standard program is smaller for them. Same limits as the REU option, and the same testing status (VICE PAL and NTSC; real hardware still to come). See [C64 output](docs/c64-output.md#use-the-c128s-extra-ram).
 
