@@ -159,6 +159,31 @@ class PglMcpSmokeTests(unittest.TestCase):
             self.assertFalse(refused.get("ok"), refused)
             self.assertIn("C128", refused["error"])
 
+    def test_plus4_expansion_disk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "plus4.json"
+            project_io.create_project(16, 10, save_path=str(project), machine="plus4")
+            drawing.set_tool_state(str(project), {"glyph": 1, "ink": 1})
+            drawing.place_text(str(project), "OK", 1, 1)
+            result = pgl_export.export_native(
+                str(project),
+                mode="animation",
+                settings={"effect": "scroll-x", "seconds": 1},
+                expanded_memory="plus4-hannes",
+                save_path=str(Path(tmp) / "out-256k.d64"),
+            )
+            self.assertTrue(result.get("ok"), result)
+            self.assertEqual(result["format"], "d64")
+            self.assertEqual(result["player"], "plus4-hannes")
+            self.assertEqual(result["banksUsed"], [0])
+            self.assertLessEqual(result["frameBytes"], result["frameLimit"])
+            self.assertEqual(Path(result["saved_to"]).stat().st_size, 174848)
+            c64 = Path(tmp) / "c64.json"
+            project_io.create_project(8, 4, save_path=str(c64))
+            refused = pgl_export.export_native(str(c64), expanded_memory="plus4-hannes", save_path=str(Path(tmp) / "x.d64"))
+            self.assertFalse(refused.get("ok"), refused)
+            self.assertIn("Plus/4", refused["error"])
+
     def test_c128_80_extra_ram_disk(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp) / "c128-80.json"

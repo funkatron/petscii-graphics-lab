@@ -93,25 +93,17 @@ function prepareFrames(frames, glyphBits) {
   return {frames: mapped, custom: false, charset: bank, characterBytes: null};
 }
 
-function compilePlus4Program({
-  columns,
-  rows,
-  background,
-  ink,
-  frames,
-  repetitions = 0,
-  glyphBits,
-  analyze = false,
-  allowTimingOverrun = false,
-}) {
+/**
+ * Frames as change runs. Each block holds the runs that turn the previous picture into this one, and `loop`
+ * turns the last picture back into the first. The first block also carries the RAM charset when there is one.
+ * A run is `[address low, high, count, value]` or `[address low, high, 0, count, ...values]`.
+ */
+export function encodePlus4Frames({columns, rows, background, ink, frames, glyphBits, charsetAddress = CHARSET_RAM}) {
   if (!Number.isInteger(columns) || columns < 1 || columns > 40 || !Number.isInteger(rows) || rows < 1 || rows > 25) {
     throw Error('Plus/4 programs support up to 40 columns × 25 rows. Resize the canvas first.');
   }
   if (![background, ink].every((c) => Number.isInteger(c) && c >= 0 && c <= 120)) {
     throw Error('Invalid Plus/4 display colors');
-  }
-  if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
-    throw Error('Plus/4 repetitions must be a whole number from 0 to 100 (0 loops continuously)');
   }
   if (!Array.isArray(frames) || !frames.length) {
     throw Error('No Plus/4 frames to export');
@@ -120,25 +112,19 @@ function compilePlus4Program({
   const prepared = prepareFrames(frames, glyphBits);
   frames = prepared.frames;
   const custom = prepared.custom;
-  const charset = prepared.charset;
   const characterBytes = prepared.characterBytes;
-  const bgAttr = tedToAttr(background);
   const inkAttr = tedToAttr(ink);
   const screenOffset = Math.floor((25 - rows) / 2) * 40 + Math.floor((40 - columns) / 2);
 
-  const stream = [];
-  const streamBytes = {characters: 0, screen: 0, color: 0, framing: 0};
+  const streamBytes = {characters: 0, screen: 0, color: 0};
   let previousScreen;
   let previousColors;
   let firstScreen;
   let firstColors;
-  let firstTicks;
-  let continuationOffset;
   let elapsed = 0;
   let previousTick = 0;
-  let worstUpdateRatio = 0;
 
-  const changedRuns = (values, previous, address) => {
+  const changedRuns = (stream, values, previous, address) => {
     let cost = 0;
     const start = stream.length;
     const repeatLength = (i) => {
@@ -183,19 +169,20 @@ function compilePlus4Program({
       }
       i += count;
     }
-    const kind = address === CHARSET_RAM ? 'characters' : address === ATTRS ? 'color' : 'screen';
+    const kind = address === charsetAddress ? 'characters' : address === ATTRS ? 'color' : 'screen';
     streamBytes[kind] += stream.length - start;
     return cost;
   };
 
-  const updatePicture = (screen, colors, previousScreenValues, previousColorValues) => {
+  const updatePicture = (stream, screen, colors, previousScreenValues, previousColorValues) => {
     return (
       2500 +
-      changedRuns(screen, previousScreenValues, SCREEN) +
-      changedRuns(colors, previousColorValues, ATTRS)
+      changedRuns(stream, screen, previousScreenValues, SCREEN) +
+      changedRuns(stream, colors, previousColorValues, ATTRS)
     );
   };
 
+  const blocks = [];
   for (const frame of frames) {
     if (frame.cells.length !== columns * rows || frame.inks.length !== columns * rows) {
       throw Error('Invalid Plus/4 frame dimensions');
@@ -216,7 +203,6 @@ function compilePlus4Program({
     if (ticks < 1 || ticks > 65534) {
       throw Error('Plus/4 frame duration is outside the supported range');
     }
-    stream.push(ticks & 255, ticks >> 8);
     const screen = Array(1000).fill(custom ? 0 : 32);
     const colors = Array(1000).fill(inkAttr);
     for (let y = 0; y < rows; y++) {
@@ -227,29 +213,79 @@ function compilePlus4Program({
         colors[d] = tedToAttr(frame.inks[i]);
       }
     }
+    const runs = [];
     if (custom && !previousScreen) {
-      changedRuns([...characterBytes], undefined, CHARSET_RAM);
+      changedRuns(runs, [...characterBytes], undefined, charsetAddress);
     }
-    const cost = updatePicture(screen, colors, previousScreen, previousColors);
-    if (previousScreen) {
-      worstUpdateRatio = Math.max(worstUpdateRatio, cost / ((ticks * 985248) / 60));
-    }
-    stream.push(0, 0);
+    const cost = updatePicture(runs, screen, colors, previousScreen, previousColors);
+    blocks.push({ticks, runs, cost});
     if (!firstScreen) {
       firstScreen = screen;
       firstColors = colors;
-      firstTicks = ticks;
-      continuationOffset = stream.length;
     }
     previousScreen = screen;
     previousColors = colors;
   }
+  const loopRuns = [];
+  const loopCost = updatePicture(loopRuns, firstScreen, firstColors, previousScreen, previousColors);
+  return {
+    custom,
+    charset: prepared.charset,
+    blocks,
+    loop: {ticks: blocks[0].ticks, runs: loopRuns, cost: loopCost},
+    streamBytes,
+    durationTicks: previousTick,
+  };
+}
+
+/** Estimated share of a frame's time on screen that drawing it takes; above 1 the next frame is late. */
+export function plus4UpdateRatio(cycles, ticks) {
+  return cycles / ((ticks * 985248) / 60);
+}
+
+function compilePlus4Program({
+  columns,
+  rows,
+  background,
+  ink,
+  frames,
+  repetitions = 0,
+  glyphBits,
+  analyze = false,
+  allowTimingOverrun = false,
+}) {
+  if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
+    throw Error('Plus/4 repetitions must be a whole number from 0 to 100 (0 loops continuously)');
+  }
+  const encoded = encodePlus4Frames({columns, rows, background, ink, frames, glyphBits});
+  const {custom, charset, streamBytes} = encoded;
+  const bgAttr = tedToAttr(background);
+  const previousTick = encoded.durationTicks;
+
+  const stream = [];
+  let worstUpdateRatio = 0;
+  let continuationOffset;
+  encoded.blocks.forEach((block, index) => {
+    stream.push(block.ticks & 255, block.ticks >> 8);
+    for (const byte of block.runs) {
+      stream.push(byte);
+    }
+    if (index) {
+      worstUpdateRatio = Math.max(worstUpdateRatio, plus4UpdateRatio(block.cost, block.ticks));
+    }
+    stream.push(0, 0);
+    if (!index) {
+      continuationOffset = stream.length;
+    }
+  });
   stream.push(0, 0);
   const loopOffset = stream.length;
-  stream.push(firstTicks & 255, firstTicks >> 8);
-  const loopCost = updatePicture(firstScreen, firstColors, previousScreen, previousColors);
+  stream.push(encoded.loop.ticks & 255, encoded.loop.ticks >> 8);
+  for (const byte of encoded.loop.runs) {
+    stream.push(byte);
+  }
   if (frames.length > 1) {
-    worstUpdateRatio = Math.max(worstUpdateRatio, loopCost / ((firstTicks * 985248) / 60));
+    worstUpdateRatio = Math.max(worstUpdateRatio, plus4UpdateRatio(encoded.loop.cost, encoded.loop.ticks));
   }
   stream.push(0, 0, 255, 255);
   const continuationPointer = stream.length;

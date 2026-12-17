@@ -162,7 +162,7 @@ Out of scope for this smoke: display pixels, D64 loading, NTSC models, full-scre
 
 ## Expanded memory: C64 + REU and C128 extra RAM
 
-Run this when `c64-reu-export.js` changes (see [Expanded memory](expanded-memory.md)). It needs `x64sc` and `x128` with the C64 and C128 ROMs listed above, plus `DRIVES/dos1541ii-251968-03.bin`.
+Run this when `c64-reu-export.js` changes (see [Expanded memory](expanded-memory.md)). It needs `x64sc` and `x128` with the C64 and C128 ROMs listed above, plus `DRIVES/dos1541ii-251968-03.bin`. The same command also runs the [Plus/4 expansion checks](#expanded-memory-plus4--hannes-256-kb), which need `xplus4` and the Plus/4 ROMs.
 
 ```sh
 VICE_EXECUTABLE=/path/to/x64sc VICE_DATA_DIR=/path/to/vice/data npm run test:vice:expanded
@@ -185,6 +185,27 @@ Each scenario writes the D64, attaches it at start-up (`-8`), waits for BASIC, a
 **Result (2026-12-11, same setup):** 8 of 8 passed, including the three 80-column scenarios. The 80-column copy timing in [Expanded memory](expanded-memory.md#timing-vice-calibrated) was measured here (40 copies per size, PAL and NTSC).
 
 Not covered: physical keys (RUN/STOP is injected at `$91` as in the C64 suite), RESTORE/NMI during a C128 row copy, display pixels and tearing, 1571 or 1581 drives, real hardware.
+
+## Expanded memory: Plus/4 + Hannes 256 KB
+
+Run this when `plus4-extra-export.js` or `plus4-export.js` changes. It is the second file of `npm run test:vice:expanded` and needs `xplus4`, the Plus/4 ROMs listed above and `DRIVES/dos1541ii-251968-03.bin`. To run it alone:
+
+```sh
+VICE_EXECUTABLE=/path/to/x64sc VICE_DATA_DIR=/path/to/vice/data node --test --test-concurrency=1 tests/vice-plus4-expanded.integration.mjs
+```
+
+The expansion is switched on through the monitor (resource `MemoryHack` = 2), because `xplus4 -memoryexphack 2` on the command line crashes VICE 3.7.1. Changing it restarts the machine. The suite then types `LOAD"ANIMATION",8` and `RUN`, and loading uses the emulated 1541-II (true drive on, virtual device off).
+
+| Scenario | Checks |
+| --- | --- |
+| PAL and NTSC, 70 full-screen frames where every cell changes, 12 jiffies each | Player loaded byte-exactly; frames fill banks 0, 1, 2 and the built-in memory (144,924 bytes); all 1,000 screen codes and attributes after each of 74 frames; `$FD16` reads `$FF` between frames; no timing drift; RUN/STOP; display registers, scratch bytes and SYS stack restored; `READY.` |
+| PAL and NTSC, about 100 separate changes a frame, 2 jiffies each | Every one of 34 frames; at most one jiffy of jitter |
+| PAL, mixed character sets, 3 repetitions | Every cell shows its glyph's pattern through the RAM charset at `$3800`; the last frame is held after the third loop |
+| PAL, no expansion | `MEMORY EXPANSION NOT FOUND` on screen, `READY.` |
+
+**Result (2026-12-16, VICE 3.7.1 console mode):** 6 of 6 passed. Pictures were complete 0 jiffies (PAL) and 0 to 1 jiffies (NTSC) after their scheduled start.
+
+Not covered: a physical board, the 1 MB and 4 MB boards (their register was only probed by hand), physical keys, display pixels and tearing.
 
 ## What remains
 

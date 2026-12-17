@@ -244,7 +244,9 @@ const commands = {
         ...(d.renderer.endsWith('-layouts') ? { glyphLayouts: d.glyphLayouts, colorLayouts: d.colorLayouts, changeBytes: d.changeBytes } : {}),
         ...(expandedMemory === 'reu'
           ? { reuBytes: d.reuBytes, reuSize: d.reuSize }
-          : { bank1Bytes: d.bank1Bytes, bank1Limit: d.bank1Limit, copyMs: d.copyMs, copyTooSlow: d.copyTooSlow }),
+          : expandedMemory === 'plus4-hannes'
+            ? { frameBytes: d.frameBytes, frameLimit: d.frameLimit, banksUsed: d.banksUsed, worstUpdateRatio: d.worstUpdateRatio }
+            : { bank1Bytes: d.bank1Bytes, bank1Limit: d.bank1Limit, copyMs: d.copyMs, copyTooSlow: d.copyTooSlow }),
         readiness: 'ready',
       };
     }

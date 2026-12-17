@@ -1,6 +1,7 @@
 // Expanded memory: the editor downloads a multi-file D64 whose player shows the editor's own
 // planned frames in order — REU under py65 with an emulated REU (c64-emulate.py), and C128 bank 1
-// (extra RAM) under py65 with MMU banking (c128-emulate.py), in 40 columns (VIC) and 80 columns (VDC model).
+// (extra RAM) under py65 with MMU banking (c128-emulate.py), in 40 columns (VIC) and 80 columns (VDC model),
+// and the Plus/4 256 KB expansion under py65 with its bank register (plus4-emulate.py).
 const {test,expect,ui,download,contents,loadProject,project}=require('./helpers.cjs');
 const {spawnSync}=require('node:child_process');
 
@@ -133,8 +134,62 @@ test('REU reports mixed character sets, and other machines cannot choose it',asy
  await expect(page.locator('#c64Memory')).toHaveValue('none');await expect(page.locator('#c64Memory')).toBeEnabled();await expect(page.locator('#c64Memory option[value="reu"]')).toBeDisabled();await expect(page.locator('#c64Memory option[value="c128-bank1"]')).toBeEnabled();await expect(page.locator('#c64Format')).toBeEnabled();
  await loadProject(page,project([160],1,1,{machine:'c128-80'}));
  await expect(page.locator('#c64Memory')).toBeEnabled();await expect(page.locator('#c64Memory option[value="reu"]')).toBeDisabled();await expect(page.locator('#c64Memory option[value="c128-bank1"]')).toBeEnabled();
+ await expect(page.locator('#c64Memory option[value="plus4-hannes"]')).toBeDisabled();
  await loadProject(page,project([160],1,1,{machine:'plus4'}));
- await expect(page.locator('#c64Memory')).toBeDisabled();await expect(page.locator('#c64Memory')).toHaveValue('none');
+ await expect(page.locator('#c64Memory')).toBeEnabled();await expect(page.locator('#c64Memory')).toHaveValue('none');
+ await expect(page.locator('#c64Memory option[value="reu"]')).toBeDisabled();await expect(page.locator('#c64Memory option[value="c128-bank1"]')).toBeDisabled();await expect(page.locator('#c64Memory option[value="plus4-hannes"]')).toBeEnabled();
+ await expect(page.locator('#c64Format')).toBeEnabled();
+});
+
+test('Plus/4 256 KB expansion downloads a disk whose player shows the planned frames',async({page})=>{
+ const W=16,H=4,grid=Array.from({length:W*H},(_,i)=>i%7===0?'':[160,102,81,87,90,78,77][i%7]),cellColors=grid.map((_,i)=>(i*5)%121);
+ await loadProject(page,project(grid,W,H,{machine:'plus4',cellColors,animation:{effect:'scroll-x',motionCycles:1,seconds:1,scale:1,background:'dark'}}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','2');
+ await ui(page,'#c64Memory','selectOption','plus4-hannes');
+ await expect(page.locator('#c64Format')).toHaveValue('d64');await expect(page.locator('#c64Format')).toBeDisabled();
+ await expect(page.locator('#exportC64')).toHaveText('Download Plus/4 expansion disk (.d64)');
+ await expect(page.locator('#c64MemoryHelp')).toContainText('Needs a Hannes 256 KB memory expansion');
+ const readiness=page.locator('#c64Readiness');
+ await expect(readiness).toContainText('Ready — Plus/4 expansion exporter checks passed');
+ await expect(readiness).toContainText('bytes of frames');await expect(readiness).toContainText('in 1 expansion bank, and draws straight from there');
+ await expect(readiness).toContainText('Checked in the VICE emulator only');await expect(readiness).not.toContainText('Frame rate:');
+ const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
+ expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-plus4-256k-.*-'+W+'x'+H+'\\.d64$'));
+ await expect(page.locator('#status')).toContainText('Plus/4 expansion disk:');await expect(page.locator('#status')).toContainText('Needs a Hannes 256 KB expansion');
+ const files=readFiles(await contents(file));
+ expect(files.map(f=>f.name)).toEqual(['ANIMATION','F00']);
+ expect([...files[0].bytes.subarray(0,2)]).toEqual([0x01,0x10]);expect([...files[1].bytes.subarray(0,2)]).toEqual([0x00,0x40]);
+ const planned=await page.evaluate(()=>window.reuPlannedFrames(true));expect(planned.length).toBeGreaterThan(2);
+ // TED attribute byte for each ink, from the editor's own color module.
+ const attrs=await page.evaluate(async frames=>{const {tedToAttr}=await import('./plus4-colors.js');return frames.map(f=>f.inks.map(tedToAttr))},planned);
+ const pictures=planned.map((f,k)=>({cells:f.cells.map(g=>g===''?32:g&255),attrs:attrs[k]}));
+ const changes=pictures.filter((f,k)=>k===0||JSON.stringify(f)!==JSON.stringify(pictures[k-1]));
+ const run=spawnSync('python3',['tests/plus4-emulate.py'],{input:JSON.stringify({prg:[...files[0].bytes],files:{F00:[...files[1].bytes]},stopAfterTicks:200}),encoding:'utf8',maxBuffer:1e8});
+ expect(run.status,run.stderr).toBe(0);const out=JSON.parse(run.stdout);
+ expect(out.loads).toEqual([{name:'F00',address:0x4000,length:files[1].bytes.length-2,bank:0,device:8}]);
+ const offset=Math.floor((25-H)/2)*40+Math.floor((40-W)/2),shown=shot=>({cells:pictures[0].cells.map((_,i)=>shot.screen[offset+Math.floor(i/W)*40+i%W]),attrs:pictures[0].cells.map((_,i)=>shot.colors[offset+Math.floor(i/W)*40+i%W])});
+ // Two repetitions, then the last frame holds until RUN/STOP.
+ expect(out.snapshots.length).toBeGreaterThanOrEqual(changes.length);
+ changes.forEach((frame,k)=>expect(shown(out.snapshots[k]),'frame '+k).toEqual(frame));
+ expect(shown(out.snapshots.at(-1)),'held frame').toEqual(pictures.at(-1));
+ // Without the expansion the same disk says what is missing.
+ const bare=spawnSync('python3',['tests/plus4-emulate.py'],{input:JSON.stringify({prg:[...files[0].bytes],files:{F00:[...files[1].bytes]},expansion:false,expectClears:0}),encoding:'utf8',maxBuffer:1e8});
+ expect(bare.status,bare.stderr).toBe(0);expect(JSON.parse(bare.stdout).printed).toContain('MEMORY EXPANSION NOT FOUND');
+});
+
+test('Plus/4 expansion: the frame rate is lowered only when the machine cannot draw the frames in time',async({page})=>{
+ // Every cell of a full screen changes in every frame of this scroll. Over four seconds each frame is on screen long enough to draw.
+ const dense=Array.from({length:40*25},(_,i)=>(i*7)%128),readiness=page.locator('#c64Readiness');
+ await loadProject(page,project(dense,40,25,{machine:'plus4',animation:{effect:'scroll-x',motionCycles:1,seconds:4,scale:1,background:'dark'}}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','plus4-hannes');
+ await expect(readiness).toContainText('Ready — Plus/4 expansion exporter checks passed');await expect(readiness).toContainText('40 frames');await expect(readiness).not.toContainText('Frame rate:');
+ // Over one second the same frames would each last 25 ms, too short to draw. At 30 frames a second they fit, so 20 is not used.
+ await loadProject(page,project(dense,40,25,{machine:'plus4',animation:{effect:'scroll-x',motionCycles:1,seconds:1,scale:1,background:'dark'}}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','plus4-hannes');
+ await expect(readiness).toContainText('30 frames ·');await expect(readiness).toContainText('Ready — Plus/4 expansion exporter checks passed');
+ await expect(readiness).toContainText('Frame rate: 30 frames a second, lower than in the editor. At the editor’s timing this animation does not fit in the expansion, or changes more than the Plus/4 can draw in time.');
+ const wait=page.waitForEvent('download');await ui(page,'#exportC64');await wait;
+ await expect(page.locator('#status')).toContainText('30 frames at 30 frames a second');
 });
 
 test('Expanded memory C128 extra RAM downloads a disk whose player shows the planned frames',async({page})=>{

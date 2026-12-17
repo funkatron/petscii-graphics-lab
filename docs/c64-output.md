@@ -131,6 +131,25 @@ On **Machine → C128 80-col**, **Expanded memory → C128 extra RAM** uses the 
 
 Only changed rows are copied, and screen codes and colors are tracked separately. In VICE a full 80 × 25 copy takes 137.5 ms (PAL) and 149.6 ms (NTSC); the readiness panel's estimate adds a margin (about 158 ms), and warns when frames are shorter. One character set per animation. Verified in the py65 harness with a VDC register model and in VICE 3.7.1 `x128 -80col` (PAL and NTSC); physical C128 checks are open.
 
+### Use a Plus/4 memory expansion
+
+On **Machine → Plus/4**, **Expanded memory → Plus/4 256 KB expansion (Hannes)** stores the frames in a Hannes 256 KB memory expansion. This is an internal board that adds three extra 64 KB **banks** (blocks of memory swapped into the same addresses). It is a rare hobbyist part; VICE emulates it.
+
+1. Download the disk. It holds `ANIMATION` and one frame file for each bank used: `F00`, `F01`, ….
+2. Attach the disk as device 8. In VICE use `xplus4` with its Hannes 256 KB memory expansion switched on.
+3. Type `LOAD "ANIMATION",8` and press Return, then `RUN`.
+4. Wait while the frame files load, then the animation plays. RUN/STOP exits.
+
+What to expect:
+
+- **Capacity.** Each bank holds 48,384 bytes of frames (`$4000`–`$FCFF`). Three expansion banks and the built-in memory give 193,536 bytes, but one disk holds 664 blocks, about 165 KB. The disk is the real limit. The standard Plus/4 program holds 60,671 bytes.
+- **Speed.** The player draws the same change runs as the standard Plus/4 program, straight from the bank. It costs about 30 cycles more for each run. A full-screen frame where every cell changes can take up to about 40 ms, so the busiest animations play at 20 frames a second; frames with few changes play at up to 60.
+- **Frame rate.** When the animation does not fit, or changes too much to draw in time, the editor tries 30 frames a second and then 20. The readiness panel says so.
+- **Character sets.** Mixed uppercase and lowercase artwork uses a character set in memory at `$3800`, below the banks.
+- **No expansion.** The player prints `MEMORY EXPANSION NOT FOUND` and returns to BASIC.
+
+Verified in the py65 harness with a model of the bank register and in VICE 3.7.1 `xplus4` (PAL and NTSC, emulated 1541-II). No physical board has been tried. The Hannes 1 MB and 4 MB boards answer the same register in VICE and should work; the Csory 256 KB board does not answer it and is not supported.
+
 Start from ordinary C64 BASIC. The first player does not target cartridge environments, alternative KERNAL firmware, accelerators, or other Commodore models.
 
 ## Supported effects and limits
