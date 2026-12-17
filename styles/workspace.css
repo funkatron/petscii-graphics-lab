@@ -431,6 +431,8 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 #replaceInkForm .replace-ink-grid:not(.ted-grid){grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:auto}
 #replaceInkForm .replace-ink-grid:not(.ted-grid) button{aspect-ratio:1;min-height:0;font-size:.62rem}
 #replaceInkForm .replace-ink-pair{gap:6px}
+/* From lists only the inks on the canvas; the others stay in the DOM, hidden. */
+#replaceInkForm .replace-ink-grid button[hidden]{display:none}
 #replaceInkForm .note{margin:6px 0 0}
 /* Motion monitor: the animation plays in the stage's lower corner while the canvas stays editable.
    It floats over the stage (never takes layout width), above the canvas and below Animation settings (z-index 9). */

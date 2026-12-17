@@ -322,6 +322,16 @@ Wave height shipped in PR #24; doubled movement range and independent color-wave
 - [x] Complete Chromium and both iPad WebKit CI layouts; released with PR #21.
 - [x] Open labeled text-grid files directly from Project with atomic validation and one-step Undo; released with PR #22.
 
+## Replace one ink — easier choice (0.52.5)
+
+Requested by Edward on 17 December 2026: with large palettes (121 inks on Plus/4) the person had to remember which ink they used.
+
+- [x] **From ink** lists only the inks visible in the scope (the selection, or the whole picture). Cells holding a space do not count, because they show only the background.
+- [x] **From ink** starts on the brush ink when it is visible, else the most-used visible ink. **To ink** starts on the most-used other visible ink.
+- [x] An empty canvas says there is no ink to replace and disables **Replace ink**.
+- [x] On Plus/4, **From ink** flows in eight columns instead of the hue-by-brightness grid.
+- [x] Tests: `tests/magic-replace.spec.cjs`.
+
 ## UI review and cleanup — open
 
 Requested by Edward on 13 December 2026, after the canvas-first redesign (phases 1–6a). Do this as part of [plan Phase 8](ui-redesign-plan.md#phase-8-cleanup-and-guidance) or just before it.
