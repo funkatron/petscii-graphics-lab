@@ -12,6 +12,9 @@ const {createC64Program,createD64Disk}=await import(new URL('../c64-export.js',i
 const {compileProceduralVicProgram,proceduralFramePicture}=await import(new URL('../c64-procedural-codegen.js',import.meta.url));
 const {animationCount}=await import(new URL('../animation-frames.js',import.meta.url));
 const {COLUMN_WAVE_EFFECT,FLD_BLINDS_EFFECT}=await import(new URL('../project-validation.js',import.meta.url));
+const {createC64KaleidoscopeProgram}=await import(new URL('../c64-kaleidoscope-player.js',import.meta.url));
+const {animationCells,animationDelay}=await import(new URL('../animation-frames.js',import.meta.url));
+const {buildMirrorTables}=await import(new URL('../glyph-mirror.js',import.meta.url));
 const executable=process.env.VICE_EXECUTABLE;
 const data=process.env.VICE_DATA_DIR;
 assert.ok(executable&&data,'Set VICE_EXECUTABLE and VICE_DATA_DIR; see docs/vice-validation.md');
@@ -201,5 +204,55 @@ for(const model of ['c64','ntsc'])for(const fixture of proceduralV2Fixtures){
   await picture(m,{cells:finalPicture.cells,inks:finalPicture.inks},columns,rows,ink);
   await stopAndReturn(m,p,before);
   t.diagnostic(`procedural-v2 ${fixture.name}: ${frameCount} frames, PRG ${p.bytes.length} bytes`);
+ });
+}
+
+// Kaleidoscope player: a dense full-screen picture that the sampled replay player cannot fit (42 KB).
+function kaleidoscopeFixture(layout,scrollDirection){
+ const grid=Array.from({length:1000},(_,i)=>i%5===0?'':[233,95,105,223,78,77,160,81][(i*7)%8]);
+ const inks=Array.from({length:1000},(_,i)=>(i*3)%16);
+ const mirrorTables=buildMirrorTables(rom);
+ const source={W:40,H:25,grid,inks,mirrorTables,colors:{background:6,ink:14},effect:'kaleidoscope',kaleidoLayout:layout,scrollDirection,
+  seconds:2,motionCycles:1,colorEffect:'none',backgroundEffect:'none',scale:1,background:'dark',events:[],base:grid,baseColors:inks,machine:'c64'};
+ let elapsed=0;
+ const frames=Array.from({length:animationCount(source)},(_,index)=>{
+  const startMs=Math.round(elapsed/10)*10;elapsed+=animationDelay(index,source);
+  return {...animationCells(index,source),durationMs:Math.round(elapsed/10)*10-startMs};
+ });
+ return {frames,kaleidoscope:{grid,inks,layout,mirrorTables}};
+}
+for(const model of ['c64','ntsc'])for(const [layout,direction] of [['four','left'],['sides','down-right']]){
+ test(`${model}: Kaleidoscope ${layout} ${direction} 40 × 25, two loops on time, VIC-II pixels and BASIC return`,{timeout:120000},async t=>{
+  const {monitor:m,dir}=await launch(t,model);
+  const {frames,kaleidoscope}=kaleidoscopeFixture(layout,direction);
+  const p=createC64KaleidoscopeProgram({columns:40,rows:25,charset:0,background:6,ink:14,frames,repetitions:2,kaleidoscope});
+  assert.equal(p.diagnostics.renderer,'c64-kaleidoscope');
+  assert.ok(p.diagnostics.programBytes<=p.diagnostics.memoryLimit,'Fits in C64 BASIC memory');
+  const before=await load(m,dir,p,'prg');
+  let origin,elapsedMs=0,maxCopyTicks=0;
+  for(let i=0;i<frames.length*2;i++){
+   const frame=frames[i%frames.length];
+   await m.checkpoint(p.debugSymbols.frameStart);await m.resume(p.debugSymbols.frameStart);
+   const start=await tick(m);
+   await m.checkpoint(p.debugSymbols.frameReady);await m.resume(p.debugSymbols.frameReady);
+   const ready=await tick(m),copyTicks=ready-start;
+   await picture(m,frame,40,25,14);
+   if(i===0)origin=ready;
+   else{
+    const expected=Math.round(elapsedMs*60/1000);
+    maxCopyTicks=Math.max(maxCopyTicks,copyTicks);
+    const available=Math.round((elapsedMs+frame.durationMs)*60/1000)-expected;
+    assert.ok(copyTicks<=available,`Frame ${i}: drawing took ${copyTicks} ticks; budget ${available}`);
+    assert.ok(Math.abs(start-origin-expected)<=1,`Frame ${i}: drawing started late by ${start-origin-expected} ticks`);
+   }
+   elapsedMs+=frame.durationMs;
+  }
+  await m.checkpoint(p.debugSymbols.hold);await m.resume(p.debugSymbols.hold);
+  assert.ok(Math.abs((await tick(m))-origin-Math.round(elapsedMs*60/1000))<=1,'Two loops finish on their cumulative deadline');
+  await picture(m,frames.at(-1),40,25,14);
+  // The hold has shown the last picture for whole video frames, so the VIC-II output is settled (no half-drawn frame).
+  await pixels(m,frames.at(-1).cells,frames.at(-1).inks,0,40,25,6);
+  t.diagnostic(`Kaleidoscope ${layout}: ${frames.length} frames, longest draw ${maxCopyTicks}/60 s, PRG ${p.bytes.length} bytes`);
+  await stopAndReturn(m,p,before);
  });
 }

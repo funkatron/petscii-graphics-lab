@@ -228,8 +228,9 @@ Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md).
 
 - [x] Add Movement **Kaleidoscope**: the drawing scrolls in one segment and is mirrored with partner glyphs. Mirrors (Four-way, Left and right, Top and bottom) and eight directions.
 - [x] Share preview, GIF, frame ZIP, video and sampled-frame C64 PRG/D64; save `kaleidoLayout` and reject unknown values.
-- [ ] Procedural native player (per-row source offsets plus mirror lookup) so full 40 × 25 kaleidoscopes fit; the sampled player fits about 32 × 20. Measured 2026-12-17 (0.50.0): a dense 40 × 25, 2-second Kaleidoscope needs 42,230 of 38,911 bytes on the C64 even at 20 frames a second; the C128 (71%) and Plus/4 (70%) programs fit, and **Expanded memory → REU** plays it on the C64.
-- [ ] VICE PAL/NTSC and physical iPad review.
+- [x] Procedural native player (per-row source offsets plus mirror lookup) so full 40 × 25 kaleidoscopes fit. Done 2026-12-17 (0.51.0, `c64-kaleidoscope-player.js`): the same dense 40 × 25, 2-second Kaleidoscope that needed 42,230 bytes now takes 16,202 of 38,911 bytes at the editor's frame rate, with the slowest update at 60% of its time. The exporter uses it only when the standard player does not fit.
+- [x] VICE PAL/NTSC: the Kaleidoscope player passes 4 of 4 (Four-way and Left and right, 40 × 25, two loops, every cell, frame deadlines, VIC-II pixels, return to BASIC).
+- [ ] Physical C64 and iPad review.
 
 ### Page flip — implemented, device review pending
 
