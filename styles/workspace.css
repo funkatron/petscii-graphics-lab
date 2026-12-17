@@ -43,7 +43,11 @@ header .header-project{min-width:0;flex:0 1 auto}
 .strip-messages #stageHint{font-size:12px;color:var(--text-muted)}
 .strip-view .stage-canvas-view{flex:none;gap:var(--space-1)}
 /* Fit button: the zoom levels open as a short list under it. */
-.zoom-button{min-width:56px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+/* One fixed width for every zoom word, "Fit" to "300%", so the strip never shifts (layout stability). */
+.zoom-button{width:86px;min-width:86px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* Pictures for word keys (zoom, Rect style): small stroke icons before the word. */
+.key-icon{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.key-icon-filled{fill:currentColor}
 .zoom-popover{position:fixed;inset:auto;margin:0;padding:var(--space-1);min-width:112px}
 .zoom-popover:popover-open{display:grid;gap:2px}
 .zoom-popover .zoom-choice{justify-content:flex-start;width:100%;min-height:var(--control-h);padding:0 var(--space-3);font-variant-numeric:tabular-nums;background:transparent}
@@ -263,7 +267,8 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .tool-options{width:76px;height:var(--dock-key-height);display:flex}
 .dock-group.slot-empty{visibility:hidden}
 .rect-style{flex:1;justify-content:flex-end}
-.rect-style>button{width:100%;height:var(--control-h-pair);min-height:var(--control-h-pair);padding:0 4px!important;font-size:12px;font-weight:500;background:var(--bg-control)}
+.rect-style>button{width:100%;height:var(--control-h-pair);min-height:var(--control-h-pair);padding:0 4px!important;font-size:12px;font-weight:500;background:var(--bg-control);display:flex;align-items:center;justify-content:center;gap:4px}
+.rect-style .key-icon{width:14px;height:14px}
 #backgroundPopover{inset:auto;top:auto}
 
 /* Portrait: the rail becomes a row above the dock, and the inks take their own full-width row. */
@@ -305,6 +310,8 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
  .dock-group-options{margin-inline-start:0}
  .tool-options{width:50px}
  .rect-style>button{height:29px;min-height:29px;font-size:10px;padding:0!important}
+ /* The narrow options slot has room for the word only. */
+ .rect-style .key-icon{display:none}
  .dock-group-ink,.dock-group-luma{order:9;flex:1 0 100%;margin:0}
  .dock-group-ink .dock-label,.dock-group-luma .dock-label{display:none}
  .dock-separator-ink{display:none}
