@@ -354,8 +354,8 @@ Today **Settings and help → Interface theme** offers only **Match the machine*
 
 **Done when**
 
-- [ ] Inventory recorded, with screenshots at the three sizes in each of the four themes.
-- [ ] Spacing rule documented in `styles/README.md` and applied.
+- [x] Inventory recorded, with screenshots at the three sizes in each of the four themes. Done in 0.52.6: [design inventory](design-inventory.md); `scripts/design-inventory.cjs` remakes the 96 screenshots locally. Themes change colors only, never gaps or sizes. Trays, help keys and phone gaps are recorded follow-ups.
+- [x] Spacing rule documented in `styles/README.md` and applied. Done in 0.52.6: separate strip, rail and dock keys sit at least 8 px apart; joined groups 2 px. Short windows use 48 px rail keys so the rail still fits. `tests/target-spacing.spec.cjs` checks it in every theme.
 - [x] Every toggle shows its state visibly and to assistive technology, in every theme. Done in 0.52.2:
   - Toggles that turn one step lighter now also carry an accent bar along the bottom edge (Edward's choice, 17 December 2026).
   - The Background palette rings the current color again.
