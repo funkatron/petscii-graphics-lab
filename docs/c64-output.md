@@ -90,7 +90,7 @@ A physical 1541 cannot read a D64 file directly: it needs a compatible tool to w
 Since 0.46.0 the editor builds two REU players and keeps the one that needs fewer disk blocks. The readiness panel names it:
 
 - **Player: whole pictures** stores each different picture complete, as described above.
-- **Frame rate.** Since 0.48.0, when an animation does not fit at the editor's timing, the REU and C128 extra RAM downloads are tried at 30 frames a second and then at 20. This happens only when nothing else fits; the readiness panel then shows a line starting **Frame rate:**. Animations whose frames already last 50 ms or more are not changed by this.
+- **Frame rate.** Since 0.48.0 (and since 0.50.0 for the standard C64, C128 and Plus/4 programs too), when an animation does not fit at the editor's timing, the REU, C128 extra RAM and standard downloads are tried at 30 frames a second and then at 20. This happens only when nothing else fits; the readiness panel then shows a line starting **Frame rate:**. Animations whose frames already last 50 ms or more are not changed by this.
 - **Player: smaller frames** stores each frame's characters and colors either complete or as the changes from the frame before. It prepares the next frame in main memory while the current one is on screen, then shows it with the same DMA copy, so frames are never later than with whole pictures. It reads RUN/STOP only between frames, so stopping can take up to one frame.
 
 1. Attach the REU. In VICE, start `x64sc -reu -reusize 512` (any size the readiness panel names or larger), or turn on **Settings → Cartridge → RAM Expansion Module**.

@@ -228,7 +228,7 @@ const commands = {
     const format = flag('format') || 'prg';
     const mode = flag('mode') || 'still';
     const expandedMemory = flag('expanded-memory') || 'none';
-    const { machine, result, createD64Disk, moving, disk } = await nativeProgram(data, {
+    const { machine, result, createD64Disk, moving, disk, framesPerSecond } = await nativeProgram(data, {
       mode,
       settings: settingsFlag(),
       repetitions: Number(flag('repetitions') ?? 1),
@@ -252,7 +252,7 @@ const commands = {
     }
     const bytes = format === 'd64' ? createD64Disk(result.bytes, moving ? 'ANIMATION' : 'PICTURE') : result.bytes;
     writeOut(flag('out'), Buffer.from(bytes));
-    return { ok: true, out: flag('out'), machine, format, mode, frameCount: result.frameCount, bytes: bytes.length, readiness: 'ready' };
+    return { ok: true, out: flag('out'), machine, format, mode, frameCount: result.frameCount, bytes: bytes.length, framesPerSecond: framesPerSecond ?? 'editor timing', readiness: 'ready' };
   },
 };
 
