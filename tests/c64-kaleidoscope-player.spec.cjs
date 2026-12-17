@@ -3,44 +3,56 @@
 const {spawnSync} = require('node:child_process');
 const {test, expect, ui, loadProject, project, download} = require('./helpers.cjs');
 
-async function modules() {
-  // The frame times every download uses (pgl-shared mirrors the editor's export timing).
-  const [player, frames, mirror, shared] = await Promise.all([
-    import('../c64-kaleidoscope-player.js'),
-    import('../animation-frames.js'),
-    import('../glyph-mirror.js'),
-    import('../agents/petscii-preview/pgl-shared.mjs'),
-  ]);
-  return {...player, ...frames, ...mirror, glyphBits: shared.glyphBits, exportFrameTimes: shared.exportFrameTimes};
-}
-
-// Corners, half blocks and a letter (no partner), with blanks between, in every ink.
-function drawing(columns, rows) {
-  const glyphs = [233, 95, 105, 223, 78, 77, 160, 1];
-  return {
-    grid: Array.from({length: columns * rows}, (_, i) => (i % 5 === 0 ? '' : glyphs[(i * 7) % glyphs.length])),
-    inks: Array.from({length: columns * rows}, (_, i) => (i * 3) % 16),
-  };
-}
-
-async function build(m, {columns, rows, layout, direction, seconds = 2, tamper}) {
-  const mirrorTables = m.buildMirrorTables(m.glyphBits('c64'));
-  const {grid, inks} = drawing(columns, rows);
-  const source = {
-    W: columns, H: rows, grid, inks, mirrorTables, colors: {background: 6, ink: 14}, effect: 'kaleidoscope',
-    kaleidoLayout: layout, scrollDirection: direction, seconds, motionCycles: 1, colorEffect: 'none',
-    backgroundEffect: 'none', scale: 1, background: 'dark', events: [], base: grid, baseColors: inks, machine: 'c64',
-  };
-  const frames = m.exportFrameTimes(source).map((f) => ({...m.animationCells(f.index, source), durationMs: f.durationMs}));
-  if (tamper) tamper(frames);
-  const input = {columns, rows, background: 6, ink: 14, frames, repetitions: 1, kaleidoscope: {grid, inks, layout, mirrorTables}};
-  return {input, frames};
+// Built in the page, as the editor builds it: the modules are browser ES modules, and the partner tables
+// come from the published C64 glyph sheet (the same reading as pgl-shared.mjs glyphBits()).
+// `tamper` changes one ink in frame 3; `override` replaces fields of the player input.
+async function build(page, {columns, rows, layout, direction, seconds = 2, tamper = false, override = {}, mixed = false}) {
+  return page.evaluate(async ({columns, rows, layout, direction, seconds, tamper, override, mixed}) => {
+    const {createC64KaleidoscopeProgram, KaleidoscopeIneligible} = await import('./c64-kaleidoscope-player.js');
+    const {animationCells, animationCount, animationDelay} = await import('./animation-frames.js');
+    const {buildMirrorTables} = await import('./glyph-mirror.js');
+    const text = await (await fetch('./assets/c64-glyphs.svg')).text();
+    const bits = new Uint8Array(4096);
+    for (const [, bank, code, body] of text.matchAll(/<symbol id="c64-(\d)-(\d+)"[^>]*>([\s\S]*?)<\/symbol>/g)) {
+      for (const rect of body.matchAll(/<rect\s+x="(\d+)"\s+y="(\d+)"\s+width="(\d+)"\s+height="(\d+)"\s*\/>/g)) {
+        const [x, y, w, h] = rect.slice(1).map(Number);
+        for (let yy = y; yy < y + h; yy += 1) {
+          for (let xx = x; xx < x + w; xx += 1) bits[Number(bank) * 2048 + Number(code) * 8 + yy] |= 128 >> xx;
+        }
+      }
+    }
+    const mirrorTables = buildMirrorTables(bits);
+    // Corners, half blocks and a letter (no partner), with blanks between, in every ink.
+    const glyphs = [233, 95, 105, 223, 78, 77, 160, 1];
+    const grid = Array.from({length: columns * rows}, (_, i) => (i % 5 === 0 ? '' : glyphs[(i * 7) % glyphs.length]));
+    const inks = Array.from({length: columns * rows}, (_, i) => (i * 3) % 16);
+    const source = {
+      W: columns, H: rows, grid, inks, mirrorTables, colors: {background: 6, ink: 14}, effect: 'kaleidoscope',
+      kaleidoLayout: layout, scrollDirection: direction, seconds, motionCycles: 1, colorEffect: 'none',
+      backgroundEffect: 'none', scale: 1, background: 'dark', events: [], base: grid, baseColors: inks, machine: 'c64',
+    };
+    // Frame times rounded cumulatively to 10 ms, as the downloads round them.
+    let elapsed = 0;
+    const frames = Array.from({length: animationCount(source)}, (_, index) => {
+      const startMs = Math.round(elapsed / 10) * 10;
+      elapsed += animationDelay(index, source);
+      return {...animationCells(index, source), durationMs: Math.round(elapsed / 10) * 10 - startMs};
+    });
+    if (tamper) frames[3].inks[10] = (frames[3].inks[10] + 1) % 16;
+    const kaleidoscope = {grid: mixed ? grid.map((g, i) => (i === 1 ? 300 : g)) : grid, inks, layout, mirrorTables};
+    try {
+      const p = createC64KaleidoscopeProgram({columns, rows, background: 6, ink: 14, frames, repetitions: 1, kaleidoscope, ...override});
+      return {frames, program: {bytes: [...p.bytes], durationTicks: p.durationTicks, debugSymbols: p.debugSymbols, diagnostics: p.diagnostics}};
+    } catch (error) {
+      return {frames, refused: error instanceof KaleidoscopeIneligible, error: String(error)};
+    }
+  }, {columns, rows, layout, direction, seconds, tamper, override, mixed});
 }
 
 function run(program) {
   const result = spawnSync('python3', ['tests/c64-emulate.py'], {
     input: JSON.stringify({
-      prg: [...program.bytes], stopAfterTicks: program.durationTicks + 5, maxSteps: 60_000_000,
+      prg: program.bytes, stopAfterTicks: program.durationTicks + 5, maxSteps: 60_000_000,
       observe: {draw: program.debugSymbols.frameStart, ready: program.debugSymbols.frameReady},
     }),
     encoding: 'utf8', maxBuffer: 1 << 30,
@@ -81,14 +93,18 @@ function expectFramesInOrder(snapshots, frames, columns, rows) {
   expect(next, 'the last frame was shown').toBe(frames.length - 1);
 }
 
+test.beforeEach(async ({page}) => {
+  await page.goto('/');
+  await page.locator('.app[data-ready=true]').waitFor();
+});
+
 for (const [columns, rows, layout, direction] of [
   [40, 25, 'four', 'left'], [40, 25, 'four', 'down-right'], [40, 25, 'sides', 'right'], [40, 25, 'stack', 'up-left'],
   [39, 25, 'four', 'up'], [7, 5, 'four', 'down-left'], [1, 5, 'four', 'up'], [1, 1, 'four', 'left'],
 ]) {
-  test(`${columns} × ${rows} ${layout} ${direction}: every frame matches the editor, inside its drawing time`, async () => {
-    const m = await modules();
-    const {input, frames} = await build(m, {columns, rows, layout, direction});
-    const program = m.createC64KaleidoscopeProgram(input);
+  test(`${columns} × ${rows} ${layout} ${direction}: every frame matches the editor, inside its drawing time`, async ({page}) => {
+    const {frames, program, error} = await build(page, {columns, rows, layout, direction});
+    expect(error).toBeUndefined();
     expect(program.diagnostics.renderer).toBe('c64-kaleidoscope');
     expect(program.diagnostics.programBytes).toBeLessThanOrEqual(program.diagnostics.memoryLimit);
     const result = run(program);
@@ -102,33 +118,24 @@ for (const [columns, rows, layout, direction] of [
   });
 }
 
-test('a full-screen four-way Kaleidoscope fits the C64 in well under half its memory, at the editor\'s frame rate', async () => {
-  const m = await modules();
-  const {input, frames} = await build(m, {columns: 40, rows: 25, layout: 'four', direction: 'left'});
-  const program = m.createC64KaleidoscopeProgram(input);
+test('a full-screen four-way Kaleidoscope fits the C64 in well under half its memory, at the editor\'s frame rate', async ({page}) => {
+  const {frames, program} = await build(page, {columns: 40, rows: 25, layout: 'four', direction: 'left'});
   expect(frames.length).toBe(40);
   expect(program.diagnostics.programBytes).toBeLessThan(17000);
   expect(program.diagnostics.worstUpdateRatio).toBeLessThan(1);
 });
 
-test('the player refuses frames that are not shifted copies of the drawing, and other machines', async () => {
-  const m = await modules();
-  const {input} = await build(m, {columns: 8, rows: 6, layout: 'four', direction: 'left', tamper: (frames) => {
-    frames[3].inks[10] = (frames[3].inks[10] + 1) % 16;
-  }});
-  expect(() => m.createC64KaleidoscopeProgram(input)).toThrow(m.KaleidoscopeIneligible);
-  const clean = (await build(m, {columns: 8, rows: 6, layout: 'four', direction: 'left'})).input;
-  expect(() => m.createC64KaleidoscopeProgram({...clean, machine: 'c128'})).toThrow(m.KaleidoscopeIneligible);
-  const mixed = {...clean, kaleidoscope: {...clean.kaleidoscope, grid: clean.kaleidoscope.grid.map((g, i) => (i === 0 ? 300 : g))}};
-  expect(() => m.createC64KaleidoscopeProgram(mixed)).toThrow(m.KaleidoscopeIneligible);
+test('the player refuses frames that are not shifted copies, other machines, and the second character set', async ({page}) => {
+  const base = {columns: 8, rows: 6, layout: 'four', direction: 'left'};
+  expect((await build(page, base)).program).toBeTruthy();
+  expect((await build(page, {...base, tamper: true})).refused).toBe(true);
+  expect((await build(page, {...base, override: {machine: 'c128'}})).refused).toBe(true);
+  const mixed = await build(page, {...base, mixed: true});
+  expect(mixed.refused).toBe(true);
+  expect(mixed.error).toContain('one character set');
 });
 
 test.describe('in the editor', () => {
-  test.beforeEach(async ({page}) => {
-    await page.goto('/');
-    await page.locator('.app[data-ready=true]').waitFor();
-  });
-
   test('a full-screen C64 Kaleidoscope is ready at the editor\'s timing and downloads the Kaleidoscope player', async ({page}) => {
     const dense = Array.from({length: 1000}, (_, i) => (i * 7) % 128);
     await loadProject(page, project(dense, 40, 25, {machine: 'c64', animation: {
