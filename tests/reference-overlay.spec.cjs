@@ -1,11 +1,9 @@
-const fs=require('fs');
-const path=require('path');
 const {PNG}=require('pngjs');
 const {test,expect,ui,download,loadProject,project}=require('./helpers.cjs');
 
-const fixture=path.join(__dirname,'fixtures','reference-2x2.png');
-
-function writeFixture(){
+// A 16 × 16 black-and-white checkerboard, built in memory and handed straight to
+// the file input. Writing it into the source tree raced between parallel workers.
+function referenceImage(){
  const png=new PNG({width:16,height:16});
  for(let y=0;y<16;y++){
   for(let x=0;x<16;x++){
@@ -17,11 +15,9 @@ function writeFixture(){
    png.data[idx+3]=255;
   }
  }
- fs.mkdirSync(path.dirname(fixture),{recursive:true});
- fs.writeFileSync(fixture,PNG.sync.write(png));
+ return {name:'reference-2x2.png',mimeType:'image/png',buffer:PNG.sync.write(png)};
 }
-
-test.beforeAll(()=>writeFixture());
+const fixture=referenceImage();
 
 test.beforeEach(async({page})=>{
  await page.goto('/');
