@@ -44,7 +44,7 @@ test('a secondary pointer cannot finish a pending two-tap shape',async({page})=>
 });
 test('C64 preflight reports geometry before attempting a download',async({page})=>{
  await loadProject(page,project(Array(26).fill(160),1,26));await ui(page,'#c64Mode','selectOption','still');await expect(page.locator('#c64Readiness')).toContainText('Needs adjustment');await expect(page.locator('#c64Readiness')).toContainText('40 × 25');
- await loadProject(page,project([160]));await expect(page.locator('#c64Readiness')).toContainText('Ready');await expect(page.locator('#c64Readiness')).toContainText('program bytes');
+ await loadProject(page,project([160]));await expect(page.locator('#c64Readiness')).toContainText('Ready');await expect(page.locator('#c64Readiness')).toContainText('Program memory');
 });
 test('keyboard export navigation checks readiness and modal help remains operable',async({page})=>{
  await ui(page,'#downloadOpen');await page.locator('#export-tab-still').focus();await page.keyboard.press('End');await expect(page.locator('#c64Readiness')).toContainText('Ready');const help=page.getByRole('button',{name:'Help about c64 exports'});await help.click();await expect(page.locator('#downloadDialog #contextHelp')).toBeVisible();await expect(page.locator('#closeHelp')).toBeFocused();await page.locator('#closeHelp').click();await expect(help).toBeFocused();

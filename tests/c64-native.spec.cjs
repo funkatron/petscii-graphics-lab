@@ -19,7 +19,7 @@ test('native rows preserve all 96 full-screen wave/color samples at two seconds 
  expect(diagnostics.playerBytes+Object.values(diagnostics.streamBytes).reduce((a,b)=>a+b,0)).toBe(diagnostics.programBytes);
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','2');await page.locator('#c64Repeats').press('Tab');
  await expect(page.locator('#c64Readiness')).toContainText('Ready — exporter checks passed');
- await expect(page.locator('#c64Readiness')).toContainText(diagnostics.programBytes.toLocaleString()+' / ');
+ await expect(page.locator('#c64Readiness')).toContainText(diagnostics.programBytes.toLocaleString()+' of ');
  const before=await download(page,'#saveProject');await ui(page,'#c64Format','selectOption','prg');
  const exported=await download(page,'#exportC64');expect([...exported]).toEqual(bytes);
  await ui(page,'#c64Format','selectOption','d64');const disk=await download(page,'#exportC64');

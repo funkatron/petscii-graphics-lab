@@ -451,7 +451,8 @@ Owner rule (2026-12-16): play the whole animation at the smoothest rate the hard
 - CI: the browser jobs now unpack a checksummed py65 wheel onto `PYTHONPATH` using the Playwright image's own `python3`, instead of installing venv and pip with apt (Ubuntu mirror 404s failed those jobs on 2026-12-16).
 - Tests: `tests/frame-rate-rule.unit.mjs`, and "the frame rate is lowered only when…" in `tests/c64-reu.spec.cjs`.
 - Since 0.49.0 the Plus/4 memory expansion download uses it too, and there it also applies when frames change too much to draw in time.
-- Open: the standard C64, C128 and Plus/4 programs keep their own loop-duration remedies and do not use this rule yet.
+- Since 0.50.0 the standard C64, C128 (40 and 80 columns) and Plus/4 downloads and readiness checks use it as well (`analyzeStandard` and the download's `build` in `index.html`; `nativeProgram` in `pgl-shared.mjs`). A user's **Download despite timing warning** consent still builds at the editor's timing. The "Apply tested loop" suggestion is offered only when no lower rate fits. Tests: `tests/frame-rate-standard.spec.cjs`.
+- The readiness panel (`#c64Readiness`) is drawn by `renderReadiness` in `editor/readiness-panel.js` from a plain model: `status` (`ready`, `warning`, `blocked`, drawn as a mark plus the heading text), `facts` (label, value, optional `meter` drawn as a `<progress>` with its numbers in `aria-valuetext`), `player`, `limits`, `notices`, `issues`. `index.html` builds the model per player (`plus4ExtraModel`, `reuModel`, `c128Model`, and the standard branch in `check()`). `tests/readiness-panel.spec.cjs` covers the structure; the per-player specs assert fact labels and values.
 
 ### Smaller frames on C128 extra RAM (0.47.0)
 

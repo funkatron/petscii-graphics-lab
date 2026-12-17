@@ -122,6 +122,13 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   }
   // Expanded memory (REU, C128 extra RAM in 40 and 80 columns, Plus/4 256 KB expansion): the players, the multi-file disk
   // writer, the VDC frame mapping they share, and the emulators.
+  // The frame-rate rule is shared by every native download and readiness check.
+  if (changed(/^animation-frames\.js$/)) {
+    set.add('tests/frame-rate-standard.spec.cjs');
+  }
+  if (changed(/^editor\/readiness-panel\.js$/)) {
+    set.add('tests/readiness-panel.spec.cjs');
+  }
   if (changed(/^(c64-reu-export|c64-export|c64-player-asm|c128-vdc-export|plus4-export|plus4-extra-export)\.js$|^tests\/(c64|c128|plus4)-emulate\.py$/)) {
     set.add('tests/c64-reu.spec.cjs');
   }

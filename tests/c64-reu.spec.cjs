@@ -61,8 +61,8 @@ test('Expanded memory REU downloads a disk whose player shows the planned frames
  await expect(page.locator('#exportC64')).toHaveText('Download C64 REU disk (.d64)');
  await expect(page.locator('#c64Readiness')).toContainText('Ready — REU exporter checks passed');
  await expect(page.locator('#c64Readiness')).toContainText('needs at least a 128 KB REU');
- await expect(page.locator('#c64Readiness')).toContainText('/ 664 blocks');
- await expect(page.locator('#c64Readiness')).toContainText('Player:');
+ await expect(page.locator('#c64Readiness')).toContainText('of 664 blocks');
+ await expect(page.locator('#c64Readiness')).toContainText('Player');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
  expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-c64-reu-.*-'+W+'x'+H+'\\.d64$'));
  await expect(page.locator('#status')).toContainText('C64 REU disk:');await expect(page.locator('#status')).toContainText('REU bytes');
@@ -88,7 +88,7 @@ test('a color effect on a still drawing downloads the smaller-frames REU player,
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','0');await ui(page,'#c64Memory','selectOption','reu');
  const readiness=page.locator('#c64Readiness');
  await expect(readiness).toContainText('Ready — REU exporter checks passed');
- await expect(readiness).toContainText('Player: smaller frames');
+ await expect(readiness).toContainText('Smaller frames.');
  await expect(readiness).toContainText('1 glyph layout and');
  await expect(readiness).toContainText('bytes of changes');
  // It fits at the editor's timing, so the frame rate is not lowered and nothing says it was.
@@ -113,7 +113,7 @@ test('the frame rate is lowered only when the animation does not fit at the edit
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','0');await ui(page,'#c64Memory','selectOption','reu');
  const readiness=page.locator('#c64Readiness');
  await expect(readiness).toContainText('Ready — REU exporter checks passed');
- await expect(readiness).toContainText('120 frames');
+ await expect(readiness).toContainText(/Frames120(?!\d)/);
  await expect(readiness).toContainText('Frame rate: 30 frames a second, lower than in the editor. At the editor’s timing this animation does not fit on one disk.');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');await wait;
  await expect(page.locator('#status')).toContainText('120 frames at 30 frames a second');
@@ -151,7 +151,7 @@ test('Plus/4 256 KB expansion downloads a disk whose player shows the planned fr
  await expect(page.locator('#c64MemoryHelp')).toContainText('Needs a Hannes 256 KB memory expansion');
  const readiness=page.locator('#c64Readiness');
  await expect(readiness).toContainText('Ready — Plus/4 expansion exporter checks passed');
- await expect(readiness).toContainText('bytes of frames');await expect(readiness).toContainText('in 1 expansion bank, and draws straight from there');
+ await expect(readiness).toContainText('Frame data');await expect(readiness).toContainText('in 1 expansion bank, and draws straight from there');
  await expect(readiness).toContainText('Checked in the VICE emulator only');await expect(readiness).not.toContainText('Frame rate:');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
  expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-plus4-256k-.*-'+W+'x'+H+'\\.d64$'));
@@ -182,11 +182,11 @@ test('Plus/4 expansion: the frame rate is lowered only when the machine cannot d
  const dense=Array.from({length:40*25},(_,i)=>(i*7)%128),readiness=page.locator('#c64Readiness');
  await loadProject(page,project(dense,40,25,{machine:'plus4',animation:{effect:'scroll-x',motionCycles:1,seconds:4,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','plus4-hannes');
- await expect(readiness).toContainText('Ready — Plus/4 expansion exporter checks passed');await expect(readiness).toContainText('40 frames');await expect(readiness).not.toContainText('Frame rate:');
+ await expect(readiness).toContainText('Ready — Plus/4 expansion exporter checks passed');await expect(readiness).toContainText(/Frames40(?!\d)/);await expect(readiness).not.toContainText('Frame rate:');
  // Over one second the same frames would each last 25 ms, too short to draw. At 30 frames a second they fit, so 20 is not used.
  await loadProject(page,project(dense,40,25,{machine:'plus4',animation:{effect:'scroll-x',motionCycles:1,seconds:1,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','plus4-hannes');
- await expect(readiness).toContainText('30 frames ·');await expect(readiness).toContainText('Ready — Plus/4 expansion exporter checks passed');
+ await expect(readiness).toContainText(/Frames30(?!\d)/);await expect(readiness).toContainText('Ready — Plus/4 expansion exporter checks passed');
  await expect(readiness).toContainText('Frame rate: 30 frames a second, lower than in the editor. At the editor’s timing this animation does not fit in the expansion, or changes more than the Plus/4 can draw in time.');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');await wait;
  await expect(page.locator('#status')).toContainText('30 frames at 30 frames a second');
@@ -200,7 +200,7 @@ test('Expanded memory C128 extra RAM downloads a disk whose player shows the pla
  await expect(page.locator('#c64Format')).toHaveValue('d64');await expect(page.locator('#c64Format')).toBeDisabled();
  await expect(page.locator('#exportC64')).toHaveText('Download C128 extra RAM disk (.d64)');
  await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');
- await expect(page.locator('#c64Readiness')).toContainText('bytes in banks 0 and 1');await expect(page.locator('#c64Readiness')).toContainText('Player: whole pictures');
+ await expect(page.locator('#c64Readiness')).toContainText('Extra RAM');await expect(page.locator('#c64Readiness')).toContainText('Whole pictures.');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
  expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-c128-ram-.*-'+W+'x'+H+'\\.d64$'));
  await expect(page.locator('#status')).toContainText('C128 extra RAM disk:');
@@ -220,12 +220,12 @@ test('Expanded memory C128 extra RAM downloads a disk whose player shows the pla
  const dense=Array.from({length:40*25},(_,i)=>(i*7)%128);
  await loadProject(page,project(dense,40,25,{machine:'c128',animation:{effect:'scroll-x',motionCycles:2,seconds:8,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
- await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('40 glyph layouts and 1 color layout stored whole');await expect(page.locator('#c64Readiness')).toContainText('Player: smaller frames');await expect(page.locator('#c64Readiness')).toContainText('41,000 / 97,792 bytes in banks 0 and 1');
+ await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('40 glyph layouts and 1 color layout stored whole');await expect(page.locator('#c64Readiness')).toContainText('Smaller frames.');await expect(page.locator('#c64Readiness')).toContainText('41,000 of 97,792 bytes');
  // A color wave that does not line up with the scroll makes 78 different pictures with 78 different color layouts: too many for either player.
  // Its frames already last 100 ms, so no lower frame rate removes any. Wait for this case's own text; the panel still shows the last case until the check finishes.
  await loadProject(page,project(dense,40,25,{machine:'c128',cellColors:dense.map((_,i)=>i%16),animation:{effect:'scroll-x',colorEffect:'color-wave',motionCycles:2,colorCycles:3,seconds:8,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
- await expect(page.locator('#c64Readiness')).toContainText('Needs adjustment');await expect(page.locator('#c64Readiness')).toContainText('78 frames');await expect(page.locator('#c64Readiness')).toContainText('C128 extra RAM holds 96,000');await expect(page.locator('#c64Readiness')).not.toContainText('Frame rate:');
+ await expect(page.locator('#c64Readiness')).toContainText('Needs adjustment');await expect(page.locator('#c64Readiness')).toContainText(/Frames78(?!\d)/);await expect(page.locator('#c64Readiness')).toContainText('C128 extra RAM holds 96,000');await expect(page.locator('#c64Readiness')).not.toContainText('Frame rate:');
 });
 
 test('C128 80-col extra RAM downloads a disk whose player copies the planned frames to the VDC',async({page})=>{

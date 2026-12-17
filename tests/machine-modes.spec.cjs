@@ -264,15 +264,15 @@ test('download readiness shows host memory ceilings for Plus/4 and C128 80-col',
  await ui(page,'#workspaceMachine','selectOption','plus4');
  await ui(page,'#c64Mode','selectOption','still');
  await expect(panel).toContainText('Ready — exporter checks passed');
- await expect(panel).toContainText('Plus/4 ·');
- await expect(panel).toContainText('/ 60,671 program bytes');
+ await expect(panel).toContainText('Plus/4');
+ await expect(panel).toContainText('of 60,671 bytes');
  // Close the modal before Machine chrome — open dialog intercepts header clicks.
  await page.evaluate(()=>document.getElementById('downloadDialog').close());
  await ui(page,'#workspaceMachine','selectOption','c128-80');
  await ui(page,'#c64Mode','selectOption','still');
  await expect(panel).toContainText('Ready — exporter checks passed');
- await expect(panel).toContainText('C128 80-col ·');
- await expect(panel).toContainText('/ 58,109 program bytes');
+ await expect(panel).toContainText('C128 80-col');
+ await expect(panel).toContainText('of 58,109 bytes');
 });
 
 test('CRT cell shape stretches the editor canvas but leaves native PRG bytes unchanged',async({page})=>{

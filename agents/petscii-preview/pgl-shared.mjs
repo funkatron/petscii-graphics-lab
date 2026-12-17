@@ -291,29 +291,41 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
     return { machine: source.machine, result: { bytes: out.bytes, frameCount: out.diagnostics.frames, diagnostics: out.diagnostics, framesPerSecond }, disk: out.disk, moving };
   }
   if (expandedMemory !== 'none') throw Error(`Unsupported expanded memory: ${expandedMemory}`);
-  const needsGlyphBits = frames.some((frame) => frame.cells.some((glyph) => glyph > 255));
-  const bits = needsGlyphBits ? { glyphBits: glyphBits(glyphSheet(source.machine)) } : {};
-  const common = {
-    columns: source.W, rows: source.H, background: source.colors.background, ink: source.colors.ink,
-    frames, repetitions: reps, allowTimingOverrun: moving && allowTimingOverrun, ...bits,
+  // index.html $('exportC64').onclick: full frame rate first; 30 then 20 frames a second only if it cannot be built otherwise.
+  const modules = {
+    [MACHINE.PLUS4]: await load('plus4-export.js'),
+    [MACHINE.C128_80]: await load('c128-vdc-export.js'),
   };
-  let mod;
-  let result;
-  if (source.machine === MACHINE.PLUS4) {
-    mod = await load('plus4-export.js');
-    result = mod.createPlus4AdaptiveProgram(common);
-  } else if (source.machine === MACHINE.C128_80) {
-    mod = await load('c128-vdc-export.js');
-    result = mod.createC128VdcAdaptiveProgram(common);
-  } else {
-    mod = await load('c64-export.js');
-    const motionSource = needsGlyphBits ? null : motionSourceForExport(source);
-    const playback = needsGlyphBits ? {} : (await load('c64-playback.js')).c64PlaybackExtras(source, {moving});
-    result = mod.createC64AdaptiveProgram({
-      machine: source.machine, charset: 0, ...common, ...(motionSource ? { motionSource } : {}), ...playback,
-    });
-  }
-  return { machine: source.machine, result, createD64Disk: mod.createD64Disk, moving };
+  const c64Mod = await load('c64-export.js');
+  const playbackMod = await load('c64-playback.js');
+  const build = (from) => {
+    const planned = framesFor(from);
+    const needsGlyphBits = planned.some((frame) => frame.cells.some((glyph) => glyph > 255));
+    const bits = needsGlyphBits ? { glyphBits: glyphBits(glyphSheet(from.machine)) } : {};
+    const common = {
+      columns: from.W, rows: from.H, background: from.colors.background, ink: from.colors.ink,
+      frames: planned, repetitions: reps, allowTimingOverrun: moving && allowTimingOverrun, ...bits,
+    };
+    let mod;
+    let result;
+    if (from.machine === MACHINE.PLUS4) {
+      mod = modules[MACHINE.PLUS4];
+      result = mod.createPlus4AdaptiveProgram(common);
+    } else if (from.machine === MACHINE.C128_80) {
+      mod = modules[MACHINE.C128_80];
+      result = mod.createC128VdcAdaptiveProgram(common);
+    } else {
+      mod = c64Mod;
+      const motionSource = needsGlyphBits ? null : motionSourceForExport(from);
+      const playback = needsGlyphBits ? {} : playbackMod.c64PlaybackExtras(from, {moving});
+      result = mod.createC64AdaptiveProgram({
+        machine: from.machine, charset: 0, ...common, ...(motionSource ? { motionSource } : {}), ...playback,
+      });
+    }
+    return { ok: true, result, createD64Disk: mod.createD64Disk };
+  };
+  const { result, createD64Disk, framesPerSecond } = moving ? firstFrameRateThatFits(source, build) : { ...build(source), framesPerSecond: null };
+  return { machine: source.machine, result, createD64Disk, moving, framesPerSecond };
 }
 
 /** index.html motionSourceForExport(): procedural VIC playback for column-wave / FLD blinds. */
