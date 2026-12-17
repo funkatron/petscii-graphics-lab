@@ -22,9 +22,10 @@ export function uiThemeForMachine(machineId){
  return Object.prototype.hasOwnProperty.call(MACHINE_UI_THEMES,machineId)?MACHINE_UI_THEMES[machineId]:DEFAULT_UI_THEME;
 }
 
-// Interface theme preference 'machine' follows the machine; 'dark' always uses the dark neutral look.
+// Interface theme preference 'machine' follows the machine; any theme ID ('c64c', 'c128', 'plus4', 'dark')
+// is used as chosen, whatever the machine. Anything else follows the machine.
 export function uiThemeFor(machineId,interfaceTheme){
- return interfaceTheme==='dark'?'dark':uiThemeForMachine(machineId);
+ return isUiThemeId(interfaceTheme)?interfaceTheme:uiThemeForMachine(machineId);
 }
 
 export function isUiThemeId(id){

@@ -198,3 +198,41 @@ test('dark neutral interface theme overrides the machine look, keeps artwork and
  await ui(page,'#interfaceTheme','selectOption','machine');
  expect((await themeTokens(page)).theme).toBe('plus4');
 });
+
+test('a machine look can be chosen without changing the machine, and paints before modules load',async({page})=>{
+ page.on('dialog',dialog=>dialog.accept());
+ await page.goto('/');
+ await page.evaluate(()=>{localStorage.removeItem('petscii-workspace-prefs');localStorage.removeItem('petscii-graphics-project-v3')});
+ await page.reload();
+ await page.locator('.app[data-ready=true]').waitFor();
+ await page.locator('#canvas').click({position:{x:24,y:24}});
+ const before=await themeTokens(page);
+ await page.locator('#commandsButton').click();
+ // One row per look, in this order.
+ // Each row also holds a hidden "On" mark, so match the start of its text.
+ await expect(page.locator('#interfaceThemeChoices button')).toHaveText([/^Match the machine/,/^Commodore 64/,/^Commodore 128/,/^Plus\/4/,/^Dark neutral/]);
+ await page.locator('#interfaceTheme-choice-c128').click();
+ await expect(page.locator('#interfaceTheme-choice-c128')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#status')).toHaveText('Interface theme: Commodore 128');
+ const chosen=await themeTokens(page);
+ expect(chosen.theme).toBe('c128');
+ // The machine, its inks and the artwork stay as they were.
+ await expect(page.locator('html')).toHaveAttribute('data-machine','c64');
+ await expect(page.locator('#workspaceMachine-choice-c64')).toHaveAttribute('aria-pressed','true');
+ expect(chosen.artInk).toBe(before.artInk);
+ expect(chosen.artBg).toBe(before.artBg);
+ // Changing the machine keeps the chosen look.
+ await page.locator('#workspaceMachine-choice-plus4').click();
+ await expect(page.locator('html')).toHaveAttribute('data-machine','plus4');
+ expect((await themeTokens(page)).theme).toBe('c128');
+ // On reload the early script paints the chosen look before any module runs.
+ await page.route('**/ui-themes.js',()=>{});
+ await page.reload({waitUntil:'domcontentloaded'});
+ await expect(page.locator('html')).toHaveAttribute('data-ui-theme','c128');
+ await page.unroute('**/ui-themes.js');
+ await page.reload();
+ await page.locator('.app[data-ready=true]').waitFor();
+ expect((await themeTokens(page)).theme).toBe('c128');
+ await ui(page,'#interfaceTheme','selectOption','machine');
+ expect((await themeTokens(page)).theme).toBe('plus4');
+});

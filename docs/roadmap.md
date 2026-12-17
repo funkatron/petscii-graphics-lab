@@ -362,7 +362,7 @@ Today **Settings and help → Interface theme** offers only **Match the machine*
   - `tests/toggle-states.spec.cjs` checks every `aria-pressed` toggle in all four themes.
 - Decided 17 December 2026: build the theme picker without changing the machine, and give strip, rail and dock keys a picture and a word (Commands rows, tray tabs and dialog buttons stay text-only).
 - [ ] Icon decisions made and applied.
-- [ ] Theme-without-machine decided (built or declined).
+- [x] Theme-without-machine decided (built or declined). Built in 0.52.3: **Commands → Interface theme** offers Match the machine, Commodore 64, Commodore 128, Plus/4 and Dark neutral, saved as a device preference.
 - [ ] Regression checks pass for each theme in `chromium`, `chromium-ipad` and `chromium-ipad-portrait`.
 
 Already fixed: the Motion monitor's **Pause** key (0.40.0) now shows its pressed state.

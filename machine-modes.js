@@ -328,8 +328,11 @@ export function readWorkspacePrefs() {
   }
 }
 
-/** Interface theme choices: follow the machine's case colors, or the dark neutral look (decision D5). */
-export const INTERFACE_THEMES = Object.freeze(['machine', 'dark']);
+/**
+ * Interface theme choices: follow the machine's case colors, pick one machine's look without changing the
+ * machine (decided 17 December 2026), or the dark neutral look (decision D5). A device preference, never a project field.
+ */
+export const INTERFACE_THEMES = Object.freeze(['machine', 'c64c', 'c128', 'plus4', 'dark']);
 export function isInterfaceThemeId(id) {
   return INTERFACE_THEMES.includes(id);
 }
