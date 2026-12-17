@@ -158,6 +158,7 @@ const stageHint=await import('./editor/stage-hint.js');
 const brushKeys=await import('./editor/brush-keys.js');
 const toolIcons=await import('./editor/tool-icons.js');
 const downloadShellModule=await import('./editor/download-shell.js');
+const {initExportProgress,downloadReadyFile}=await import('./editor/export-progress.js');
 const commandSheetModule=await import('./editor/command-sheet.js');
 const motionChoicesModule=await import('./editor/motion-choices.js');
 const motionControls=await import('./editor/motion-controls.js');
@@ -1414,16 +1415,8 @@ function animationRaster({s,bits,cellAspect}){
 let animationExportTask=null;
 const animationDownloads={};
 const animationDownloadButtons={gif:'exportGif',video:'exportVideo',zip:'exportFrames',c64:'exportC64'};
-const exportProgressLabel={gif:'GIF',video:'video',zip:'PNG frames'};
-function exportProgressBars(){return [$('exportProgress'),$('stageExportProgress')]}
-function setExportProgressBars(percent,indeterminate){for(const bar of exportProgressBars()){if(!bar)continue;if(indeterminate){bar.removeAttribute('value');bar.classList.add('export-progress-indeterminate')}else{bar.classList.remove('export-progress-indeterminate');bar.max=100;bar.value=percent}}}
-function showExportProgress(show){$('exportProgressWrap').hidden=!show;$('stageExportProgressWrap').hidden=!show;if(!show){$('downloadStatus').textContent='';$('stageExportStatus').textContent='';setExportProgressBars(0,false)}}
-function mirrorExportProgress(text,current,total,indeterminate){$('downloadStatus').textContent=text;$('stageExportStatus').textContent=text;$('status').textContent=text;let percent=0;if(!indeterminate&&total>0)percent=Math.min(100,Math.round(current/total*100));setExportProgressBars(percent,indeterminate)}
-function beginExportProgress(kind){$('exportBadge').textContent='Working…';showExportProgress(true);const label=exportProgressLabel[kind]||'animation';mirrorExportProgress('Preparing '+label+'…',0,0,true)}
-function setExportFrameProgress(kind,current,total){const label=exportProgressLabel[kind]||'animation';mirrorExportProgress('Rendering '+label+': '+current+' / '+total,current,total,false)}
-function setExportPhase(message,indeterminate=true){mirrorExportProgress(message,0,0,indeterminate)}
-function endExportProgress(){showExportProgress(false)}
-function downloadReadyFile(file){const a=document.createElement('a');a.href=file.url;a.download=file.name;document.body.append(a);a.click();a.remove()}
+const exportProgress=initExportProgress({$});
+const {begin:beginExportProgress,frame:setExportFrameProgress,phase:setExportPhase,end:endExportProgress}=exportProgress;
 
 $('cancelAnimationExport').onclick=()=>{if(animationExportTask){animationExportTask.cancelled=true;$('cancelAnimationExport').disabled=true;Promise.resolve(animationExportTask.stop?.()).catch(()=>{});setExportPhase('Canceling animation export…')}};
 async function exportAnimation(kind){
