@@ -78,6 +78,10 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
  .project-identity{max-width:none;width:100%}
  header .header-project{flex:1 1 0}
  .project-subtitle .machine-short,.project-subtitle #dimensions{display:none}
+ /* With only the save mark left in the subtitle, keep it on the name's line instead of a line of its own. */
+ .project-identity{flex-direction:row;align-items:center!important;justify-content:flex-start!important;gap:6px}
+ .project-identity .project-name-label{flex:0 1 auto;min-width:0}
+ .project-identity .project-subtitle{flex:none}
  .strip-view{order:5;flex:1 0 100%}
  .strip-messages{order:-1}
 }
