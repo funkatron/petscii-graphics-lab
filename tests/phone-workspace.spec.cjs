@@ -45,3 +45,16 @@ test('short landscape gives idle space to artwork and shows selection actions wi
  await expect(page.locator('#selectionInfo')).toHaveText('2 × 2 selected');await expect(page.locator('#deselect')).toBeInViewport();expect((await canvas.boundingBox()).height).toBe(b.height);
  await ui(page,'#deselect');await ui(page,'#paint');await expect(page.locator('.selection-dock')).toBeHidden();await info.attach('compact-phone-landscape',{body:await page.screenshot(),contentType:'image/png'});
 });
+
+// On phones the subtitle shows only the save mark, so it sits on the project name's line rather than a line of its own.
+test('phone project key keeps the save checkmark on the name line, even for a long name',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await page.locator('#projectIdentity').click();
+ await page.locator('#projectFilename').fill('A very long project name that must truncate');
+ await page.locator('#commandSheetClose').click();
+ await expect(page.locator('#projectNameLabel')).toHaveText('A very long project name that must truncate');
+ const [name,mark,key]=await Promise.all(['#projectNameLabel','#saveMark','#projectIdentity'].map(s=>page.locator(s).boundingBox()));
+ expect(Math.abs((name.y+name.height/2)-(mark.y+mark.height/2))).toBeLessThan(4);
+ expect(mark.x).toBeGreaterThan(name.x+name.width-1);
+ expect(mark.x+mark.width).toBeLessThanOrEqual(key.x+key.width);
+});

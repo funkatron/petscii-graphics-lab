@@ -77,3 +77,31 @@ test('Line and Rect follow the brush keys',async({page})=>{
  await start();await setBrush(page,'both');await ui(page,'#tool-line');await drag(page,[0,0],[1,0]);
  p=await saved(page);expect(p.grid.slice(0,2)).toEqual([160,160]);expect(p.cellColors.slice(0,2)).toEqual([5,5]);
 });
+
+// Design system pass (17 December 2026): the strip and dock word keys get a picture too.
+test('the zoom and Rect style keys show a picture and a word, and the word is the name',async({page},testInfo)=>{
+ await page.locator('#tool-rectangle').click();
+ for(const [id,word] of [['#zoomButton','Fit'],['#rectOutline','Outline'],['#rectFilled','Filled']]){
+  const key=page.locator(id);
+  await expect(key).toHaveAccessibleName(id==='#zoomButton'?/Fit/:word);
+  await expect(key.locator('svg.key-icon')).toHaveAttribute('aria-hidden','true');
+ }
+ // The filled rectangle is drawn solid, the outline hollow.
+ await expect(page.locator('#rectFilled svg')).not.toHaveCSS('fill','none');
+ await expect(page.locator('#rectOutline svg')).toHaveCSS('fill','none');
+ await expect(page.locator('#zoomButton svg')).toBeVisible();
+ // The Rect style pictures show where the options slot is wide enough; the narrow phone slot keeps the word alone.
+ const wide=testInfo.project.name!=='chromium-ipad-portrait'||(page.viewportSize().width>600);
+ for(const id of ['#rectOutline','#rectFilled'])await expect(page.locator(id+' svg')).toBeVisible({visible:wide});
+});
+
+test('the zoom key keeps one width for every zoom word',async({page})=>{
+ const key=page.locator('#zoomButton');
+ const widthOf=async()=>Math.round((await key.boundingBox()).width);
+ const fit=await widthOf();
+ const values=await page.locator('#editorZoom option').evaluateAll(options=>options.map(o=>o.value));
+ for(const value of values){
+  await page.locator('#editorZoom').evaluate((select,v)=>{select.value=v;select.dispatchEvent(new Event('change',{bubbles:true}))},value);
+  expect(await widthOf(),'zoom key width at '+value).toBe(fit);
+ }
+});
