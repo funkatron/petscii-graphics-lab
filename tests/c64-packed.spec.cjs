@@ -92,9 +92,10 @@ test('C64 readiness keeps tested longer-loop remedies undoable when native rows 
  const {grid,cellColors}=artwork('detailed-fast');
  await loadProject(page,project(grid,40,24,{cellColors,animation:{effect:'wave',waveAmplitude:50,colorEffect:'color-wave',motionCycles:4,colorCycles:4,seconds:2,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');
- const panel=page.locator('#c64Readiness');await expect(panel).toContainText('Needs adjustment');
+ // At the editor's timing the native rows do not fit. The rule builds it at 20 frames a second, and a longer loop still restores the editor's frame rate.
+ const panel=page.locator('#c64Readiness');await expect(panel).toContainText('Ready — exporter checks passed');await expect(panel).toContainText('Frame rate: 20 frames a second');
  const fix=panel.getByRole('button',{name:'Apply tested 8-second loop'});await expect(fix).toBeVisible();
- await fix.click();await expect(panel).toContainText('Ready — exporter checks passed');
+ await fix.click();await expect(panel).toContainText('Ready — exporter checks passed');await expect(panel).not.toContainText('Frame rate:');
  expect((await download(page,'#exportC64')).length).toBeLessThan(25000);
  await ui(page,'#undo');await expect(page.locator('#animationSeconds')).toHaveValue('2');
 });
