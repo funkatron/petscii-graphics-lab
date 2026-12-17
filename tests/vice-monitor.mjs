@@ -5,7 +5,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 export class ViceMonitor {
  constructor(socket){
-  this.socket=socket;this.nextId=1;this.pending=new Map();this.buffer=Buffer.alloc(0);this.run=null;this.hits=[];this.checkpointHit=false;
+  this.socket=socket;this.nextId=1;this.pending=new Map();this.buffer=Buffer.alloc(0);this.run=null;this.hits=[];this.checkpointHit=false;this.running=false;
   socket.on('data',chunk=>{
    this.buffer=Buffer.concat([this.buffer,chunk]);
    while(this.buffer.length>=12){
@@ -14,9 +14,18 @@ export class ViceMonitor {
     const message={type:this.buffer[6],error:this.buffer[7],id:this.buffer.readUInt32LE(8),body:Buffer.from(this.buffer.subarray(12,12+size))};this.buffer=this.buffer.subarray(size+12);
     if(process.env.VICE_MONITOR_TRACE)console.error('VICE response',message.type.toString(16),message.id,message.body.subarray(0,10));
     const request=this.pending.get(message.id);
+    // Stopped (0x62) and resumed (0x63) events say whether the CPU runs. Setting a temporary checkpoint also
+    // runs it: VICE leaves the monitor right after (exit_mon in mon_breakpoint.c), before its resumed event.
+    if(message.id===this.resumesAfter){this.resumesAfter=undefined;this.running=true}
+    if(message.id===0xffffffff&&message.type===0x62)this.running=false;
+    if(message.id===0xffffffff&&message.type===0x63)this.running=true;
+    if(this.run&&message.id===this.run.commandId)this.run.commandHandled=true;
     if(request){this.pending.delete(message.id);clearTimeout(request.timer);if(message.error)request.reject(Error('VICE command failed: 0x'+message.error.toString(16)));else request.resolve(message)}
     else if(message.id===0xffffffff&&message.type===0x11&&message.body[4])this.checkpointHit=true;
-    else if(message.id===0xffffffff&&message.type===0x62&&this.checkpointHit){this.checkpointHit=false;const pc=message.body.readUInt16LE(0),run=this.run;if(run){this.run=null;clearTimeout(run.timer);if(pc!==run.address)run.reject(Error('Unexpected VICE breakpoint at $'+pc.toString(16)));else run.resolve(pc)}else this.hits.push(pc)}
+    else if(message.id===0xffffffff&&message.type===0x62&&this.checkpointHit){this.checkpointHit=false;const pc=message.body.readUInt16LE(0),run=this.run;if(run){this.run=null;clearTimeout(run.timer);if(pc!==run.address)run.reject(Error('Unexpected VICE breakpoint at $'+pc.toString(16)));
+     // A stop before VICE handled our run command means that command runs the CPU on again: the stop is lost.
+     else if(run.commandId!==undefined&&!run.commandHandled)run.reject(Error('VICE stopped at $'+pc.toString(16)+' before it handled the run command, so the stop would be lost'));
+     else run.resolve(pc)}else this.hits.push(pc)}
    }
   });
   socket.on('error',e=>this.fail(e));socket.on('close',()=>this.fail(Error('VICE monitor connection closed')));
@@ -38,9 +47,13 @@ export class ViceMonitor {
  resume(address,timeout=30000){
   if(this.run)throw Error('A VICE run is already pending');
   if(this.hits.length){const pc=this.hits.shift();if(pc!==address)return Promise.reject(Error('Unexpected queued VICE breakpoint'));return Promise.resolve(pc)}
-  return new Promise((resolve,reject)=>{const run={resolve,reject,address};run.timer=setTimeout(()=>{this.run=null;reject(Error('VICE did not reach breakpoint $'+address.toString(16)))},timeout);this.run=run;this.command(0xaa).catch(e=>this.fail(e))});
+  return new Promise((resolve,reject)=>{const run={resolve,reject,address};run.timer=setTimeout(()=>{this.run=null;reject(Error('VICE did not reach breakpoint $'+address.toString(16)))},timeout);this.run=run;
+   // Already running (after a temporary checkpoint): wait for the stop. A run command now could arrive after
+   // the CPU reached the checkpoint and run it on again.
+   if(this.running)return;
+   run.commandId=this.nextId;this.command(0xaa).catch(e=>this.fail(e))});
  }
- async checkpoint(address,{temporary=true,operation=4}={}){const body=Buffer.alloc(9);body.writeUInt16LE(address,0);body.writeUInt16LE(address,2);body.set([1,1,operation,Number(temporary),0],4);const r=await this.command(0x12,body);return r.body.readUInt32LE(0)}
+ async checkpoint(address,{temporary=true,operation=4}={}){const body=Buffer.alloc(9);body.writeUInt16LE(address,0);body.writeUInt16LE(address,2);body.set([1,1,operation,Number(temporary),0],4);if(temporary)this.resumesAfter=this.nextId;const r=await this.command(0x12,body);return r.body.readUInt32LE(0)}
  async memory(start,end,bank=0){const body=Buffer.alloc(8);body.writeUInt16LE(start,1);body.writeUInt16LE(end,3);body.writeUInt16LE(bank,6);const r=await this.command(1,body);return r.body.subarray(2)}
  async write(start,bytes,bank=0){const body=Buffer.alloc(8+bytes.length);body.writeUInt16LE(start,1);body.writeUInt16LE(start+bytes.length-1,3);body.writeUInt16LE(bank,6);body.set(bytes,8);await this.command(2,body)}
  async autostart(path){const name=Buffer.from(path);if(name.length>255)throw Error('VICE path is too long');await this.command(0xdd,Buffer.concat([Buffer.from([1,0,0,name.length]),name]))}

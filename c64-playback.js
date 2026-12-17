@@ -4,12 +4,14 @@ import {scrollDirection} from './animation-frames.js';
 import {backdropBandTable} from './c64-backdrop-bands.js';
 import {KALEIDOSCOPE_EFFECT} from './kaleidoscope.js';
 import {MACHINE} from './machine-modes.js';
+import {SCREEN_MELT_EFFECT} from './screen-melt.js';
 
 const SCROLL_EFFECTS = new Set(['scroll-x', 'scroll-y', 'scroll-diagonal']);
 
 /**
  * Fine scroll when Scroll is the only animation. Backdrop bands when a VIC field backdrop is playing.
- * Kaleidoscope source when Kaleidoscope is the only animation, for the C64 Kaleidoscope player.
+ * Kaleidoscope source when Kaleidoscope is the only animation, for the C64 Kaleidoscope player;
+ * likewise the Screen melt source for the C64 Screen melt player.
  * Plus/4 and VDC stay on their own exporters. Stills do not request either player.
  */
 export function c64PlaybackExtras(source, {moving = false} = {}) {
@@ -26,6 +28,9 @@ export function c64PlaybackExtras(source, {moving = false} = {}) {
     extras.kaleidoscope = {
       grid: source.grid, inks: source.inks, layout: source.kaleidoLayout ?? 'four', mirrorTables: source.mirrorTables,
     };
+  }
+  if (source.effect === SCREEN_MELT_EFFECT && color === 'none' && backdrop === 'none' && machine === MACHINE.C64) {
+    extras.melt = {grid: source.grid, inks: source.inks};
   }
   if (backdrop === 'field') extras.backdropBands = backdropBandTable(source);
   return extras;
