@@ -105,6 +105,8 @@ hex-color overrides for routine controls.
 | Editable text, number, dropdown, textarea | Recessed field with readable text | `--ui-field-bg`, `--ui-field-border`, `--ui-text` |
 | Ordinary button | Raised control with distinct border | `--ui-control-bg`, `--ui-control-border` |
 | Selected/pressed action | Depressed hardware key (accent fill) | `--key-active`, `--key-active-edge`, `--key-pressed-shadow`, `--text-on-accent` |
+| Toggle that is on (Glyph and Ink brush keys, tray pins, Favorite, Pause, Animation, Symmetry) | One step lighter fill, on-text color, and a 3 px bar along the bottom edge in the on-text color | `--bg-control-on`, `--text-on` |
+| Chosen color swatch | Black-and-white inset ring (Background palette) or accent ring (dock inks) | none |
 | Disabled control | Muted surface and readable subdued text | `--ui-field-disabled-bg`, `--ui-field-disabled-text` |
 | Keyboard focus | Visible high-contrast outline | `--ui-focus-border` |
 
@@ -112,6 +114,7 @@ hex-color overrides for routine controls.
 
 1. Preserve native semantics and accessible names. Text/number fields and selects should look editable; ordinary action buttons should look pressable. Color swatches in `.color-grid` are flush tiles (no gaps, borders, or raised chrome) so dense palettes stay compact; do not restyle them as ordinary keys. Do not style checkboxes, radio buttons, sliders, file inputs, or artwork pixels as ordinary text fields.
 2. Do not use pure-white input backgrounds to signal editability. Keep hover, focus, pressed, disabled, and progress states distinguishable without relying on color alone.
+   Every `aria-pressed` toggle must look different pressed and unpressed in every theme, and its on cue (the fill against its surroundings, or the bar against the fill) must reach 3:1. `tests/toggle-states.spec.cjs` checks both for all four themes. The lighter fill alone is under 3:1, which is why those toggles carry the bar.
 3. Use shared tokens rather than adding per-dialog color declarations. If a new control needs a distinct treatment, document why here and test it across the affected surfaces.
 4. Check iPad portrait, iPad landscape, and desktop screenshots, especially **Download artwork** before and during export. Automated browser checks do not replace real-device accessibility and touch checks.
 5. This is UI chrome only: never change C64 artwork, monitor pixels, or export colors through these tokens.

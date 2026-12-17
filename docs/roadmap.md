@@ -356,7 +356,11 @@ Today **Settings and help → Interface theme** offers only **Match the machine*
 
 - [ ] Inventory recorded, with screenshots at the three sizes in each of the four themes.
 - [ ] Spacing rule documented in `styles/README.md` and applied.
-- [ ] Every toggle shows its state visibly and to assistive technology, in every theme.
+- [x] Every toggle shows its state visibly and to assistive technology, in every theme. Done in 0.52.2:
+  - Toggles that turn one step lighter now also carry an accent bar along the bottom edge (Edward's choice, 17 December 2026).
+  - The Background palette rings the current color again.
+  - `tests/toggle-states.spec.cjs` checks every `aria-pressed` toggle in all four themes.
+- Decided 17 December 2026: build the theme picker without changing the machine, and give strip, rail and dock keys a picture and a word (Commands rows, tray tabs and dialog buttons stay text-only).
 - [ ] Icon decisions made and applied.
 - [ ] Theme-without-machine decided (built or declined).
 - [ ] Regression checks pass for each theme in `chromium`, `chromium-ipad` and `chromium-ipad-portrait`.

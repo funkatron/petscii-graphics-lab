@@ -233,6 +233,7 @@ const WEBKIT_SPECS = [
   'tests/motion-tabs.spec.cjs',
   'tests/touch-gestures.spec.cjs',
   'tests/zoom-choices.spec.cjs',
+  'tests/toggle-states.spec.cjs',
 ];
 // Browser jobs as {project, shard, total, files} entries (files '' = whole suite).
 // - Chromium desktop and Chromium at iPad sizes: every run; full mode uses 3 shards.
