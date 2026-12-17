@@ -69,3 +69,59 @@ test('closing the glyph tray while choosing a Replace glyph returns to the form'
   await expect(page.locator('#replaceGlyphForm')).toBeVisible();
   await expect(page.locator('#replaceGlyphFromLabel')).toHaveText('#160');
 });
+
+// Edward, 17 December 2026: From lists only the inks you can see, and starts on the brush ink.
+const visibleFromInks = page => page.locator('#replaceInkFromPalette button:visible').evaluateAll(buttons => buttons.map(b => Number(b.dataset.ink)));
+
+test('From ink lists only visible canvas inks and starts on the brush ink', async ({page}) => {
+  // Ink 7 sits under a space (screen code 32) and ink 9 under a bank-two space (288): neither shows.
+  await loadProject(page, project([160, 102, 32, 288, 160, ''], 6, 1, {cellColors: [1, 3, 7, 9, 3, 12]}));
+  await page.locator('#quickInkPalette button[data-ink="3"]').click();
+  await reveal(page, '#replaceInkFromPalette');
+  expect(await visibleFromInks(page)).toEqual([1, 3]);
+  await expect(page.locator('#replaceInkFromPalette button[data-ink="3"]')).toHaveAttribute('aria-pressed', 'true');
+  // To offers every ink and starts on the most-used other visible ink.
+  await expect(page.locator('#replaceInkToPalette button:visible')).toHaveCount(16);
+  await expect(page.locator('#replaceInkToPalette button[data-ink="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#replaceInkFromEmpty')).toBeHidden();
+  await ui(page, '#applyReplaceInk');
+  const saved = JSON.parse(await download(page, '#saveProject'));
+  expect(saved.cellColors).toEqual([1, 1, 7, 9, 1, 12]);
+});
+
+test('From ink falls back to the most-used ink and follows the selection', async ({page}) => {
+  await loadProject(page, project([160, 160, 160, 102], 4, 1, {cellColors: [4, 4, 4, 6]}));
+  await page.locator('#quickInkPalette button[data-ink="2"]').click();
+  await reveal(page, '#replaceInkFromPalette');
+  expect(await visibleFromInks(page)).toEqual([4, 6]);
+  await expect(page.locator('#replaceInkFromPalette button[data-ink="4"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  // Select only the last cell: From lists that cell's ink alone.
+  await ui(page, '#tool-select');
+  const canvas = page.locator('#canvas');
+  await canvas.focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
+  await expect(page.locator('#deselect')).toBeVisible();
+  await reveal(page, '#replaceInkFromPalette');
+  expect(await visibleFromInks(page)).toEqual([6]);
+  await expect(page.locator('#replaceInkFromPalette button[data-ink="6"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('an empty canvas says there is no ink to replace', async ({page}) => {
+  await loadProject(page, project(['', 32, ''], 3, 1, {cellColors: [1, 5, 1]}));
+  await reveal(page, '#replaceInkFromPalette');
+  await expect(page.locator('#replaceInkFromEmpty')).toBeVisible();
+  expect(await visibleFromInks(page)).toEqual([]);
+  await expect(page.locator('#applyReplaceInk')).toBeDisabled();
+});
+
+test('Plus/4 From ink lists only the used inks in a flowing grid', async ({page}) => {
+  page.on('dialog', dialog => dialog.accept());
+  await ui(page, '#workspaceMachine', 'selectOption', 'plus4');
+  await loadProject(page, project([160, 160, 102], 3, 1, {cellColors: [0, 50, 113]}));
+  await reveal(page, '#replaceInkFromPalette');
+  expect((await visibleFromInks(page)).sort((a, b) => a - b)).toEqual([0, 50, 113]);
+  await expect(page.locator('#replaceInkFromPalette')).not.toHaveClass(/ted-grid/);
+  await expect(page.locator('#replaceInkToPalette')).toHaveClass(/ted-grid/);
+});
