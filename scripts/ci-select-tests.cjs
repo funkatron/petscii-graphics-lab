@@ -201,6 +201,7 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
 const WEBKIT_SPECS = [
   'tests/layout.spec.cjs',
   'tests/design-tokens.spec.cjs',
+  'tests/target-spacing.spec.cjs',
   'tests/interaction.spec.cjs',
   'tests/canvas-view.spec.cjs',
   'tests/canvas-space.spec.cjs',

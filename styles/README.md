@@ -41,6 +41,23 @@ Each theme block sets the same token names, and every rule reads them. The names
 
 The sections below, from **Token layers** to **Visual directions**, describe the earlier names. A few remain at the top of `editor.css` as aliases that point at the design-system tokens; the keycap and bevel tokens are gone.
 
+### Spacing between targets
+
+Use this rule for every key in the top strip, the tool rail and the brush dock.
+
+| Targets | Gap | Token |
+| --- | --- | --- |
+| Separate targets (two tools, Zoom and Grid, the project key and its help) | at least 8 px | `--space-2` |
+| A deliberately joined group (Undo and Redo, Animation and Play, the ink grid, recent glyphs) | 2 px | — |
+
+Recorded exceptions, where room runs out:
+
+- Windows under 820 px tall use 48 px rail keys (still above the 44 px minimum), so every tool, Undo and Redo stays on screen.
+- Windows under 715 px tall drop the rail gap to 4 px (`--space-1`).
+- Phones in landscape (under 500 px tall) and very narrow phones (360 px wide or less) keep their 2 px grids.
+
+`tests/target-spacing.spec.cjs` checks the 8 px and 2 px gaps in every interface theme, and that the rail does not scroll.
+
 ### Token layers
 
 1. **Shared `--ui-*`:** panel, field, control, selected, focus, and disabled surfaces.
