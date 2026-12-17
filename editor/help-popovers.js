@@ -14,7 +14,7 @@ export function helpAnchorPlan(tagName) {
  * Create the shared help popover and the button helper.
  * Callers keep the words; this module keeps the popover, the close path, and the section wrapper.
  */
-export function initHelpPopovers({$}) {
+export function initHelpPopovers({$, frame}) {
   const help = document.createElement('section');
   help.id = 'contextHelp';
   help.className = 'context-help';
@@ -36,6 +36,17 @@ export function initHelpPopovers({$}) {
   }
 
   $('closeHelp').onclick = closeHelp;
+
+  // A tap anywhere outside the help closes it, as with every other pop-up. Its own ? buttons toggle it
+  // instead. Focus stays where the person tapped. A tap elsewhere in the picture frame only closes help.
+  document.addEventListener('pointerdown', (event) => {
+    if (!help.matches(':popover-open') || !(event.target instanceof Element)) return;
+    // The canvas has its own handler in index.html: it closes help, returns focus and swallows the tap.
+    if (help.contains(event.target) || event.target.closest('.help-trigger, .help-topic, #canvas')) return;
+    help.hidePopover();
+    if (helpButton) helpButton.setAttribute('aria-expanded', 'false');
+    if (frame?.contains(event.target)) { event.preventDefault(); event.stopPropagation(); }
+  }, true);
 
   /**
    * Add a help button to `anchor`. By default it is a small "?" named "Help about <title>".

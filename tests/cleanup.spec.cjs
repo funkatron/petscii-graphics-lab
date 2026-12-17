@@ -62,3 +62,13 @@ test('shared C64 analysis exposes independent memory and speed blockers without 
  const result=await page.evaluate(async()=>{const {createC64Program}=await import('./c64-export.js');const input={columns:40,rows:24,background:6,ink:14,frames:Array.from({length:40},(_,f)=>({cells:Array.from({length:960},(_,i)=>(i+f)%256),inks:Array.from({length:960},(_,i)=>(i+f)%16),durationMs:20}))};const d=createC64Program({...input,analyze:true}).diagnostics;let rejected=false;try{createC64Program(input)}catch{rejected=true}const small={columns:1,rows:1,background:6,ink:14,frames:[{cells:[160],inks:[14],durationMs:1000}]};return {d,rejected,unchanged:JSON.stringify([...createC64Program(small).bytes])===JSON.stringify([...createC64Program({...small,analyze:true}).bytes])}});
  expect(result.d.programBytes).toBeGreaterThan(result.d.memoryLimit);expect(result.d.worstUpdateRatio).toBeGreaterThan(1);expect(result.rejected).toBe(true);expect(result.unchanged).toBe(true);
 });
+test('a tap on another control closes help, and the control still works',async({page})=>{
+ const help=page.locator('#contextHelp');
+ await page.getByRole('button',{name:'Help about drawing tools'}).click();await expect(help).toBeVisible();
+ await page.locator('#erase').click();await expect(help).toBeHidden();
+ await expect(page.locator('#erase')).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:'Help about drawing tools'})).toHaveAttribute('aria-expanded','false');
+ // A tap inside the help does not count as outside.
+ await page.getByRole('button',{name:'Help about drawing tools'}).click();await expect(help).toBeVisible();
+ await help.locator('#contextHelpBody').click();await expect(help).toBeVisible();
+});

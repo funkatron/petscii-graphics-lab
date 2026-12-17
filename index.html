@@ -1991,7 +1991,7 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  $('tapPoints').onchange=()=>{tapEndpointsPref=$('tapPoints').checked;tapPoints=stageHint.effectiveTapPoints(drawingTool,tapEndpointsPref,false);writeWorkspacePrefs(prefsPayload());cancelToolDrag();redraw()};
  const originalPalette=updateToolPalette;updateToolPalette=function(){originalPalette();selectionBar.hidden=animationPreview||(!selection&&!toolDrag);for(const id of ['moveSelection','duplicateSelection','deleteSelection','deselect'])$(id).hidden=!selection;cancel.hidden=!toolDrag;placeSelectionBar();tapPoints=stageHint.effectiveTapPoints(drawingTool,tapEndpointsPref,tapPoints)};
  const originalPreview=toolPreview;toolPreview=function(p){originalPreview(p);updateToolPalette()};
- const helpPopovers=initHelpPopovers({$}),{helpFor,closeHelp,help}=helpPopovers;
+ const helpPopovers=initHelpPopovers({$,frame}),{helpFor,closeHelp,help}=helpPopovers;
  const control=(label)=>'<span class="help-control">'+label+'</span>';
  const key=(label)=>'<kbd class="help-key">'+label+'</kbd>';
  const bullet=(label,description)=>'<li><strong>'+label+':</strong> '+description+'</li>';
