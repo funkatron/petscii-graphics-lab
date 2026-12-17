@@ -362,10 +362,22 @@ Today **Settings and help → Interface theme** offers only **Match the machine*
   - `tests/toggle-states.spec.cjs` checks every `aria-pressed` toggle in all four themes.
 - Decided 17 December 2026: build the theme picker without changing the machine, and give strip, rail and dock keys a picture and a word (Commands rows, tray tabs and dialog buttons stay text-only).
 - [ ] Icon decisions made and applied.
-- [ ] Theme-without-machine decided (built or declined).
+- [x] Theme-without-machine decided (built or declined). Built in 0.52.3: **Commands → Interface theme** offers Match the machine, Commodore 64, Commodore 128, Plus/4 and Dark neutral, saved as a device preference.
 - [ ] Regression checks pass for each theme in `chromium`, `chromium-ipad` and `chromium-ipad-portrait`.
 
 Already fixed: the Motion monitor's **Pause** key (0.40.0) now shows its pressed state.
+
+## Project panel — proposed
+
+Requested by Edward on 17 December 2026.
+
+**Problem.** Tapping the project key in the top strip opens the whole **Commands** sheet at **Rename**. That shows many commands the person did not ask for.
+
+**Proposal.** Tapping the project key opens a small **Project** panel instead. It follows the design system and the existing anchored-panel pattern (like **Background** and the zoom list): it opens under the key, closes on an outside tap or Escape, and returns focus to the key.
+
+- [ ] Decide what the panel holds, at least the project name (editable), machine and canvas size, the save state, and the project actions now in **Commands → Project** (New, Open, Save, Download project). Keep one place per action: either move those rows here, or link to them.
+- [ ] Build it in the existing popover pattern; keep the key's fixed slot and accessible name.
+- [ ] Tests: opens from the key, rename applies, outside tap and Escape close it, focus returns, in all four themes and at the three sizes.
 
 ## Sidebar follow-up — in progress
 

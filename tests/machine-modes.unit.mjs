@@ -157,6 +157,10 @@ test('workspace prefs round-trip cellAspect with square default', () => {
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, tapEndpoints: true, interfaceTheme: 'dark'});
     assert.equal(readWorkspacePrefs().tapEndpoints, true);
     assert.equal(readWorkspacePrefs().interfaceTheme, 'dark');
+    for (const theme of ['c64c', 'c128', 'plus4']) {
+      writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, interfaceTheme: theme});
+      assert.equal(readWorkspacePrefs().interfaceTheme, theme);
+    }
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, interfaceTheme: 'neon'});
     assert.equal(readWorkspacePrefs().interfaceTheme, 'machine');
     assert.equal(readWorkspacePrefs().tapEndpoints, false);

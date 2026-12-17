@@ -567,7 +567,7 @@ Rules:
 - Download rows carry `data-download="tab:format"`; their click opens `#downloadDialog`, selects the tab and sets `#stillFormat`, `#animationFormat` or `#c64Format`. Closing the Download dialog returns focus to `#commandsButton`.
 - Replace glyph borrows the glyph tray: `pickReplaceGlyph()` closes the sheet; `chooseGlyph()`, or closing the tray, reopens it at `#replaceGlyphForm`.
 - **Tap endpoints** is a saved setting (`tapEndpoints`) read by `stageHint.effectiveTapPoints(tool, preference, current)`: on for Line, Rect and Select when set; the keyboard and Move/Duplicate still turn taps on for themselves.
-- **Interface theme** (`interfaceTheme`: `machine` or `dark`) maps through `uiThemeFor(machine, interfaceTheme)` in `ui-themes.js`; the early script in `<head>` applies `dark` before first paint.
+- **Interface theme** (`interfaceTheme`: `machine`, `c64c`, `c128`, `plus4` or `dark`; since 0.52.3) maps through `uiThemeFor(machine, interfaceTheme)` in `ui-themes.js`. Any theme ID is used as chosen, whatever the machine; `machine` and unknown values follow the machine. It is a device preference in `petscii-workspace-prefs`, never a project field. The early script in `<head>` applies any chosen theme before first paint (`tests/ui-theme.spec.cjs` blocks `ui-themes.js` to prove it).
 - **Help topics** lists `helpPopovers.topicButtons()`; `helpPopovers.onShow(title, fn)` appends notes kept elsewhere on the page whichever button opened the topic.
 
 `command-sheet.unit.mjs` covers the filter and shortcut; `command-sheet.spec.cjs` covers visibility at 1180 × 820, one place per command, choices, Canvas size Undo, the filter, Tap endpoints, Animation settings and Help topics.

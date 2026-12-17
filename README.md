@@ -61,7 +61,15 @@ Tap the project name in the top strip to go straight to **Rename**.
 
 Left-handed? Open **Commands** and tick **Left-handed layout** to move the rail to the right edge.
 
-Prefer a quieter look? **Commands → Interface theme → Dark neutral** uses graphite chrome on every machine. **Match the machine** brings back the machine's own colors. Neither changes your artwork.
+Prefer a different look? Open **Commands → Interface theme**:
+
+| Choice | Look |
+| --- | --- |
+| **Match the machine** | The current machine's own colors (the default) |
+| **Commodore 64**, **Commodore 128** or **Plus/4** | That machine's colors, whatever machine you draw for |
+| **Dark neutral** | Graphite chrome on every machine |
+
+The theme changes only the editor around the canvas. It never changes the machine, its inks, its glyphs or your artwork.
 
 | You want to… | Use |
 | --- | --- |

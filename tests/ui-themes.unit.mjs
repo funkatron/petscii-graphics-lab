@@ -72,3 +72,13 @@ test('the dark neutral interface theme overrides the machine look',()=>{
  assert.equal(uiThemeFor('c128','machine'),'c128');
  assert.equal(uiThemeFor('c64',undefined),'c64c');
 });
+
+test('a machine look can be chosen without changing the machine',()=>{
+ assert.equal(uiThemeFor('c64','c128'),'c128');
+ assert.equal(uiThemeFor('c64','plus4'),'plus4');
+ assert.equal(uiThemeFor('plus4','c64c'),'c64c');
+ assert.equal(uiThemeFor('c128-80','plus4'),'plus4');
+ // Unknown values follow the machine.
+ assert.equal(uiThemeFor('plus4','neon'),'plus4');
+ assert.equal(uiThemeFor('c128','toString'),'c128');
+});
