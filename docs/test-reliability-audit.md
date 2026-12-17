@@ -31,7 +31,7 @@ The existing independent pixel references, project round trips, Undo checks and 
 - [x] Replace six guessed waits in three animation control tests.
 - [x] Replace remaining guessed waits and add controlled-clock pause/stop stability checks; PR #37 passed all nine CI jobs.
 - [x] Review animation/layout thresholds; remove undocumented percentage and retain geometry/rounding checks.
-- [ ] Review serialization fixtures, shared helpers and order-dependent state.
+- [x] Review serialization fixtures, shared helpers and order-dependent state. Done 2026-12-17; see [Eighth pass](#eighth-pass-fixtures-helpers-and-order-2026-12-17).
 - [x] Confirm the timing and pause-stability changes in Chromium and both iPad WebKit CI projects (PR #37, run 142).
 - [x] Confirm fourth-pass sampling and composite synchronization in all three browsers; PR #38.
 
@@ -107,6 +107,22 @@ On shared download-helper failure, attach the selected action, status, open pane
 
 PR #41 passed all nine CI jobs for `bc6030c` in run 151. Repeated download/navigation coverage is validated. Timing waits, atomic samples, explicit import contracts, representative benchmark settings and layout-threshold review are complete for this audit pass. The historical download flake remains open: the added scenario is coverage, not a reproduction or confirmed fix. Investigate future failure attachments before changing product behavior or test assertions. No broad order-independence guarantee is claimed.
 
+
+## Eighth pass: fixtures, helpers and order (2026-12-17)
+
+This pass closes the last open checklist item. It looked for state that one test could leave behind for another.
+
+| Where state could leak | Finding |
+| --- | --- |
+| Browser storage (autosave, preferences) | None. Every test gets a fresh browser context, and no spec uses `storageState`, `newContext` or a persistent context. |
+| Module-level variables in spec files | None that change. No spec has a top-level `let`, or a top-level array, object, `Map` or `Set` that tests change. |
+| Shared helpers (`helpers.cjs`, `theme-helpers.cjs`, `c64-capacity-fixtures.cjs`, `video-utils.cjs`) | None. `project()` and `artwork()` build new objects on each call. `capacityPage()` routes only its own page. `decodeVideo()` writes to its own temporary folder and removes it. |
+| Serial or shared-page suites | None. No spec runs in serial mode. |
+| Files written during a run | **One fixed.** `reference-overlay.spec.cjs` rewrote the committed `tests/fixtures/reference-2x2.png` in `beforeAll`. Each worker ran it, so one worker could truncate the file while another was uploading it. The test now builds the PNG in memory and passes the bytes to `setInputFiles`, and the committed file is removed. The VICE suites write only to their own temporary folders. |
+
+No failure was traced to the reference-overlay race, so this is a fix of a possible cause, not of a recorded failure. After the change, the spec passed 18 of 18 runs (3 repeats on `chromium`, `chromium-ipad` and `chromium-ipad-portrait`).
+
+Not covered: Playwright cannot shuffle test order, so this pass is a source review, not a shuffled run. The historical download flake above is still open.
 
 ## C64 preview clock follow-up
 
