@@ -42,6 +42,27 @@ export const TOOL_ICONS = Object.freeze({
   redo: 'M15 6l4.5 4.5L15 15M19 10.5h-9a4.5 4.5 0 0 0 0 9h2',
 });
 
+/**
+ * Pictures for the other word keys in the strip and dock (design system pass, 17 December 2026).
+ * Each sits before the key's word; the word stays the accessible name.
+ */
+export const KEY_ICONS = Object.freeze({
+  // Magnifier: the canvas zoom key.
+  zoom: 'M10.5 16.5a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM15 15l5 5',
+  // Rectangle outline and filled rectangle: the Rect style keys.
+  rectOutline: 'M5 7h14v10H5z',
+  rectFilled: 'M5 7h14v10H5z',
+});
+const FILLED_KEY_ICONS = new Set(['rectFilled']);
+
+/** Decorative SVG for a strip or dock key. */
+export function keyIconSvg(id) {
+  const path = KEY_ICONS[id];
+  if (!path) throw new Error('Unknown key icon: ' + id);
+  const filled = FILLED_KEY_ICONS.has(id) ? ' key-icon-filled' : '';
+  return '<svg class="key-icon' + filled + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+}
+
 /** Decorative SVG for one tool; the button's word is its name. */
 export function toolIconSvg(id) {
   const path = TOOL_ICONS[id];
