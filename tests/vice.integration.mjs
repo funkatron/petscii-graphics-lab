@@ -74,6 +74,23 @@ async function stopAndReturn(m,p,before){
  const screen=await m.memory(0x400,0x7e7);
  assert.ok(screen.includes(Buffer.from([18,5,1,4,25,46])),'BASIC printed READY.');
 }
+// The last raster line of the artwork area (PAL and NTSC); the rest of each video frame is bottom border.
+const LAST_ARTWORK_LINE=250;
+/**
+ * Stop again at `address` (a loop that leaves the screen unchanged, such as the hold) once the beam is in the
+ * bottom border, so the whole picture in VICE's display capture comes from the video frame just drawn. Captured
+ * mid-frame, VICE 3.7 sometimes shows part of the last text row as background (seen only at raster line 209),
+ * although screen and color memory are correct. A temporary checkpoint would run before the condition is set,
+ * so this one is permanent and removed after the stop.
+ */
+async function stopInBottomBorder(m,address){
+ const number=await m.checkpoint(address,{temporary:false});
+ await m.condition(number,'RL > $'+LAST_ARTWORK_LINE.toString(16));
+ await m.resume(address);
+ await m.deleteCheckpoint(number);
+ const line=(await m.memory(0xd012,0xd012,3))[0]|(((await m.memory(0xd011,0xd011,3))[0]&128)<<1);
+ assert.ok(line>LAST_ARTWORK_LINE,'Stopped in the bottom border, at raster line '+line);
+}
 async function pixels(m,cells,inks,charset,columns,rows,background){
  const {body}=await m.command(0x84,Buffer.from([1,0]));
  const width=body.readUInt16LE(4),height=body.readUInt16LE(6),x=body.readUInt16LE(8),y=body.readUInt16LE(10);
@@ -96,6 +113,7 @@ for(const model of ['c64','ntsc'])for(const charset of [0,1]){
   const before=await load(m,dir,p,charset?'d64':'prg');
   await m.checkpoint(p.debugSymbols.hold);await m.resume(p.debugSymbols.hold);
   await picture(m,frame,16,16,14);assert.equal(await io(m,0xd018),charset?0x17:0x15);
+  await stopInBottomBorder(m,p.debugSymbols.hold);
   await pixels(m,frame.cells,frame.inks,charset,16,16,6);
   await stopAndReturn(m,p,before);
  });
@@ -253,6 +271,7 @@ for(const model of ['c64','ntsc'])for(const [layout,direction] of [['four','left
   assert.ok(Math.abs((await tick(m))-origin-Math.round(elapsedMs*60/1000))<=1,'Two loops finish on their cumulative deadline');
   await picture(m,frames.at(-1),40,25,14);
   // The hold has shown the last picture for whole video frames, so the VIC-II output is settled (no half-drawn frame).
+  await stopInBottomBorder(m,p.debugSymbols.hold);
   await pixels(m,frames.at(-1).cells,frames.at(-1).inks,0,40,25,6);
   t.diagnostic(`Kaleidoscope ${layout}: ${frames.length} frames, longest draw ${maxCopyTicks}/60 s, PRG ${p.bytes.length} bytes`);
   await stopAndReturn(m,p,before);
@@ -301,6 +320,7 @@ for(const model of ['c64','ntsc'])for(const [pattern,direction] of [['drips','do
   assert.ok(Math.abs((await tick(m))-origin-Math.round(elapsedMs*60/1000))<=1,'Two loops finish on their cumulative deadline');
   await picture(m,frames.at(-1),40,25,14,{blankInks:'any'});
   // The hold has shown the last picture for whole video frames, so the VIC-II output is settled.
+  await stopInBottomBorder(m,p.debugSymbols.hold);
   await pixels(m,frames.at(-1).cells,frames.at(-1).inks,0,40,25,6);
   t.diagnostic(`Screen melt ${pattern}: ${frames.length} frames, longest draw ${maxCopyTicks}/60 s, PRG ${p.bytes.length} bytes`);
   await stopAndReturn(m,p,before);

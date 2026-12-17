@@ -54,6 +54,9 @@ export class ViceMonitor {
    run.commandId=this.nextId;this.command(0xaa).catch(e=>this.fail(e))});
  }
  async checkpoint(address,{temporary=true,operation=4}={}){const body=Buffer.alloc(9);body.writeUInt16LE(address,0);body.writeUInt16LE(address,2);body.set([1,1,operation,Number(temporary),0],4);if(temporary)this.resumesAfter=this.nextId;const r=await this.command(0x12,body);return r.body.readUInt32LE(0)}
+ // Stop at checkpoint `number` only while `expression` holds, in VICE monitor syntax (e.g. 'RL > $fa').
+ async condition(number,expression){const text=Buffer.from(expression);const body=Buffer.alloc(5);body.writeUInt32LE(number,0);body[4]=text.length;await this.command(0x22,Buffer.concat([body,text]))}
+ async deleteCheckpoint(number){const body=Buffer.alloc(4);body.writeUInt32LE(number,0);await this.command(0x13,body)}
  async memory(start,end,bank=0){const body=Buffer.alloc(8);body.writeUInt16LE(start,1);body.writeUInt16LE(end,3);body.writeUInt16LE(bank,6);const r=await this.command(1,body);return r.body.subarray(2)}
  async write(start,bytes,bank=0){const body=Buffer.alloc(8+bytes.length);body.writeUInt16LE(start,1);body.writeUInt16LE(start+bytes.length-1,3);body.writeUInt16LE(bank,6);body.set(bytes,8);await this.command(2,body)}
  async autostart(path){const name=Buffer.from(path);if(name.length>255)throw Error('VICE path is too long');await this.command(0xdd,Buffer.concat([Buffer.from([1,0,0,name.length]),name]))}
