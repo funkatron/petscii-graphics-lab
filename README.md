@@ -595,6 +595,8 @@ Start with [AGENTS.md](AGENTS.md) for project rules and the [maintainer referenc
 
 Tests need Node.js/npm, Python 3 with the py65 CPU emulator, and FFmpeg with `ffprobe`. GitHub Actions uses Node.js 22.
 
+For every suite, including iPad WebKit, the drawing agent and the VICE emulator checks, follow [Set up the tests](docs/test-setup.md).
+
 Run from the repository directory:
 
 ```sh
@@ -620,6 +622,7 @@ Playwright tests desktop Chromium and Chromium at iPad landscape and portrait si
 
 - [C64 output guide](docs/c64-output.md): raw binary files and runnable still/animation programs.
 - [Maintainer reference](docs/maintainer-reference.md): implementation contracts and source references.
+- [Set up the tests](docs/test-setup.md): what to install and which command runs each check.
 - [Architecture overview](docs/architecture.md): module map and data flow.
 - [Physical device checklist](docs/physical-device-checklist.md): manual phone/iPad verification steps.
 - [UI review](docs/ui-review.md): layout decisions, implemented changes, and follow-ups.

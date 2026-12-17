@@ -176,7 +176,7 @@ See the [audit findings and remaining work](test-reliability-audit.md).
 - [x] Repair full-suite drift found in November 2026 (PRs #211, #212): stale assertions, a C64 lazy-loading race, and a 60 s per-test limit for iPad WebKit.
 - [ ] Review serialization fixtures, shared helpers and order-dependent state (open item in the [audit](test-reliability-audit.md)).
 - [x] Run the full suite on a schedule. Done in PR #247: `ci.yml` runs the full suite and the focused WebKit set every Monday (`17 9 * * 1`).
-- [ ] Document the local agent test setup: `py65` for 6502 checks, `pngjs` / `omggif` / `adm-zip` for export decoding, and Playwright WebKit for iPad projects.
+- [x] Document the local agent test setup: `py65` for 6502 checks, `pngjs` / `omggif` / `adm-zip` for export decoding, and Playwright WebKit for iPad projects. Done in [Set up the tests](test-setup.md), which also covers the drawing-agent and VICE checks.
 
 ## Phone UI — automated first pass released
 
