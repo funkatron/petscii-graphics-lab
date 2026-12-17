@@ -72,3 +72,15 @@ test('a tap on another control closes help, and the control still works',async({
  await page.getByRole('button',{name:'Help about drawing tools'}).click();await expect(help).toBeVisible();
  await help.locator('#contextHelpBody').click();await expect(help).toBeVisible();
 });
+test('open help never covers its own ? button, so tapping ? again closes it',async({page})=>{
+ const help=page.locator('#contextHelp');
+ const buttons=page.locator('.help-trigger:visible');const count=await buttons.count();expect(count).toBeGreaterThan(0);
+ for(let i=0;i<count;i++){
+  const button=buttons.nth(i);await button.click();await expect(help).toBeVisible();
+  const [b,h]=await Promise.all([button.boundingBox(),help.boundingBox()]);
+  const clear=h.y+h.height<=b.y||h.y>=b.y+b.height||h.x+h.width<=b.x||h.x>=b.x+b.width;
+  expect(clear,'help covers button '+i).toBe(true);
+  expect(h.y).toBeGreaterThanOrEqual(0);expect(h.y+h.height).toBeLessThanOrEqual(page.viewportSize().height);
+  await button.click();await expect(help).toBeHidden();
+ }
+});

@@ -10,6 +10,36 @@ export function helpAnchorPlan(tagName) {
   return 'heading';
 }
 
+const HELP_EDGE = 12;
+const HELP_GAP = 8;
+
+const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/** The shortest the panel may be squeezed to before it moves to the other side instead. */
+const HELP_MIN_HEIGHT = 240;
+
+/**
+ * Where the help panel goes so it never covers the ? button that opened it.
+ * Order: the bottom-right corner (the usual place); then the right edge just below or above the button,
+ * scrolling inside that space; then the bottom-left and top-left corners; and on a screen too small for
+ * any of those, above or below the button, whichever has more room. Returns pixels for left, top and max-height.
+ */
+export function helpPlacement(viewport, button, panel) {
+  const width = Math.min(panel.width, viewport.width - 2 * HELP_EDGE);
+  const height = Math.min(panel.height, viewport.height - 2 * HELP_EDGE);
+  const right = viewport.width - HELP_EDGE - width, bottom = viewport.height - HELP_EDGE - height;
+  const clear = (left, top, h) => !overlaps({left, top, right: left + width, bottom: top + h}, button);
+  if (clear(right, bottom, height)) return {left: right, top: bottom, maxHeight: height};
+  const below = viewport.height - button.bottom - HELP_GAP - HELP_EDGE, above = button.top - HELP_GAP - HELP_EDGE;
+  const enough = Math.min(height, HELP_MIN_HEIGHT);
+  const under = {left: right, top: button.bottom + HELP_GAP, maxHeight: Math.min(height, below)};
+  const over = {left: right, maxHeight: Math.min(height, above)};
+  over.top = button.top - HELP_GAP - over.maxHeight;
+  for (const side of below >= above ? [under, over] : [over, under]) if (side.maxHeight >= enough) return side;
+  for (const top of [bottom, HELP_EDGE]) if (clear(HELP_EDGE, top, height)) return {left: HELP_EDGE, top, maxHeight: height};
+  return below >= above ? under : over;
+}
+
 /**
  * Create the shared help popover and the button helper.
  * Callers keep the words; this module keeps the popover, the close path, and the section wrapper.
@@ -36,6 +66,20 @@ export function initHelpPopovers({$, frame}) {
   }
 
   $('closeHelp').onclick = closeHelp;
+
+  /** Move the open panel clear of its ? button; the stylesheet's corner is the starting size. */
+  function placeHelp() {
+    if (!helpButton || !help.matches(':popover-open')) return;
+    help.style.left = help.style.top = help.style.maxHeight = '';
+    help.style.inset = '';
+    const panel = help.getBoundingClientRect();
+    const place = helpPlacement({width: innerWidth, height: innerHeight}, helpButton.getBoundingClientRect(), {width: panel.width, height: help.scrollHeight + (panel.height - help.clientHeight)});
+    help.style.inset = 'auto';
+    help.style.left = place.left + 'px';
+    help.style.top = place.top + 'px';
+    help.style.maxHeight = place.maxHeight + 'px';
+  }
+  window.addEventListener('resize', placeHelp);
 
   // A tap anywhere outside the help closes it, as with every other pop-up. Its own ? buttons toggle it
   // instead. Focus stays where the person tapped. A tap elsewhere in the picture frame only closes help.
@@ -81,6 +125,7 @@ export function initHelpPopovers({$, frame}) {
         parent.append(help);
       }
       help.showPopover();
+      placeHelp();
       for (const extra of extras.get(title) ?? []) extra();
       button.setAttribute('aria-expanded', 'true');
       $('closeHelp').focus({preventScroll: true});
