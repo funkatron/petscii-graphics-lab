@@ -46,7 +46,7 @@ Resolved: project name is saved in v3 projects (`projectName`); whole-drawing ac
 
 ## Release and versioning
 
-- [ ] Show the UTC build timestamp and short Git SHA in the app (for example in the Project menu), tracked separately from `APP_VERSION` and file-format versions. Nothing records them today.
+- [x] Show the UTC build timestamp and short Git SHA in the app, tracked separately from `APP_VERSION` and file-format versions. Done: `build-info.js` is stamped by `.github/workflows/pages.yml` and shown beside the version (`build-stamp.js`).
 - [x] Keep `package.json` `version` equal to `APP_VERSION` (fixed in PR #214; it had stayed at 0.35.0 through 0.35.x).
 
 ## Current priorities
@@ -175,7 +175,7 @@ See the [audit findings and remaining work](test-reliability-audit.md).
 - [x] Fix iPad WebKit project-download helper flake (`#saveProject` hidden when Share is offered); see [test-reliability-audit.md](test-reliability-audit.md).
 - [x] Repair full-suite drift found in November 2026 (PRs #211, #212): stale assertions, a C64 lazy-loading race, and a 60 s per-test limit for iPad WebKit.
 - [ ] Review serialization fixtures, shared helpers and order-dependent state (open item in the [audit](test-reliability-audit.md)).
-- [ ] Run the full suite on a schedule (for example weekly on `main`). It is opt-in per PR, and recent drift went unnoticed for several releases.
+- [x] Run the full suite on a schedule. Done in PR #247: `ci.yml` runs the full suite and the focused WebKit set every Monday (`17 9 * * 1`).
 - [ ] Document the local agent test setup: `py65` for 6502 checks, `pngjs` / `omggif` / `adm-zip` for export decoding, and Playwright WebKit for iPad projects.
 
 ## Phone UI — automated first pass released
@@ -228,7 +228,7 @@ Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md).
 
 - [x] Add Movement **Kaleidoscope**: the drawing scrolls in one segment and is mirrored with partner glyphs. Mirrors (Four-way, Left and right, Top and bottom) and eight directions.
 - [x] Share preview, GIF, frame ZIP, video and sampled-frame C64 PRG/D64; save `kaleidoLayout` and reject unknown values.
-- [ ] Procedural native player (per-row source offsets plus mirror lookup) so full 40 × 25 kaleidoscopes fit; the sampled player fits about 32 × 20.
+- [ ] Procedural native player (per-row source offsets plus mirror lookup) so full 40 × 25 kaleidoscopes fit; the sampled player fits about 32 × 20. Measured 2026-12-17 (0.50.0): a dense 40 × 25, 2-second Kaleidoscope needs 42,230 of 38,911 bytes on the C64 even at 20 frames a second; the C128 (71%) and Plus/4 (70%) programs fit, and **Expanded memory → REU** plays it on the C64.
 - [ ] VICE PAL/NTSC and physical iPad review.
 
 ### Page flip — implemented, device review pending
@@ -497,8 +497,8 @@ Design: [Expanded memory: REU and C128 bank 1](expanded-memory.md). The owner as
 
 - [x] Smaller frames on the C64 REU (0.46.0): the editor stores only what changes between frames when that makes a smaller disk, at the same timing ([phase 6](expanded-memory.md#phase-6-in-progress-smaller-frames-at-full-frame-rate)). C128 extra RAM (40-column) followed in 0.47.0, and the 30/20 frames-a-second rule for the extra-memory downloads in 0.48.0. Open: the same rule for the standard programs, fuller player information in the Download dialog.
 - [x] Plus/4 memory expansion (0.49.0): **Expanded memory → Plus/4 256 KB expansion (Hannes)** stores the frames in the expansion's banks and plays them with the standard Plus/4 drawing code; VICE `xplus4` PAL and NTSC checks pass ([phase 7](expanded-memory.md#phase-7-built-0490-plus4-memory-expansions)). No physical board has been tried.
-- [ ] Investigate an optional REU-aware export/player mode for larger animations, with expansion detection, loading and DMA transfers into main memory.
-- [ ] When designing expansion-aware players, also consider **C128 bank 1** (`FRE(1)` ≈ 64,256) via MMU banking. The C128 boot banner’s **122,365** is bank 0 + bank 1; today’s linear `$1C01` player only budgets bank-0 `FRE(0)` (58,109). Bank-1/REU capacity is optional and must not replace standard bank-0 exports.
-- [ ] Validate capacity, timing, glyph/color accuracy and RUN/STOP behavior in VICE with REU emulation before physical-hardware testing.
-- [ ] Keep standard C64 / C128 bank-0 / Plus/4 exports available. Extra RAM does not automatically extend the current player or remove every playback-speed limit.
+- [x] Investigate an optional REU-aware export/player mode for larger animations, with expansion detection, loading and DMA transfers into main memory.
+- [x] When designing expansion-aware players, also consider **C128 bank 1** (`FRE(1)` ≈ 64,256) via MMU banking. The C128 boot banner’s **122,365** is bank 0 + bank 1; today’s linear `$1C01` player only budgets bank-0 `FRE(0)` (58,109). Bank-1/REU capacity is optional and must not replace standard bank-0 exports.
+- [x] Validate capacity, timing, glyph/color accuracy and RUN/STOP behavior in VICE with REU emulation before physical-hardware testing.
+- [x] Keep standard C64 / C128 bank-0 / Plus/4 exports available. Extra RAM does not automatically extend the current player or remove every playback-speed limit.
 - [ ] Optional case frame on PNG, SVG, GIF, and video: one export-cell thick, default off, square corners, using the editor highlight color. ZIP and PRG/D64 stay artwork pixels only. The editor bezel stays on-screen chrome.
