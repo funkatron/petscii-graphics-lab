@@ -17,7 +17,7 @@
  * Per frame the player keeps three offsets: forward column start, reversed column start and source row start.
  * Destination rows are fixed, so the row setup is unrolled and the copy loops patch their own operands.
  */
-import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from './c64-player-asm.js';
+import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies, emitPlaybackShell} from './c64-player-asm.js';
 import {mirrorGlyph} from './glyph-mirror.js';
 import {KALEIDO_LAYOUTS} from './kaleidoscope.js';
 import {MACHINE} from './machine-modes.js';
@@ -30,8 +30,6 @@ const BLANK = 32;
 const PAL_CYCLES_PER_JIFFY = 985248 / 60;
 // Badlines take about 1,000 of a frame's 19,656 cycles; budget against the rest.
 const CPU_SHARE = 0.95;
-const DISPLAY_REGISTERS = [0xdd00, 0xdd02, 0xd011, 0xd016, 0xd018, 0xd020, 0xd021, 0x00cc, 0x0288];
-const FULL_SCREEN_PASSES = [0x000, 0x100, 0x200, 0x2e8];
 
 /** Worst-case cycles of the parts of drawFrame, page crossings included. */
 export const KALEIDOSCOPE_CYCLES = {
@@ -150,97 +148,7 @@ function emitPlayer(asm, plan) {
   const {columns, rows, background, ink, charset, repetitions, frameCount, geo, offset, buffers} = plan;
   const lda = (value) => emit(0xa9, value & 255);
   const sta = (target) => abs(0x8d, target);
-
-  for (const address of DISPLAY_REGISTERS) {
-    abs(0xad, address);
-    emit(0x48);
-  }
-  emit(0xd8);
-  abs(0xad, 0xdd02);
-  emit(0x09, 3);
-  sta(0xdd02);
-  abs(0xad, 0xdd00);
-  emit(0x29, 3);
-  sta(0xdd00);
-  for (const [address, value] of [[0xd011, 0x1b], [0xd016, 8], [0xd018, charset ? 0x17 : 0x15],
-    [0xd020, background], [0xd021, background], [0xcc, 1], [0x0288, 4]]) {
-    lda(value);
-    sta(address);
-  }
-  // Blank the whole screen once; drawFrame then rewrites every cell of the artwork each frame.
-  emit(0xa2, 0);
-  label('blank');
-  lda(BLANK);
-  for (const page of FULL_SCREEN_PASSES) abs(0x9d, SCREEN + page);
-  lda(ink);
-  for (const page of FULL_SCREEN_PASSES) abs(0x9d, COLOR + page);
-  emit(0xe8);
-  branch(0xd0, 'blank');
-  lda(repetitions);
-  sta('remaining');
-  lda(0);
-  sta('started');
-  sta('frameIndex');
-  abs(0x4c, 'frame');
-
-  label('restart');
-  lda(0);
-  sta('frameIndex');
-  label('frame');
-  abs(0xae, 'frameIndex');
-  abs(0xbd, 'tickLo');
-  sta('delay');
-  abs(0xbd, 'tickHi');
-  sta('delayHigh');
-  abs(0x20, 'drawFrame');
-  label('frameReady');
-  abs(0xad, 'started');
-  branch(0xd0, 'wait');
-  abs(0xee, 'started');
-  emit(0xa5, 0xa2);
-  sta('lastTick');
-  label('wait');
-  abs(0x20, 0xffe1);
-  branch(0xd0, 'clock');
-  abs(0x4c, 'exit');
-  label('clock');
-  emit(0xa5, 0xa2);
-  abs(0xcd, 'lastTick');
-  branch(0xf0, 'wait');
-  abs(0xee, 'lastTick');
-  abs(0xad, 'delay');
-  branch(0xd0, 'decrement');
-  abs(0xce, 'delayHigh');
-  label('decrement');
-  abs(0xce, 'delay');
-  abs(0xad, 'delay');
-  abs(0x0d, 'delayHigh');
-  branch(0xd0, 'wait');
-  // Advance only after the wait, so the last frame of a loop is shown for its full time too.
-  abs(0xee, 'frameIndex');
-  abs(0xad, 'frameIndex');
-  emit(0xc9, frameCount & 255);
-  branch(0xf0, 'loopEnd');
-  abs(0x4c, 'frame');
-  label('loopEnd');
-  abs(0xad, 'remaining');
-  branch(0xd0, 'counted');
-  abs(0x4c, 'restart');
-  label('counted');
-  abs(0xce, 'remaining');
-  branch(0xf0, 'hold');
-  abs(0x4c, 'restart');
-  label('hold');
-  abs(0x20, 0xffe1);
-  branch(0xd0, 'hold');
-  label('exit');
-  for (const address of [...DISPLAY_REGISTERS].reverse()) {
-    emit(0x68);
-    sta(address);
-  }
-  lda(147);
-  abs(0x20, 0xffd2);
-  emit(0x60);
+  emitPlaybackShell(asm, {background, ink, charset, repetitions, frameCount});
 
   // A copy loop over one half of a row: top row only, or the top row and its mirrored bottom row together.
   // Each `lda`/`sta` operand is patched before the call (names: loop + slot).
@@ -317,7 +225,7 @@ function emitPlayer(asm, plan) {
     if (geo.mirrorY) copyLoop('rightPair', geo.segW, columns, ['A', 'B', 'C', 'D']);
   }
 
-  for (const name of ['remaining', 'started', 'frameIndex', 'delay', 'delayHigh', 'lastTick', 'forward', 'reversed', 'rowStart']) {
+  for (const name of ['forward', 'reversed', 'rowStart']) {
     label(name);
     emit(0);
   }

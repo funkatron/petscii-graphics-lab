@@ -261,7 +261,7 @@ Scope and acceptance: [diagonal wave / wipe prep](diagonal-wave-wipe-prep.md).
 - [x] Share preview, GIF, frame ZIP, video and sampled-frame C64 PRG/D64; save `meltPattern` with the project and reject unknown values.
 - [x] Unit checks for loop closure, whole-column motion, gravity, direction mirroring and sampling; Chromium browser checks for controls, export parity, persistence and rejection.
 - [ ] iPad WebKit run in CI; physical iPad readability; VICE PAL/NTSC spot-check of a melt PRG.
-- [ ] Optional procedural native player (per-column offsets with clipping) so dense full-screen melts fit a 2-second loop.
+- [x] Optional procedural native player (per-column offsets with clipping) so dense full-screen melts fit a 2-second loop. Done 2026-12-17 (0.52.0, `c64-melt-player.js`): a 40 × 25 melt of varied glyphs and inks that needed 201% of its time at 2 seconds now takes 20,294 bytes at 34%; used only when the standard player does not fit. VICE PAL/NTSC 4 of 4.
 
 ### Bonfire — implementation, validation pending
 

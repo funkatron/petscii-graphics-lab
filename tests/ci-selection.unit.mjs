@@ -146,6 +146,7 @@ const ENGINE_NEUTRAL_SPECS=[
   'tests/c64-centering.spec.cjs',
   'tests/c64-decoder.spec.cjs',
   'tests/c64-kaleidoscope-player.spec.cjs',
+  'tests/c64-melt-player.spec.cjs',
   'tests/c64-native.spec.cjs',
   'tests/c64-only.spec.cjs',
   'tests/c64-packed.spec.cjs',

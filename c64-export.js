@@ -3,6 +3,7 @@ import {createC64ProceduralVicProgram,proceduralVicEligible} from './c64-procedu
 import {createFineScrollProgram} from './c64-fine-scroll.js';
 import {createBackdropBandProgram} from './c64-backdrop-bands.js';
 import {createC64KaleidoscopeProgram,KaleidoscopeIneligible} from './c64-kaleidoscope-player.js';
+import {createC64MeltProgram,MeltIneligible} from './c64-melt-player.js';
 import {basicSysStub} from './c64-player-asm.js';
 import {MACHINE} from './machine-modes.js';
 
@@ -166,6 +167,11 @@ export function createC64AdaptiveProgram(input){
  if(input.kaleidoscope&&!fits(result)){
   try{const kaleidoscope=createC64KaleidoscopeProgram(input);if(fits(kaleidoscope))return kaleidoscope}
   catch(error){if(!(error instanceof KaleidoscopeIneligible))throw error}
+ }
+ // Screen melt: the same rule. It copies each stored column at its own offset per frame.
+ if(input.melt&&!fits(result)){
+  try{const melt=createC64MeltProgram(input);if(fits(melt))return melt}
+  catch(error){if(!(error instanceof MeltIneligible))throw error}
  }
  if(input.motionSource&&proceduralVicEligible(input.motionSource)&&input.frames?.length&&input.glyphBits===undefined){
   const procedural=createC64ProceduralVicProgram({...input,analyze:true});

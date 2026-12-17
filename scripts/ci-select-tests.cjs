@@ -26,6 +26,7 @@ const PY65_SPECS = new Set([
   'tests/c64-decoder.spec.cjs',
   'tests/c64-native.spec.cjs',
   'tests/c64-kaleidoscope-player.spec.cjs',
+  'tests/c64-melt-player.spec.cjs',
   'tests/c64-packed.spec.cjs',
   'tests/c64-paired.spec.cjs',
   'tests/c64-procedural-playback.spec.cjs',
@@ -128,8 +129,12 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/frame-rate-standard.spec.cjs');
   }
   // The Kaleidoscope player, and the exporter and playback inputs that choose and feed it.
-  if (changed(/^(c64-kaleidoscope-player|c64-export|c64-playback|kaleidoscope|glyph-mirror)\.js$|^tests\/c64-emulate\.py$/)) {
+  if (changed(/^(c64-kaleidoscope-player|c64-export|c64-playback|c64-player-asm|kaleidoscope|glyph-mirror)\.js$|^tests\/c64-emulate\.py$/)) {
     set.add('tests/c64-kaleidoscope-player.spec.cjs');
+  }
+  // The Screen melt player shares the player shell in c64-player-asm.js with the Kaleidoscope player.
+  if (changed(/^(c64-melt-player|c64-export|c64-playback|c64-player-asm|screen-melt)\.js$|^tests\/c64-emulate\.py$/)) {
+    set.add('tests/c64-melt-player.spec.cjs');
   }
   if (changed(/^editor\/readiness-panel\.js$/)) {
     set.add('tests/readiness-panel.spec.cjs');

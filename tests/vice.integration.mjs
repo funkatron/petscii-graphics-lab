@@ -13,6 +13,7 @@ const {compileProceduralVicProgram,proceduralFramePicture}=await import(new URL(
 const {animationCount}=await import(new URL('../animation-frames.js',import.meta.url));
 const {COLUMN_WAVE_EFFECT,FLD_BLINDS_EFFECT}=await import(new URL('../project-validation.js',import.meta.url));
 const {createC64KaleidoscopeProgram}=await import(new URL('../c64-kaleidoscope-player.js',import.meta.url));
+const {createC64MeltProgram}=await import(new URL('../c64-melt-player.js',import.meta.url));
 const {animationCells,animationDelay}=await import(new URL('../animation-frames.js',import.meta.url));
 const {buildMirrorTables}=await import(new URL('../glyph-mirror.js',import.meta.url));
 const executable=process.env.VICE_EXECUTABLE;
@@ -40,11 +41,12 @@ async function resource(m,name){const text=Buffer.from(name);const {body}=await 
 async function tick(m){const b=await m.memory(0xa0,0xa2);return b[0]*65536+b[1]*256+b[2]}
 async function io(m,address){const value=(await m.memory(address,address,3))[0];return address===0xd011?value&127:value}
 async function registers(m){return Promise.all(displayRegisters.map(a=>io(m,a)))}
-async function picture(m,frame,columns,rows,ink){
- const screen=Buffer.alloc(1000,32),colors=Buffer.alloc(1000,ink);
- for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){const i=y*columns+x,d=(Math.floor((25-rows)/2)+y)*40+Math.floor((40-columns)/2)+x;screen[d]=frame.cells[i]===''?32:frame.cells[i];colors[d]=frame.inks[i]}
+// With blankInks 'any', the ink under a blank artwork cell (screen code 32, which shows only the background) is not compared.
+async function picture(m,frame,columns,rows,ink,{blankInks='exact'}={}){
+ const screen=Buffer.alloc(1000,32),colors=Buffer.alloc(1000,ink),actual=(await m.memory(0xd800,0xdbe7,3)).map(v=>v&15);
+ for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){const i=y*columns+x,d=(Math.floor((25-rows)/2)+y)*40+Math.floor((40-columns)/2)+x;screen[d]=frame.cells[i]===''?32:frame.cells[i];colors[d]=blankInks==='any'&&screen[d]===32?actual[d]:frame.inks[i]}
  assert.deepEqual(await m.memory(0x400,0x7e7),screen,'All 1000 screen codes');
- assert.deepEqual((await m.memory(0xd800,0xdbe7,3)).map(v=>v&15),colors,'All 1000 color cells');
+ assert.deepEqual(actual,colors,'All 1000 color cells');
  assert.deepEqual(await m.memory(0x7e8,0x7ff),m.spriteTail,'Sprite pointers preserved');
  assert.deepEqual((await m.memory(0xdbe8,0xdbff,3)).map(v=>v&15),m.colorTail,'Color writes stop after 1000 cells');
 }
@@ -72,6 +74,23 @@ async function stopAndReturn(m,p,before){
  const screen=await m.memory(0x400,0x7e7);
  assert.ok(screen.includes(Buffer.from([18,5,1,4,25,46])),'BASIC printed READY.');
 }
+// The last raster line of the artwork area (PAL and NTSC); the rest of each video frame is bottom border.
+const LAST_ARTWORK_LINE=250;
+/**
+ * Stop again at `address` (a loop that leaves the screen unchanged, such as the hold) once the beam is in the
+ * bottom border, so the whole picture in VICE's display capture comes from the video frame just drawn. Captured
+ * mid-frame, VICE 3.7 sometimes shows part of the last text row as background (seen only at raster line 209),
+ * although screen and color memory are correct. A temporary checkpoint would run before the condition is set,
+ * so this one is permanent and removed after the stop.
+ */
+async function stopInBottomBorder(m,address){
+ const number=await m.checkpoint(address,{temporary:false});
+ await m.condition(number,'RL > $'+LAST_ARTWORK_LINE.toString(16));
+ await m.resume(address);
+ await m.deleteCheckpoint(number);
+ const line=(await m.memory(0xd012,0xd012,3))[0]|(((await m.memory(0xd011,0xd011,3))[0]&128)<<1);
+ assert.ok(line>LAST_ARTWORK_LINE,'Stopped in the bottom border, at raster line '+line);
+}
 async function pixels(m,cells,inks,charset,columns,rows,background){
  const {body}=await m.command(0x84,Buffer.from([1,0]));
  const width=body.readUInt16LE(4),height=body.readUInt16LE(6),x=body.readUInt16LE(8),y=body.readUInt16LE(10);
@@ -94,6 +113,7 @@ for(const model of ['c64','ntsc'])for(const charset of [0,1]){
   const before=await load(m,dir,p,charset?'d64':'prg');
   await m.checkpoint(p.debugSymbols.hold);await m.resume(p.debugSymbols.hold);
   await picture(m,frame,16,16,14);assert.equal(await io(m,0xd018),charset?0x17:0x15);
+  await stopInBottomBorder(m,p.debugSymbols.hold);
   await pixels(m,frame.cells,frame.inks,charset,16,16,6);
   await stopAndReturn(m,p,before);
  });
@@ -251,8 +271,58 @@ for(const model of ['c64','ntsc'])for(const [layout,direction] of [['four','left
   assert.ok(Math.abs((await tick(m))-origin-Math.round(elapsedMs*60/1000))<=1,'Two loops finish on their cumulative deadline');
   await picture(m,frames.at(-1),40,25,14);
   // The hold has shown the last picture for whole video frames, so the VIC-II output is settled (no half-drawn frame).
+  await stopInBottomBorder(m,p.debugSymbols.hold);
   await pixels(m,frames.at(-1).cells,frames.at(-1).inks,0,40,25,6);
   t.diagnostic(`Kaleidoscope ${layout}: ${frames.length} frames, longest draw ${maxCopyTicks}/60 s, PRG ${p.bytes.length} bytes`);
+  await stopAndReturn(m,p,before);
+ });
+}
+// Screen melt player (c64-melt-player.js): random glyphs and inks, which the standard players cannot draw in time at 2 seconds.
+function meltFixture(meltPattern,scrollDirection){
+ const grid=Array.from({length:1000},(_,i)=>((i*2654435761)>>>7)%256);
+ const inks=Array.from({length:1000},(_,i)=>((i*40503)>>>3)%16);
+ const source={W:40,H:25,grid,inks,colors:{background:6,ink:14},effect:'screen-melt',meltPattern,scrollDirection,waveAmplitude:100,
+  seconds:2,motionCycles:1,colorEffect:'none',backgroundEffect:'none',scale:1,background:'dark',events:[],base:grid,baseColors:inks,machine:'c64'};
+ let elapsed=0;
+ const frames=Array.from({length:animationCount(source)},(_,index)=>{
+  const startMs=Math.round(elapsed/10)*10;elapsed+=animationDelay(index,source);
+  return {...animationCells(index,source),durationMs:Math.round(elapsed/10)*10-startMs};
+ });
+ return {frames,melt:{grid,inks}};
+}
+for(const model of ['c64','ntsc'])for(const [pattern,direction] of [['drips','down'],['sweep','up']]){
+ test(`${model}: Screen melt ${pattern} ${direction} 40 × 25, two loops on time, VIC-II pixels and BASIC return`,{timeout:120000},async t=>{
+  const {monitor:m,dir}=await launch(t,model);
+  const {frames,melt}=meltFixture(pattern,direction);
+  const p=createC64MeltProgram({columns:40,rows:25,charset:0,background:6,ink:14,frames,repetitions:2,melt});
+  assert.equal(p.diagnostics.renderer,'c64-melt');
+  assert.ok(p.diagnostics.programBytes<=p.diagnostics.memoryLimit,'Fits in C64 BASIC memory');
+  const before=await load(m,dir,p,'prg');
+  let origin,elapsedMs=0,maxCopyTicks=0;
+  for(let i=0;i<frames.length*2;i++){
+   const frame=frames[i%frames.length];
+   await m.checkpoint(p.debugSymbols.frameStart);await m.resume(p.debugSymbols.frameStart);
+   const start=await tick(m);
+   await m.checkpoint(p.debugSymbols.frameReady);await m.resume(p.debugSymbols.frameReady);
+   const ready=await tick(m),copyTicks=ready-start;
+   await picture(m,frame,40,25,14,{blankInks:'any'});
+   if(i===0)origin=ready;
+   else{
+    const expected=Math.round(elapsedMs*60/1000);
+    maxCopyTicks=Math.max(maxCopyTicks,copyTicks);
+    const available=Math.round((elapsedMs+frame.durationMs)*60/1000)-expected;
+    assert.ok(copyTicks<=available,`Frame ${i}: drawing took ${copyTicks} ticks; budget ${available}`);
+    assert.ok(Math.abs(start-origin-expected)<=1,`Frame ${i}: drawing started late by ${start-origin-expected} ticks`);
+   }
+   elapsedMs+=frame.durationMs;
+  }
+  await m.checkpoint(p.debugSymbols.hold);await m.resume(p.debugSymbols.hold);
+  assert.ok(Math.abs((await tick(m))-origin-Math.round(elapsedMs*60/1000))<=1,'Two loops finish on their cumulative deadline');
+  await picture(m,frames.at(-1),40,25,14,{blankInks:'any'});
+  // The hold has shown the last picture for whole video frames, so the VIC-II output is settled.
+  await stopInBottomBorder(m,p.debugSymbols.hold);
+  await pixels(m,frames.at(-1).cells,frames.at(-1).inks,0,40,25,6);
+  t.diagnostic(`Screen melt ${pattern}: ${frames.length} frames, longest draw ${maxCopyTicks}/60 s, PRG ${p.bytes.length} bytes`);
   await stopAndReturn(m,p,before);
  });
 }

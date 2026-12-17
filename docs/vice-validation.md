@@ -213,6 +213,18 @@ Not covered: a physical board, the 1 MB and 4 MB boards (their register was only
 
 **Result (2026-12-17, VICE 3.7.1):** 4 of 4 passed. Programs were 16,204 bytes (Four-way) and 12,096 bytes (Left and right).
 
+## C64 Screen melt player
+
+The same checks run the Screen melt player (0.52.0) on PAL and NTSC with a 40 × 25 drawing of varied glyphs and inks, in **Drips** melting down and **Sweep** melting up, 2-second loops. The ink of a blank cell is not compared, because a blank cell shows only the background.
+
+**Result (2026-12-17, VICE 3.7.1):** 4 of 4 passed, with every drawing finished within 1/60 s. Programs were 20,296 bytes.
+
+## Breakpoints and lost stops (fixed 0.52.0)
+
+Setting a temporary checkpoint makes VICE leave its monitor at once, so the emulator is already running when the command returns (`exit_mon` in VICE's `mon_breakpoint.c`). The test client used to send a run command after it anyway. When the CPU reached the checkpoint before VICE read that command, the command ran it on again, and the test read the screen in the middle of the next drawing. `tests/vice-monitor.mjs` now notes that VICE is running after a temporary checkpoint and only waits for the stop. If a stop ever arrives before VICE has handled a run command, the run fails with a message that says so, instead of reading the wrong screen.
+
+**Pixel captures in the bottom border (fixed 0.52.0).** About 1 run in 25 of `c64: Kaleidoscope sides down-right` used to fail its VIC-II pixel check at the hold. Screen and color memory were correct, but VICE's display capture showed the right end of the last text row (from about column 31) as background. It happened only when the emulator stopped at raster line 209. Two captures one video frame apart showed the cause: the stop at line 209 gave the wrong capture, and one video frame later the same still picture captured correctly. The tests now stop at the hold again once the beam is below line 250 (`stopInBottomBorder`: a checkpoint with the condition `RL > $fa`) before every pixel check, and assert where it stopped. Every pixel must still match. After the change the full suite passed 28 of 28, and that case passed 12 of 12 runs. Why VICE's capture is wrong at line 209 is not known.
+
 ## What remains
 
 - Physical PAL/NTSC C64 playback, RUN/STOP key handling, and transfer to real storage devices.
