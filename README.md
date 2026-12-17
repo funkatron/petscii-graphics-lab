@@ -216,7 +216,7 @@ The **Background** color is shared by the whole canvas.
 | An ink in the dock | Brush color for future strokes |
 | **Background** in the dock | Shared canvas background |
 | **Commands → Swap ink and background** | Those two settings; existing cell ink stays the same |
-| **Commands → Picture** | **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, and **Clear picture**; one undo per action. With a selection, Recolor and Replace change only the selected cells. **To ink** starts as your brush ink, and the line under the swatches names both colors. Tap **?** beside **Picture** for details. |
+| **Commands → Picture** | **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, and **Clear picture**; one undo per action. With a selection, Recolor and Replace change only the selected cells. In **Replace one ink**, **From ink** lists only the inks you can see on the canvas (or in the selection), and starts on your brush ink when it is there. **To ink** offers every ink and starts on the most-used other ink. The line under the swatches names both colors. Tap **?** beside **Picture** for details. |
 
 The 16 colors use the [Pepto PAL palette](https://www.pepto.de/projects/colorvic/2001/), an RGB approximation of C64 color. The default is Light blue ink on Blue. Glyph thumbnails stay white on black so their shapes remain visible at any brush color.
 
