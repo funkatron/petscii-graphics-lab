@@ -2,6 +2,7 @@ import {planNativeRows,nativeFrameStream} from './c64-native-rows.js';
 import {createC64ProceduralVicProgram,proceduralVicEligible} from './c64-procedural-vic.js';
 import {createFineScrollProgram} from './c64-fine-scroll.js';
 import {createBackdropBandProgram} from './c64-backdrop-bands.js';
+import {createC64KaleidoscopeProgram,KaleidoscopeIneligible} from './c64-kaleidoscope-player.js';
 import {basicSysStub} from './c64-player-asm.js';
 import {MACHINE} from './machine-modes.js';
 
@@ -160,6 +161,12 @@ export function createC64AdaptiveProgram(input){
  // A requested band player that does not fit stays on replay; it does not fall through to fine scroll.
  const specialized=specializedPlayer(input);
  if(specialized&&fits(specialized))return specialized;
+ // Kaleidoscope: only when the standard player does not fit, so downloads that already play stay unchanged.
+ // It copies rows of one stored drawing per frame, and checks every frame matches before it agrees.
+ if(input.kaleidoscope&&!fits(result)){
+  try{const kaleidoscope=createC64KaleidoscopeProgram(input);if(fits(kaleidoscope))return kaleidoscope}
+  catch(error){if(!(error instanceof KaleidoscopeIneligible))throw error}
+ }
  if(input.motionSource&&proceduralVicEligible(input.motionSource)&&input.frames?.length&&input.glyphBits===undefined){
   const procedural=createC64ProceduralVicProgram({...input,analyze:true});
   const better=fits(procedural)&&(!fits(result)||procedural.diagnostics.worstUpdateRatio<=result.diagnostics.worstUpdateRatio||procedural.diagnostics.programBytes<result.diagnostics.programBytes);

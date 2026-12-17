@@ -172,6 +172,8 @@ For ROM-backed animations, the exporter prefers a player that writes glyphs and 
 
 The player stores the same **sampled frames** used by GIF, video, and frame ZIP, as character/color changes. It does not run a native mathematical implementation of each effect. Long replays may skip recorded steps, just as the other animation downloads do.
 
+**Kaleidoscope player (since 0.51.0).** A full-screen **Kaleidoscope** changes every cell on every frame, so its frames do not fit the standard player. When that happens on the C64, the exporter tries a player that stores the drawing once, with its mirrored copies, and draws each frame by copying shifted rows of it. It only agrees to build the program after checking that every frame it would draw equals the sampled frame. A dense 40 × 25, 2-second Kaleidoscope takes 16,202 of 38,911 bytes, and its slowest update uses 60% of its time. It needs **Color animation** and **Backdrop** set to **None**, and only glyphs from the first character set (uppercase and graphics, glyph IDs 0–255). Otherwise the exporter uses the other players, and **Expanded memory → REU** still plays it. The readiness panel's **Player** row says **Kaleidoscope.** when this player is used. Checked in py65 and in VICE (PAL and NTSC); not yet on a physical C64.
+
 ### Timing
 
 The program uses the standard KERNAL clock, which counts **60 ticks per second**. Frame boundaries are rounded cumulatively to those ticks, keeping the loop duration balanced. Commodore documents the clock interval in its [TIME description](https://www.devili.iki.fi/Computers/Commodore/C64/Programmers_Reference/Chapter_2/page_089.html).

@@ -25,6 +25,7 @@ const PY65_SPECS = new Set([
   'tests/c64-centering.spec.cjs',
   'tests/c64-decoder.spec.cjs',
   'tests/c64-native.spec.cjs',
+  'tests/c64-kaleidoscope-player.spec.cjs',
   'tests/c64-packed.spec.cjs',
   'tests/c64-paired.spec.cjs',
   'tests/c64-procedural-playback.spec.cjs',
@@ -125,6 +126,10 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   // The frame-rate rule is shared by every native download and readiness check.
   if (changed(/^animation-frames\.js$/)) {
     set.add('tests/frame-rate-standard.spec.cjs');
+  }
+  // The Kaleidoscope player, and the exporter and playback inputs that choose and feed it.
+  if (changed(/^(c64-kaleidoscope-player|c64-export|c64-playback|kaleidoscope|glyph-mirror)\.js$|^tests\/c64-emulate\.py$/)) {
+    set.add('tests/c64-kaleidoscope-player.spec.cjs');
   }
   if (changed(/^editor\/readiness-panel\.js$/)) {
     set.add('tests/readiness-panel.spec.cjs');

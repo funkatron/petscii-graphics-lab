@@ -207,6 +207,12 @@ The expansion is switched on through the monitor (resource `MemoryHack` = 2), be
 
 Not covered: a physical board, the 1 MB and 4 MB boards (their register was only probed by hand), physical keys, display pixels and tearing.
 
+## C64 Kaleidoscope player
+
+`tests/vice.integration.mjs` runs the Kaleidoscope player (0.51.0) on PAL (`c64`) and NTSC models with a dense 40 × 25 drawing, in **Four-way** moving left and **Left and right** moving down and right. Each case plays two loops and checks every screen and color cell of every frame, that each frame is drawn before the next is due and starts on time, that the two loops end on their cumulative deadline, the VIC-II pixels of the held last frame, and the return to BASIC after RUN/STOP.
+
+**Result (2026-12-17, VICE 3.7.1):** 4 of 4 passed. Programs were 16,204 bytes (Four-way) and 12,096 bytes (Left and right).
+
 ## What remains
 
 - Physical PAL/NTSC C64 playback, RUN/STOP key handling, and transfer to real storage devices.
