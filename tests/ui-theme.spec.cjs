@@ -84,14 +84,14 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
   const canvas=el.querySelector('canvas');
   return {
    panel:root.getPropertyValue('--bg-panel').trim(),
-   background:style.backgroundColor,
    borderWidth:style.borderTopWidth,
    filter:canvas?getComputedStyle(canvas).filter:''
   };
  });
  // Glyph keys are flat panel-coloured beds with no border.
  expect(plus4Glyph.panel).toBe('#3a3a3a');
- expect(plus4Glyph.background).toBe('rgb(58, 58, 58)');
+ // Glyph keys fade their background too, so wait for the settled color.
+ await expect(page.locator('.glyph-picker .palette .glyph').first()).toHaveCSS('background-color','rgb(58, 58, 58)');
  expect(plus4Glyph.borderWidth).toBe('0px');
  expect(plus4Glyph.filter==='none'||plus4Glyph.filter==='').toBeTruthy();
  await testInfo.attach('theme-plus4-glyphs-'+testInfo.project.name,{
@@ -118,18 +118,14 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
  });
  await page.locator('#paint').click();
  const c128Pressed=await page.evaluate(()=>{
-  const paint=getComputedStyle(document.querySelector('#paint'));
-  return {
-   keyActive:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
-   paintBg:paint.backgroundColor,
-   paintColor:paint.color
-  };
+  return {keyActive:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()};
  });
  expect(c128Accent.keyActive).toBe('#4f7a34');
  expect(c128Accent.textOnAccent).toBe('#ffffff');
  expect(c128Pressed.keyActive).toBe('#4f7a34');
- expect(c128Pressed.paintBg).toMatch(/rgb\(\s*79,\s*122,\s*52\s*\)/);
- expect(c128Pressed.paintColor).toMatch(/rgb\(\s*255,\s*255,\s*255\s*\)/);
+ // Buttons fade their background for 0.12 s (styles/shell.css), so wait for the settled colors.
+ await expect(page.locator('#paint')).toHaveCSS('background-color','rgb(79, 122, 52)');
+ await expect(page.locator('#paint')).toHaveCSS('color','rgb(255, 255, 255)');
  await testInfo.attach('theme-c128-'+testInfo.project.name,{
   body:await page.screenshot({animations:'disabled',fullPage:true}),
   contentType:'image/png'
