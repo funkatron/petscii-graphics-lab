@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip'),{PNG}=require('pngjs');
-const {test,expect,project,loadProject,ui,download,previewSample,waitForPreviewAdvance,waitForProjectAutosave}=require('./helpers.cjs');
+const {expectStatus,test,expect,project,loadProject,ui,download,previewSample,waitForPreviewAdvance,waitForProjectAutosave}=require('./helpers.cjs');
 const palette=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'].map(c=>[0,2,4].map(n=>parseInt(c.slice(n,n+2),16)));
 const art=(effect,colorEffect)=>project(Array.from({length:35},(_,i)=>i%3?'':160),7,5,{cellColors:Array.from({length:35},(_,i)=>i%16),colors:{ink:7,background:6},animation:{effect,colorEffect,seconds:4,scale:1,background:'dark'}});
 async function reference(page,p){return page.evaluate(async p=>{
@@ -27,6 +27,6 @@ test('Bonfire selectors, independent rates, empty input and undo preserve source
  await loadProject(page,{...saved,grid:saved.grid.map(g=>g===''?'':81),drawingReplay:undefined});
  await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved);
  await loadProject(page,project(Array(35).fill(''),7,5,{colors:{ink:7,background:6},animation:{effect:'bonfire',colorEffect:'bonfire',seconds:4,scale:1,background:'dark'}}));
- await ui(page,'#quickPlay');await expect(page.locator('#status')).toContainText('Draw something first');
+ await ui(page,'#quickPlay');await expectStatus(page,'animationNeedsDrawing');
  await ui(page,'#exportGif');await expect(page.locator('#downloadStatus')).toContainText('Draw something first');
 });

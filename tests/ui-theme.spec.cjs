@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {ui}=require('./helpers.cjs');
+const {expectStatus,ui}=require('./helpers.cjs');
 
 async function closeChromeForMachineMenu(page){
  if(await page.locator('#glyphPicker').isVisible()){
@@ -213,7 +213,7 @@ test('a machine look can be chosen without changing the machine, and paints befo
  await expect(page.locator('#interfaceThemeChoices button')).toHaveText([/^Match the machine/,/^Commodore 64/,/^Commodore 128/,/^Plus\/4/,/^Dark neutral/]);
  await page.locator('#interfaceTheme-choice-c128').click();
  await expect(page.locator('#interfaceTheme-choice-c128')).toHaveAttribute('aria-pressed','true');
- await expect(page.locator('#status')).toHaveText('Interface theme: Commodore 128');
+ await expectStatus(page,'interfaceTheme');
  const chosen=await themeTokens(page);
  expect(chosen.theme).toBe('c128');
  // The machine, its inks and the artwork stay as they were.

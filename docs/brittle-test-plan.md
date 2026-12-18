@@ -102,7 +102,13 @@ Each phase is one PR. After each, the suite passes on `chromium`, `chromium-ipad
     - The 32 "Load failed" checks now wait for the `project-load-failed` event (`expect(await loadProject(...)).toBe(PROJECT_EVENTS.loadFailed)`) and still compare the downloaded project.
     - Five messages the old wording rule missed are now problems and stay on screen: "Project loaded: reload C64 glyphs…", "Finish or cancel the current export before starting a new project", "Select text to copy", "Reload C64 glyphs to apply a reference", and reference-image errors.
     - `statusWording` fell from 97 to 56.
-  - Next: drawing and workspace messages, then export messages, then remove `STATUS_PERSIST`.
+  - **Step 2, drawing and workspace (0.52.9), done.**
+    - Moved to keys: theme, screen look, palette, cell shape, tool side, autosave, glyph loading, inks and Replace, picking, undo/redo, brush mode, Rect, text, selection, and preview playback.
+    - "Ready to draw" now carries the `readyToDraw` key in the HTML, and boot clears it by key, not by its words.
+    - Tests check keys, plus the ink's `aria-pressed` where they used to read the ink's name.
+    - These messages are now problems and stay on screen: changing machine during an export, Replace with the same or an unused ink or glyph, glyph-load errors, "Reload C64 glyphs to resume drawing", restored autosaves that need glyphs, and animation timing warnings.
+    - `statusWording` fell from 56 to 44.
+  - Next: export messages, then remove `STATUS_PERSIST`.
 
 ### Phase 3 — Fake clocks for timed behavior
 

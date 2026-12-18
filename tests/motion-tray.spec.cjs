@@ -1,5 +1,5 @@
 // The Motion tray holds the animation settings in tabs (see motion-tabs.spec.cjs), with warnings under the monitor.
-const {ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
+const {expectStatus,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 const grid=async page=>JSON.parse(await download(page,'#saveProject')).grid;
 const saved=async page=>JSON.parse(await download(page,'#saveProject')).animation;
@@ -102,7 +102,7 @@ test('a setting that cannot play keeps the monitor open with the warning under i
  const warning=page.locator('#motionWarning');
  await expect(warning).toBeVisible();await expect(warning).toContainText('Increase Loop duration');
  await expect(page.locator('#motionMonitor')).toBeVisible();await expect(page.locator('#quickPlay')).toBeDisabled();
- await expect(page.locator('#status')).not.toContainText('Increase Loop duration');await expect(page.locator('#status')).toContainText('Animation paused');
+ await expectStatus(page,'animationPaused');
  await ui(page,'#animationSeconds','selectOption','4');
  await expect(warning).toBeHidden();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#motionMonitorCanvas')).not.toHaveAttribute('data-animation-frame','');
