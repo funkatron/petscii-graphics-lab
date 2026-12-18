@@ -2,7 +2,7 @@
 // planned frames in order — REU under py65 with an emulated REU (c64-emulate.py), and C128 bank 1
 // (extra RAM) under py65 with MMU banking (c128-emulate.py), in 40 columns (VIC) and 80 columns (VDC model),
 // and the Plus/4 256 KB expansion under py65 with its bank register (plus4-emulate.py).
-const {test,expect,ui,download,contents,loadProject,project}=require('./helpers.cjs');
+const {expectStatus,test,expect,ui,download,contents,loadProject,project}=require('./helpers.cjs');
 const {spawnSync}=require('node:child_process');
 
 // Test-only bridge to the editor's native frame builder (module scope is not global).
@@ -65,7 +65,7 @@ test('Expanded memory REU downloads a disk whose player shows the planned frames
  await expect(page.locator('#c64Readiness')).toContainText('Player');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
  expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-c64-reu-.*-'+W+'x'+H+'\\.d64$'));
- await expect(page.locator('#status')).toContainText('C64 REU disk:');await expect(page.locator('#status')).toContainText('REU bytes');
+ await expectStatus(page,'nativeReuReady',{host:'C64'});
  const files=readFiles(await contents(file));
  expect(files[0].name).toBe('ANIMATION');expect(files.slice(1).map(f=>f.name)).toEqual(files.slice(1).map((_,i)=>'F'+String(i).padStart(2,'0')));expect(files.length).toBeGreaterThan(1);
  expect([...files[0].bytes.subarray(0,2)]).toEqual([0x01,0x08]);
@@ -95,7 +95,7 @@ test('a color effect on a still drawing downloads the smaller-frames REU player,
  await expect(readiness).not.toContainText('Frame rate:');
  await expect(readiness).toContainText('RUN/STOP can take up to one frame');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;
- await expect(page.locator('#status')).toContainText('smaller-frames player');
+ await expectStatus(page,'nativeReuReady',{smallerFrames:true});
  const files=readFiles(await contents(file));
  const planned=await page.evaluate(()=>window.reuPlannedFrames(true));expect(planned.length).toBeGreaterThan(2);
  const changes=planned.filter((f,k)=>k===0||JSON.stringify([f.cells,f.inks])!==JSON.stringify([planned[k-1].cells,planned[k-1].inks]));
@@ -116,7 +116,7 @@ test('the frame rate is lowered only when the animation does not fit at the edit
  await expect(readiness).toContainText(/Frames120(?!\d)/);
  await expect(readiness).toContainText('Frame rate: 30 frames a second, lower than in the editor. At the editor’s timing this animation does not fit on one disk.');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');await wait;
- await expect(page.locator('#status')).toContainText('120 frames at 30 frames a second');
+ await expectStatus(page,'nativeReuReady',{frames:120,framesPerSecond:30});
  // The editor's own animation is untouched: it still plans 160 frames.
  expect(await page.evaluate(()=>window.reuPlannedFrames(true).length)).toBe(160);
  // The same drawing with a longer loop already has frames of 50 ms or more: no lower rate removes any, so it is refused as before.
@@ -128,7 +128,7 @@ test('the frame rate is lowered only when the animation does not fit at the edit
 test('REU reports mixed character sets, and other machines cannot choose it',async({page})=>{
  await loadProject(page,project([1,257],2,1));await ui(page,'#c64Memory','selectOption','reu');
  await expect(page.locator('#c64Readiness')).toContainText('Needs adjustment');await expect(page.locator('#c64Readiness')).toContainText('character sets');
- await ui(page,'#exportC64');await expect(page.locator('#status')).toContainText('C64 export failed');await expect(page.locator('#status')).toContainText('character sets');
+ await ui(page,'#exportC64');await expectStatus(page,'nativeExportFailed',{host:'C64',reason:expect.stringContaining('character sets')});
  await expect(page.locator('#c64Memory option[value="c128-bank1"]')).toBeDisabled();
  await loadProject(page,project([160],1,1,{machine:'c128'}));
  await expect(page.locator('#c64Memory')).toHaveValue('none');await expect(page.locator('#c64Memory')).toBeEnabled();await expect(page.locator('#c64Memory option[value="reu"]')).toBeDisabled();await expect(page.locator('#c64Memory option[value="c128-bank1"]')).toBeEnabled();await expect(page.locator('#c64Format')).toBeEnabled();
@@ -155,7 +155,7 @@ test('Plus/4 256 KB expansion downloads a disk whose player shows the planned fr
  await expect(readiness).toContainText('Checked in the VICE emulator only');await expect(readiness).not.toContainText('Frame rate:');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
  expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-plus4-256k-.*-'+W+'x'+H+'\\.d64$'));
- await expect(page.locator('#status')).toContainText('Plus/4 expansion disk:');await expect(page.locator('#status')).toContainText('Needs a Hannes 256 KB expansion');
+ await expectStatus(page,'nativeExpansionReady',{host:'Plus/4'});
  const files=readFiles(await contents(file));
  expect(files.map(f=>f.name)).toEqual(['ANIMATION','F00']);
  expect([...files[0].bytes.subarray(0,2)]).toEqual([0x01,0x10]);expect([...files[1].bytes.subarray(0,2)]).toEqual([0x00,0x40]);
@@ -189,7 +189,7 @@ test('Plus/4 expansion: the frame rate is lowered only when the machine cannot d
  await expect(readiness).toContainText(/Frames30(?!\d)/);await expect(readiness).toContainText('Ready — Plus/4 expansion exporter checks passed');
  await expect(readiness).toContainText('Frame rate: 30 frames a second, lower than in the editor. At the editor’s timing this animation does not fit in the expansion, or changes more than the Plus/4 can draw in time.');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');await wait;
- await expect(page.locator('#status')).toContainText('30 frames at 30 frames a second');
+ await expectStatus(page,'nativeExpansionReady',{framesPerSecond:30});
 });
 
 test('Expanded memory C128 extra RAM downloads a disk whose player shows the planned frames',async({page})=>{
@@ -203,7 +203,7 @@ test('Expanded memory C128 extra RAM downloads a disk whose player shows the pla
  await expect(page.locator('#c64Readiness')).toContainText('Extra RAM');await expect(page.locator('#c64Readiness')).toContainText('Whole pictures.');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
  expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-c128-ram-.*-'+W+'x'+H+'\\.d64$'));
- await expect(page.locator('#status')).toContainText('C128 extra RAM disk:');
+ await expectStatus(page,'nativeExtraRamReady',{host:'C128'});
  const files=readFiles(await contents(file));
  expect(files.map(f=>f.name)).toEqual(['ANIMATION','F00']);
  expect([...files[0].bytes.subarray(0,2)]).toEqual([0x01,0x1c]);expect([...files[1].bytes.subarray(0,2)]).toEqual([0x00,0x40]);
@@ -240,7 +240,7 @@ test('C128 80-col extra RAM downloads a disk whose player copies the planned fra
  await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');
  const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
  expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-c128-80-ram-.*-'+W+'x'+H+'\\.d64$'));
- await expect(page.locator('#status')).toContainText('C128 80-col extra RAM disk:');
+ await expectStatus(page,'nativeExtraRamReady',{host:'C128 80-col'});
  const files=readFiles(await contents(file));
  expect(files[0].name).toBe('ANIMATION');expect([...files[0].bytes.subarray(0,2)]).toEqual([0x01,0x1c]);
  const planned=await page.evaluate(()=>window.reuPlannedFrames(true));expect(planned.length).toBeGreaterThan(2);

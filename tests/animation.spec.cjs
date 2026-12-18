@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif');
-const {PROJECT_EVENTS,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
+const {expectStatus,PROJECT_EVENTS,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 async function clickCell(page,x,y){const b=await page.locator('#canvas').boundingBox(),cols=+(await page.locator('#columns').inputValue()),rows=+(await page.locator('#rows').inputValue());await page.mouse.click(b.x+b.width*(x+.5)/cols,b.y+b.height*(y+.5)/rows)}
 function decoded(buffer){const r=new GifReader(buffer),frames=[];for(let i=0;i<r.numFrames();i++){const rgba=new Uint8Array(r.width*r.height*4);r.decodeAndBlitFrameRGBA(i,rgba);frames.push({rgba,info:r.frameInfo(i)})}return {r,frames}}
@@ -79,7 +79,7 @@ test('corrupt replay and animation imports fail atomically',async({page})=>{
  }
 });
 test('GIF encoder load errors recover without changing the drawing',async({page})=>{
- await loadProject(page,project([160]));await page.route('**/vendor/gifenc.esm.js',r=>r.abort());await ui(page,'#exportGif');await expect(page.locator('#status')).toContainText('GIF export failed');await expect(page.locator('#exportGif')).toBeEnabled();expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual([160]);
+ await loadProject(page,project([160]));await page.route('**/vendor/gifenc.esm.js',r=>r.abort());await ui(page,'#exportGif');await expectStatus(page,'animationExportFailed',{label:'GIF'});await expect(page.locator('#exportGif')).toBeEnabled();expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual([160]);
 });
 test('undoing project import restores its animation settings and replay',async({page})=>{
  await loadProject(page,project([160,''],2,1,{animation:{effect:'wave',seconds:8,scale:4,background:'white'}}));

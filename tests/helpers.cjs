@@ -194,9 +194,14 @@ async function loadProject(page,data){
  return (await page.waitForFunction(()=>window.__projectLoadOutcome)).jsonValue();
 }
 // Keep historical fixtures at an explicit four-second baseline; new-project speed is tested separately.
-// Waits for the status line to show the message with this key from editor/status-messages.js.
-// Checks the key, not the words, so copy edits do not break tests.
-async function expectStatus(page,key){await expect(page.locator('#status')).toHaveAttribute('data-status-key',key)}
+// Waits for the status line to show the message with this key from editor/status-messages.js,
+// and optionally the values it was built from. Checks keys and values, not the words, so copy
+// edits do not break tests.
+async function expectStatus(page,key,values){
+ const status=page.locator('#status');await expect(status).toHaveAttribute('data-status-key',key);
+ // Values the message was built from (frames, host, reason…), as data-status-values JSON.
+ if(values)await expect.poll(async()=>JSON.parse(await status.getAttribute('data-status-values')||'{}')).toMatchObject(values);
+}
 function project(grid,columns=grid.length,rows=1,extra={}){
  const p={format:'petscii-stencil-lab',version:3,columns,rows,grid,selectedGlyph:0,symmetry:'none',animation:{effect:'replay',seconds:4,scale:2,background:'dark'},...extra};
  // Existing test vectors describe source ROM banks; fixtures encode them as absolute atlas IDs.

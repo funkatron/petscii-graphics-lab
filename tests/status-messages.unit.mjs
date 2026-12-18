@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {STATUS_MESSAGES, STATUS_KIND, statusText, isStatusKey} from '../editor/status-messages.js';
+import {STATUS_MESSAGES, STATUS_KIND, statusText, statusError, isStatusKey} from '../editor/status-messages.js';
 
 const SAMPLE_VALUES = {
   reason: 'sample reason', name: 'Ribbon Fox', theme: 'Commodore 128', look: 'tv', palette: 'pepto',
   code: 65, machine: 'C64', ink: 'Green', slot: 'from', scope: 'Drawing', inSelection: true, count: 2,
   mode: 'both', action: 'move', warning: 'Increase Loop duration',
+  width: 320, height: 200, label: 'GIF', frames: 30, loops: 3, seconds: 1.5, button: 'Download GIF',
+  host: 'C64', output: 'C64 program', format: 'prg', framesPerSecond: 30, bytes: 1234, frameBytes: 40000,
+  diskBlocks: 160, reuBytes: 65536, reuSize: '128 KB', bankBytes: 30000, bankLimit: 60000,
 };
 
 test('every message has a known kind and renders non-empty text', () => {
@@ -21,12 +24,22 @@ test('every message has a known kind and renders non-empty text', () => {
 test('messages built from values include those values', () => {
   assert.ok(statusText('projectLoadFailed', {reason: 'Invalid C64 colors'}).includes('Invalid C64 colors'));
   assert.ok(statusText('projectRenamed', {name: 'Ribbon Fox'}).includes('Ribbon Fox'));
+  assert.ok(statusText('nativeReady', {...SAMPLE_VALUES, frames: 120, framesPerSecond: 30}).includes('120 frames at 30 frames a second'));
+  assert.ok(statusText('animationExportReady', {...SAMPLE_VALUES, loops: 3, seconds: 1.5}).includes('3 loops · 1.5 s'));
+  assert.ok(!statusText('animationExportReady', {...SAMPLE_VALUES, loops: undefined}).includes('loop'));
 });
 
 test('failures stay on screen until replaced', () => {
   for (const key of Object.keys(STATUS_MESSAGES).filter(key => /Failed$/.test(key))) {
     assert.equal(STATUS_MESSAGES[key].kind, STATUS_KIND.problem, key);
   }
+});
+
+test('statusError carries its key and values, with the same words', () => {
+  const error = statusError('nativeExportFailed', {host: 'C64', reason: 'x'});
+  assert.equal(error.statusKey, 'nativeExportFailed');
+  assert.deepEqual(error.statusValues, {host: 'C64', reason: 'x'});
+  assert.equal(error.message, statusText('nativeExportFailed', {host: 'C64', reason: 'x'}));
 });
 
 test('an unknown key throws instead of showing nothing', () => {

@@ -4,6 +4,10 @@
 // words can be edited here without breaking a test.
 export const STATUS_KIND = Object.freeze({routine: 'routine', problem: 'problem'});
 
+function frameCount(frames, framesPerSecond) {
+  return `${frames} frame${frames === 1 ? '' : 's'}${framesPerSecond ? ` at ${framesPerSecond} frames a second` : ''}`;
+}
+
 const routine = text => Object.freeze({kind: STATUS_KIND.routine, text});
 const problem = text => Object.freeze({kind: STATUS_KIND.problem, text});
 
@@ -93,6 +97,39 @@ export const STATUS_MESSAGES = Object.freeze({
   previewStopped: routine('Preview stopped'),
   animationNeedsDrawing: problem('Draw something first, then press Play'),
   animationWarning: problem(({warning}) => warning),
+  // Downloads: pictures and animations
+  artworkNeedsGlyphs: problem('Glyph data unavailable; reload C64 glyphs before exporting artwork'),
+  animationNeedsGlyphs: problem('Reload C64 glyphs before exporting animation'),
+  exportNotStarted: problem(({reason}) => reason),
+  pngRendering: routine('Rendering PNG…'),
+  pngExported: routine(({width, height}) => `PNG exported: ${width} × ${height}`),
+  pngExportFailed: problem(({reason}) => `PNG export failed: ${reason}`),
+  videoRepeatsInvalid: problem('Video repetitions must be a whole number from 1 to 100'),
+  animationDownloadRequested: routine(({button}) => `Download requested. Tap ${button} again if needed.`),
+  animationExportReady: routine(({label, frames, width, height, loops, seconds, button}) =>
+    `${label} ready: ${frames} frames · ${width} × ${height}` +
+    (loops === undefined ? '' : ` · ${loops} ${loops === 1 ? 'loop' : 'loops'} · ${seconds} s`) +
+    `. Tap ${button} again if the download did not start.`),
+  animationExportCanceled: routine('Animation export canceled'),
+  animationExportFailed: problem(({label, reason}) => `${label} export failed: ${reason}`),
+  colorRamVicOnly: problem('Color RAM export is only available for VIC machines (C64 / C128 40-col)'),
+  colorRamDownloaded: routine('Downloaded color RAM (one palette index per cell, row-major)'),
+  glyphIdsDownloaded: routine('Downloaded glyph IDs (16-bit little-endian; FFFF = empty)'),
+  // Downloads: programs and disks for the machine
+  nativeRepeatsInvalid: problem(({host}) => `${host} repetitions must be a whole number from 0 to 100`),
+  nativeDownloadRequested: routine(({output}) => `${output} download requested`),
+  nativePreparing: routine(({output}) => `Preparing ${output}…`),
+  nativeExpansionReady: routine(({host, frames, framesPerSecond, frameBytes, diskBlocks}) =>
+    `${host} expansion disk: ${frameCount(frames, framesPerSecond)}, ${frameBytes.toLocaleString()} bytes of frames, ${diskBlocks} blocks. Needs a Hannes 256 KB expansion. RUN/STOP exits.`),
+  nativeReuReady: routine(({host, frames, framesPerSecond, smallerFrames, reuBytes, reuSize, diskBlocks}) =>
+    `${host} REU disk: ${frameCount(frames, framesPerSecond)}, ${smallerFrames ? 'smaller-frames player, ' : ''}${reuBytes.toLocaleString()} REU bytes (needs ${reuSize}), ${diskBlocks} blocks. RUN/STOP exits.`),
+  nativeExtraRamReady: routine(({host, frames, framesPerSecond, smallerFrames, bankBytes, bankLimit, diskBlocks, copyMs}) =>
+    `${host} extra RAM disk: ${frameCount(frames, framesPerSecond)}, ${smallerFrames ? 'smaller-frames player, ' : ''}${bankBytes.toLocaleString()} of ${bankLimit.toLocaleString()} bytes in banks 0 and 1, ${diskBlocks} blocks.` +
+    (copyMs ? ` Frames shorter than the ${copyMs} ms copy play late.` : '') + ' RUN/STOP exits.'),
+  nativeReady: routine(({host, format, frames, framesPerSecond, bytes, timingOverridden}) =>
+    `${host} ${format === 'd64' ? 'disk' : 'program'}: ${frameCount(frames, framesPerSecond)}, ${bytes} bytes. RUN/STOP exits.${timingOverridden ? ' Timing warning overridden.' : ''}`),
+  nativeExportCanceled: routine('Export canceled'),
+  nativeExportFailed: problem(({host, reason}) => `${host} export failed: ${reason}`),
 });
 
 // The words for a key. Throws for an unknown key, so a typo fails loudly instead of showing nothing.
@@ -100,6 +137,14 @@ export function statusText(key, values = {}) {
   const entry = STATUS_MESSAGES[key];
   if (!entry) throw new Error(`Unknown status message: ${key}`);
   return typeof entry.text === 'function' ? entry.text(values) : entry.text;
+}
+
+// An Error that carries a status key, for code that throws before the status line is written.
+export function statusError(key, values) {
+  const error = new Error(statusText(key, values));
+  error.statusKey = key;
+  error.statusValues = values;
+  return error;
 }
 
 export function isStatusKey(value) {

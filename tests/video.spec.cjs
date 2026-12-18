@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif');
-const {PROJECT_EVENTS,ui,test,expect,contents,download,loadProject,project}=require('./helpers.cjs');
+const {expectStatus,PROJECT_EVENTS,ui,test,expect,contents,download,loadProject,project}=require('./helpers.cjs');
 const {decodeVideo,nearPixel}=require('./video-utils.cjs');
 const ink=[108,94,181],dark=[53,40,121];
 async function sample(page,extra={}){await loadProject(page,project([160,'','',''],4,1,{animation:{effect:'scroll-x',seconds:.5,scale:4,background:'dark'},...extra}))}
@@ -40,18 +40,18 @@ test('video falls back to WebM when AVC encoding is unavailable',async({page})=>
 test('canceling video while loading restores export controls and permits retry',async({page})=>{
  await sample(page);let release;const gate=new Promise(resolve=>release=resolve);let requested;const started=new Promise(resolve=>requested=resolve);await page.route('**/video-export.js',async r=>{requested();await gate;await r.continue()});
  const files=[];page.on('download',d=>files.push(d));await ui(page,'#exportVideo');await started;await expect(page.locator('#exportFrames')).toBeDisabled();await ui(page,'#cancelAnimationExport');release();
- await expect(page.locator('#status')).toHaveText('Animation export canceled');expect(files).toHaveLength(0);await expect(page.locator('#exportVideo')).not.toHaveAttribute('data-download-url',/./);await expect(page.locator('#exportVideo')).toBeEnabled();expect(decodeVideo(await download(page,'#exportVideo')).frames).toHaveLength(4);
+ await expectStatus(page,'animationExportCanceled');expect(files).toHaveLength(0);await expect(page.locator('#exportVideo')).not.toHaveAttribute('data-download-url',/./);await expect(page.locator('#exportVideo')).toBeEnabled();expect(decodeVideo(await download(page,'#exportVideo')).frames).toHaveLength(4);
 });
 test('unsupported video and module loading errors preserve the drawing and restore buttons',async({page})=>{
- await sample(page);await page.route('**/video-export.js',r=>r.abort());await ui(page,'#exportVideo');await expect(page.locator('#status')).toContainText('Video export failed');await expect(page.locator('#exportVideo')).toBeEnabled();await page.unroute('**/video-export.js');
- await page.addInitScript(()=>Object.defineProperty(window,'VideoEncoder',{value:undefined,configurable:true}));await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#exportVideo');await expect(page.locator('#status')).toContainText('Video encoding is unavailable');await expect(page.locator('#exportGif')).toBeEnabled();expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual([160,'','','']);
+ await sample(page);await page.route('**/video-export.js',r=>r.abort());await ui(page,'#exportVideo');await expectStatus(page,'animationExportFailed',{label:'Video'});await expect(page.locator('#exportVideo')).toBeEnabled();await page.unroute('**/video-export.js');
+ await page.addInitScript(()=>Object.defineProperty(window,'VideoEncoder',{value:undefined,configurable:true}));await page.reload();await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#exportVideo');await expectStatus(page,'animationExportFailed',{reason:expect.stringContaining('Video encoding is unavailable')});await expect(page.locator('#exportGif')).toBeEnabled();expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual([160,'','','']);
 });
 test('canceling native video finalization keeps the previous completed video available',async({page})=>{
  await sample(page);await ui(page,'#videoRepeats','fill','3');const previous=await download(page,'#exportVideo'),url=await page.locator('#exportVideo').getAttribute('data-download-url');
  let release;const gate=new Promise(resolve=>release=resolve);await page.exposeFunction('waitForVideoFlush',()=>gate);
  await page.evaluate(()=>{const original=VideoEncoder.prototype.flush;VideoEncoder.prototype.flush=async function(){document.documentElement.dataset.videoFlush='waiting';await window.waitForVideoFlush();return original.call(this)}});
  await ui(page,'#animationSeconds','selectOption','1');const files=[];page.on('download',d=>files.push(d));await ui(page,'#exportVideo');await expect(page.locator('html')).toHaveAttribute('data-video-flush','waiting');await ui(page,'#cancelAnimationExport');release();
- await expect(page.locator('#status')).toHaveText('Animation export canceled');expect(files).toHaveLength(0);await expect(page.locator('#exportVideo')).toHaveAttribute('data-download-url',url);await expect(page.locator('#exportVideo')).toBeEnabled();await ui(page,'#animationSeconds','selectOption','0.5');expect(await download(page,'#exportVideo')).toEqual(previous);
+ await expectStatus(page,'animationExportCanceled');expect(files).toHaveLength(0);await expect(page.locator('#exportVideo')).toHaveAttribute('data-download-url',url);await expect(page.locator('#exportVideo')).toBeEnabled();await ui(page,'#animationSeconds','selectOption','0.5');expect(await download(page,'#exportVideo')).toEqual(previous);
 });
 
 test('video repetition count encodes three complete loops with continuous timestamps',async({page})=>{
@@ -59,7 +59,7 @@ test('video repetition count encodes three complete loops with continuous timest
  const v=decodeVideo(await download(page,'#exportVideo'));expect(Number(v.info.format.duration)).toBeCloseTo(1.5,2);expect(v.frames).toHaveLength(12);
  for(let f=0;f<12;f++)for(let x=0;x<4;x++)nearPixel(v,f,x*32+16,16,x===(4-f%4)%4?ink:dark);
  const frames=v.info.frames.filter(f=>f.media_type==='video');for(let i=0;i<12;i++)expect(Number(frames[i].best_effort_timestamp_time)).toBeCloseTo(Math.floor(i/4)*.5+[0,.13,.25,.38][i%4],3);
- await expect(page.locator('#exportVideo')).toHaveAttribute('data-download-name',/-3x\.(mp4|webm)$/);await expect(page.locator('#status')).toContainText('3 loops · 1.5 s');
+ await expect(page.locator('#exportVideo')).toHaveAttribute('data-download-name',/-3x\.(mp4|webm)$/);await expectStatus(page,'animationExportReady',{loops:3,seconds:1.5});
  // GIF remains one timeline with its own infinite-loop flag.
  const gif=new GifReader(await download(page,'#exportGif'));expect(gif.numFrames()).toBe(4);expect(Array.from({length:4},(_,i)=>gif.frameInfo(i).delay).reduce((a,b)=>a+b,0)).toBe(50);
 });
@@ -79,7 +79,7 @@ test('video repetitions persist, restore through undo, and reject invalid import
 });
 test('invalid video repetitions preserve last valid settings and previous successful download',async({page})=>{
  await sample(page);const previous=await download(page,'#exportVideo'),url=await page.locator('#exportVideo').getAttribute('data-download-url');const files=[];page.on('download',d=>files.push(d));
- for(const count of ['', '0','-1','1.5','101']){await ui(page,'#videoRepeats','fill',count);await expect(page.locator('#videoRepeats')).toHaveAttribute('aria-invalid','true');await ui(page,'#exportVideo');await expect(page.locator('#status')).toHaveText('Video repetitions must be a whole number from 1 to 100');await expect(page.locator('#exportVideo')).toHaveAttribute('data-download-url',url)}
+ for(const count of ['', '0','-1','1.5','101']){await ui(page,'#videoRepeats','fill',count);await expect(page.locator('#videoRepeats')).toHaveAttribute('aria-invalid','true');await ui(page,'#exportVideo');await expectStatus(page,'videoRepeatsInvalid');await expect(page.locator('#exportVideo')).toHaveAttribute('data-download-url',url)}
  expect(files).toHaveLength(0);expect(JSON.parse(await download(page,'#saveProject')).animation.videoRepeats).toBe(1);
  await ui(page,'#videoRepeats','fill','2');await expect(page.locator('#videoRepeats')).toHaveAttribute('aria-invalid','false');expect(decodeVideo(await download(page,'#exportVideo')).frames).toHaveLength(8);expect(await download(page,'#exportVideo')).not.toEqual(previous);
 });

@@ -2,7 +2,7 @@
 // cell for cell, in order, inside the drawing time it claims. Runs the PRG in py65 (tests/c64-emulate.py).
 // A blank cell (screen code 32) shows only the background, so its ink is not compared.
 const {spawnSync} = require('node:child_process');
-const {test, expect, ui, loadProject, project, download} = require('./helpers.cjs');
+const {expectStatus,test, expect, ui, loadProject, project, download} = require('./helpers.cjs');
 
 // Built in the page, as the editor builds it: the modules are browser ES modules, and the partner tables
 // come from the published C64 glyph sheet (the same reading as pgl-shared.mjs glyphBits()).
@@ -143,7 +143,7 @@ test.describe('in the editor', () => {
     await expect(panel).not.toContainText('Frame rate:');
     const prg = await download(page, '#exportC64');
     expect(prg.length).toBeLessThanOrEqual(38911 + 2);
-    await expect(page.locator('#status')).toContainText('C64 program');
+    await expectStatus(page,'nativeReady',{host:'C64',format:'prg'});
   });
 
   test('a small Screen melt keeps the standard player, so downloads that already played are unchanged', async ({page}) => {
