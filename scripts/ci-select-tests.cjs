@@ -62,6 +62,16 @@ function mcpNeeded(files, {full=false}={}) {
     || file.startsWith('assets/')
     || file === '.github/workflows/ci.yml');
 }
+// The desktop shell (apps/desktop) has its own Electron smoke job (npm run test:desktop).
+// It runs when the shell, the staging it bundles, or the shared test helpers change.
+const DESKTOP_DIR = 'apps/desktop/';
+function desktopNeeded(files, {full=false}={}) {
+  if (full) return true;
+  return files.some(file =>
+    (file.startsWith(DESKTOP_DIR) && !file.endsWith('.md'))
+    || /^scripts\/(stage-app|build-info-file)\.mjs$/.test(file)
+    || /^(package(-lock)?\.json|tests\/helpers\.cjs|\.github\/workflows\/ci\.yml)$/.test(file));
+}
 function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   if (full) return {mode:'full', specs:[]};
   // MCP-only changes do not need browser checks.
@@ -261,7 +271,7 @@ function browserMatrix(result, {webkit=false}={}) {
   return jobs;
 }
 
-module.exports = {select, toolNeeds, mcpNeeded, browserMatrix, FFMPEG_SPECS, PY65_SPECS, WEBKIT_SPECS};
+module.exports = {select, toolNeeds, mcpNeeded, desktopNeeded, browserMatrix, FFMPEG_SPECS, PY65_SPECS, WEBKIT_SPECS};
 if (require.main === module) {
   const files = fs.readFileSync(0,'utf8').split('\n').filter(Boolean);
   const result = select(files,{
@@ -277,8 +287,9 @@ if (require.main === module) {
     tools.ffmpeg ||= extra.ffmpeg; tools.py65 ||= extra.py65;
   }
   const mcp = mcpNeeded(files, {full:process.env.FULL_REQUEST==='true'});
+  const desktop = desktopNeeded(files, {full:process.env.FULL_REQUEST==='true'});
   const out = process.env.GITHUB_OUTPUT;
   if (!out) throw new Error('GITHUB_OUTPUT is required');
   const matrix = browserMatrix(result, {webkit});
-  fs.appendFileSync(out,`mode=${result.mode}\nspecs=${result.specs.join(' ')}\nffmpeg=${tools.ffmpeg}\npy65=${tools.py65}\nmcp=${mcp}\nmatrix=${JSON.stringify(matrix)}\n`);
+  fs.appendFileSync(out,`mode=${result.mode}\nspecs=${result.specs.join(' ')}\nffmpeg=${tools.ffmpeg}\npy65=${tools.py65}\nmcp=${mcp}\ndesktop=${desktop}\nmatrix=${JSON.stringify(matrix)}\n`);
 }
