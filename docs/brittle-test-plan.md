@@ -37,6 +37,15 @@ Counts over `tests/*.spec.cjs`:
 
 **The app has the same problem.** `setStatus()` decides whether a message stays or fades by matching its words against `STATUS_PERSIST` (`index.html:824`). Rewording "Load failed" would make an error fade away. Messages are also spread across about 80 `setStatus()` calls, which the localization rules ask to keep together.
 
+## Decisions (18 December 2026)
+
+Edward chose:
+
+| Question | Choice |
+| --- | --- |
+| How status messages are fixed (phase 2) | **Message table**: every message has a key and a kind; tests check the key; `STATUS_PERSIST` is removed |
+| When CI fails a run for a test that passed only on retry (phase 7) | **Last**, after the known flaky tests are fixed |
+
 ## Phases
 
 Each phase is one PR. After each, the suite passes on `chromium`, `chromium-ipad` and `chromium-ipad-portrait`, and the guard in phase 1 shows the counts falling.
