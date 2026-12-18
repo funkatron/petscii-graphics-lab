@@ -834,6 +834,14 @@ function setStatus(key,values){
  clearTimeout(statusFadeTimer);
  if(kind===STATUS_KIND.routine)statusFadeTimer=setTimeout(()=>{if(status.dataset.statusKey!==key||status.textContent!==s)return;status.textContent='';status.title='';for(const name of ['statusKey','statusKind','statusValues'])delete status.dataset[name]},STATUS_FADE_MS);
  if(!animationExportTask&&$('downloadDialog').open)$('downloadStatus').textContent=s}
+// Work that finishes later announces its outcome with a document event, so code and tests wait
+// for the event instead of reading the status line. tests/helpers.cjs repeats these names.
+const PROJECT_EVENTS=Object.freeze({loaded:'project-loaded',loadFailed:'project-load-failed'});
+const TEXT_GRID_EVENTS=Object.freeze({imported:'text-grid-imported',importFailed:'text-grid-import-failed'});
+const REFERENCE_EVENTS=Object.freeze({ready:'reference-image-ready',failed:'reference-image-failed'});
+const EXPORT_EVENTS=Object.freeze({finished:'export-finished'});
+const EXPORT_OUTCOME=Object.freeze({done:'done',failed:'failed',canceled:'canceled'});
+function announce(type,detail){document.dispatchEvent(new CustomEvent(type,{detail}))}
 // Errors made with statusError() name their own message; any other error shows under fallbackKey.
 function setStatusFromError(error,fallbackKey,values={}){if(error?.statusKey)setStatus(error.statusKey,error.statusValues);else setStatus(fallbackKey,{...values,reason:error?.message})}
 function romGlyphRows(code){
@@ -1447,16 +1455,17 @@ const {begin:beginExportProgress,frame:setExportFrameProgress,phase:setExportPha
 $('cancelAnimationExport').onclick=()=>{if(animationExportTask){animationExportTask.cancelled=true;$('cancelAnimationExport').disabled=true;Promise.resolve(animationExportTask.stop?.()).catch(()=>{});setExportPhase('Canceling animation export…')}};
 async function exportAnimation(kind){
  if(animationExportTask)return;
- if(kind==='video'&&!validVideoRepeats(Number($('videoRepeats').value))){setStatus('videoRepeatsInvalid');$('videoRepeats').focus();return}
- let snapshot;try{snapshot=animationExportSnapshot()}catch(e){setStatusFromError(e,'exportNotStarted');return}
+ const finished=outcome=>announce(EXPORT_EVENTS.finished,{format:kind,outcome});
+ if(kind==='video'&&!validVideoRepeats(Number($('videoRepeats').value))){setStatus('videoRepeatsInvalid');$('videoRepeats').focus();finished(EXPORT_OUTCOME.failed);return}
+ let snapshot;try{snapshot=animationExportSnapshot()}catch(e){setStatusFromError(e,'exportNotStarted');finished(EXPORT_OUTCOME.failed);return}
  const key=JSON.stringify({project:snapshot.project,name:snapshot.name,cellAspect:snapshot.cellAspect}),cached=animationDownloads[kind];
- if(cached?.key===key){downloadReadyFile(cached);$('exportBadge').textContent=(kind==='gif'?'GIF':kind==='video'?'Video':'ZIP')+' ready';setStatus('animationDownloadRequested',{button:animationDownloadLabels[kind]});return}
+ if(cached?.key===key){downloadReadyFile(cached);$('exportBadge').textContent=(kind==='gif'?'GIF':kind==='video'?'Video':'ZIP')+' ready';setStatus('animationDownloadRequested',{button:animationDownloadLabels[kind]});finished(EXPORT_OUTCOME.done);return}
  const button=$(animationDownloadButtons[kind]);
  const task={cancelled:false};animationExportTask=task;
  button.textContent='Preparing '+(kind==='gif'?'GIF':kind==='video'?'video':'frame ZIP')+'…';
  for(const id of ['exportGif','exportFrames','exportVideo','exportC64'])$(id).disabled=true;
  $('cancelAnimationExport').hidden=false;$('cancelSheetDownload').hidden=false;beginExportProgress(kind);
- let zip,video,videoReleased=false;
+ let zip,video,videoReleased=false,outcome=EXPORT_OUTCOME.failed;
  const label=kind==='gif'?'GIF':kind==='video'?'Video':'ZIP';
  const checkpoint=()=>{if(task.cancelled)throw Error('Export canceled')};
  try{
@@ -1518,9 +1527,9 @@ async function exportAnimation(kind){
   const file={key,url,name};animationDownloads[kind]=file;
   if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);
   button.dataset.downloadUrl=url;button.dataset.downloadName=name;downloadReadyFile(file);
-  $('exportBadge').textContent=label+' ready';setStatus('animationExportReady',{label,frames:totalFrames,width,height,...(kind==='video'?{loops:repetitions,seconds:Number((s.seconds*repetitions).toFixed(2))}:{}),button:animationDownloadLabels[kind]});
- }catch(e){$('exportBadge').textContent=task.cancelled?'Canceled':'Failed';if(task.cancelled)setStatus('animationExportCanceled');else setStatus('animationExportFailed',{label:kind==='zip'?'Frame ZIP':label,reason:e.message})}
- finally{endExportProgress();if(video&&!videoReleased){try{await video.cancel()}catch{}}zip?.terminate();animationExportTask=null;button.textContent=animationDownloadLabels[kind];for(const id of ['exportGif','exportFrames','exportVideo','exportC64'])$(id).disabled=false;updateNativeExportAvailability();$('cancelAnimationExport').hidden=true;$('cancelSheetDownload').hidden=true;$('cancelAnimationExport').disabled=false}
+  $('exportBadge').textContent=label+' ready';setStatus('animationExportReady',{label,frames:totalFrames,width,height,...(kind==='video'?{loops:repetitions,seconds:Number((s.seconds*repetitions).toFixed(2))}:{}),button:animationDownloadLabels[kind]});outcome=EXPORT_OUTCOME.done;
+ }catch(e){$('exportBadge').textContent=task.cancelled?'Canceled':'Failed';outcome=task.cancelled?EXPORT_OUTCOME.canceled:EXPORT_OUTCOME.failed;if(task.cancelled)setStatus('animationExportCanceled');else setStatus('animationExportFailed',{label:kind==='zip'?'Frame ZIP':label,reason:e.message})}
+ finally{endExportProgress();if(video&&!videoReleased){try{await video.cancel()}catch{}}zip?.terminate();animationExportTask=null;button.textContent=animationDownloadLabels[kind];for(const id of ['exportGif','exportFrames','exportVideo','exportC64'])$(id).disabled=false;updateNativeExportAvailability();$('cancelAnimationExport').hidden=true;$('cancelSheetDownload').hidden=true;$('cancelAnimationExport').disabled=false;finished(outcome)}
 }
 $('exportGif').onclick=()=>exportAnimation('gif');
 $('exportFrames').onclick=()=>exportAnimation('zip');
@@ -1763,8 +1772,8 @@ function stillPngPixels(width,height,cellW,cellH,background){
 $('png').onclick=async()=>{
  const button=$('png'),scale=Number($('pngScale').value);
  const stillCell=exportCellSize(workspaceMachine,workspaceCellAspect,2),cellW=stillCell.cellW*scale,cellH=stillCell.cellH*scale;
- let name;try{name=projectStem();if(!rom&&grid.some(g=>typeof g==='number'))throw statusError('artworkNeedsGlyphs')}catch(e){setStatusFromError(e,'exportNotStarted');return}
- button.disabled=true;setStatus('pngRendering');
+ let name;try{name=projectStem();if(!rom&&grid.some(g=>typeof g==='number'))throw statusError('artworkNeedsGlyphs')}catch(e){setStatusFromError(e,'exportNotStarted');announce(EXPORT_EVENTS.finished,{format:'png',outcome:EXPORT_OUTCOME.failed});return}
+ button.disabled=true;setStatus('pngRendering');let outcome=EXPORT_OUTCOME.failed;
  try{
   const bmp=document.createElement('canvas');
   bmp.width=W*cellW;bmp.height=H*cellH;
@@ -1777,9 +1786,9 @@ $('png').onclick=async()=>{
   const a=document.createElement('a');a.href=pngUrl;a.download=stillPngFilename(name,bmp.width,bmp.height);
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(pngUrl),60000);
-  setStatus('pngExported',{width:bmp.width,height:bmp.height});
+  setStatus('pngExported',{width:bmp.width,height:bmp.height});outcome=EXPORT_OUTCOME.done;
  }catch(e){setStatus('pngExportFailed',{reason:e.message})}
- finally{button.disabled=false}
+ finally{button.disabled=false;announce(EXPORT_EVENTS.finished,{format:'png',outcome})}
 };
 $('c64Mode').onchange=()=>{$('c64LoopSettings').hidden=$('c64Mode').value!=='animation';updateNativeExportLabels();updateExportScrollerCopy()};
 let c64TimingConsentKey=null;
@@ -1794,13 +1803,14 @@ $('exportC64').onclick=async()=>{
  const machine=workspaceMachine===MACHINE.PLUS4?MACHINE.PLUS4:workspaceMachine===MACHINE.C128_80?MACHINE.C128_80:workspaceMachine===MACHINE.C128?MACHINE.C128:MACHINE.C64;
  const moving=$('c64Mode').value==='animation',repetitions=moving?Number($('c64Repeats').value):1,format=$('c64Format').value,allowTimingOverrun=moving&&$('c64TimingOverride').checked&&c64TimingConsentKey===c64TimingKey();
  const outputLabel=format==='d64'?host+' disk':host+' program';
- let name;try{name=projectStem()}catch(e){setStatusFromError(e,'exportNotStarted');return}
- if((moving&&$('c64Repeats').value.trim()==='')||!Number.isInteger(repetitions)||repetitions<0||repetitions>100){setStatus('nativeRepeatsInvalid',{host});$('c64Repeats').focus();return}
+ const finished=outcome=>announce(EXPORT_EVENTS.finished,{format,outcome});
+ let name;try{name=projectStem()}catch(e){setStatusFromError(e,'exportNotStarted');finished(EXPORT_OUTCOME.failed);return}
+ if((moving&&$('c64Repeats').value.trim()==='')||!Number.isInteger(repetitions)||repetitions<0||repetitions>100){setStatus('nativeRepeatsInvalid',{host});$('c64Repeats').focus();finished(EXPORT_OUTCOME.failed);return}
  const source=animationSource(),s={...source,grid:source.grid.slice(),inks:source.inks.slice(),base:source.base.slice(),baseColors:source.baseColors.slice(),events:source.events.map(e=>e.slice()),eventColors:source.eventColors.slice()},glyphBits=rom?.slice();
  const memory=expandedMemoryTarget();
  const key=JSON.stringify({project:projectData(),name,moving,repetitions,format,allowTimingOverrun,machine,memory}),cached=animationDownloads.c64;
- if(cached?.key===key){downloadReadyFile(cached);setStatus('nativeDownloadRequested',{output:outputLabel});return}
- const task={cancelled:false};animationExportTask=task;
+ if(cached?.key===key){downloadReadyFile(cached);setStatus('nativeDownloadRequested',{output:outputLabel});finished(EXPORT_OUTCOME.done);return}
+ const task={cancelled:false};animationExportTask=task;let outcome=EXPORT_OUTCOME.failed;
  for(const id of Object.values(animationDownloadButtons))$(id).disabled=true;
  $('cancelAnimationExport').hidden=false;$('cancelSheetDownload').hidden=false;$('exportC64').textContent='Preparing '+outputLabel+'…';setStatus('nativePreparing',{output:outputLabel});
  try{
@@ -1812,7 +1822,7 @@ $('exportC64').onclick=async()=>{
    const {out,framesPerSecond}=moving?firstFrameRateThatFits(s,build):{...build(s),framesPerSecond:null},d=out.diagnostics;
    const file={key,url:URL.createObjectURL(new Blob([out.disk],{type:'application/octet-stream'})),name:nativeProgramFilename(name,machine+EXPANDED_MEMORY_SUFFIX[memory],s,{moving,columns:s.W,rows:s.H,extension:'d64'})},old=animationDownloads.c64;
    animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=host+' expansion disk ready';
-   setStatus('nativeExpansionReady',{host,frames:d.frames,framesPerSecond,frameBytes:d.frameBytes,diskBlocks:d.diskBlocks});
+   setStatus('nativeExpansionReady',{host,frames:d.frames,framesPerSecond,frameBytes:d.frameBytes,diskBlocks:d.diskBlocks});outcome=EXPORT_OUTCOME.done;
    return;
   }
   if(memory!=='none'){
@@ -1824,7 +1834,7 @@ $('exportC64').onclick=async()=>{
    const file={key,url:URL.createObjectURL(new Blob([out.disk],{type:'application/octet-stream'})),name:nativeProgramFilename(name,machine+EXPANDED_MEMORY_SUFFIX[memory],s,{moving,columns:s.W,rows:s.H,extension:'d64'})},old=animationDownloads.c64;
    animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=host+' '+kind+' disk ready';
    if(reu)setStatus('nativeReuReady',{host,frames:d.frames,framesPerSecond,smallerFrames:d.renderer==='reu-layouts',reuBytes:d.reuBytes,reuSize:reuSizeLabel(d.reuSize),diskBlocks:d.diskBlocks});
-   else setStatus('nativeExtraRamReady',{host,frames:d.frames,framesPerSecond,smallerFrames:d.renderer==='c128-bank1-layouts',bankBytes:d.bank1Bytes,bankLimit:d.bank1Limit,diskBlocks:d.diskBlocks,...(d.copyTooSlow?{copyMs:d.copyMs}:{})});
+   else setStatus('nativeExtraRamReady',{host,frames:d.frames,framesPerSecond,smallerFrames:d.renderer==='c128-bank1-layouts',bankBytes:d.bank1Bytes,bankLimit:d.bank1Limit,diskBlocks:d.diskBlocks,...(d.copyTooSlow?{copyMs:d.copyMs}:{})});outcome=EXPORT_OUTCOME.done;
    return;
   }
   const modulesByMachine={[MACHINE.PLUS4]:'./plus4-export.js',[MACHINE.C128_80]:'./c128-vdc-export.js'};
@@ -1854,9 +1864,9 @@ $('exportC64').onclick=async()=>{
   const {result,createD64Disk,framesPerSecond}=moving?firstFrameRateThatFits(s,build):{...build(s),framesPerSecond:null};
   const bytes=format==='d64'?createD64Disk(result.bytes,moving?'ANIMATION':'PICTURE'):result.bytes;
   const file={key,url:URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),name:nativeProgramFilename(name,machine,s,{moving,columns:s.W,rows:s.H,extension:format})},old=animationDownloads.c64;
-  animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=format==='d64'?host+' disk ready':host+' program ready';setStatus('nativeReady',{host,format,frames:result.frameCount,framesPerSecond,bytes:bytes.length,timingOverridden:Boolean(allowTimingOverrun)});
- }catch(e){if(task.cancelled)setStatus('nativeExportCanceled');else setStatus('nativeExportFailed',{host,reason:e.message})}
- finally{animationExportTask=null;for(const id of Object.values(animationDownloadButtons))$(id).disabled=false;updateNativeExportAvailability();$('exportC64').textContent=animationDownloadLabels.c64;$('cancelAnimationExport').hidden=true;$('cancelAnimationExport').disabled=false;$('cancelSheetDownload').hidden=true}
+  animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=format==='d64'?host+' disk ready':host+' program ready';setStatus('nativeReady',{host,format,frames:result.frameCount,framesPerSecond,bytes:bytes.length,timingOverridden:Boolean(allowTimingOverrun)});outcome=EXPORT_OUTCOME.done;
+ }catch(e){outcome=task.cancelled?EXPORT_OUTCOME.canceled:EXPORT_OUTCOME.failed;if(task.cancelled)setStatus('nativeExportCanceled');else setStatus('nativeExportFailed',{host,reason:e.message})}
+ finally{animationExportTask=null;for(const id of Object.values(animationDownloadButtons))$(id).disabled=false;updateNativeExportAvailability();$('exportC64').textContent=animationDownloadLabels.c64;$('cancelAnimationExport').hidden=true;$('cancelAnimationExport').disabled=false;$('cancelSheetDownload').hidden=true;finished(outcome)}
 };
 $('colorRam').onclick=()=>{if(!isVicMachine(workspaceMachine)){setStatus('colorRamVicOnly');return}if(download('-c64-colors-'+W+'x'+H+'.bin',Uint8Array.from(cellColors),'application/octet-stream'))setStatus('colorRamDownloaded')};
 $('screenCodes').onclick=()=>{
@@ -1878,10 +1888,10 @@ function importTextGrid(text){
   validateProject({format:'petscii-stencil-lab',version:3,machine:workspaceMachine,columns:parsed.columns,rows:parsed.rows,grid:parsed.grid,cellColors:parsed.cellColors,colors:parsed.colors});
   remember();W=parsed.columns;H=parsed.rows;grid=parsed.grid;cellColors=parsed.cellColors;setColors(parsed.colors);resetReplay();$('columns').value=String(W);$('rows').value=String(H);drawPalette();fit();redraw();setStatus('textImported');
 }
-$('import').onclick=()=>{try{importTextGrid(out.value)}catch(e){setStatus('textImportFailed',{reason:e.message})}};
+$('import').onclick=()=>{try{importTextGrid(out.value);announce(TEXT_GRID_EVENTS.imported,{source:'paste',columns:W,rows:H})}catch(e){setStatus('textImportFailed',{reason:e.message});announce(TEXT_GRID_EVENTS.importFailed,{source:'paste',message:e.message})}};
 $('openTextGrid').onclick=()=>$('textGridFile').click();
 $('openReferenceImage').onclick=()=>{if(animationPreview)return;$('referenceImageFile').click()};
-$('referenceImageFile').onchange=async()=>{const file=$('referenceImageFile').files?.[0];if(!file)return;if(animationPreview){$('referenceImageFile').value='';return}const url=URL.createObjectURL(file);try{const img=new Image();await new Promise((res,rej)=>{img.onload=()=>res();img.onerror=()=>rej(new Error('Could not load image'));img.src=url});const scratch=document.createElement('canvas');scratch.width=img.naturalWidth;scratch.height=img.naturalHeight;scratch.getContext('2d').drawImage(img,0,0);referenceOverlay={canvas:scratch,data:scratch.getContext('2d').getImageData(0,0,scratch.width,scratch.height).data,width:scratch.width,height:scratch.height,opacity:Number($('referenceOpacity').value)/100};$('referenceOverlayBar').hidden=false;redraw();setStatus('referenceReady')}catch(e){setStatus('referenceFailed',{reason:e.message})}finally{URL.revokeObjectURL(url)}};
+$('referenceImageFile').onchange=async()=>{const file=$('referenceImageFile').files?.[0];if(!file)return;if(animationPreview){$('referenceImageFile').value='';return}const url=URL.createObjectURL(file);try{const img=new Image();await new Promise((res,rej)=>{img.onload=()=>res();img.onerror=()=>rej(new Error('Could not load image'));img.src=url});const scratch=document.createElement('canvas');scratch.width=img.naturalWidth;scratch.height=img.naturalHeight;scratch.getContext('2d').drawImage(img,0,0);referenceOverlay={canvas:scratch,data:scratch.getContext('2d').getImageData(0,0,scratch.width,scratch.height).data,width:scratch.width,height:scratch.height,opacity:Number($('referenceOpacity').value)/100};$('referenceOverlayBar').hidden=false;redraw();setStatus('referenceReady');announce(REFERENCE_EVENTS.ready,{width:img.naturalWidth,height:img.naturalHeight})}catch(e){setStatus('referenceFailed',{reason:e.message});announce(REFERENCE_EVENTS.failed,{message:e.message})}finally{URL.revokeObjectURL(url)}};
 $('referenceOpacity').oninput=()=>{if(!referenceOverlay)return;referenceOverlay.opacity=Number($('referenceOpacity').value)/100;redraw()};
 $('referenceCancel').onclick=()=>{clearReferenceOverlay();setStatus('referenceRemoved')};
 $('referenceApply').onclick=()=>{if(animationPreview||!referenceOverlay||!rom){if(!rom)setStatus('referenceNeedsGlyphs');return}const converted=convertImageToGrid({data:referenceOverlay.data,width:referenceOverlay.width,height:referenceOverlay.height,columns:W,rows:H,paletteHex:referencePaletteHex(),candidateGlyphs:referenceGlyphCandidates(),glyphRowsFor:id=>romGlyphRows(id)});remember();for(let i=0;i<grid.length;i++){grid[i]=converted.cells[i];cellColors[i]=converted.inks[i];recordCell(i)}resetReplay();clearReferenceOverlay();setStatus('referenceApplied')};
@@ -1889,8 +1899,8 @@ $('textGridFile').onchange=async e=>{
  const input=e.target,file=input.files?.[0];if(!file)return;
  try{
   if(file.size>TEXT_GRID_MAX_BYTES)throw Error('Text grids must be 64 KiB or smaller');
-  importTextGrid(await file.text());setStatus('textFileImported');
- }catch(err){setStatus('textImportFailed',{reason:err.message})}
+  importTextGrid(await file.text());setStatus('textFileImported');announce(TEXT_GRID_EVENTS.imported,{source:'file',columns:W,rows:H});
+ }catch(err){setStatus('textImportFailed',{reason:err.message});announce(TEXT_GRID_EVENTS.importFailed,{source:'file',message:err.message})}
  finally{input.value=''}
 };
 function editorProjectName(){return sanitizeProjectStem($('projectFilename').value)}
@@ -1974,16 +1984,13 @@ $('shareProject').onclick=async()=>{
  try{const file=projectFile();await navigator.share({files:[file]});setStatus('projectShared')}catch(e){if(e.name==='AbortError')setStatus('projectShareCanceled');else setStatus('projectShareFailed',{reason:e.message})}finally{button.disabled=false}
 };
 $('loadProject').onclick=()=>$('projectFile').click();
-// Opening a project file finishes asynchronously. These document events say when, so code and tests
-// can wait for the outcome instead of reading the status message.
-const PROJECT_EVENTS=Object.freeze({loaded:'project-loaded',loadFailed:'project-load-failed'});
 $('projectFile').onchange=async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
   const data=JSON.parse(await file.text());
   validateProject(data,{fallbackMachine:workspaceMachine});remember();applyProject(data);setStatus(grid.some(g=>typeof g==='number')&&!rom?'projectLoadedNeedsGlyphs':'projectLoaded');
-  e.target.value='';document.dispatchEvent(new CustomEvent(PROJECT_EVENTS.loaded,{detail:{columns:W,rows:H}}));
- }catch(err){setStatus('projectLoadFailed',{reason:err.message});e.target.value='';document.dispatchEvent(new CustomEvent(PROJECT_EVENTS.loadFailed,{detail:{message:err.message}}))}
+  e.target.value='';announce(PROJECT_EVENTS.loaded,{columns:W,rows:H});
+ }catch(err){setStatus('projectLoadFailed',{reason:err.message});e.target.value='';announce(PROJECT_EVENTS.loadFailed,{message:err.message})}
 };
 function openAnimationSettings(){
  $('downloadDialog').close();if($('commandSheet').open)$('commandSheet').close();

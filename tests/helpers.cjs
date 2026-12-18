@@ -181,17 +181,37 @@ async function previewSample(page,columns,rows,offset=.5,target='#motionMonitorC
 async function waitForProjectAutosave(page,expected){await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('petscii-graphics-project-v3')))).toEqual(expected)}
 // The app fires one of these document events when an opened project file has been applied or rejected.
 const PROJECT_EVENTS={loaded:'project-loaded',loadFailed:'project-load-failed'};
+const TEXT_GRID_EVENTS={imported:'text-grid-imported',importFailed:'text-grid-import-failed'};
+const REFERENCE_EVENTS={ready:'reference-image-ready',failed:'reference-image-failed'};
+const EXPORT_EVENTS={finished:'export-finished'};
+const EXPORT_OUTCOME={done:'done',failed:'failed',canceled:'canceled'};
 // Open a project file the way Open project does, and wait for the app's outcome event.
 // Returns 'project-loaded' or 'project-load-failed'.
+// Runs action, then returns the first of these document events to fire: {type, detail}.
+// index.html announces work that finishes later this way (PROJECT_EVENTS, TEXT_GRID_EVENTS, …).
+async function nextOutcome(page,types,action){
+ await page.evaluate(types=>{
+  window.__pglOutcome=null;window.__pglListening??=new Set();
+  for(const type of types){if(window.__pglListening.has(type))continue;window.__pglListening.add(type);document.addEventListener(type,e=>{window.__pglOutcome={type,detail:e.detail??null}})}
+ },types);
+ await action();
+ return (await page.waitForFunction(()=>window.__pglOutcome)).jsonValue();
+}
 async function loadProject(page,data){
- await page.evaluate(events=>{
-  window.__projectLoadOutcome=null;
-  if(window.__projectLoadListening)return;
-  window.__projectLoadListening=true;
-  for(const type of Object.values(events))document.addEventListener(type,()=>{window.__projectLoadOutcome=type});
- },PROJECT_EVENTS);
- await page.locator('#projectFile').setInputFiles({name:'project.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
- return (await page.waitForFunction(()=>window.__projectLoadOutcome)).jsonValue();
+ const buffer=Buffer.from(JSON.stringify(data));
+ return (await nextOutcome(page,Object.values(PROJECT_EVENTS),()=>page.locator('#projectFile').setInputFiles({name:'project.json',mimeType:'application/json',buffer}))).type;
+}
+// Opens text as a text-grid file; returns {type, detail} from TEXT_GRID_EVENTS.
+async function openTextGrid(page,text,name='drawing.txt'){
+ return nextOutcome(page,Object.values(TEXT_GRID_EVENTS),()=>page.locator('#textGridFile').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(text)}));
+}
+// Pastes text into the text box and presses Import; returns {type, detail} from TEXT_GRID_EVENTS.
+async function importPastedGrid(page,text){
+ return nextOutcome(page,Object.values(TEXT_GRID_EVENTS),async()=>{await ui(page,'#output','fill',text);await ui(page,'#import')});
+}
+// Runs action (usually a click on a download button) and returns export-finished's detail: {format, outcome}.
+async function waitForExport(page,action){
+ return (await nextOutcome(page,[EXPORT_EVENTS.finished],action)).detail;
 }
 // Keep historical fixtures at an explicit four-second baseline; new-project speed is tested separately.
 // Waits for the status line to show the message with this key from editor/status-messages.js,
@@ -231,4 +251,4 @@ async function setBrush(page, mode) {
     if (on !== want[id]) await key.click();
   }
 }
-module.exports={PROJECT_EVENTS,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={PROJECT_EVENTS,TEXT_GRID_EVENTS,REFERENCE_EVENTS,EXPORT_EVENTS,EXPORT_OUTCOME,nextOutcome,openTextGrid,importPastedGrid,waitForExport,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};

@@ -518,6 +518,20 @@ Opening a project file finishes asynchronously. When it does, `#projectFile`'s h
 
 Tests wait for these through `loadProject()` in `tests/helpers.cjs`, which returns the event's name. Do not wait on the status message's wording.
 
+### Outcome events (0.52.12)
+
+Other work that finishes later announces itself the same way. `announce(type, detail)` in `index.html` dispatches the event; the names are frozen objects declared beside `setStatus`.
+
+| Object | Event | When | `detail` |
+| --- | --- | --- | --- |
+| `TEXT_GRID_EVENTS` | `text-grid-imported` | **Open text grid** or **Import** applied a grid | `{source: 'file' or 'paste', columns, rows}` |
+| `TEXT_GRID_EVENTS` | `text-grid-import-failed` | The text was rejected; nothing changed | `{source, message}` |
+| `REFERENCE_EVENTS` | `reference-image-ready` | The image to trace is showing over the canvas | `{width, height}` (image pixels) |
+| `REFERENCE_EVENTS` | `reference-image-failed` | The file could not be read as an image | `{message}` |
+| `EXPORT_EVENTS` | `export-finished` | A PNG, GIF, video, frame ZIP, program or disk download ended, including a reused file or a rejected setting | `{format, outcome}`: `format` is `png`, `gif`, `video`, `zip`, `prg` or `d64`; `outcome` is `done`, `failed` or `canceled` (`EXPORT_OUTCOME`) |
+
+`tests/helpers.cjs` repeats the names; `tests/outcome-events.unit.mjs` checks the two lists match. `nextOutcome(page, types, action)` runs an action and returns the first of those events, as `{type, detail}`. Built on it: `loadProject`, `openTextGrid`, `importPastedGrid` and `waitForExport`, which returns `detail`.
+
 ### Project panel (0.52.7)
 
 `#projectIdentity` has `popovertarget="projectPanel"`. `#projectPanel` is a `popover="auto"` section placed under the key by `initProjectPanel()` in `editor/project-panel.js`, which also keeps the key's `aria-expanded` in step. Like the Download key, it is a second door: the Commands rows stay.
