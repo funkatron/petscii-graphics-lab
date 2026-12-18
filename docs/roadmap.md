@@ -166,6 +166,8 @@ Design contract: [machine modes](machine-modes.md).
 
 See the [audit findings and remaining work](test-reliability-audit.md).
 
+- [ ] Remove the brittle patterns found on 18 December 2026 (status wording, wall-clock waits, draft reads, class and position selectors, hidden flakes). Plan: [brittle-test cleanup plan](brittle-test-plan.md), seven phases.
+
 - [x] Validate animation state waits and controlled-clock pause/stop checks in Chromium and both iPad WebKit layouts; released in PR #37 after all nine CI jobs passed.
 - [x] Validate shared atomic frame/pixel sampling and composite preview/autosave synchronization in all three browsers; PR #38.
 - [x] Review animation/layout thresholds; retain geometry, overlap and rounding checks. PR #37 removes the undocumented height percentage; PR #41 retains the remaining tolerances.
