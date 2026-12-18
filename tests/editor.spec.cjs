@@ -1,4 +1,4 @@
-const {PROJECT_EVENTS,loadProject,ui, reveal, test, expect }=require('./helpers.cjs');
+const {download,PROJECT_EVENTS,loadProject,ui, reveal, test, expect }=require('./helpers.cjs');
 test.beforeEach(async ({page}) => {
   await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
   await expect(page.locator('#canvas')).toBeVisible();await ui(page,'#palette [data-g="160"]');
@@ -55,14 +55,14 @@ test('mirror glyph shapes reflects directional glyphs in symmetric copies',async
  await expect(page.locator('#stageHint')).toContainText('mirrored glyphs');
  const box=await page.locator('#canvas').boundingBox();
  await page.mouse.click(box.x+box.width*(1.5/16),box.y+box.height*(1.5/16));
- const saved=()=>page.evaluate(()=>{const p=JSON.parse(localStorage.getItem('petscii-graphics-project-v3'));const at=(x,y)=>p.grid[y*p.columns+x];return {tl:at(1,1),tr:at(14,1),bl:at(1,14),br:at(14,14),saved:p.mirrorGlyphs}});
+ const saved=async()=>{const p=JSON.parse(await download(page,'#saveProject'));const at=(x,y)=>p.grid[y*p.columns+x];return {tl:at(1,1),tr:at(14,1),bl:at(1,14),br:at(14,14),saved:p.mirrorGlyphs}};
  // 233 lower-right triangle → 223 lower-left, 95 upper-right, 105 upper-left (C64 ROM shapes).
- await expect.poll(saved).toEqual({tl:233,tr:223,bl:95,br:105,saved:true});
+ expect(await saved()).toEqual({tl:233,tr:223,bl:95,br:105,saved:true});
  await ui(page,'#undo');
  await ui(page,'#symMirror','uncheck');
  await page.locator('#symmetryPopover').evaluate(e=>e.hidePopover());
  await page.mouse.click(box.x+box.width*(1.5/16),box.y+box.height*(1.5/16));
- await expect.poll(saved).toEqual({tl:233,tr:233,bl:233,br:233,saved:false});
+ expect(await saved()).toEqual({tl:233,tr:233,bl:233,br:233,saved:false});
 });
 test('mirror glyph setting loads from projects and rejects invalid values',async({page})=>{
  const grid=Array(256).fill('');

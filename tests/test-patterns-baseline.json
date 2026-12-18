@@ -1,12 +1,7 @@
 {
   "statusWording": {},
   "wallClock": {},
-  "draftRead": {
-    "alphanumeric-entry.spec.cjs": 1,
-    "editor.spec.cjs": 1,
-    "project-naming.spec.cjs": 2,
-    "text-file.spec.cjs": 1
-  },
+  "draftRead": {},
   "classSelector": {
     "6581-theme-screenshots.spec.cjs": 1,
     "alphanumeric-entry.spec.cjs": 3,

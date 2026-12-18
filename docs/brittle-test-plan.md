@@ -160,6 +160,12 @@ These follow the `project-loaded` pattern from PR #287: document events, names i
 - `alphanumeric-entry:21` and `editor.spec:58` check artwork through the draft. Change them to read a downloaded project (the `saved(page)` pattern used in nine specs).
 - **Done when:** the guard's `draftRead` count holds only the autosave tests.
 
+- **Status: done (0.52.13).**
+  - `readProjectAutosave(page)` and `waitForProjectAutosave(page, expected)` in `tests/helpers.cjs` are the only places that read the draft. A comment there says to use them only to test autosave itself.
+  - The autosave checks in `alphanumeric-entry`, `text-file` and `project-naming` use those helpers.
+  - The mirror-glyph test in `editor.spec.cjs` checked artwork through the draft; it now reads a downloaded project.
+  - The guard's `draftRead` count is 0.
+
 ### Phase 6 — Selectors
 
 - Review each class selector and position pick. Replace it with a role and name, a label, an id, or a `data-testid` added to the markup.

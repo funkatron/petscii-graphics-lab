@@ -1,4 +1,4 @@
-const {test,expect,ui,reveal,contents,download,loadProject,project,PROJECT_EVENTS}=require('./helpers.cjs');
+const {readProjectAutosave,test,expect,ui,reveal,contents,download,loadProject,project,PROJECT_EVENTS}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 const {GifReader}=require('omggif');
 const AdmZip=require('adm-zip');
@@ -22,7 +22,7 @@ async function namedDownload(page,selector){
 test('autosave draft upgrades to include projectName after the field is set',async({page})=>{
  await ui(page,'#projectFilename','fill','Ribbon Fox');
  await page.locator('#projectFilename').dispatchEvent('input');
- await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('petscii-graphics-project-v3')).projectName)).toBe('Ribbon Fox');
+ await expect.poll(async()=>(await readProjectAutosave(page)).projectName).toBe('Ribbon Fox');
 });
 test('projectName in JSON restores the name field on open',async({page})=>{
  expect(await loadProject(page,project([160,''],2,1,{projectName:'Castle Quest'}))).toBe(PROJECT_EVENTS.loaded);
@@ -75,7 +75,7 @@ test('New Project cancel preserves source; confirm resets defaults and Undo rest
  expect(fresh.colors).toEqual({ink:14,background:6});expect(fresh.drawingReplay.events).toEqual([]);
  expect(fresh.animation).toMatchObject({effect:'replay',colorEffect:'none',seconds:2});
  await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');
- await expect.poll(async()=>withoutProjectName(await page.evaluate(()=>JSON.parse(localStorage.getItem('petscii-graphics-project-v3'))))).toEqual(withoutProjectName(fresh));
+ await expect.poll(async()=>withoutProjectName(await readProjectAutosave(page))).toEqual(withoutProjectName(fresh));
  await ui(page,'#undo');expect(withoutProjectName(JSON.parse((await namedDownload(page,'#saveProject')).bytes))).toEqual(withoutProjectName(before));
  await ui(page,'#redo');expect(withoutProjectName(JSON.parse((await namedDownload(page,'#saveProject')).bytes))).toEqual(withoutProjectName(fresh));
 });
