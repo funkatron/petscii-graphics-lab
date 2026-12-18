@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip'),{PNG}=require('pngjs');
-const {test,expect,project,loadProject,ui,download,waitForProjectAutosave}=require('./helpers.cjs');
+const {PROJECT_EVENTS,test,expect,project,loadProject,ui,download,waitForProjectAutosave}=require('./helpers.cjs');
 const effects=['perspective-floor','curved-road','tunnel-flight'];
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 for(const effect of effects)for(const depthTravel of ['toward','away'])test(`${effect} ${depthTravel} produces moving identical GIF and ZIP pixels`,async({page})=>{
@@ -9,7 +9,7 @@ for(const effect of effects)for(const depthTravel of ['toward','away'])test(`${e
  for(let f=0;f<48;f++){const b=Buffer.alloc(56*40*4);gif.decodeAndBlitFrameRGBA(f,b);expect(PNG.sync.read(zip.readFile(timing.frames[f].file)).data).toEqual(b);pictures.add(b.toString('base64'));}
  expect(pictures.size).toBeGreaterThan(1);expect(JSON.parse(zip.readAsText('project.json'))).toEqual(before);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  await expect(page.locator('#depthTravel')).toHaveValue(depthTravel);await waitForProjectAutosave(page,before);await page.reload();await page.locator('.app[data-ready=true]').waitFor();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
- await loadProject(page,{...before,animation:{...before.animation,depthTravel:'invalid'}});await expect(page.locator('#status')).toContainText('Load failed');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
+ expect(await loadProject(page,{...before,animation:{...before.animation,depthTravel:'invalid'}})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  await ui(page,'#animationEffect','selectOption','none');await expect(page.locator('#depthOptions')).toBeHidden();
 });
 

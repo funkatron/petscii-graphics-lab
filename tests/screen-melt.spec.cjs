@@ -2,7 +2,7 @@ const {GifReader} = require('omggif');
 const AdmZip = require('adm-zip');
 const {PNG} = require('pngjs');
 const {spawnSync} = require('node:child_process');
-const {expectOffered,test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
+const {PROJECT_EVENTS,expectOffered,test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
 
 const palette = ['000000', 'ffffff', '68372b', '70a4b2', '6f3d86', '588d43', '352879', 'b8c76f', '6f4f25', '433900', '9a6759', '444444', '6c6c6c', '9ad284', '6c5eb5', '959595'];
 const rgb = (ink) => [0, 2, 4].map((n) => parseInt(palette[ink].slice(n, n + 2), 16));
@@ -152,8 +152,7 @@ test('screen melt settings persist, reject sideways melts, and change the pictur
   expect(JSON.parse(await download(page, '#saveProject'))).toEqual(before);
   expect(await download(page, '#exportGif')).toEqual(gif);
   for (const bad of [{scrollDirection: 'left'}, {meltPattern: 'random'}]) {
-    await loadProject(page, {...before, animation: {...before.animation, ...bad}});
-    await expect(page.locator('#status')).toContainText('Load failed');
+    expect(await loadProject(page, {...before, animation: {...before.animation, ...bad}})).toBe(PROJECT_EVENTS.loadFailed);
     expect(JSON.parse(await download(page, '#saveProject'))).toEqual(before);
   }
   const middleFrame = async (animation) => {

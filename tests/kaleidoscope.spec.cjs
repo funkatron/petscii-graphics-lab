@@ -2,7 +2,7 @@ const {GifReader} = require('omggif');
 const AdmZip = require('adm-zip');
 const {PNG} = require('pngjs');
 const {spawnSync} = require('node:child_process');
-const {expectOffered,test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
+const {PROJECT_EVENTS,expectOffered,test, expect, project, loadProject, download, waitForProjectAutosave, ui} = require('./helpers.cjs');
 
 // 6×6: a rounded corner (85, with partners 73 / 74 / 75 in the C64 sheet), a letter A (1, no
 // top↔bottom partner), and solid blocks, so the mirrored segments show real glyph flips.
@@ -160,8 +160,7 @@ test('kaleidoscope settings persist, reject unknown layouts, and change the pict
   await expect(page.locator('#scrollDirection')).toHaveValue('down-right');
   expect(JSON.parse(await download(page, '#saveProject'))).toEqual(before);
   expect(await download(page, '#exportGif')).toEqual(gif);
-  await loadProject(page, {...before, animation: {...before.animation, kaleidoLayout: 'eight'}});
-  await expect(page.locator('#status')).toContainText('Load failed');
+  expect(await loadProject(page, {...before, animation: {...before.animation, kaleidoLayout: 'eight'}})).toBe(PROJECT_EVENTS.loadFailed);
   expect(JSON.parse(await download(page, '#saveProject'))).toEqual(before);
   const firstFrame = async (animation) => {
     await loadProject(page, art(animation));

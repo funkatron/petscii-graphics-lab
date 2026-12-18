@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download,contents}=require('./helpers.cjs');
+const {expectStatus,test,expect,ui,project,loadProject,download,contents}=require('./helpers.cjs');
 for(const native of [false,true]){
  const action=native?'#shareProject':'#saveProject';
  test.describe(native?'native project saving':'download fallback',()=>{
@@ -18,7 +18,7 @@ for(const native of [false,true]){
     const nextIndex=await page.evaluate(()=>window.savedFiles.length);
     await ui(page,action);
     await expect.poll(()=>page.evaluate(()=>window.savedFiles.length)).toBe(nextIndex+1);
-    await expect(page.locator('#status')).toContainText('handed to the share sheet');
+    await expectStatus(page,'projectShared');
     return page.evaluate(index=>window.savedFiles[index],nextIndex);
    }
    const waiting=page.waitForEvent('download');await ui(page,action);const file=await waiting;return {name:file.suggestedFilename(),text:(await contents(file)).toString()};
@@ -50,7 +50,7 @@ for(const native of [false,true]){
   });
   if(native)test('cancel and error restore the sole save action for retry',async({page})=>{
    for(const error of ['AbortError','NotAllowedError']){
-    await page.evaluate(error=>window.shareError=error,error);await ui(page,action);await expect(page.locator(action)).toBeEnabled();await expect(page.locator('#status')).toContainText(error==='AbortError'?'canceled':'sharing failed');
+    await page.evaluate(error=>window.shareError=error,error);await ui(page,action);await expect(page.locator(action)).toBeEnabled();await expectStatus(page,error==='AbortError'?'projectShareCanceled':'projectShareFailed');
     await page.evaluate(()=>window.shareError=null);expect((await save(page)).name).toBe('amber-otter.json');
    }
   });

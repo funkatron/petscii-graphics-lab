@@ -95,6 +95,15 @@ Each phase is one PR. After each, the suite passes on `chromium`, `chromium-ipad
   - changing one message's wording in `status-messages.js` breaks no browser test;
   - a problem message stays and a routine one fades, checked with `page.clock` (phase 3).
 
+- **Progress:**
+  - **Step 1, project and import (0.52.8), done.**
+    - The table, `setStatus(key, values)` and `expectStatus` are in place.
+    - Project load, download, share, rename and new; text grid import and copy; and the reference image use keys.
+    - The 32 "Load failed" checks now wait for the `project-load-failed` event (`expect(await loadProject(...)).toBe(PROJECT_EVENTS.loadFailed)`) and still compare the downloaded project.
+    - Five messages the old wording rule missed are now problems and stay on screen: "Project loaded: reload C64 glyphs…", "Finish or cancel the current export before starting a new project", "Select text to copy", "Reload C64 glyphs to apply a reference", and reference-image errors.
+    - `statusWording` fell from 97 to 56.
+  - Next: drawing and workspace messages, then export messages, then remove `STATUS_PERSIST`.
+
 ### Phase 3 — Fake clocks for timed behavior
 
 - **Changed** `tests/status-feedback.spec.cjs`. Install `page.clock` before `goto`. Replace `waitForTimeout(7000)` and the 9 s timeout with `page.clock.runFor(STATUS_FADE_MS ± 1)`, then check `data-status-key` (present, or cleared).

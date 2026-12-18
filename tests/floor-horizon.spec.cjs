@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip');
-const {expectOffered,test,expect,project,loadProject,ui,download,waitForProjectAutosave}=require('./helpers.cjs');
+const {PROJECT_EVENTS,expectOffered,test,expect,project,loadProject,ui,download,waitForProjectAutosave}=require('./helpers.cjs');
 
 function cell(gif,frame,x,y){
  const b=Buffer.alloc(gif.width*gif.height*4);
@@ -38,8 +38,7 @@ test('still horizon keeps the top of a floor and persists',async({page})=>{
  await page.reload();
  await page.locator('.app[data-ready=true]').waitFor();
  expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved);
- await loadProject(page,{...saved,animation:{...saved.animation,floorHorizon:0.2}});
- await expect(page.locator('#status')).toContainText('Load failed');
+ expect(await loadProject(page,{...saved,animation:{...saved.animation,floorHorizon:0.2}})).toBe(PROJECT_EVENTS.loadFailed);
  expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved);
  await ui(page,'#animationEffect','selectOption','curved-road');
  await expectOffered(page,'#floorHorizon',false);

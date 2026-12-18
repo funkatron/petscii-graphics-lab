@@ -1,5 +1,5 @@
 const {PNG}=require('pngjs'),{GifReader}=require('omggif'),AdmZip=require('adm-zip');
-const {chooseInk,reveal,ui,test,expect,contents,download,loadProject,project}=require('./helpers.cjs');
+const {PROJECT_EVENTS,chooseInk,reveal,ui,test,expect,contents,download,loadProject,project}=require('./helpers.cjs');
 const {decodeVideo,nearPixel}=require('./video-utils.cjs');
 const hex=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'];
 const rgb=index=>[0,2,4].map(i=>parseInt(hex[index].slice(i,i+2),16));
@@ -21,7 +21,7 @@ test('project colors autosave, round-trip, undo, and reject corrupt indices atom
  await loadProject(page,project([160,''],2,1));await choose(page,'ink',2);await choose(page,'background',1);const saved=JSON.parse(await download(page,'#saveProject'));expect(saved.colors).toEqual({ink:2,background:1});
  await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject')).colors).toEqual({ink:2,background:6});await ui(page,'#redo');await page.reload();await page.locator('.app[data-ready=true]').waitFor();expect(JSON.parse(await download(page,'#saveProject')).colors).toEqual(saved.colors);
  await loadProject(page,project([160]));expect(JSON.parse(await download(page,'#saveProject')).colors).toEqual({ink:14,background:6});await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved);
- for(const colors of [null,{}, {ink:16,background:0},{ink:0,background:-1},{ink:'2',background:1},{ink:1.5,background:0},{ink:0}]){await loadProject(page,{...saved,colors});await expect(page.locator('#status')).toContainText('Load failed: Invalid C64 colors');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved)}
+ for(const colors of [null,{}, {ink:16,background:0},{ink:0,background:-1},{ink:'2',background:1},{ink:1.5,background:0},{ink:0}]){expect(await loadProject(page,{...saved,colors})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved)}
 });
 test('SVG and PNG use selected ink and canvas background, with explicit transparency and background overrides',async({page})=>{
  await loadProject(page,project([160,''],2,1,{colors:{ink:2,background:3}}));

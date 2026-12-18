@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif');
-const {ui,test,expect,contents,download,loadProject,project}=require('./helpers.cjs');
+const {PROJECT_EVENTS,ui,test,expect,contents,download,loadProject,project}=require('./helpers.cjs');
 const {decodeVideo,nearPixel}=require('./video-utils.cjs');
 const ink=[108,94,181],dark=[53,40,121];
 async function sample(page,extra={}){await loadProject(page,project([160,'','',''],4,1,{animation:{effect:'scroll-x',seconds:.5,scale:4,background:'dark'},...extra}))}
@@ -74,7 +74,7 @@ test('video repetitions persist, restore through undo, and reject invalid import
  await page.reload();await page.locator('.app[data-ready=true]').waitFor();await expect(page.locator('#videoRepeats')).toHaveValue('3');
  await ui(page,'#videoRepeats','fill','5');await loadProject(page,project([160]));await expect(page.locator('#videoRepeats')).toHaveValue('1');await ui(page,'#undo');await expect(page.locator('#videoRepeats')).toHaveValue('5');
  await loadProject(page,saved);await expect(page.locator('#videoRepeats')).toHaveValue('3');
- for(const videoRepeats of [0,-1,1.5,101,'3',null]){await loadProject(page,{...saved,animation:{...saved.animation,videoRepeats}});await expect(page.locator('#status')).toContainText('Load failed: Invalid animation settings');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved)}
+ for(const videoRepeats of [0,-1,1.5,101,'3',null]){expect(await loadProject(page,{...saved,animation:{...saved.animation,videoRepeats}})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved)}
  await ui(page,'#videoRepeats','fill','100');await expect(page.locator('#videoDuration')).toContainText('50 s total');expect(JSON.parse(await download(page,'#saveProject')).animation.videoRepeats).toBe(100);
 });
 test('invalid video repetitions preserve last valid settings and previous successful download',async({page})=>{

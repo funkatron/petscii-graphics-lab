@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip'),{PNG}=require('pngjs');
-const {expectOffered,test,expect,ui,waitForPreviewAdvance,previewSample,waitForProjectAutosave,project,loadProject,download,contents}=require('./helpers.cjs'),{glyphRows}=require('./glyph-reference.cjs');
+const {PROJECT_EVENTS,expectOffered,test,expect,ui,waitForPreviewAdvance,previewSample,waitForProjectAutosave,project,loadProject,download,contents}=require('./helpers.cjs'),{glyphRows}=require('./glyph-reference.cjs');
 const W=8,H=6,effects=['logo-bounce','logo-stretch','starfield','wipe'];
 const grid=Array.from({length:W*H},(_,i)=>{const x=i%W,y=Math.floor(i/W);return x>=1&&x<=6&&y>=1&&y<=4&&(x+y)%3!==0?[160,257,35,0][i%4]:''}),inks=grid.map((_,i)=>i%16);
 const rgb=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'].map(c=>[0,2,4].map(n=>parseInt(c.slice(n,n+2),16)));
@@ -59,7 +59,7 @@ test('new motion controls preserve effect selections, source, monitor playback, 
   const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#quickPlay');await waitForPreviewAdvance(page);await ui(page,'#quickPlay');await expect(page.locator('#paint')).toHaveAttribute('aria-disabled','false');const {f,pixels}=await previewSample(page,8,6,.5625),frame=reference(effect,f,a);expect(pixels).toEqual(frame.cells.map((g,i)=>rgb[g!==''&&(glyphRows(g)[4]&8)?frame.inks[i]:6]));expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
   await ui(page,'#motionStop');await loadProject(page,project([160],1,1));await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);await waitForProjectAutosave(page,before);await page.reload();await page.locator('.app[data-ready=true]').waitFor();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  }
- const before=JSON.parse(await download(page,'#saveProject'));for(const wipePattern of ['bad',null,1]){await loadProject(page,{...before,animation:{...before.animation,wipePattern}});await expect(page.locator('#status')).toContainText('Load failed');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before)}
+ const before=JSON.parse(await download(page,'#saveProject'));for(const wipePattern of ['bad',null,1]){expect(await loadProject(page,{...before,animation:{...before.animation,wipePattern}})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before)}
  await ui(page,'#animationEffect','selectOption','wave');await expectOffered(page,'#waveShape');await expect(page.locator('#waveAmplitudeChoices')).toHaveAccessibleName('Wave height');
 });
 test('wipe export captures its pattern before asynchronous work and invalidates old downloads',async({page})=>{

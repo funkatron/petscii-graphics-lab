@@ -1,4 +1,4 @@
-const {test,expect,ui,loadProject,download,project:baseProject}=require('./helpers.cjs');
+const {expectStatus,test,expect,ui,loadProject,download,project:baseProject}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 const AdmZip=require('adm-zip');
 
@@ -160,7 +160,7 @@ test('Plus/4 color text writes version 3 and restores a TED ink above 15',async(
  await expect(page.locator('#output')).toHaveValue(/^# PETSCII-GLYPHS 3 /);
  await ui(page,'#output','fill','# PETSCII-GLYPHS 3 2 1 50\n0A0:50 --:00');
  await ui(page,'#import');
- await expect(page.locator('#status')).toContainText('Imported text');
+ await expectStatus(page,'textImported');
  const saved=JSON.parse(await download(page,'#saveProject'));
  expect(saved.machine).toBe('plus4');
  expect(saved.grid).toEqual([160,'']);

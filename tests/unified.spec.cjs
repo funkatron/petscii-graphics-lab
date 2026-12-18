@@ -1,6 +1,6 @@
 const fs=require('node:fs'),{spawnSync}=require('node:child_process');
 const {PNG}=require('pngjs'),{GifReader}=require('omggif');
-const {test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {PROJECT_EVENTS,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
 const svg=fs.readFileSync('assets/c64-glyphs.svg','utf8');
 function rows(id){const body=svg.match(new RegExp('<symbol id="c64-'+Math.floor(id/256)+'-'+id%256+'"[^>]*>([\\s\\S]*?)</symbol>'))[1],bits=Array(8).fill(0);for(const r of body.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="1"\/>/g))for(let x=+r[1];x<+r[1]+ +r[3];x++)bits[+r[2]]|=128>>x;return bits}
 const ids=[1,257,160,385,351];
@@ -10,7 +10,7 @@ test('one palette exposes both alphabets while selection leaves existing mixed a
  for(const id of [1,257,129,385,160])await expect(page.locator('#palette [data-g="'+id+'"]').first()).toHaveCount(1);
  expect(await page.locator('#palette [data-family="alphanumerics"]').evaluateAll(bs=>bs.slice(0,8).map(b=>Number(b.dataset.g)))).toEqual([1,129,257,385,2,130,258,386]);
  await ui(page,'#palette [data-g="257"]');const saved=JSON.parse(await download(page,'#saveProject'));expect(saved.grid).toEqual(ids);expect(saved.version).toBe(3);expect(saved).not.toHaveProperty('charset');
- await loadProject(page,{...saved,version:2});await expect(page.locator('#status')).toContainText('Load failed');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved);
+ expect(await loadProject(page,{...saved,version:2})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved);
 });
 test('PNG and inverse GIF pixels use each cell’s source bank, including new graphics',async({page})=>{
  await loadProject(page,project(ids,5,1));await ui(page,'#pngScale','selectOption','1');await ui(page,'#pngBg','selectOption','transparent');const png=PNG.sync.read(await download(page,'#png'));

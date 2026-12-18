@@ -161,6 +161,7 @@ const downloadShellModule=await import('./editor/download-shell.js');
 const {initExportProgress,downloadReadyFile}=await import('./editor/export-progress.js');
 const commandSheetModule=await import('./editor/command-sheet.js');
 const {initProjectPanel,PROJECT_PANEL_TEXT}=await import('./editor/project-panel.js');
+const {STATUS_MESSAGES,STATUS_KIND,statusText,isStatusKey}=await import('./editor/status-messages.js');
 const motionChoicesModule=await import('./editor/motion-choices.js');
 const motionControls=await import('./editor/motion-controls.js');
 const motionTabsModule=await import('./editor/motion-tabs.js');
@@ -820,10 +821,20 @@ let animationPlaying=false,animationPreview=false,animationFrame=0,animationRAF=
 let W=16,H=16,grid=Array(256).fill(''),glyph=64,erasing=false,painting=false,last=null,pointer=null,unit=20,touchPending=null,touchStrokeEntry=null;
 // Raskin review M1: routine stage messages clear after a few seconds so stale text ("Redid edit")
 // is not mistaken for current state; problems stay until replaced. Downloads only mirror status
-// while that dialog is open.
+// while that dialog is open. setStatus takes a key from editor/status-messages.js, whose kind
+// decides fading, and marks #status with data-status-key and data-status-kind. Plain text is still
+// accepted while call sites move to keys; STATUS_PERSIST guesses its kind from the words until then.
 const STATUS_FADE_MS=6000,STATUS_PERSIST=/fail|error|could ?n[o']t|can[' ]?no?t|invalid|unsupported|not supported|reject|warn|too (many|large|long|fast)|exceed|unavailable|blocked|first/i;
 let statusFadeTimer=0;
-function setStatus(s){$('status').textContent=s;$('status').title=s;clearTimeout(statusFadeTimer);if(s&&!STATUS_PERSIST.test(s))statusFadeTimer=setTimeout(()=>{if($('status').textContent===s){$('status').textContent='';$('status').title=''}},STATUS_FADE_MS);if(!animationExportTask&&$('downloadDialog').open)$('downloadStatus').textContent=s}
+function setStatus(message,values){
+ const key=isStatusKey(message)?message:null,s=key?statusText(key,values):message;
+ const kind=key?STATUS_MESSAGES[key].kind:s&&STATUS_PERSIST.test(s)?STATUS_KIND.problem:STATUS_KIND.routine;
+ const status=$('status');status.textContent=s;status.title=s;
+ if(key)status.dataset.statusKey=key;else delete status.dataset.statusKey;
+ if(s)status.dataset.statusKind=kind;else delete status.dataset.statusKind;
+ clearTimeout(statusFadeTimer);
+ if(s&&kind===STATUS_KIND.routine)statusFadeTimer=setTimeout(()=>{if(status.textContent===s){status.textContent='';status.title='';delete status.dataset.statusKey;delete status.dataset.statusKind}},STATUS_FADE_MS);
+ if(!animationExportTask&&$('downloadDialog').open)$('downloadStatus').textContent=s}
 function romGlyphRows(code){
  if(!rom||!Number.isInteger(code)||code<0||code>511)return null;
  // The C64 4KB ROM has two 2048-byte sets, each with 256 8-byte glyphs.
@@ -1850,7 +1861,7 @@ $('screenCodes').onclick=()=>{
  if(download('-c64-glyph-ids-'+W+'x'+H+'.bin',bytes,'application/octet-stream'))setStatus('Downloaded glyph IDs (16-bit little-endian; FFFF = empty)');
 };
 $('textColors').onchange=()=>{out.value=textGrid()};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(textGrid());setStatus('Text copied')}catch{setStatus('Select text to copy')}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(textGrid());setStatus('textCopied')}catch{setStatus('textCopyNeedsSelection')}};
 function importTextGrid(text){
   const parsed=parseTextGrid(text,colors);
   const version2=/^\s*#?\s*PETSCII-GLYPHS\s+2\b/.test(text);
@@ -1862,21 +1873,21 @@ function importTextGrid(text){
    parsed.cellColors=convertInkArray(parsed.cellColors,MACHINE.PLUS4,MACHINE.C64);parsed.colors=convertColorsObject(parsed.colors,MACHINE.PLUS4,MACHINE.C64);
   }
   validateProject({format:'petscii-stencil-lab',version:3,machine:workspaceMachine,columns:parsed.columns,rows:parsed.rows,grid:parsed.grid,cellColors:parsed.cellColors,colors:parsed.colors});
-  remember();W=parsed.columns;H=parsed.rows;grid=parsed.grid;cellColors=parsed.cellColors;setColors(parsed.colors);resetReplay();$('columns').value=String(W);$('rows').value=String(H);drawPalette();fit();redraw();setStatus('Imported text');
+  remember();W=parsed.columns;H=parsed.rows;grid=parsed.grid;cellColors=parsed.cellColors;setColors(parsed.colors);resetReplay();$('columns').value=String(W);$('rows').value=String(H);drawPalette();fit();redraw();setStatus('textImported');
 }
-$('import').onclick=()=>{try{importTextGrid(out.value)}catch(e){setStatus('Import failed: '+e.message)}};
+$('import').onclick=()=>{try{importTextGrid(out.value)}catch(e){setStatus('textImportFailed',{reason:e.message})}};
 $('openTextGrid').onclick=()=>$('textGridFile').click();
 $('openReferenceImage').onclick=()=>{if(animationPreview)return;$('referenceImageFile').click()};
-$('referenceImageFile').onchange=async()=>{const file=$('referenceImageFile').files?.[0];if(!file)return;if(animationPreview){$('referenceImageFile').value='';return}const url=URL.createObjectURL(file);try{const img=new Image();await new Promise((res,rej)=>{img.onload=()=>res();img.onerror=()=>rej(new Error('Could not load image'));img.src=url});const scratch=document.createElement('canvas');scratch.width=img.naturalWidth;scratch.height=img.naturalHeight;scratch.getContext('2d').drawImage(img,0,0);referenceOverlay={canvas:scratch,data:scratch.getContext('2d').getImageData(0,0,scratch.width,scratch.height).data,width:scratch.width,height:scratch.height,opacity:Number($('referenceOpacity').value)/100};$('referenceOverlayBar').hidden=false;redraw();setStatus('Reference overlay ready. Adjust opacity, then Apply as import.')}catch(e){setStatus(e.message||'Reference image failed')}finally{URL.revokeObjectURL(url)}};
+$('referenceImageFile').onchange=async()=>{const file=$('referenceImageFile').files?.[0];if(!file)return;if(animationPreview){$('referenceImageFile').value='';return}const url=URL.createObjectURL(file);try{const img=new Image();await new Promise((res,rej)=>{img.onload=()=>res();img.onerror=()=>rej(new Error('Could not load image'));img.src=url});const scratch=document.createElement('canvas');scratch.width=img.naturalWidth;scratch.height=img.naturalHeight;scratch.getContext('2d').drawImage(img,0,0);referenceOverlay={canvas:scratch,data:scratch.getContext('2d').getImageData(0,0,scratch.width,scratch.height).data,width:scratch.width,height:scratch.height,opacity:Number($('referenceOpacity').value)/100};$('referenceOverlayBar').hidden=false;redraw();setStatus('referenceReady')}catch(e){setStatus('referenceFailed',{reason:e.message})}finally{URL.revokeObjectURL(url)}};
 $('referenceOpacity').oninput=()=>{if(!referenceOverlay)return;referenceOverlay.opacity=Number($('referenceOpacity').value)/100;redraw()};
-$('referenceCancel').onclick=()=>{clearReferenceOverlay();setStatus('Reference overlay removed')};
-$('referenceApply').onclick=()=>{if(animationPreview||!referenceOverlay||!rom){if(!rom)setStatus('Reload C64 glyphs to apply a reference');return}const converted=convertImageToGrid({data:referenceOverlay.data,width:referenceOverlay.width,height:referenceOverlay.height,columns:W,rows:H,paletteHex:referencePaletteHex(),candidateGlyphs:referenceGlyphCandidates(),glyphRowsFor:id=>romGlyphRows(id)});remember();for(let i=0;i<grid.length;i++){grid[i]=converted.cells[i];cellColors[i]=converted.inks[i];recordCell(i)}resetReplay();clearReferenceOverlay();setStatus('Reference applied. Undo restores the previous drawing. Import is approximate, not photo-accurate.')};
+$('referenceCancel').onclick=()=>{clearReferenceOverlay();setStatus('referenceRemoved')};
+$('referenceApply').onclick=()=>{if(animationPreview||!referenceOverlay||!rom){if(!rom)setStatus('referenceNeedsGlyphs');return}const converted=convertImageToGrid({data:referenceOverlay.data,width:referenceOverlay.width,height:referenceOverlay.height,columns:W,rows:H,paletteHex:referencePaletteHex(),candidateGlyphs:referenceGlyphCandidates(),glyphRowsFor:id=>romGlyphRows(id)});remember();for(let i=0;i<grid.length;i++){grid[i]=converted.cells[i];cellColors[i]=converted.inks[i];recordCell(i)}resetReplay();clearReferenceOverlay();setStatus('referenceApplied')};
 $('textGridFile').onchange=async e=>{
  const input=e.target,file=input.files?.[0];if(!file)return;
  try{
   if(file.size>TEXT_GRID_MAX_BYTES)throw Error('Text grids must be 64 KiB or smaller');
-  importTextGrid(await file.text());setStatus('Imported text file');
- }catch(err){setStatus('Import failed: '+err.message)}
+  importTextGrid(await file.text());setStatus('textFileImported');
+ }catch(err){setStatus('textImportFailed',{reason:err.message})}
  finally{input.value=''}
 };
 function editorProjectName(){return sanitizeProjectStem($('projectFilename').value)}
@@ -1927,7 +1938,7 @@ function regenerateProjectName(){
  autosave();
 }
 $('projectFilename').value=readStoredProjectStem()||randomProjectFilename();syncProjectIdentity();
-$('regenerateProjectName').onclick=()=>{regenerateProjectName();setStatus('New project name: '+$('projectFilename').value)};
+$('regenerateProjectName').onclick=()=>{regenerateProjectName();setStatus('projectRenamed',{name:$('projectFilename').value})};
 $('projectFilename').oninput=()=>{$('projectFilename').removeAttribute('aria-invalid');persistProjectStem();syncProjectIdentity();$('projectNameValue').textContent=$('projectFilename').value;autosave();if($('downloadDialog').open)updateExportFilenameNote()};
 function projectStem(){
  const name=sanitizeProjectStem($('projectFilename').value);
@@ -1936,13 +1947,13 @@ function projectStem(){
 }
 function projectFilename(){return projectStem()+'.json'}
 $('newProject').onclick=()=>{
- if(animationExportTask){setStatus('Finish or cancel the current export before starting a new project');return}
+ if(animationExportTask){setStatus('newProjectBlockedByExport');return}
  if((grid.some(g=>g!=='')||replayEvents.length||$('typedText').value)&&!confirm('Start a new project? This replaces the automatic draft on this device. Save an editable project first if you need a separate copy. You can Undo to recover the drawing.'))return;
  remember();
  const machine=getMachine(workspaceMachine);
  applyProject({machine:workspaceMachine,palette:workspacePalette,columns:16,rows:16,grid:Array(256).fill(''),colors:{ink:machine.defaultInk,background:machine.defaultBackground}});
  regenerateProjectName();c64TimingConsentKey=null;$('c64TimingOverride').checked=false;
- autosave();setStatus('New project started. Undo restores the previous drawing.');canvas.focus({preventScroll:true});
+ autosave();setStatus('newProjectStarted');canvas.focus({preventScroll:true});
 };
 function projectFile(){return new File([JSON.stringify(projectData(),null,2)],projectFilename(),{type:'application/json'})}
 // Self-contained project URLs survive Safari's deferred download handoff.
@@ -1951,13 +1962,13 @@ function downloadProject(){
  for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
  const a=document.createElement('a');a.href='data:application/octet-stream;base64,'+btoa(binary);a.download=name;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
 }
-$('saveProject').onclick=()=>{try{downloadProject();setStatus('Project download requested. Check Downloads or Files to confirm it was saved.')}catch(e){setStatus('Project download failed: '+e.message)}};
+$('saveProject').onclick=()=>{try{downloadProject();setStatus('projectDownloadRequested')}catch(e){setStatus('projectDownloadFailed',{reason:e.message})}};
 try{$('shareProject').hidden=!(navigator.share&&navigator.canShare?.({files:[new File(['{}'],'petscii-project.json',{type:'application/json'})]}))}catch{$('shareProject').hidden=true}
 $('saveProject').hidden=!$('shareProject').hidden;for(const id of ['saveProject','shareProject'])$(id).toggleAttribute('data-unavailable',$(id).hidden);
 $('projectSaveHint').textContent=$('shareProject').hidden?'Download an editable JSON file. Check Downloads or Files to confirm it was saved.':'Choose Save to Files in the share sheet on iPad.';
 $('shareProject').onclick=async()=>{
  const button=$('shareProject');button.disabled=true;
- try{const file=projectFile();await navigator.share({files:[file]});setStatus('Project handed to the share sheet.')}catch(e){setStatus(e.name==='AbortError'?'Project sharing canceled.':'Project sharing failed: '+e.message+'. Please try Share / Save project again.')}finally{button.disabled=false}
+ try{const file=projectFile();await navigator.share({files:[file]});setStatus('projectShared')}catch(e){if(e.name==='AbortError')setStatus('projectShareCanceled');else setStatus('projectShareFailed',{reason:e.message})}finally{button.disabled=false}
 };
 $('loadProject').onclick=()=>$('projectFile').click();
 // Opening a project file finishes asynchronously. These document events say when, so code and tests
@@ -1967,9 +1978,9 @@ $('projectFile').onchange=async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
   const data=JSON.parse(await file.text());
-  validateProject(data,{fallbackMachine:workspaceMachine});remember();applyProject(data);setStatus(grid.some(g=>typeof g==='number')&&!rom?'Project loaded: reload C64 glyphs to render screen codes':'Project loaded');
+  validateProject(data,{fallbackMachine:workspaceMachine});remember();applyProject(data);setStatus(grid.some(g=>typeof g==='number')&&!rom?'projectLoadedNeedsGlyphs':'projectLoaded');
   e.target.value='';document.dispatchEvent(new CustomEvent(PROJECT_EVENTS.loaded,{detail:{columns:W,rows:H}}));
- }catch(err){setStatus('Load failed: '+err.message);e.target.value='';document.dispatchEvent(new CustomEvent(PROJECT_EVENTS.loadFailed,{detail:{message:err.message}}))}
+ }catch(err){setStatus('projectLoadFailed',{reason:err.message});e.target.value='';document.dispatchEvent(new CustomEvent(PROJECT_EVENTS.loadFailed,{detail:{message:err.message}}))}
 };
 function openAnimationSettings(){
  $('downloadDialog').close();if($('commandSheet').open)$('commandSheet').close();

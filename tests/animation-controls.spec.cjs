@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip'),{PNG}=require('pngjs');
-const {expectOffered,test,expect,ui,waitForProjectAutosave,download,loadProject,project}=require('./helpers.cjs');
+const {PROJECT_EVENTS,expectOffered,test,expect,ui,waitForProjectAutosave,download,loadProject,project}=require('./helpers.cjs');
 const palette=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'];
 const rgb=c=>[0,2,4].map(i=>parseInt(palette[c].slice(i,i+2),16));
 const wrap=(x,n)=>(x%n+n)%n;
@@ -42,7 +42,7 @@ test('context controls persist and reject malformed options without altering the
  await loadProject(page,project([160,'',160,''],2,2));await ui(page,'#animationEffect','selectOption','none');await ui(page,'#animationColor','selectOption','none');await expectOffered(page,'#scrollDirection',false);await expectOffered(page,'#waveShape',false);await expectOffered(page,'#colorWaveShape',false);
  await ui(page,'#animationEffect','selectOption','scroll');await ui(page,'#scrollDirection','selectOption','right');await expectOffered(page,'#waveShape',false);await ui(page,'#animationEffect','selectOption','wave');await ui(page,'#waveDirection','selectOption','down');await ui(page,'#waveShape','selectOption','triangle');await ui(page,'#animationColor','selectOption','color-wave');await ui(page,'#colorWaveDirection','selectOption','down-right');await ui(page,'#colorWaveShape','selectOption','square');
  const before=JSON.parse(await download(page,'#saveProject'));await waitForProjectAutosave(page,before);await page.reload();await page.locator('.app[data-ready=true]').waitFor();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
- for(const key of ['scrollDirection','waveDirection','waveShape','colorWaveDirection','colorWaveShape']){await loadProject(page,{...before,animation:{...before.animation,[key]:'invalid'}});await expect(page.locator('#status')).toContainText('Load failed');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before)}
+ for(const key of ['scrollDirection','waveDirection','waveShape','colorWaveDirection','colorWaveShape']){expect(await loadProject(page,{...before,animation:{...before.animation,[key]:'invalid'}})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before)}
  await ui(page,'#quickPlay');await expect(page.locator('#motionMonitor')).toBeVisible();await ui(page,'#waveShape','selectOption','sawtooth');await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');await ui(page,'#motionStop');expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual(before.grid);
 });
 test('nondefault directions and waveforms survive async snapshotting and drive video output',async({page})=>{
