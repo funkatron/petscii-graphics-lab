@@ -42,16 +42,19 @@ for(const id of Object.keys(THEMES))test(id+' theme: the key opens the panel und
 test('a tap outside closes the panel and leaves the artwork alone',async({page})=>{
  await start(page);
  await loadProject(page,project([160,'','',''],2,2));
+ await expect(page.locator('#status')).toContainText('Project loaded');
  await openPanel(page);
  const toolRail=await page.locator('#toolRail').boundingBox();
  await page.mouse.click(toolRail.x+toolRail.width/2,toolRail.y+toolRail.height-4);
  await expect(panel(page)).toBeHidden();
- expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('petscii-graphics-project-v3'))).grid).toEqual([160,'','','']);
+ // Read the autosaved draft once it holds the loaded project; the outside tap must not have painted.
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('petscii-graphics-project-v3')).grid)).toEqual([160,'','','']);
 });
 
 test('the panel shows the machine, size and save state, and renaming applies everywhere',async({page})=>{
  await start(page);
  await loadProject(page,project([160,'','',''],2,2,{projectName:'Castle Quest'}));
+ await expect(page.locator('#status')).toContainText('Project loaded');
  await openPanel(page);
  await expect(page.locator('#projectPanelName')).toHaveValue('Castle Quest');
  await expect(page.locator('#projectPanelDetails')).toHaveText('C64 · Pepto · 2 × 2');
@@ -94,6 +97,7 @@ test('Save a copy downloads the editable project, and New starts a fresh one',as
  await start(page);
  await page.evaluate(()=>{Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true});document.getElementById('shareProject').hidden=true;document.getElementById('saveProject').hidden=false});
  await loadProject(page,project([160,'','',''],2,2,{projectName:'Castle Quest'}));
+ await expect(page.locator('#status')).toContainText('Project loaded');
  await openPanel(page);
  const waiting=page.waitForEvent('download');
  await panel(page).getByRole('button',{name:'Save a copy',exact:true}).click();
