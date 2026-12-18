@@ -20,7 +20,6 @@
     "shortcuts.spec.cjs": 1,
     "tool-keys.spec.cjs": 1,
     "tool-options-visible.spec.cjs": 2,
-    "touch-gestures.spec.cjs": 1,
     "ui-theme.spec.cjs": 3
   }
 }

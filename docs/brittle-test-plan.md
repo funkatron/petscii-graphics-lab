@@ -127,6 +127,13 @@ Each phase is one PR. After each, the suite passes on `chromium`, `chromium-ipad
   - the guard's `wallClock` count is 0;
   - the touch-gestures spec passes `--repeat-each=20` while another full-suite run loads the machine.
 
+- **Status: done (0.52.11).**
+  - `window.PGL_TIMINGS` holds `STATUS_FADE_MS`, `PICK_RING_MS` and `HOLD_MS`.
+  - The pick ring has `data-testid="pick-ring"`.
+  - "Holding one finger still picks the cell" pauses a fake clock, runs it for `HOLD_MS` to trigger the hold, sees the ring, then runs `PICK_RING_MS` and sees it gone.
+  - The fade test uses `STATUS_FADE_MS + 1`.
+  - Both passed `--repeat-each=10` on the three Chromium projects with 6 workers: 60 passed.
+
 ### Phase 4 — Events for the other things tests wait on
 
 These follow the `project-loaded` pattern from PR #287: document events, names in one frozen object, and helpers that wait for them.

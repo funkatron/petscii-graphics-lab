@@ -1661,7 +1661,9 @@ function strokeAndRedraw(a,b){stroke(a,b);redraw()}
 // A finger stroke paints nothing until it moves TOUCH_PAINT_SLOP_PX or lifts, so a hold or a multi-finger tap leaves no stray cell.
 // A lifted finger paints its tap only when no second finger joined the gesture.
 const TOUCH_PAINT_SLOP_PX=touchGestures.HOLD_SLOP_PX,PICK_RING_MS=600;
-function flashPickRing([x,y]){const r=canvas.getBoundingClientRect(),w=r.width/W,h=r.height/H,ring=document.createElement('div');ring.className='pick-ring';ring.setAttribute('aria-hidden','true');Object.assign(ring.style,{left:r.left+x*w+'px',top:r.top+y*h+'px',width:w+'px',height:h+'px'});document.body.append(ring);setTimeout(()=>ring.remove(),PICK_RING_MS)}
+// Timings tests drive with a fake clock (page.clock), so they never repeat these numbers.
+window.PGL_TIMINGS=Object.freeze({STATUS_FADE_MS,PICK_RING_MS,HOLD_MS:touchGestures.HOLD_MS});
+function flashPickRing([x,y]){const r=canvas.getBoundingClientRect(),w=r.width/W,h=r.height/H,ring=document.createElement('div');ring.className='pick-ring';ring.dataset.testid='pick-ring';ring.setAttribute('aria-hidden','true');Object.assign(ring.style,{left:r.left+x*w+'px',top:r.top+y*h+'px',width:w+'px',height:h+'px'});document.body.append(ring);setTimeout(()=>ring.remove(),PICK_RING_MS)}
 const gestures=touchGestures.initTouchGestures({
  frame,canvas,
  isEnabled:()=>!animationPreview&&!!rom&&!monitorHeld,
