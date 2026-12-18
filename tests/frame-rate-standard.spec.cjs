@@ -1,6 +1,6 @@
 // The frame-rate rule on the standard native programs: the editor's timing first; 30 then 20 frames
 // a second only when the animation cannot be built any other way, and the panel and status say so.
-const {test,expect,ui,download,loadProject,project}=require('./helpers.cjs');
+const {expectStatus,test,expect,ui,download,loadProject,project}=require('./helpers.cjs');
 
 const dense=Array.from({length:40*25},(_,i)=>(i*7)%128);
 const scroll=(machine,seconds)=>project(dense,40,25,{machine,animation:{effect:'scroll-x',motionCycles:1,seconds,scale:1,background:'dark'}});
@@ -16,7 +16,7 @@ for(const [machine,host,limit] of [['c64','C64',38911],['c128','C128',58109],['p
   await expect(panel).toContainText('of '+limit.toLocaleString('en-US')+' bytes');
   const bytes=await download(page,'#exportC64');
   expect(bytes.length).toBeLessThanOrEqual(limit+2);
-  await expect(page.locator('#status')).toContainText(host+' program: 30 frames at 30 frames a second');
+  await expectStatus(page,'nativeReady',{host,format:'prg',frames:30,framesPerSecond:30});
  });
 }
 
@@ -28,5 +28,5 @@ test('no lower rate is offered when the editor timing plays, or when a lower rat
  // The C64 cannot hold it, and frames are already at 20 frames a second, so no rate removes any.
  await loadProject(page,scroll('c64',2));await ui(page,'#c64Mode','selectOption','animation');
  await expect(panel).toContainText('Program memory exceeded');await expect(panel).not.toContainText('Frame rate:');
- await ui(page,'#exportC64');await expect(page.locator('#status')).toContainText('C64 export failed');
+ await ui(page,'#exportC64');await expectStatus(page,'nativeExportFailed',{host:'C64'});
 });

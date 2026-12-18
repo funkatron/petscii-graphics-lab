@@ -1,6 +1,6 @@
 const {glyphRows}=require('./glyph-reference.cjs');
 const {spawnSync}=require('node:child_process');
-const {ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
+const {expectStatus,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 function emulate(bytes,options={}){const r=spawnSync('python3',['tests/c64-emulate.py'],{input:JSON.stringify({prg:[...bytes],stopAfterTicks:8,...options}),encoding:'utf8',maxBuffer:8e6});expect(r.status,r.stderr).toBe(0);return JSON.parse(r.stdout)}
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('PRG RUN entry displays both character sets, code zero, inverse slots and cell colors with 40-column stride',async({page})=>{
@@ -18,15 +18,15 @@ test('C64 composite player executes two complete loops, holds its last frame, an
  await ui(page,'#c64Repeats','fill','0');const loop=emulate(await download(page,'#exportC64'),{stopAfterTicks:135});expect(loop.snapshots.length).toBeGreaterThan(16);
 });
 test('C64 export rejects unsupported geometry, shapes, invalid loops, excessive speed and memory without damaging the project',async({page})=>{
- for(const [p,message] of [[project(Array(26).fill(160),1,26),'25 rows']]){await loadProject(page,p);const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#exportC64');await expect(page.locator('#status')).toContainText(message);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before)}
- await loadProject(page,project([160]));await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','1.5');await ui(page,'#exportC64');await expect(page.locator('#status')).toContainText('whole number');
+ for(const [p,message] of [[project(Array(26).fill(160),1,26),'25 rows']]){await loadProject(page,p);const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#exportC64');await expectStatus(page,'nativeExportFailed',{reason:expect.stringContaining(message)});expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before)}
+ await loadProject(page,project([160]));await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','1.5');await ui(page,'#exportC64');await expectStatus(page,'nativeRepeatsInvalid');
  const errors=await page.evaluate(async()=>{const {createC64Program}=await import('./c64-export.js'),make=(frames)=>{try{createC64Program({columns:40,rows:25,charset:0,background:6,ink:14,frames});return 'NO ERROR'}catch(e){return e.message}},frame=(f,durationMs)=>({cells:Array.from({length:1000},(_,i)=>(i+f)%256),inks:Array.from({length:1000},(_,i)=>(i+f)%16),durationMs});return [make([frame(0,20),frame(1,20)]),make(Array.from({length:32},(_,f)=>frame(f,1000)))]});expect(errors[0]).toContain('playback speed');expect(errors[1]).toContain('memory budget');
 });
 test('C64 export snapshots the selected combination and supports cancellation during lazy loading',async({page})=>{
  // Hold every load of c64-export.js before anything can import it: the Download dialog's
  // native size check imports it as soon as the C64 options show, which raced the old route.
  let release,started;const gate=new Promise(r=>release=r),loading=new Promise(r=>started=r);await page.route('**/c64-export.js',async route=>{started();await gate;await route.continue()});
- await loadProject(page,project([160,''],2,1,{cellColors:[2,14],animation:{effect:'scroll-x',colorEffect:'color-wave',seconds:1,scale:1,background:'dark'}}));await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#exportC64');await loading;await ui(page,'#cancelSheetDownload');release();await expect(page.locator('#status')).toContainText('Export canceled');await expect(page.locator('#exportC64')).toBeEnabled();
+ await loadProject(page,project([160,''],2,1,{cellColors:[2,14],animation:{effect:'scroll-x',colorEffect:'color-wave',seconds:1,scale:1,background:'dark'}}));await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#exportC64');await loading;await ui(page,'#cancelSheetDownload');release();await expectStatus(page,'nativeExportCanceled');await expect(page.locator('#exportC64')).toBeEnabled();
  const waiting=page.waitForEvent('download');await ui(page,'#exportC64');const file=await waiting;expect(file.suggestedFilename()).toMatch(/scroll-x_color-wave/);
 });
 test('C64 lazy loading captures both effects and ink before later editing',async({page})=>{
@@ -36,7 +36,7 @@ test('C64 lazy loading captures both effects and ink before later editing',async
  const {contents}=require('./helpers.cjs');await loadProject(page,project([160,'','',''],4,1,{cellColors:[2,14,14,14],animation:{effect:'scroll-x',colorEffect:'color-wave',seconds:1,scale:1,background:'dark'}}));await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','1');
  const waiting=page.waitForEvent('download');await ui(page,'#exportC64');await loading;
  await ui(page,'#animationEffect','selectOption','wave');await ui(page,'#animationColor','selectOption','color-glow');await ui(page,'#recolorDrawing');release();const bytes=await contents(await waiting),{snapshots}=emulate(bytes,{stopAfterTicks:70});expect(snapshots).toHaveLength(8);expect(snapshots[0].colors[498]).toBe(2);expect(snapshots[2].screen.slice(498,502)).toEqual([32,32,32,160]);expect(snapshots[2].colors[501]).toBe(14);
- const url=await page.locator('#exportC64').getAttribute('data-download-url');await loadProject(page,project(Array(26).fill(160),1,26));await ui(page,'#exportC64');await expect(page.locator('#status')).toContainText('25 rows');await expect(page.locator('#exportC64')).toHaveAttribute('data-download-url',url);
+ const url=await page.locator('#exportC64').getAttribute('data-download-url');await loadProject(page,project(Array(26).fill(160),1,26));await ui(page,'#exportC64');await expectStatus(page,'nativeExportFailed',{reason:expect.stringContaining('25 rows')});await expect(page.locator('#exportC64')).toHaveAttribute('data-download-url',url);
 });
 test('long C64 frame delays use both timer bytes across repeated clock wrap',async({page})=>{
  await loadProject(page,project([0,160],2,1,{animation:{effect:'inverse',colorEffect:'none',seconds:12,scale:1,background:'dark'}}));await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','1');const {snapshots}=emulate(await download(page,'#exportC64'),{clockHz:100000,stopAfterTicks:750,startJiffy:245});expect(snapshots).toHaveLength(2);expect(snapshots[0].screen.slice(499,501)).toEqual([0,160]);expect(snapshots[1].screen.slice(499,501)).toEqual([128,32]);expect(Math.abs(snapshots[1].tick-snapshots[0].tick-360)).toBeLessThanOrEqual(2);

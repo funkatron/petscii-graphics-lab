@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip'),{PNG}=require('pngjs');
-const {PROJECT_EVENTS,test,expect,ui,waitForProjectAutosave,download,loadProject,project,contents}=require('./helpers.cjs');
+const {expectStatus,PROJECT_EVENTS,test,expect,ui,waitForProjectAutosave,download,loadProject,project,contents}=require('./helpers.cjs');
 const ANIMATION_CYCLES=[1,2,3,4,5,6,8,10,12,14,16];
 const colorCyclesFor=motion=>{const want=Math.max(1,Math.floor(motion/2));if(ANIMATION_CYCLES.includes(want))return want;if(motion%2===0&&ANIMATION_CYCLES.includes(2))return 2;return 1};
 const ramp=[2,8,7,13,3,14,6,4],hex=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'],rgb=i=>[0,2,4].map(n=>parseInt(hex[i].slice(n,n+2),16)),wrap=(x,n)=>(x%n+n)%n;
@@ -27,7 +27,7 @@ test('cycle controls preserve duration, persistence and history and reject inval
  for(const value of [0,7,9,-1,1.5,'4',null,17,32])for(const key of ['motionCycles','colorCycles']){expect(await loadProject(page,{...before,animation:{...before.animation,[key]:value}})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before)}
 });
 test('undersampled cycles warn and block playback and exports until duration is increased',async({page})=>{
- await loadProject(page,project([160,'','',''],4,1,{animation:{...anim,effect:'wave',colorEffect:'none',motionCycles:16,seconds:.5}}));await ui(page,'#motionTabTiming');await expect(page.locator('#animationWarning')).toContainText('Increase Loop duration');await expect(page.locator('#quickPlay')).toBeDisabled();await ui(page,'#exportGif');await expect(page.locator('#status')).toContainText('reduce cycles');
+ await loadProject(page,project([160,'','',''],4,1,{animation:{...anim,effect:'wave',colorEffect:'none',motionCycles:16,seconds:.5}}));await ui(page,'#motionTabTiming');await expect(page.locator('#animationWarning')).toContainText('Increase Loop duration');await expect(page.locator('#quickPlay')).toBeDisabled();await ui(page,'#exportGif');await expectStatus(page,'exportNotStarted',{reason:expect.stringContaining('reduce cycles')});
  await ui(page,'#animationSeconds','selectOption','2');await expect(page.locator('#animationWarning')).toBeHidden();await ui(page,'#quickPlay');await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
 });
 test('async video snapshots independent rates and encodes all cycles inside one selected loop',async({page})=>{

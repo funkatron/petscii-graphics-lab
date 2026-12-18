@@ -108,7 +108,15 @@ Each phase is one PR. After each, the suite passes on `chromium`, `chromium-ipad
     - Tests check keys, plus the ink's `aria-pressed` where they used to read the ink's name.
     - These messages are now problems and stay on screen: changing machine during an export, Replace with the same or an unused ink or glyph, glyph-load errors, "Reload C64 glyphs to resume drawing", restored autosaves that need glyphs, and animation timing warnings.
     - `statusWording` fell from 56 to 44.
-  - Next: export messages, then remove `STATUS_PERSIST`.
+  - **Step 3, downloads (0.52.10), done. Phase 2 is complete.**
+    - Every `setStatus` call uses a key; `STATUS_PERSIST` is deleted, and an unknown key throws.
+    - Messages built from numbers (frames, frame rate, bytes, loops) put those values in `#status` `data-status-values` (JSON). `expectStatus(page, key, values)` checks them, so tests compare numbers, not sentences.
+    - `statusError(key, values)` makes an Error that names its message; `setStatusFromError` shows it, or a fallback key with `{reason}`. Glyph-missing export errors use it.
+    - A canceled native export now says "Export canceled" (routine) instead of "C64 export failed: Export canceled".
+    - **Words are the feature (kept):** six checks compare part of `reason`, an error's own instruction from the exporter: "25 rows" (×2), "playback speed" (×2), "character sets", "reduce cycles", "PNG encoding failed", "Video encoding is unavailable". They read `data-status-values`, not `#status` text.
+    - `status-feedback.spec.cjs` checks the fade with `page.clock` instead of `waitForTimeout(7000)` (phase 3, for that spec).
+    - `d64.spec.cjs`: two tests started holding `c64-export.js` after the app could already have loaded it, and hung under load (seen on `chromium-ipad`). They now hold it first, as `c64.spec.cjs` does.
+    - Guard: `statusWording` 0, `wallClock` 0.
 
 ### Phase 3 — Fake clocks for timed behavior
 

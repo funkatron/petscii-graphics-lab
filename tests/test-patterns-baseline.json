@@ -1,23 +1,6 @@
 {
-  "statusWording": {
-    "animation.spec.cjs": 1,
-    "builtin.spec.cjs": 1,
-    "c64-kaleidoscope-player.spec.cjs": 1,
-    "c64-melt-player.spec.cjs": 1,
-    "c64-reu.spec.cjs": 11,
-    "c64-timing-override.spec.cjs": 3,
-    "c64.spec.cjs": 4,
-    "cycles.spec.cjs": 1,
-    "d64.spec.cjs": 3,
-    "download-actions.spec.cjs": 2,
-    "frame-rate-standard.spec.cjs": 2,
-    "frames.spec.cjs": 5,
-    "status-feedback.spec.cjs": 3,
-    "video.spec.cjs": 6
-  },
-  "wallClock": {
-    "status-feedback.spec.cjs": 1
-  },
+  "statusWording": {},
+  "wallClock": {},
   "draftRead": {
     "alphanumeric-entry.spec.cjs": 1,
     "editor.spec.cjs": 1,

@@ -161,7 +161,7 @@ const downloadShellModule=await import('./editor/download-shell.js');
 const {initExportProgress,downloadReadyFile}=await import('./editor/export-progress.js');
 const commandSheetModule=await import('./editor/command-sheet.js');
 const {initProjectPanel,PROJECT_PANEL_TEXT}=await import('./editor/project-panel.js');
-const {STATUS_MESSAGES,STATUS_KIND,statusText,isStatusKey}=await import('./editor/status-messages.js');
+const {STATUS_MESSAGES,STATUS_KIND,statusText,statusError}=await import('./editor/status-messages.js');
 const motionChoicesModule=await import('./editor/motion-choices.js');
 const motionControls=await import('./editor/motion-controls.js');
 const motionTabsModule=await import('./editor/motion-tabs.js');
@@ -821,20 +821,21 @@ let animationPlaying=false,animationPreview=false,animationFrame=0,animationRAF=
 let W=16,H=16,grid=Array(256).fill(''),glyph=64,erasing=false,painting=false,last=null,pointer=null,unit=20,touchPending=null,touchStrokeEntry=null;
 // Raskin review M1: routine stage messages clear after a few seconds so stale text ("Redid edit")
 // is not mistaken for current state; problems stay until replaced. Downloads only mirror status
-// while that dialog is open. setStatus takes a key from editor/status-messages.js, whose kind
-// decides fading, and marks #status with data-status-key and data-status-kind. Plain text is still
-// accepted while call sites move to keys; STATUS_PERSIST guesses its kind from the words until then.
-const STATUS_FADE_MS=6000,STATUS_PERSIST=/fail|error|could ?n[o']t|can[' ]?no?t|invalid|unsupported|not supported|reject|warn|too (many|large|long|fast)|exceed|unavailable|blocked|first/i;
+// while that dialog is open. Every message is a key in editor/status-messages.js, whose kind
+// decides fading. #status carries data-status-key, data-status-kind and, for messages built from
+// values, data-status-values (JSON), so tests check those instead of the words. '' clears it.
+const STATUS_FADE_MS=6000;
 let statusFadeTimer=0;
-function setStatus(message,values){
- const key=isStatusKey(message)?message:null,s=key?statusText(key,values):message;
- const kind=key?STATUS_MESSAGES[key].kind:s&&STATUS_PERSIST.test(s)?STATUS_KIND.problem:STATUS_KIND.routine;
- const status=$('status');status.textContent=s;status.title=s;
- if(key)status.dataset.statusKey=key;else delete status.dataset.statusKey;
- if(s)status.dataset.statusKind=kind;else delete status.dataset.statusKind;
+function setStatus(key,values){
+ const status=$('status'),s=key?statusText(key,values):'',kind=key?STATUS_MESSAGES[key].kind:'';
+ status.textContent=s;status.title=s;
+ if(key){status.dataset.statusKey=key;status.dataset.statusKind=kind}else{delete status.dataset.statusKey;delete status.dataset.statusKind}
+ if(key&&values)status.dataset.statusValues=JSON.stringify(values);else delete status.dataset.statusValues;
  clearTimeout(statusFadeTimer);
- if(s&&kind===STATUS_KIND.routine)statusFadeTimer=setTimeout(()=>{if(status.textContent===s){status.textContent='';status.title='';delete status.dataset.statusKey;delete status.dataset.statusKind}},STATUS_FADE_MS);
+ if(kind===STATUS_KIND.routine)statusFadeTimer=setTimeout(()=>{if(status.dataset.statusKey!==key||status.textContent!==s)return;status.textContent='';status.title='';for(const name of ['statusKey','statusKind','statusValues'])delete status.dataset[name]},STATUS_FADE_MS);
  if(!animationExportTask&&$('downloadDialog').open)$('downloadStatus').textContent=s}
+// Errors made with statusError() name their own message; any other error shows under fallbackKey.
+function setStatusFromError(error,fallbackKey,values={}){if(error?.statusKey)setStatus(error.statusKey,error.statusValues);else setStatus(fallbackKey,{...values,reason:error?.message})}
 function romGlyphRows(code){
  if(!rom||!Number.isInteger(code)||code<0||code>511)return null;
  // The C64 4KB ROM has two 2048-byte sets, each with 256 8-byte glyphs.
@@ -1374,7 +1375,7 @@ function animationExportSnapshot(){
  const source=animationSource(),s={...source,grid:source.grid.slice(),base:source.base.slice(),events:source.events.slice(),inks:source.inks.slice(),baseColors:source.baseColors.slice(),eventColors:source.eventColors.slice()};
  const numeric=s.grid.some(g=>typeof g==='number')||(s.effect==='replay'&&(s.base.some(g=>typeof g==='number')||s.events.some(e=>typeof e[1]==='number')));
  const warning=animationPlan(s).warning;if(warning)throw Error(warning);
- if(!rom&&numeric)throw Error('Reload C64 glyphs before exporting animation');
+ if(!rom&&numeric)throw statusError('animationNeedsGlyphs');
  if(s.grid.every(g=>g==='')&&!s.events.length)throw Error('Draw something first, then export an animation');
  return {s,bits:rom?.slice(),project:projectData(),name:projectStem(),cellAspect:workspaceCellAspect};
 }
@@ -1446,10 +1447,10 @@ const {begin:beginExportProgress,frame:setExportFrameProgress,phase:setExportPha
 $('cancelAnimationExport').onclick=()=>{if(animationExportTask){animationExportTask.cancelled=true;$('cancelAnimationExport').disabled=true;Promise.resolve(animationExportTask.stop?.()).catch(()=>{});setExportPhase('Canceling animation export…')}};
 async function exportAnimation(kind){
  if(animationExportTask)return;
- if(kind==='video'&&!validVideoRepeats(Number($('videoRepeats').value))){setStatus('Video repetitions must be a whole number from 1 to 100');$('videoRepeats').focus();return}
- let snapshot;try{snapshot=animationExportSnapshot()}catch(e){setStatus(e.message);return}
+ if(kind==='video'&&!validVideoRepeats(Number($('videoRepeats').value))){setStatus('videoRepeatsInvalid');$('videoRepeats').focus();return}
+ let snapshot;try{snapshot=animationExportSnapshot()}catch(e){setStatusFromError(e,'exportNotStarted');return}
  const key=JSON.stringify({project:snapshot.project,name:snapshot.name,cellAspect:snapshot.cellAspect}),cached=animationDownloads[kind];
- if(cached?.key===key){downloadReadyFile(cached);$('exportBadge').textContent=(kind==='gif'?'GIF':kind==='video'?'Video':'ZIP')+' ready';setStatus('Download requested. Tap '+animationDownloadLabels[kind]+' again if needed.');return}
+ if(cached?.key===key){downloadReadyFile(cached);$('exportBadge').textContent=(kind==='gif'?'GIF':kind==='video'?'Video':'ZIP')+' ready';setStatus('animationDownloadRequested',{button:animationDownloadLabels[kind]});return}
  const button=$(animationDownloadButtons[kind]);
  const task={cancelled:false};animationExportTask=task;
  button.textContent='Preparing '+(kind==='gif'?'GIF':kind==='video'?'video':'frame ZIP')+'…';
@@ -1517,8 +1518,8 @@ async function exportAnimation(kind){
   const file={key,url,name};animationDownloads[kind]=file;
   if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);
   button.dataset.downloadUrl=url;button.dataset.downloadName=name;downloadReadyFile(file);
-  $('exportBadge').textContent=label+' ready';setStatus(label+' ready: '+totalFrames+' frames · '+width+' × '+height+(kind==='video'?' · '+repetitions+' '+(repetitions===1?'loop':'loops')+' · '+Number((s.seconds*repetitions).toFixed(2))+' s':'')+'. Tap '+animationDownloadLabels[kind]+' again if the download did not start.');
- }catch(e){$('exportBadge').textContent=task.cancelled?'Canceled':'Failed';setStatus(task.cancelled?'Animation export canceled':(kind==='zip'?'Frame ZIP':label)+' export failed: '+e.message)}
+  $('exportBadge').textContent=label+' ready';setStatus('animationExportReady',{label,frames:totalFrames,width,height,...(kind==='video'?{loops:repetitions,seconds:Number((s.seconds*repetitions).toFixed(2))}:{}),button:animationDownloadLabels[kind]});
+ }catch(e){$('exportBadge').textContent=task.cancelled?'Canceled':'Failed';if(task.cancelled)setStatus('animationExportCanceled');else setStatus('animationExportFailed',{label:kind==='zip'?'Frame ZIP':label,reason:e.message})}
  finally{endExportProgress();if(video&&!videoReleased){try{await video.cancel()}catch{}}zip?.terminate();animationExportTask=null;button.textContent=animationDownloadLabels[kind];for(const id of ['exportGif','exportFrames','exportVideo','exportC64'])$(id).disabled=false;updateNativeExportAvailability();$('cancelAnimationExport').hidden=true;$('cancelSheetDownload').hidden=true;$('cancelAnimationExport').disabled=false}
 }
 $('exportGif').onclick=()=>exportAnimation('gif');
@@ -1723,10 +1724,10 @@ $('columns').onchange=updateResizeDraft;$('rows').onchange=updateResizeDraft;$('
 let leftHanded=prefs.leftHanded===true;
 function applyLeftHanded(){document.querySelector('.app').classList.toggle('left-handed',leftHanded);requestAnimationFrame(fit)}
 applyLeftHanded();
-function download(suffix,txt,type){let name;try{name=projectStem()+suffix}catch(e){setStatus(e.message);return}const url=URL.createObjectURL(new Blob([txt],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return true}
+function download(suffix,txt,type){let name;try{name=projectStem()+suffix}catch(e){setStatusFromError(e,'exportNotStarted');return}const url=URL.createObjectURL(new Blob([txt],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return true}
 $('text').onclick=()=>download('.txt',textGrid(),'text/plain;charset=utf-8');
 function makeSvg(foreground=colorHex('ink'),background=colorHex('background')){
- if(!rom&&grid.some(g=>typeof g==='number'))throw Error('Glyph data unavailable; reload C64 glyphs before exporting artwork');
+ if(!rom&&grid.some(g=>typeof g==='number'))throw statusError('artworkNeedsGlyphs');
  const {cellW,cellH}=exportCellSize(workspaceMachine,workspaceCellAspect,2);
  const parts=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -1738,7 +1739,7 @@ function makeSvg(foreground=colorHex('ink'),background=colorHex('background')){
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+svgW+' '+svgH+'" width="'+svgW+'" height="'+svgH+'">'+bg+'<g fill="'+foreground+'">'+parts.join('')+'</g></svg>';
 }
 function stillBackground(){const bg=$('pngBg').value;return bg==='transparent'?null:bg==='canvas'?colorHex('background'):bg}
-$('svg').onclick=()=>{try{download('.svg',makeSvg(undefined,stillBackground()),'image/svg+xml')}catch(e){setStatus(e.message)}};
+$('svg').onclick=()=>{try{download('.svg',makeSvg(undefined,stillBackground()),'image/svg+xml')}catch(e){setStatusFromError(e,'exportNotStarted')}};
 // Still PNG: draw glyph bits straight into pixels with the same nearest sampling as GIF/ZIP/video
 // (floor(x×8/cellW)). Rasterizing the SVG instead anti-aliased CRT cells (1.25×1.5 per glyph pixel).
 function stillPngPixels(width,height,cellW,cellH,background){
@@ -1760,8 +1761,8 @@ function stillPngPixels(width,height,cellW,cellH,background){
 $('png').onclick=async()=>{
  const button=$('png'),scale=Number($('pngScale').value);
  const stillCell=exportCellSize(workspaceMachine,workspaceCellAspect,2),cellW=stillCell.cellW*scale,cellH=stillCell.cellH*scale;
- let name;try{name=projectStem();if(!rom&&grid.some(g=>typeof g==='number'))throw Error('Glyph data unavailable; reload C64 glyphs before exporting artwork')}catch(e){setStatus(e.message);return}
- button.disabled=true;setStatus('Rendering PNG…');
+ let name;try{name=projectStem();if(!rom&&grid.some(g=>typeof g==='number'))throw statusError('artworkNeedsGlyphs')}catch(e){setStatusFromError(e,'exportNotStarted');return}
+ button.disabled=true;setStatus('pngRendering');
  try{
   const bmp=document.createElement('canvas');
   bmp.width=W*cellW;bmp.height=H*cellH;
@@ -1774,8 +1775,8 @@ $('png').onclick=async()=>{
   const a=document.createElement('a');a.href=pngUrl;a.download=stillPngFilename(name,bmp.width,bmp.height);
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(pngUrl),60000);
-  setStatus('PNG exported: '+bmp.width+' × '+bmp.height);
- }catch(e){setStatus('PNG export failed: '+e.message)}
+  setStatus('pngExported',{width:bmp.width,height:bmp.height});
+ }catch(e){setStatus('pngExportFailed',{reason:e.message})}
  finally{button.disabled=false}
 };
 $('c64Mode').onchange=()=>{$('c64LoopSettings').hidden=$('c64Mode').value!=='animation';updateNativeExportLabels();updateExportScrollerCopy()};
@@ -1791,15 +1792,15 @@ $('exportC64').onclick=async()=>{
  const machine=workspaceMachine===MACHINE.PLUS4?MACHINE.PLUS4:workspaceMachine===MACHINE.C128_80?MACHINE.C128_80:workspaceMachine===MACHINE.C128?MACHINE.C128:MACHINE.C64;
  const moving=$('c64Mode').value==='animation',repetitions=moving?Number($('c64Repeats').value):1,format=$('c64Format').value,allowTimingOverrun=moving&&$('c64TimingOverride').checked&&c64TimingConsentKey===c64TimingKey();
  const outputLabel=format==='d64'?host+' disk':host+' program';
- let name;try{name=projectStem()}catch(e){setStatus(e.message);return}
- if((moving&&$('c64Repeats').value.trim()==='')||!Number.isInteger(repetitions)||repetitions<0||repetitions>100){setStatus(host+' repetitions must be a whole number from 0 to 100');$('c64Repeats').focus();return}
+ let name;try{name=projectStem()}catch(e){setStatusFromError(e,'exportNotStarted');return}
+ if((moving&&$('c64Repeats').value.trim()==='')||!Number.isInteger(repetitions)||repetitions<0||repetitions>100){setStatus('nativeRepeatsInvalid',{host});$('c64Repeats').focus();return}
  const source=animationSource(),s={...source,grid:source.grid.slice(),inks:source.inks.slice(),base:source.base.slice(),baseColors:source.baseColors.slice(),events:source.events.map(e=>e.slice()),eventColors:source.eventColors.slice()},glyphBits=rom?.slice();
  const memory=expandedMemoryTarget();
  const key=JSON.stringify({project:projectData(),name,moving,repetitions,format,allowTimingOverrun,machine,memory}),cached=animationDownloads.c64;
- if(cached?.key===key){downloadReadyFile(cached);setStatus(outputLabel+' download requested');return}
+ if(cached?.key===key){downloadReadyFile(cached);setStatus('nativeDownloadRequested',{output:outputLabel});return}
  const task={cancelled:false};animationExportTask=task;
  for(const id of Object.values(animationDownloadButtons))$(id).disabled=true;
- $('cancelAnimationExport').hidden=false;$('cancelSheetDownload').hidden=false;$('exportC64').textContent='Preparing '+outputLabel+'…';setStatus('Preparing '+outputLabel+'…');
+ $('cancelAnimationExport').hidden=false;$('cancelSheetDownload').hidden=false;$('exportC64').textContent='Preparing '+outputLabel+'…';setStatus('nativePreparing',{output:outputLabel});
  try{
   if(moving&&animationPlan(s).warning)throw Error(animationPlan(s).warning);
   if(memory==='plus4-hannes'){
@@ -1809,7 +1810,7 @@ $('exportC64').onclick=async()=>{
    const {out,framesPerSecond}=moving?firstFrameRateThatFits(s,build):{...build(s),framesPerSecond:null},d=out.diagnostics;
    const file={key,url:URL.createObjectURL(new Blob([out.disk],{type:'application/octet-stream'})),name:nativeProgramFilename(name,machine+EXPANDED_MEMORY_SUFFIX[memory],s,{moving,columns:s.W,rows:s.H,extension:'d64'})},old=animationDownloads.c64;
    animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=host+' expansion disk ready';
-   setStatus(host+' expansion disk: '+d.frames+' frame'+(d.frames===1?'':'s')+(framesPerSecond?' at '+framesPerSecond+' frames a second':'')+', '+d.frameBytes.toLocaleString()+' bytes of frames, '+d.diskBlocks+' blocks. Needs a Hannes 256 KB expansion. RUN/STOP exits.');
+   setStatus('nativeExpansionReady',{host,frames:d.frames,framesPerSecond,frameBytes:d.frameBytes,diskBlocks:d.diskBlocks});
    return;
   }
   if(memory!=='none'){
@@ -1820,8 +1821,8 @@ $('exportC64').onclick=async()=>{
    const {out,framesPerSecond}=moving?firstFrameRateThatFits(s,build):{...build(s),framesPerSecond:null},d=out.diagnostics,kind=reu?'REU':'extra RAM';
    const file={key,url:URL.createObjectURL(new Blob([out.disk],{type:'application/octet-stream'})),name:nativeProgramFilename(name,machine+EXPANDED_MEMORY_SUFFIX[memory],s,{moving,columns:s.W,rows:s.H,extension:'d64'})},old=animationDownloads.c64;
    animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=host+' '+kind+' disk ready';
-   const frameText=d.frames+' frame'+(d.frames===1?'':'s')+(framesPerSecond?' at '+framesPerSecond+' frames a second':'');
-   setStatus(reu?host+' REU disk: '+frameText+', '+(d.renderer==='reu-layouts'?'smaller-frames player, ':'')+d.reuBytes.toLocaleString()+' REU bytes (needs '+reuSizeLabel(d.reuSize)+'), '+d.diskBlocks+' blocks. RUN/STOP exits.':host+' extra RAM disk: '+frameText+', '+(d.renderer==='c128-bank1-layouts'?'smaller-frames player, ':'')+d.bank1Bytes.toLocaleString()+' of '+d.bank1Limit.toLocaleString()+' bytes in banks 0 and 1, '+d.diskBlocks+' blocks.'+(d.copyTooSlow?' Frames shorter than the '+d.copyMs+' ms copy play late.':'')+' RUN/STOP exits.');
+   if(reu)setStatus('nativeReuReady',{host,frames:d.frames,framesPerSecond,smallerFrames:d.renderer==='reu-layouts',reuBytes:d.reuBytes,reuSize:reuSizeLabel(d.reuSize),diskBlocks:d.diskBlocks});
+   else setStatus('nativeExtraRamReady',{host,frames:d.frames,framesPerSecond,smallerFrames:d.renderer==='c128-bank1-layouts',bankBytes:d.bank1Bytes,bankLimit:d.bank1Limit,diskBlocks:d.diskBlocks,...(d.copyTooSlow?{copyMs:d.copyMs}:{})});
    return;
   }
   const modulesByMachine={[MACHINE.PLUS4]:'./plus4-export.js',[MACHINE.C128_80]:'./c128-vdc-export.js'};
@@ -1851,14 +1852,14 @@ $('exportC64').onclick=async()=>{
   const {result,createD64Disk,framesPerSecond}=moving?firstFrameRateThatFits(s,build):{...build(s),framesPerSecond:null};
   const bytes=format==='d64'?createD64Disk(result.bytes,moving?'ANIMATION':'PICTURE'):result.bytes;
   const file={key,url:URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),name:nativeProgramFilename(name,machine,s,{moving,columns:s.W,rows:s.H,extension:format})},old=animationDownloads.c64;
-  animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=format==='d64'?host+' disk ready':host+' program ready';setStatus(host+' '+(format==='d64'?'disk':'program')+': '+result.frameCount+' frame'+(result.frameCount===1?'':'s')+(framesPerSecond?' at '+framesPerSecond+' frames a second':'')+', '+bytes.length+' bytes. RUN/STOP exits.'+(allowTimingOverrun?' Timing warning overridden.':''));
- }catch(e){setStatus(host+' export failed: '+e.message)}
+  animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=format==='d64'?host+' disk ready':host+' program ready';setStatus('nativeReady',{host,format,frames:result.frameCount,framesPerSecond,bytes:bytes.length,timingOverridden:Boolean(allowTimingOverrun)});
+ }catch(e){if(task.cancelled)setStatus('nativeExportCanceled');else setStatus('nativeExportFailed',{host,reason:e.message})}
  finally{animationExportTask=null;for(const id of Object.values(animationDownloadButtons))$(id).disabled=false;updateNativeExportAvailability();$('exportC64').textContent=animationDownloadLabels.c64;$('cancelAnimationExport').hidden=true;$('cancelAnimationExport').disabled=false;$('cancelSheetDownload').hidden=true}
 };
-$('colorRam').onclick=()=>{if(!isVicMachine(workspaceMachine)){setStatus('Color RAM export is only available for VIC machines (C64 / C128 40-col)');return}if(download('-c64-colors-'+W+'x'+H+'.bin',Uint8Array.from(cellColors),'application/octet-stream'))setStatus('Downloaded color RAM (one palette index per cell, row-major)')};
+$('colorRam').onclick=()=>{if(!isVicMachine(workspaceMachine)){setStatus('colorRamVicOnly');return}if(download('-c64-colors-'+W+'x'+H+'.bin',Uint8Array.from(cellColors),'application/octet-stream'))setStatus('colorRamDownloaded')};
 $('screenCodes').onclick=()=>{
  const bytes=new Uint8Array(grid.length*2),view=new DataView(bytes.buffer);grid.forEach((g,i)=>view.setUint16(i*2,g===''?65535:g,true));
- if(download('-c64-glyph-ids-'+W+'x'+H+'.bin',bytes,'application/octet-stream'))setStatus('Downloaded glyph IDs (16-bit little-endian; FFFF = empty)');
+ if(download('-c64-glyph-ids-'+W+'x'+H+'.bin',bytes,'application/octet-stream'))setStatus('glyphIdsDownloaded');
 };
 $('textColors').onchange=()=>{out.value=textGrid()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(textGrid());setStatus('textCopied')}catch{setStatus('textCopyNeedsSelection')}};

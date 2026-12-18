@@ -1,5 +1,5 @@
 const crypto=require('node:crypto');
-const {ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
+const {expectStatus,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 const originalSha='fd0d53b8480e86163ac98998976c72cc58d5dd8eb824ed7b829774e74213b420';
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('built-in SVG sheet exactly preserves all 512 source glyphs without a binary asset',async({page})=>{
@@ -28,7 +28,7 @@ test('invalid SVG load blocks invisible drawing and can be retried without losin
  await page.route('**/assets/c64-glyphs.svg',route=>route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg"/>'}));
  await page.reload();await page.locator('.app[data-ready=true]').waitFor();await expect(page.locator('#romInfo')).toContainText('unavailable');await expect(page.locator('#palette button')).toHaveCount(0);// #paint is the Paint menu <summary> (Raskin H3): locked via inert #paintMenu + aria-disabled.
  await expect(page.locator('#paint')).toHaveAttribute('aria-disabled','true');await expect(page.locator('#brushGlyphKey')).toBeDisabled();const box=await page.locator('#canvas').boundingBox();await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
- await ui(page,'#svg');await expect(page.locator('#status')).toContainText('Glyph data unavailable');
+ await ui(page,'#svg');await expectStatus(page,'artworkNeedsGlyphs');
  expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual([0]);
  await page.unroute('**/assets/c64-glyphs.svg');await ui(page,'#retryGlyphs');await expect(page.locator('#romInfo')).toContainText('active');expect((await download(page,'#svg')).toString()).toContain('scale(2)');
 });

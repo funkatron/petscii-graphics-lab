@@ -1,6 +1,6 @@
 // Historical C64 workloads use 50% height: the movement range before 100% was doubled.
 const {glyphRows}=require('./glyph-reference.cjs');
-const {test,expect,ui,download,contents,loadProject,project}=require('./helpers.cjs');
+const {expectStatus,test,expect,ui,download,contents,loadProject,project}=require('./helpers.cjs');
 const {spawnSync}=require('node:child_process');
 const {artwork,capacityPage}=require('./c64-capacity-fixtures.cjs');
 
@@ -34,7 +34,7 @@ test('D64 downloads contain the exact runnable still and composite PRG, with sta
   expect(file.suggestedFilename()).toBe(stem+'-c64-'+(moving?'scroll-x-2x_color-wave-4x':'still')+'-4x1.d64');
   const disk=await contents(file),extracted=readDisk(disk,moving?'ANIMATION':'PICTURE');expect(extracted).toEqual(prg);
   const result=spawnSync('python3',['tests/c64-emulate.py'],{input:JSON.stringify({prg:[...extracted],stopAfterTicks:8}),encoding:'utf8'});expect(result.status,result.stderr).toBe(0);const shot=JSON.parse(result.stdout).snapshots[0];for(const [x,id] of [[0,256],[1,416],[2,288],[3,511]])expect(shot.characters.slice(shot.screen[498+x]*8,shot.screen[498+x]*8+8)).toEqual(glyphRows(id));
-  const url=await page.locator('#exportC64').getAttribute('data-download-url');expect(await download(page,'#exportC64')).toEqual(disk);await expect(page.locator('#status')).toHaveText('C64 disk download requested');await expect(page.locator('#exportC64')).toHaveAttribute('data-download-url',url);expect(await download(page,'#saveProject')).toEqual(before);
+  const url=await page.locator('#exportC64').getAttribute('data-download-url');expect(await download(page,'#exportC64')).toEqual(disk);await expectStatus(page,'nativeDownloadRequested',{output:'C64 disk'});await expect(page.locator('#exportC64')).toHaveAttribute('data-download-url',url);expect(await download(page,'#saveProject')).toEqual(before);
   await ui(page,'#c64Format','selectOption','prg');expect(await download(page,'#exportC64')).toEqual(prg);await expect(page.locator('#c64DiskHelp')).toBeHidden();
  }
 });
@@ -49,18 +49,22 @@ test('D64 sector endings and all track-density boundaries preserve data and free
 });
 
 test('D64 captures its format and artwork during loading and preserves the last disk after failure',async({page})=>{
- await loadProject(page,project([0,160],2,1));await ui(page,'#c64Format','selectOption','d64');
+ // Hold every load of c64-export.js before anything can import it: the Download dialog's
+ // native size check can import it as soon as the C64 options show, before a later route.
  let release,started;const gate=new Promise(r=>release=r),loading=new Promise(r=>started=r);await page.route('**/c64-export.js',async route=>{started();await gate;await route.continue()});
+ await loadProject(page,project([0,160],2,1));await ui(page,'#c64Format','selectOption','d64');
  const waiting=page.waitForEvent('download');await ui(page,'#exportC64');await loading;await ui(page,'#c64Format','selectOption','prg');await loadProject(page,project([255,128],2,1));release();
  const file=await waiting;expect(file.suggestedFilename()).toMatch(/\.d64$/);const original=readDisk(await contents(file),'PICTURE');expect(original[0]).toBe(1);await expect(page.locator('#exportC64')).toHaveText('Download C64 program (.prg)');
  await ui(page,'#c64Format','selectOption','d64');const changed=readDisk(await download(page,'#exportC64'),'PICTURE');expect(changed).not.toEqual(original);const url=await page.locator('#exportC64').getAttribute('data-download-url');
- await loadProject(page,project(Array(26).fill(160),1,26));await ui(page,'#exportC64');await expect(page.locator('#status')).toContainText('25 rows');await expect(page.locator('#exportC64')).toHaveAttribute('data-download-url',url);
+ await loadProject(page,project(Array(26).fill(160),1,26));await ui(page,'#exportC64');await expectStatus(page,'nativeExportFailed',{reason:expect.stringContaining('25 rows')});await expect(page.locator('#exportC64')).toHaveAttribute('data-download-url',url);
 });
 
 test('D64 cancellation while loading publishes no disk and restores the selected download label',async({page})=>{
- await loadProject(page,project([160]));await ui(page,'#c64Format','selectOption','d64');let downloads=0;page.on('download',()=>downloads++);
+ // Hold every load of c64-export.js before anything can import it: the Download dialog's
+ // native size check can import it as soon as the C64 options show, before a later route.
  let release,started;const gate=new Promise(r=>release=r),loading=new Promise(r=>started=r);await page.route('**/c64-export.js',async route=>{started();await gate;await route.continue()});
- await ui(page,'#exportC64');await loading;await ui(page,'#cancelSheetDownload');release();await expect(page.locator('#status')).toContainText('Export canceled');await expect(page.locator('#exportC64')).toBeEnabled();await expect(page.locator('#exportC64')).toHaveText('Download C64 disk (.d64)');expect(downloads).toBe(0);await expect(page.locator('#exportC64')).not.toHaveAttribute('data-download-url',/./);
+ await loadProject(page,project([160]));await ui(page,'#c64Format','selectOption','d64');let downloads=0;page.on('download',()=>downloads++);
+ await ui(page,'#exportC64');await loading;await ui(page,'#cancelSheetDownload');release();await expectStatus(page,'nativeExportCanceled');await expect(page.locator('#exportC64')).toBeEnabled();await expect(page.locator('#exportC64')).toHaveText('Download C64 disk (.d64)');expect(downloads).toBe(0);await expect(page.locator('#exportC64')).not.toHaveAttribute('data-download-url',/./);
  readDisk(await download(page,'#exportC64'),'PICTURE');
 });
 
