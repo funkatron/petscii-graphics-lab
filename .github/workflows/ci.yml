@@ -112,7 +112,7 @@ jobs:
     needs: select
     if: needs.select.outputs.desktop == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -125,6 +125,14 @@ jobs:
       - name: Allow the Chromium sandbox
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Desktop smoke tests
+        run: xvfb-run -a npm run test:desktop
+      # Build the Linux packages, then run the same tests on the packaged app, so a file missing
+      # from the package or a broken resources path fails here rather than on someone's machine.
+      - name: Build the Linux packages
+        run: npm run dist --prefix apps/desktop -- --linux
+      - name: Desktop smoke tests on the packaged app
+        env:
+          PGL_DESKTOP_EXECUTABLE: ${{ github.workspace }}/apps/desktop/dist/linux-unpacked/petscii-graphics-lab
         run: xvfb-run -a npm run test:desktop
   playwright:
     name: playwright (${{ matrix.project }}, ${{ matrix.shard }}/${{ matrix.total }})

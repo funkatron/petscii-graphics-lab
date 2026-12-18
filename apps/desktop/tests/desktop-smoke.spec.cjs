@@ -6,8 +6,11 @@ const {_electron:electron}=require('@playwright/test');
 const {test,expect,ui,loadProject,project,readProjectAutosave,PROJECT_EVENTS}=require('../../../tests/helpers.cjs');
 // Packaging plan, Phase 2: the desktop shell runs the staged editor, saves where it should,
 // keeps the drawing between launches, and never serves or navigates outside the app.
-const MAIN=path.join(__dirname,'..','main.cjs');
-const ELECTRON=require(path.join(__dirname,'..','node_modules','electron'));
+// By default the tests run the shell from source. PGL_DESKTOP_EXECUTABLE runs a packaged build
+// instead, such as apps/desktop/dist/linux-unpacked/petscii-graphics-lab.
+const PACKAGED=process.env.PGL_DESKTOP_EXECUTABLE;
+const EXECUTABLE=PACKAGED||require(path.join(__dirname,'..','node_modules','electron'));
+const MAIN_ARGS=PACKAGED?[]:[path.join(__dirname,'..','main.cjs')];
 const APP_URL='pgl://app/';
 // The CI container runs as root, where Chromium's sandbox cannot start.
 const SANDBOX_ARGS=process.getuid?.()===0?['--no-sandbox']:[];
@@ -17,7 +20,7 @@ function tempFolder(){
  return fs.mkdtempSync(path.join(os.tmpdir(),'pgl-desktop-'));
 }
 async function launch(dir){
- const app=await electron.launch({executablePath:ELECTRON,args:[MAIN,'--user-data-dir='+path.join(dir,'user-data'),...SANDBOX_ARGS],env:{...process.env,PGL_TEST_SAVE_DIR:path.join(dir,'saved')}});
+ const app=await electron.launch({executablePath:EXECUTABLE,args:[...MAIN_ARGS,'--user-data-dir='+path.join(dir,'user-data'),...SANDBOX_ARGS],env:{...process.env,PGL_TEST_SAVE_DIR:path.join(dir,'saved')}});
  const page=await app.firstWindow();
  const problems=[];
  page.on('pageerror',error=>problems.push('page error '+error.message));

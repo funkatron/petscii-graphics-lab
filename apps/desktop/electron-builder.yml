@@ -1,0 +1,51 @@
+# Desktop installers (packaging plan, Phase 2, step 2.5). Run `npm run dist --prefix apps/desktop`
+# from the repository folder, with `-- --linux`, `-- --win` or `-- --mac`. Output goes to apps/desktop/dist/.
+# The appId cannot change after release.
+appId: com.funkatron.petsciigraphicslab
+productName: PETSCII Graphics Lab
+# The command and program file name on Linux and Windows.
+executableName: petscii-graphics-lab
+copyright: Copyright © Ed Finkler
+directories:
+  output: dist
+  buildResources: build
+# The shell itself. The editor is the staged folder, shipped beside it (see main.cjs, APP_ROOT).
+files:
+  - main.cjs
+  - desktop-state.cjs
+  - package.json
+extraResources:
+  - from: app-web
+    to: app-web
+icon: build/icon.png
+# No spaces in download names. ${os} and ${arch} keep the per-system files apart.
+artifactName: PETSCII-Graphics-Lab-${version}-${os}-${arch}.${ext}
+# No auto-update feed: the itch.io app updates its own installs.
+publish: null
+# The itch.io app installs the zip builds; the setup program and the disk image are for people who
+# download from the itch.io page directly. Linux's .deb installs by double-click on Ubuntu, Debian and Mint.
+mac:
+  # itch.io cannot label Intel and Apple silicon builds apart, so ship one universal build.
+  target:
+    - target: zip
+      arch: universal
+    - target: dmg
+      arch: universal
+  category: public.app-category.graphics-design
+  hardenedRuntime: true
+win:
+  target:
+    - target: zip
+      arch: x64
+    - target: nsis
+      arch: x64
+linux:
+  target:
+    - deb
+    - AppImage
+  category: Graphics
+  # Links the running window to its menu entry (package.json desktopName).
+  syncDesktopName: true
+  synopsis: Commodore 64 character-graphics editor
+  description: Draw pictures, patterns and screens with the Commodore 64 character set, and export them as images, animations or C64 programs.
+  maintainer: Ed Finkler
