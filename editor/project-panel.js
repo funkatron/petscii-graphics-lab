@@ -1,6 +1,7 @@
 // The Project panel opens under the project key in the top strip. It holds the project's name,
 // machine and size, its save state, and second doors to the rows in Commands → Project (like the
 // strip's Download key, each door runs the same row, so every action still has one handler).
+import { keyIconSvg } from './tool-icons.js';
 
 /** Words shown by the panel and the project key, kept together for later translation. */
 export const PROJECT_PANEL_TEXT = Object.freeze({
@@ -43,6 +44,8 @@ export function initProjectPanel({ $, beforeOpen = () => {} }) {
   const name = $('projectPanelName');
   const source = $('projectFilename');
   const doors = [...panel.querySelectorAll('[data-project-door]')];
+
+  for (const door of doors) door.insertAdjacentHTML('afterbegin', keyIconSvg(door.dataset.icon));
 
   const isOpen = () => panel.matches(':popover-open');
 

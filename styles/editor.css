@@ -220,6 +220,7 @@ button,select,.field input[type=number]{min-height:44px}
 #projectPanel .project-panel-details,#projectPanel .project-panel-save{margin:6px 0 0}
 #projectPanel .project-panel-save[data-state=failed]{color:var(--text-error);font-weight:600}
 #projectPanel .project-panel-actions{margin-top:var(--space-2)}
+#projectPanel .project-panel-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:14px 0 var(--space-2)}
 #backgroundPopover h2{font-size:.9rem;margin:0}#backgroundPopover .color-grid{margin-bottom:0}#backgroundPopover .color-grid button{font-size:.7rem}#inkSelection{margin:8px 0 0}
 .tool-popover{position:absolute;top:100%;right:0;background:var(--bg-sheet);border:0;padding:14px;width:210px;border-radius:var(--radius-xl);box-shadow:0 10px 30px #0008;z-index:14}
 .project-menu .row:has(>button[hidden]){display:none}

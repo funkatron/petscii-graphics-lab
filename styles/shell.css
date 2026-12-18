@@ -81,7 +81,12 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 #projectPanel .dialog-heading>button{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center}
 #projectPanel .project-name input{flex:1 1 auto;min-width:0;height:44px}
 #projectPanel .project-name>button{width:44px;min-width:44px;height:44px;flex:0 0 44px}
-#projectPanel .command-row{height:44px;min-height:44px}
+#projectPanel .project-panel-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
+#projectPanel .project-panel-bring{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+#projectPanel .project-door{min-width:0;display:flex;align-items:center;font-size:13px;font-weight:600;line-height:1.15;border-radius:var(--radius-lg)}
+#projectPanel .project-door-main{height:64px;min-height:64px;flex-direction:column;justify-content:center;gap:4px;padding:4px!important;text-align:center}
+#projectPanel .project-door-wide{height:44px;min-height:44px;justify-content:flex-start;gap:8px;padding:0 10px!important;text-align:start}
+#projectPanel .project-door .key-icon{width:22px;height:22px;flex:none}
 #backgroundPopover .dialog-heading>button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center}
 .picker-title{justify-content:flex-start;gap:8px}
 .picker-title #glyphPin,.picker-title #glyphClose{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-lg)}
