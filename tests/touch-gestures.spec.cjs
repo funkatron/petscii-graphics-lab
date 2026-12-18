@@ -17,11 +17,16 @@ async function touch(page,columns,rows,steps){
 }
 
 test('holding one finger still picks the cell, paints nothing and keeps Draw selected',async({page})=>{
+ // A fake clock: the hold and the pick ring's short life are driven by time, not waited for.
+ await page.clock.install();
  await ready(page,project([81,''],2,1,{cellColors:[5,1],selectedGlyph:160}));
- const before=await saved(page);
+ const before=await saved(page),timings=await page.evaluate(()=>window.PGL_TIMINGS),ring=page.getByTestId('pick-ring');
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
  await touch(page,2,1,[['pointerdown',1,0,0],['pointermove',1,0,0,3]]);
+ await page.clock.runFor(timings.HOLD_MS);
  await expectStatus(page,'pickedGlyphAndInk');await expect(page.locator('#quickInkPalette button[data-ink="5"]')).toHaveAttribute('aria-pressed','true');
- await expect(page.locator('.pick-ring')).toHaveCount(1);
+ await expect(ring).toHaveCount(1);
+ await page.clock.runFor(timings.PICK_RING_MS);await expect(ring).toHaveCount(0);
  await touch(page,2,1,[['pointerup',1,0,0,3]]);
  expect((await saved(page)).grid).toEqual(before.grid);
  await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');

@@ -5,14 +5,14 @@ test('routine status fades, problems persist, downloads stay separate, save stat
  // A fake clock, so the 6-second fade is checked without waiting on the wall clock.
  await page.clock.install();
  await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
- const status=page.locator('#status');
+ const status=page.locator('#status'),{STATUS_FADE_MS}=await page.evaluate(()=>window.PGL_TIMINGS);
  // A problem message (Play on an empty canvas) stays until replaced.
  await ui(page,'#quickPlay');await expectStatus(page,'animationNeedsDrawing');await expect(status).toHaveAttribute('data-status-kind','problem');
- await page.clock.fastForward(7000);await expectStatus(page,'animationNeedsDrawing');await expect(status).not.toBeEmpty();
+ await page.clock.fastForward(STATUS_FADE_MS+1);await expectStatus(page,'animationNeedsDrawing');await expect(status).not.toBeEmpty();
  await loadProject(page,project([160,''],2,1));
  // A routine message (Undo) fades.
  await ui(page,'#undo');await expectStatus(page,'undid');await expect(status).toHaveAttribute('data-status-kind','routine');
- await page.clock.fastForward(7000);await expect(status).not.toHaveAttribute('data-status-key');await expect(status).toBeEmpty();
+ await page.clock.fastForward(STATUS_FADE_MS+1);await expect(status).not.toHaveAttribute('data-status-key');await expect(status).toBeEmpty();
  await ui(page,'#redo');await ui(page,'#downloadOpen');await expect(page.locator('#downloadStatus')).not.toContainText(/Redid|Undid|Ready to draw/);
  await page.keyboard.press('Escape');
  // The save state is a check mark with a name; a failure is spelled out (see the save-mark test below).
