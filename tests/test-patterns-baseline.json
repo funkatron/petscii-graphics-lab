@@ -2,19 +2,5 @@
   "statusWording": {},
   "wallClock": {},
   "draftRead": {},
-  "classSelector": {
-    "6581-theme-screenshots.spec.cjs": 1,
-    "alphanumeric-entry.spec.cjs": 3,
-    "canvas-space.spec.cjs": 5,
-    "canvas-view.spec.cjs": 4,
-    "cleanup.spec.cjs": 3,
-    "design-tokens.spec.cjs": 2,
-    "glyph-dock.spec.cjs": 3,
-    "phone-workspace.spec.cjs": 4,
-    "readiness-panel.spec.cjs": 1,
-    "shortcuts.spec.cjs": 1,
-    "tool-keys.spec.cjs": 1,
-    "tool-options-visible.spec.cjs": 2,
-    "ui-theme.spec.cjs": 3
-  }
+  "classSelector": {}
 }

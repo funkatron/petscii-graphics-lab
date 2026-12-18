@@ -65,5 +65,9 @@ export function renderReadiness(panel, model) {
     panel.append(section);
   }
   for (const notice of model.notices ?? []) panel.append(element(doc, 'p', 'readiness-notice', notice));
-  for (const issue of model.issues ?? []) panel.append(element(doc, 'p', 'readiness-issue', issue));
+  for (const issue of model.issues ?? []) {
+    const paragraph = element(doc, 'p', 'readiness-issue', issue);
+    paragraph.dataset.testid = 'readiness-issue';
+    panel.append(paragraph);
+  }
 }

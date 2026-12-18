@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download,openCommands,closeCommands,openMotionPanel,closeMotionPanel}=require('./helpers.cjs');
+const {regions,test,expect,ui,project,loadProject,download,openCommands,closeCommands,openMotionPanel,closeMotionPanel}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('iPad rail keeps Undo and Redo together and selection leaves canvas stationary',async({page})=>{
  for(const [width,height] of [[810,1080],[1080,810]]){await page.setViewportSize({width,height});const u=await page.locator('#undo').boundingBox(),r=await page.locator('#redo').boundingBox();
@@ -31,7 +31,7 @@ test('section help stays beside collapsed headings and selection actions never c
  await closeCommands(page);
  await loadProject(page,project(Array(16).fill(160),4,4));await ui(page,'#tool-select');await page.locator('#canvas').focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
  // The selection is the first two cells of the top row; the actions float clear of them, inside the stage.
- const c=await page.locator('#canvas').boundingBox(),a=await page.locator('.selection-dock').boundingBox(),stage=await page.locator('.stage').boundingBox();
+ const c=await page.locator('#canvas').boundingBox(),a=await regions.selectionActions(page).boundingBox(),stage=await regions.stage(page).boundingBox();
  const selected={x:c.x,y:c.y,width:c.width/2,height:c.height/4};
  expect(a.x<selected.x+selected.width&&selected.x<a.x+a.width&&a.y<selected.y+selected.height&&selected.y<a.y+a.height).toBe(false);
  expect(a.y).toBeGreaterThanOrEqual(stage.y);expect(a.y+a.height).toBeLessThanOrEqual(stage.y+stage.height+1);
@@ -74,7 +74,7 @@ test('a tap on another control closes help, and the control still works',async({
 });
 test('open help never covers its own ? button, so tapping ? again closes it',async({page})=>{
  const help=page.locator('#contextHelp');
- const buttons=page.locator('.help-trigger:visible');const count=await buttons.count();expect(count).toBeGreaterThan(0);
+ const buttons=page.getByRole('button',{name:/^Help about /}).filter({visible:true});const count=await buttons.count();expect(count).toBeGreaterThan(0);
  for(let i=0;i<count;i++){
   const button=buttons.nth(i);await button.click();await expect(help).toBeVisible();
   const [b,h]=await Promise.all([button.boundingBox(),help.boundingBox()]);

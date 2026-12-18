@@ -28,7 +28,7 @@ test('a blocked program says what to change and keeps its bar at the limit', asy
   const panel=page.locator('#c64Readiness');
   await expect(panel).toHaveAttribute('data-status','blocked');
   await expect(panel).toContainText('Needs adjustment');
-  await expect(panel.locator('.readiness-issue')).not.toHaveCount(0);
+  await expect(panel.getByTestId('readiness-issue')).not.toHaveCount(0);
 });
 
 test('the panel never makes the dialog scroll sideways', async({page})=>{

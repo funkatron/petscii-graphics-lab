@@ -255,4 +255,16 @@ async function setBrush(page, mode) {
     if (on !== want[id]) await key.click();
   }
 }
-module.exports={readProjectAutosave,PROJECT_EVENTS,TEXT_GRID_EVENTS,REFERENCE_EVENTS,EXPORT_EVENTS,EXPORT_OUTCOME,nextOutcome,openTextGrid,importPastedGrid,waitForExport,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+// Open the editor, optionally at a viewport size, and wait until it is ready to draw.
+async function gotoApp(page,{viewport}={}){
+ if(viewport)await page.setViewportSize(viewport);
+ await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+}
+// Workspace regions, found the way a user finds them: by role and accessible name.
+const regions=Object.freeze({
+ stage:page=>page.getByRole('main'),
+ canvasView:page=>page.getByRole('group',{name:'Canvas view',exact:true}),
+ selectionActions:page=>page.getByRole('group',{name:'Selection actions',exact:true}),
+ textEntry:page=>page.getByRole('region',{name:'Type C64 text',exact:true}),
+});
+module.exports={gotoApp,regions,readProjectAutosave,PROJECT_EVENTS,TEXT_GRID_EVENTS,REFERENCE_EVENTS,EXPORT_EVENTS,EXPORT_OUTCOME,nextOutcome,openTextGrid,importPastedGrid,waitForExport,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};

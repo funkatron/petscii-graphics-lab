@@ -335,7 +335,7 @@ The two serial multi-effect/project-color scenarios have explicit 60-second limi
 | `draftRead` | `getItem('petscii-graphics-project-v3')` |
 | `classSelector` | `locator('.`, except `.app[data-ready` |
 
-A count that rises fails, naming the file and lines. A count that falls also fails until the baseline is lowered in the same PR with `npm run test:patterns -- --update`. `tests/test-patterns.unit.mjs` runs the check, so the CI `unit` job enforces it. Run it alone with `npm run test:patterns`. Baseline at 0.52.7: 97 status-wording checks in 53 files, 1 wall-clock wait, 5 draft reads in 4 files, 34 class selectors in 14 files. At 0.52.10: 0 status-wording checks, 0 wall-clock waits, 5 draft reads, 34 class selectors. The [brittle-test cleanup plan](brittle-test-plan.md) brings these down.
+A count that rises fails, naming the file and lines. A count that falls also fails until the baseline is lowered in the same PR with `npm run test:patterns -- --update`. `tests/test-patterns.unit.mjs` runs the check, so the CI `unit` job enforces it. Run it alone with `npm run test:patterns`. Baseline at 0.52.7: 97 status-wording checks in 53 files, 1 wall-clock wait, 5 draft reads in 4 files, 34 class selectors in 14 files. At 0.52.10: 0 status-wording checks, 0 wall-clock waits, 5 draft reads, 34 class selectors. At 0.52.14: all four are 0. The [brittle-test cleanup plan](brittle-test-plan.md) brings these down.
 
 ## Compact cleanup and C64 preflight
 

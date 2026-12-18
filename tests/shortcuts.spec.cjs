@@ -1,7 +1,7 @@
-const {expectStatus,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {gotoApp,expectStatus,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
 // Raskin review L1: quasimodes end when released, and a two-finger tap undoes.
 test('holding Alt picks from the canvas and releasing returns to the previous tool',async({page})=>{
- await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await gotoApp(page);
  await loadProject(page,project([160,160],2,1,{cellColors:[5,5]}));
  await ui(page,'#tool-line');
  await page.keyboard.down('Alt');
@@ -12,7 +12,7 @@ test('holding Alt picks from the canvas and releasing returns to the previous to
  await expect(page.locator('#tool-line')).toHaveAttribute('aria-pressed','true');
 });
 test('two-finger tap undoes without leaving a stray cell',async({page,browserName},info)=>{
- await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await gotoApp(page);
  await loadProject(page,project(['',''],2,1));
  const before=await download(page,'#saveProject');
  const c=await page.locator('#canvas').boundingBox();
@@ -27,7 +27,7 @@ test('two-finger tap undoes without leaving a stray cell',async({page,browserNam
  await expect.poll(()=>download(page,'#saveProject')).toEqual(before);
 });
 test('holding Space and dragging pans a zoomed canvas without drawing',async({page})=>{
- await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await gotoApp(page,{viewport:{width:1180,height:820}});
  await loadProject(page,project(Array(256).fill(''),16,16));
  const before=await download(page,'#saveProject');
  await ui(page,'#editorZoom','selectOption',await page.locator('#editorZoom option').last().getAttribute('value'));
@@ -45,8 +45,8 @@ test('holding Space and dragging pans a zoomed canvas without drawing',async({pa
 
 // Raskin review L3/L4: help buttons have a larger touch area; animation summaries use the full width.
 test('help buttons have a 40px touch area and animation summaries span their section',async({page})=>{
- await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
- const hit=await page.locator('.strip-view .help-trigger').first().evaluate(b=>{const r=b.getBoundingClientRect(),a=getComputedStyle(b,'::after');return r.width-parseFloat(a.left)-parseFloat(a.right)});
+ await gotoApp(page,{viewport:{width:1180,height:820}});
+ const hit=await page.getByRole('button',{name:'Help about drawing tools'}).evaluate(b=>{const r=b.getBoundingClientRect(),a=getComputedStyle(b,'::after');return r.width-parseFloat(a.left)-parseFloat(a.right)});
  expect(hit).toBeGreaterThanOrEqual(38);
  await ui(page,'#animationEffect','selectOption','scroll');
  await ui(page,'#motionTabTiming');const note=page.locator('#animationDerivedSummary');await expect(note).toBeVisible();
