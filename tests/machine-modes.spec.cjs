@@ -1,4 +1,4 @@
-const {expectStatus,test,expect,ui,loadProject,download,project:baseProject}=require('./helpers.cjs');
+const {importPastedGrid,TEXT_GRID_EVENTS,test,expect,ui,loadProject,download,project:baseProject}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 const AdmZip=require('adm-zip');
 
@@ -158,9 +158,7 @@ test('Plus/4 color text writes version 3 and restores a TED ink above 15',async(
  await expect(page.locator('#textColors')).toBeEnabled();
  await ui(page,'#textColors','check');
  await expect(page.locator('#output')).toHaveValue(/^# PETSCII-GLYPHS 3 /);
- await ui(page,'#output','fill','# PETSCII-GLYPHS 3 2 1 50\n0A0:50 --:00');
- await ui(page,'#import');
- await expectStatus(page,'textImported');
+ expect(await importPastedGrid(page,'# PETSCII-GLYPHS 3 2 1 50\n0A0:50 --:00')).toEqual({type:TEXT_GRID_EVENTS.imported,detail:{source:'paste',columns:2,rows:1}});
  const saved=JSON.parse(await download(page,'#saveProject'));
  expect(saved.machine).toBe('plus4');
  expect(saved.grid).toEqual([160,'']);

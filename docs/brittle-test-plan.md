@@ -149,6 +149,11 @@ These follow the `project-loaded` pattern from PR #287: document events, names i
 - **Docs:** add the events to the maintainer reference, beside the project load events.
 - **Done when:** no spec checks those messages' words, and each event has one test for success and one for failure.
 
+- **Status: done (0.52.12).**
+  - The events above are in place; see "Outcome events" in the maintainer reference.
+  - Tests use them for text-grid imports in `text-file`, `color-text`, `glyphs`, `c64-only` and `machine-modes`, and for the reference image in `reference-overlay`. That spec gains a failure test with a file that is not an image.
+  - `download-actions` uses `export-finished` for a finished, a canceled and a failed GIF.
+
 ### Phase 5 — The autosave draft
 
 - `project-naming` ("autosave draft upgrades to include projectName") and `text-file` check autosave itself. Reading storage is the boundary there, so they stay. Mark them with a comment and a baseline entry.

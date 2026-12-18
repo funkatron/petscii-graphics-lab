@@ -1,5 +1,5 @@
 const fs=require('node:fs');
-const {expectStatus,PROJECT_EVENTS,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
+const {importPastedGrid,TEXT_GRID_EVENTS,PROJECT_EVENTS,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 function reference(){
  const svg=fs.readFileSync('assets/c64-glyphs.svg','utf8'),bytes=Buffer.alloc(4096);
  for(const match of svg.matchAll(/<symbol id="c64-(\d)-(\d+)"[^>]*>([\s\S]*?)<\/symbol>/g)){
@@ -49,6 +49,6 @@ test('screen-code text round trips dimensions, bank, and empty cells',async({pag
 test('bad project and text imports do not modify artwork or undo history',async({page})=>{
  await ui(page,'#palette [data-g="160"]');await ui(page,'#border');const before=await page.locator('#output').inputValue();
  for(const data of [null,{},project([512]),project([0],41,1),project(['bogus']),{...project([0]),version:99},{...project([0]),version:1},project(['█']),project([0],1,1,{glyphSource:'custom'})]){expect(await loadProject(page,data)).toBe(PROJECT_EVENTS.loadFailed);expect(await page.locator('#output').inputValue()).toBe(before)}
- await ui(page,'#output','fill','# PETSCII-GRID 1 2 1 0\n00 XX');await ui(page,'#import');await expectStatus(page,'textImportFailed');expect(JSON.parse(await download(page,'#saveProject')).grid[0]).toBe(160);
+ expect((await importPastedGrid(page,'# PETSCII-GRID 1 2 1 0\n00 XX')).type).toBe(TEXT_GRID_EVENTS.importFailed);expect(JSON.parse(await download(page,'#saveProject')).grid[0]).toBe(160);
  await ui(page,'#undo');expect(await page.locator('#output').inputValue()).not.toContain('A0');
 });

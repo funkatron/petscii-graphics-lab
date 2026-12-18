@@ -1,4 +1,4 @@
-const {expectStatus,PROJECT_EVENTS,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
+const {importPastedGrid,TEXT_GRID_EVENTS,PROJECT_EVENTS,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('palette and drawing tools expose only authentic C64 artwork',async({page})=>{
  await expect(page.locator('#paletteMode, #glyphPage')).toHaveCount(0);await expect(page.locator('#showAlphanumerics')).not.toBeChecked();await expect(page.locator('#checkStencil')).toHaveCount(0);await expect(page.locator('#loadRom')).toHaveCount(0);
@@ -11,6 +11,6 @@ test('removed project formats, string glyphs and replay events fail without chan
 });
 test('unlabeled and mixed Unicode text imports fail atomically; numeric text remains undoable',async({page})=>{
  await loadProject(page,project([0,160],2,1));const before=JSON.parse(await download(page,'#saveProject'));
- for(const text of ['█▀','# PETSCII-GLYPHS 1 2 1\n000 █','00 A0']){await ui(page,'#output','fill',text);await ui(page,'#import');await expectStatus(page,'textImportFailed');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before)}
+ for(const text of ['█▀','# PETSCII-GLYPHS 1 2 1\n000 █','00 A0']){expect((await importPastedGrid(page,text)).type).toBe(TEXT_GRID_EVENTS.importFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before)}
  await ui(page,'#output','fill','# PETSCII-GLYPHS 1 2 1\n180 --');await ui(page,'#import');expect(JSON.parse(await download(page,'#saveProject')).grid).toEqual([384,'']);await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
 });

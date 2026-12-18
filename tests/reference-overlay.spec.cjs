@@ -1,5 +1,5 @@
 const {PNG}=require('pngjs');
-const {test,expect,ui,download,loadProject,project}=require('./helpers.cjs');
+const {nextOutcome,REFERENCE_EVENTS,test,expect,ui,download,loadProject,project}=require('./helpers.cjs');
 
 // A 16 × 16 black-and-white checkerboard, built in memory and handed straight to
 // the file input. Writing it into the source tree raced between parallel workers.
@@ -28,7 +28,8 @@ test('reference overlay applies approximate grid and can be removed without appl
  await loadProject(page,project(['','','',''],2,2));
  const before=JSON.parse(await download(page,'#saveProject'));
  await ui(page,'#openReferenceImage');
- await page.locator('#referenceImageFile').setInputFiles(fixture);
+ const {width,height}=PNG.sync.read(fixture.buffer);
+ expect(await nextOutcome(page,Object.values(REFERENCE_EVENTS),()=>page.locator('#referenceImageFile').setInputFiles(fixture))).toEqual({type:REFERENCE_EVENTS.ready,detail:{width,height}});
  await expect(page.locator('#referenceOverlayBar')).toBeVisible();
  await ui(page,'#referenceCancel');
  await expect(page.locator('#referenceOverlayBar')).toBeHidden();
@@ -47,4 +48,13 @@ test('apply reference updates 2×2 grid with undo restore',async({page})=>{
  expect(after).not.toEqual(empty);
  await ui(page,'#undo');
  expect(JSON.parse(await download(page,'#saveProject'))).toEqual(empty);
+});
+test('a file that is not an image reports a failure and leaves the drawing alone',async({page})=>{
+ await loadProject(page,project([160,''],2,1));
+ const before=JSON.parse(await download(page,'#saveProject'));
+ await ui(page,'#openReferenceImage');
+ const outcome=await nextOutcome(page,Object.values(REFERENCE_EVENTS),()=>page.locator('#referenceImageFile').setInputFiles({name:'not-an-image.png',mimeType:'image/png',buffer:Buffer.from('not a picture')}));
+ expect(outcome.type).toBe(REFERENCE_EVENTS.failed);
+ await expect(page.locator('#referenceOverlayBar')).toBeHidden();
+ expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
 });

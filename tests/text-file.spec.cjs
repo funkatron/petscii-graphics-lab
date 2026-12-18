@@ -1,12 +1,8 @@
-const {expectStatus,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {openTextGrid,TEXT_GRID_EVENTS,expectStatus,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 const saved=async page=>JSON.parse(await download(page,'#saveProject'));
-async function openText(page,text){
- await ui(page,'#openTextGrid');
- // The button opens the system file chooser; Playwright supplies its selected file.
- await page.locator('#textGridFile').setInputFiles({name:'drawing.txt',mimeType:'text/plain',buffer:Buffer.from(text)});
- await expect(page.locator('#textGridFile')).toHaveValue('');
-}
+// The Open text grid button opens the system file chooser; Playwright supplies its selected file.
+async function openText(page,text){await ui(page,'#openTextGrid');return (await openTextGrid(page,text)).type}
 test('Project opens downloaded color text with one-step Undo, Redo and autosave',async({page})=>{
  const art=project([0,511,'',160],2,2,{cellColors:[0,15,7,2],colors:{ink:9,background:0}});
  await loadProject(page,art);await ui(page,'#textColors','check');const text=(await download(page,'#text')).toString();
@@ -24,7 +20,7 @@ test('glyph-only file imports keep brush/background and can reopen the same file
  await loadProject(page,project([160],1,1,{colors:{ink:3,background:6},cellColors:[8]}));const before=await saved(page);
  const text='# PETSCII-GLYPHS 1 2 1\n000 --';
  for(let i=0;i<2;i++){
-  await openText(page,text);const after=await saved(page);expect(after.grid).toEqual([0,'']);expect(after.cellColors).toEqual([3,3]);expect(after.colors).toEqual(before.colors);
+  expect(await openText(page,text)).toBe(TEXT_GRID_EVENTS.imported);const after=await saved(page);expect(after.grid).toEqual([0,'']);expect(after.cellColors).toEqual([3,3]);expect(after.colors).toEqual(before.colors);
   await ui(page,'#undo');expect(await saved(page)).toEqual(before);
  }
 });
@@ -32,15 +28,15 @@ test('invalid, oversized and unreadable text files preserve drawing and redo his
  await loadProject(page,project([0],1,1));const before=await saved(page);
  await loadProject(page,project([511],1,1));const future=await saved(page);await ui(page,'#undo');
  for(const text of ['hello','# PETSCII-GLYPHS 2 2 1 0\n000:F 200:0',' '.repeat(65537)]){
-  await openText(page,text);await expectStatus(page,'textImportFailed');expect(await saved(page)).toEqual(before);await expect(page.locator('#redo')).toBeEnabled();
+  expect(await openText(page,text)).toBe(TEXT_GRID_EVENTS.importFailed);await expectStatus(page,'textImportFailed');expect(await saved(page)).toEqual(before);await expect(page.locator('#redo')).toBeEnabled();
  }
  await page.evaluate(()=>{File.prototype.text=async()=>{throw Error('Could not read file')}});
- await openText(page,'# PETSCII-GLYPHS 1 1 1\n000');await expectStatus(page,'textImportFailed');expect(await saved(page)).toEqual(before);
+ expect(await openText(page,'# PETSCII-GLYPHS 1 1 1\n000')).toBe(TEXT_GRID_EVENTS.importFailed);await expectStatus(page,'textImportFailed');expect(await saved(page)).toEqual(before);
  await ui(page,'#redo');expect(await saved(page)).toEqual(future);
 });
 test('canceling file choice leaves the playing monitor and artwork intact',async({page})=>{
  await loadProject(page,project([0,160],2,1));const before=await saved(page);await ui(page,'#quickPlay');
- await openText(page,'invalid');await expect(page.locator('#motionMonitor')).toBeVisible();
+ expect(await openText(page,'invalid')).toBe(TEXT_GRID_EVENTS.importFailed);await expect(page.locator('#motionMonitor')).toBeVisible();
  // A canceled selection may deliver a change event with no file.
  await page.locator('#textGridFile').setInputFiles([]);await expect(page.locator('#motionMonitor')).toBeVisible();expect(await saved(page)).toEqual(before);
 });
