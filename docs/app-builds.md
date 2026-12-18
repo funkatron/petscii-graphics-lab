@@ -8,7 +8,7 @@ PETSCII Graphics Lab is planned to ship as three builds of the same editor:
 | Desktop app | Mac, Windows and Linux (Electron) | `desktop` |
 | iPad app | The App Store (Capacitor, planned) | `ipad` |
 
-The staging step and the desktop shell exist today. Desktop installers and the iPad app come later.
+The staging step, the desktop shell and its installers exist today. The release workflow and the iPad app come later.
 
 ## What a staged build is
 
@@ -72,8 +72,33 @@ sudo chmod 4755 apps/desktop/node_modules/electron/dist/chrome-sandbox
 
 Installed `.deb` builds set this up themselves.
 
+## Build the desktop installers
+
+Run from the repository folder. Each command stages the editor first, then writes into `apps/desktop/dist/`.
+
+| System | Command | Files |
+| --- | --- | --- |
+| Linux | `npm run dist --prefix apps/desktop -- --linux` | a `.deb` and an `.AppImage` |
+| Windows | `npm run dist --prefix apps/desktop -- --win` | a `.zip` and a setup `.exe` |
+| Mac | `npm run dist --prefix apps/desktop -- --mac` | a universal `.zip` and `.dmg` |
+
+Build each system's files on that system. Linux builds run here and in CI; Mac and Windows builds, and their signing, come with the release workflow. The settings are in `apps/desktop/electron-builder.yml`. Its `appId` (`com.funkatron.petsciigraphicslab`) must never change after release.
+
+The icon `apps/desktop/build/icon.png` is a placeholder until the real icon exists.
+
+### Check a Linux build by hand
+
+1. Build: `git pull && npm ci && npm ci --prefix apps/desktop && npm run dist --prefix apps/desktop -- --linux`
+2. Install: `sudo apt install ./apps/desktop/dist/PETSCII-Graphics-Lab-*-linux-amd64.deb`
+3. Open **PETSCII Graphics Lab** from the applications menu, or run `petscii-graphics-lab`.
+4. Draw something. Download a GIF, then a C64 `.d64` (Download → C64, format D64).
+5. Quit, open the app again, and check that the drawing is back.
+6. Remove it afterwards, if you like: `sudo apt remove petscii-graphics-lab-desktop`
+
 ## Test the desktop app
 
 Run `npm run test:desktop` from the repository folder. On Linux without a screen, use `xvfb-run -a npm run test:desktop`. The seven tests in `apps/desktop/tests/desktop-smoke.spec.cjs` launch the real app. They check that it loads with no errors, that undo works from the keyboard, that PNG and project downloads are saved, that the drawing survives a restart, that only the staged files are served, and that web links open outside.
 
-CI runs these tests in its `desktop app (Electron)` job whenever `apps/desktop/`, the staging script or the shared test helpers change.
+To run them on a packaged build instead of the source, set `PGL_DESKTOP_EXECUTABLE` to its program file, for example `apps/desktop/dist/linux-unpacked/petscii-graphics-lab`.
+
+CI runs these tests in its `desktop app (Electron)` job whenever `apps/desktop/`, the staging script or the shared test helpers change: once from the source, then once more on the Linux package it builds.

@@ -1,15 +1,20 @@
 {
   "name": "petscii-graphics-lab-desktop",
   "private": true,
-  "version": "0.52.16",
+  "version": "0.52.17",
   "description": "PETSCII Graphics Lab as a desktop app (Electron). See docs/app-builds.md.",
   "license": "BSD-3-Clause",
+  "author": "Ed Finkler",
+  "homepage": "https://funkatron.github.io/petscii-graphics-lab/",
+  "desktopName": "petscii-graphics-lab.desktop",
   "main": "main.cjs",
   "scripts": {
     "stage": "node ../../scripts/stage-app.mjs --out apps/desktop/app-web --channel desktop",
-    "start": "npm run stage && electron ."
+    "start": "npm run stage && electron .",
+    "dist": "npm run stage && electron-builder --publish never"
   },
   "devDependencies": {
-    "electron": "45.8.2"
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
   }
 }
