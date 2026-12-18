@@ -146,6 +146,10 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/fine-scroll.spec.cjs');
     set.add('tests/backdrop-bands.spec.cjs');
   }
+  // The staged copy an app shell bundles (scripts/stage-app.mjs) and the stamp it writes.
+  if (changed(/^(scripts\/(stage-app|build-info-file)\.mjs|build-stamp\.js)$/)) {
+    set.add('tests/staged-app.spec.cjs');
+  }
   if (changed(/^editor\/help-popovers\.js$/)) {
     set.add('tests/cleanup.spec.cjs');
     set.add('tests/animation-glossary.spec.cjs');

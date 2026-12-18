@@ -133,6 +133,7 @@ test('requested WebKit runs the focused engine-sensitive set; release tags run t
 const ENGINE_NEUTRAL_SPECS=[
   'tests/frame-rate-standard.spec.cjs',
   'tests/readiness-panel.spec.cjs',
+  'tests/staged-app.spec.cjs',
   'tests/6581-theme-screenshots.spec.cjs',
   'tests/alphanumeric-entry.spec.cjs',
   'tests/animation-controls.spec.cjs',
@@ -208,4 +209,9 @@ test('every browser spec is classified as WebKit-focused or engine-neutral',()=>
   const all=fs.readdirSync(new URL('.',import.meta.url)).filter(name=>name.endsWith('.spec.cjs')).map(name=>'tests/'+name).sort();
   assert.deepEqual([...WEBKIT_SPECS,...ENGINE_NEUTRAL_SPECS].sort(),all);
   assert.equal(new Set([...WEBKIT_SPECS,...ENGINE_NEUTRAL_SPECS]).size,all.length);
+});
+
+test('app staging changes run the staged-app check',()=>{
+  for(const file of ['scripts/stage-app.mjs','scripts/build-info-file.mjs','build-stamp.js'])
+    assert.ok(select([file]).specs.includes('tests/staged-app.spec.cjs'),file);
 });
