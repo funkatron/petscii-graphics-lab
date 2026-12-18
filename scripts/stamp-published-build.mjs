@@ -3,16 +3,15 @@
  * The committed file stays unpublished. Pages runs this before uploading the site.
  */
 import {writeFileSync} from 'node:fs';
+import {SHORT_SHA_PATTERN, buildInfoSource, utcStamp} from './build-info-file.mjs';
 
 const sha = (process.env.GITHUB_SHA || '').slice(0, 7);
-if (!/^[0-9a-f]{7}$/.test(sha)) {
+if (!SHORT_SHA_PATTERN.test(sha)) {
   console.error('GITHUB_SHA must be a commit id');
   process.exit(1);
 }
-const utc = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-const body = [
-  '/** Injected by .github/workflows/pages.yml when the site is published. */',
-  'export const BUILD_INFO = ' + JSON.stringify({published: true, sha, utc}) + ';',
-  '',
-].join('\n');
+const body = buildInfoSource(
+  {published: true, sha, utc: utcStamp(new Date())},
+  'Injected by .github/workflows/pages.yml when the site is published.',
+);
 writeFileSync(new URL('../build-info.js', import.meta.url), body);

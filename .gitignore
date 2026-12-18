@@ -14,3 +14,7 @@ vice-*/
 vice-*.tar.gz
 open-roms/
 *.rom
+# Staged editor copies and app build output (docs/app-builds.md).
+apps/desktop/app-web/
+apps/desktop/dist/
+apps/ipad/www/
