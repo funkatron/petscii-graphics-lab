@@ -61,7 +61,8 @@ Each phase is one PR. After each, the suite passes on `chromium`, `chromium-ipad
   - `classSelector`: `locator('.`, but not `.app[data-ready`.
 - **New file** `tests/test-patterns-baseline.json`. It holds today's count for each pattern and file. The script fails if any count rises, and prints the file and line. When a count falls, the script asks for the baseline to be lowered in the same PR.
 - **New test** `tests/test-patterns.unit.mjs`. It runs the check, and also feeds it small sample strings: one that should be caught and one that should not.
-- **Changed** `package.json`: a `test:patterns` script. **Changed** `.github/workflows/ci.yml`: the `unit` job runs it.
+- **Changed** `package.json`: a `test:patterns` script. The CI `unit` job already runs every `tests/*.unit.mjs`, so `.github/workflows/ci.yml` needs no change.
+- **Status:** done on branch `claude/test-patterns`. Baseline: 97 status-wording checks (53 files), 1 wall-clock wait, 5 draft reads (4 files), 34 class selectors (14 files). The 87 counted earlier missed `toHaveText` and `.not` forms.
 - **Done when:** `node --test tests/test-patterns.unit.mjs` passes. Adding `await page.waitForTimeout(1)` to any spec makes `npm run test:patterns` fail and name that line.
 
 ### Phase 2 — Status messages get a key and a kind

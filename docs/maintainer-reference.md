@@ -326,6 +326,17 @@ GitHub Actions uses the official `mcr.microsoft.com/playwright:v1.58.2-noble` im
 
 The two serial multi-effect/project-color scenarios have explicit 60-second limits; their assertions are unchanged. Each browser project and shard runs in a separate matrix job with two workers. Playwright's 20-minute per-browser global timeout leaves time to upload reports inside the 30-minute job budget; obsolete runs on the same ref are canceled automatically. Source: [Playwright CI guidance](https://playwright.dev/docs/ci) and [Docker image guidance](https://playwright.dev/docs/docker).
 
+**Brittle-test guard (since 0.52.7).** `scripts/check-test-patterns.cjs` counts four patterns in `tests/*.spec.cjs` that AGENTS.md forbids, and compares each file's count with `tests/test-patterns-baseline.json`.
+
+| Pattern | What it matches |
+| --- | --- |
+| `statusWording` | `#status'))` followed by `toContainText(` or `toHaveText(`, with or without `.not` |
+| `wallClock` | `waitForTimeout(` |
+| `draftRead` | `getItem('petscii-graphics-project-v3')` |
+| `classSelector` | `locator('.`, except `.app[data-ready` |
+
+A count that rises fails, naming the file and lines. A count that falls also fails until the baseline is lowered in the same PR with `npm run test:patterns -- --update`. `tests/test-patterns.unit.mjs` runs the check, so the CI `unit` job enforces it. Run it alone with `npm run test:patterns`. Baseline at 0.52.7: 97 status-wording checks in 53 files, 1 wall-clock wait, 5 draft reads in 4 files, 34 class selectors in 14 files. The [brittle-test cleanup plan](brittle-test-plan.md) brings these down.
+
 ## Compact cleanup and C64 preflight
 
 Undo/Redo remain grouped. Selection actions occupy a reserved strip below the canvas without covering artwork or changing canvas dimensions. Undo preserves the active tool; project loading restores its saved Paint/Eraser state. Tap endpoints and canvas arrow/Enter input provide alternatives to dragging. Help is a manually activated popover dialog with Close/Escape and focus return; canvas dismissal must consume the gesture. Portrait settings start closed.
