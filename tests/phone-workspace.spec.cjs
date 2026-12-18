@@ -50,8 +50,8 @@ test('short landscape gives idle space to artwork and shows selection actions wi
 test('phone project key keeps the save checkmark on the name line, even for a long name',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
  await page.locator('#projectIdentity').click();
- await page.locator('#projectFilename').fill('A very long project name that must truncate');
- await page.locator('#commandSheetClose').click();
+ await page.locator('#projectPanelName').fill('A very long project name that must truncate');
+ await page.keyboard.press('Escape');
  await expect(page.locator('#projectNameLabel')).toHaveText('A very long project name that must truncate');
  const [name,mark,key]=await Promise.all(['#projectNameLabel','#saveMark','#projectIdentity'].map(s=>page.locator(s).boundingBox()));
  expect(Math.abs((name.y+name.height/2)-(mark.y+mark.height/2))).toBeLessThan(4);

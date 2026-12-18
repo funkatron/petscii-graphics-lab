@@ -36,19 +36,20 @@ test('projectName in JSON restores the name field on open',async({page})=>{
  await expect(page.locator('#status')).toContainText('Project loaded');
  await expect(page.locator('#projectFilename')).toHaveValue('Temporary');
 });
-test('the project name in the top strip opens Rename with the name field ready',async({page})=>{
+test('the project name in the top strip opens the Project panel with the name ready to edit',async({page})=>{
  const name=await page.locator('#projectFilename').inputValue();
  await expect(page.locator('#projectNameLabel')).toHaveText(name);
  await page.locator('#projectIdentity').click();
- await expect(page.locator('#commandSheet')).toBeVisible();
- await expect(page.locator('#renameForm')).toBeVisible();
- await expect(page.locator('#renameCommand')).toHaveAttribute('aria-expanded','true');
- await expect(page.locator('#projectFilename')).toBeFocused();
- await page.locator('#projectFilename').fill('Castle Quest');
- await expect(page.locator('#projectNameValue')).toHaveText('Castle Quest');
- await page.locator('#commandSheetClose').click();
+ await expect(page.locator('#projectPanel')).toBeVisible();
+ await expect(page.locator('#commandSheet')).not.toBeVisible();
+ await expect(page.locator('#projectPanelName')).toHaveValue(name);
+ await page.locator('#projectPanelName').fill('Castle Quest');
+ await page.keyboard.press('Escape');
  await expect(page.locator('#projectNameLabel')).toHaveText('Castle Quest');
- await expect(page.locator('#projectIdentity')).toHaveAccessibleName(/^Project Castle Quest · C64 · Pepto\. Rename$/);
+ await expect(page.locator('#projectIdentity')).toHaveAccessibleName(/^Project Castle Quest · C64 · Pepto\. Project details$/);
+ // Commands → Rename edits the same name.
+ await page.locator('#commandsButton').click();
+ await expect(page.locator('#projectNameValue')).toHaveText('Castle Quest');
 });
 test('two-word regeneration changes only the name and stays accessible',async({page})=>{
  await loadProject(page,project([160,257],2,1,{cellColors:[2,3]}));

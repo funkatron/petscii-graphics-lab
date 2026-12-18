@@ -377,7 +377,7 @@ Today **Settings and help → Interface theme** offers only **Match the machine*
 
 Already fixed: the Motion monitor's **Pause** key (0.40.0) now shows its pressed state.
 
-## Project panel — proposed
+## Project panel — done (0.52.7)
 
 Requested by Edward on 17 December 2026.
 
@@ -385,9 +385,9 @@ Requested by Edward on 17 December 2026.
 
 **Proposal.** Tapping the project key opens a small **Project** panel instead. It follows the design system and the existing anchored-panel pattern (like **Background** and the zoom list): it opens under the key, closes on an outside tap or Escape, and returns focus to the key.
 
-- [ ] Decide what the panel holds, at least the project name (editable), machine and canvas size, the save state, and the project actions now in **Commands → Project** (New, Open, Save, Download project). Keep one place per action: either move those rows here, or link to them.
-- [ ] Build it in the existing popover pattern; keep the key's fixed slot and accessible name.
-- [ ] Tests: opens from the key, rename applies, outside tap and Escape close it, focus returns, in all four themes and at the three sizes.
+- [x] Decide what the panel holds. Edward chose, 18 December 2026: the editable name, the machine and size, the save state, and the project actions as **second doors** (Commands keeps its rows, like the Download key). Layout B: **New**, **Open**, **Save a copy** as icon keys, then a **Bring in** group with **Text grid** and **Image to trace**. One **Open** for every file type was declined, because the file type would decide what gets replaced.
+- [x] Build it in the existing popover pattern; keep the key's fixed slot and accessible name (`editor/project-panel.js`).
+- [x] Tests: opens from the key, rename applies, outside tap and Escape close it, focus returns, in all four themes and at the three sizes (`tests/project-panel.spec.cjs`).
 
 ## Sidebar follow-up — in progress
 
