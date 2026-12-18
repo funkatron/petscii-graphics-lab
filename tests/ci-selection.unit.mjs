@@ -215,3 +215,12 @@ test('app staging changes run the staged-app check',()=>{
   for(const file of ['scripts/stage-app.mjs','scripts/build-info-file.mjs','build-stamp.js'])
     assert.ok(select([file]).specs.includes('tests/staged-app.spec.cjs'),file);
 });
+
+test('the desktop shell, its staging and the shared helpers run the Electron smoke job',()=>{
+  const {desktopNeeded}=selector;
+  for(const file of ['apps/desktop/main.cjs','apps/desktop/tests/desktop-smoke.spec.cjs','scripts/stage-app.mjs','tests/helpers.cjs','package-lock.json','.github/workflows/ci.yml'])
+    assert.equal(desktopNeeded([file]),true,file);
+  for(const file of ['apps/desktop/README.md','index.html','docs/app-builds.md'])
+    assert.equal(desktopNeeded([file]),false,file);
+  assert.equal(desktopNeeded(['README.md'],{full:true}),true);
+});

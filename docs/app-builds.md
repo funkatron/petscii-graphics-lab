@@ -5,10 +5,10 @@ PETSCII Graphics Lab is planned to ship as three builds of the same editor:
 | Build | Where it runs | Channel |
 | --- | --- | --- |
 | Website | GitHub Pages, as today | `web` |
-| Desktop app | Mac, Windows and Linux (Electron, planned) | `desktop` |
+| Desktop app | Mac, Windows and Linux (Electron) | `desktop` |
 | iPad app | The App Store (Capacitor, planned) | `ipad` |
 
-Only the staging step below exists today. The desktop and iPad shells come later.
+The staging step and the desktop shell exist today. Desktop installers and the iPad app come later.
 
 ## What a staged build is
 
@@ -47,3 +47,33 @@ The staged copy gets its own `build-info.js`, with the commit, the time and the 
 | `tests/staged-app.spec.cjs` | The staged folder, served alone, draws and downloads a PNG, a GIF and a C64 program with no missing file. |
 
 If you add a file the editor loads from a new place, add it to `APP_ENTRIES`; `tests/staged-app.spec.cjs` fails until you do.
+
+## Run the desktop app
+
+The desktop shell lives in `apps/desktop/`. It shows the staged editor in one window, at its own address `pgl://app/`, and changes nothing in the editor.
+
+1. Install the root packages once: `npm ci`.
+2. Install the desktop packages once: `npm ci --prefix apps/desktop`. This downloads Electron.
+3. Start it: `npm start --prefix apps/desktop`. This stages the editor first, so it always shows your current files.
+
+| What | Where it is kept |
+| --- | --- |
+| Drawing autosave and editor settings | The editor's own storage for `pgl://app`. Never change that address after release, or saved work seems lost. |
+| Window size and position, last save folder | `desktop-state.json` in the app's data folder. A damaged file is ignored. |
+
+Downloads open a Save dialog. Web links open in your browser. Ctrl+Z (Command+Z on a Mac) reaches the editor, because the app menu has no Undo item.
+
+**If Electron will not start on Ubuntu 24.04 or later** and mentions the SUID sandbox helper, the copy of Electron that npm installed needs its sandbox helper owned by root. Run this once:
+
+```sh
+sudo chown root:root apps/desktop/node_modules/electron/dist/chrome-sandbox
+sudo chmod 4755 apps/desktop/node_modules/electron/dist/chrome-sandbox
+```
+
+Installed `.deb` builds set this up themselves.
+
+## Test the desktop app
+
+Run `npm run test:desktop` from the repository folder. On Linux without a screen, use `xvfb-run -a npm run test:desktop`. The seven tests in `apps/desktop/tests/desktop-smoke.spec.cjs` launch the real app. They check that it loads with no errors, that undo works from the keyboard, that PNG and project downloads are saved, that the drawing survives a restart, that only the staged files are served, and that web links open outside.
+
+CI runs these tests in its `desktop app (Electron)` job whenever `apps/desktop/`, the staging script or the shared test helpers change.

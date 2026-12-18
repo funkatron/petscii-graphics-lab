@@ -1,6 +1,6 @@
 {
   "name": "petscii-graphics-lab",
-  "version": "0.52.15",
+  "version": "0.52.16",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,8 @@
     "test:patterns": "node scripts/check-test-patterns.cjs",
     "test:vice": "node --test --test-concurrency=1 tests/vice.integration.mjs",
     "test:vice:hosts": "node --test --test-concurrency=1 tests/vice-hosts.integration.mjs",
-    "test:vice:expanded": "node --test --test-concurrency=1 tests/vice-expanded.integration.mjs tests/vice-plus4-expanded.integration.mjs"
+    "test:vice:expanded": "node --test --test-concurrency=1 tests/vice-expanded.integration.mjs tests/vice-plus4-expanded.integration.mjs",
+    "test:desktop": "playwright test -c apps/desktop/playwright.desktop.config.cjs"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

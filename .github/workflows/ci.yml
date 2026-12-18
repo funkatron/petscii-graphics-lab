@@ -35,6 +35,7 @@ jobs:
       ffmpeg: ${{ steps.choose.outputs.ffmpeg }}
       py65: ${{ steps.choose.outputs.py65 }}
       mcp: ${{ steps.choose.outputs.mcp }}
+      desktop: ${{ steps.choose.outputs.desktop }}
       matrix: ${{ steps.choose.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
@@ -106,6 +107,25 @@ jobs:
       - name: Unit and MCP protocol tests
         working-directory: agents/petscii-preview
         run: .venv/bin/python -m unittest discover -s tests -v
+  desktop:
+    name: desktop app (Electron)
+    needs: select
+    if: needs.select.outputs.desktop == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm ci --prefix apps/desktop
+      # Ubuntu 24.04 blocks the unprivileged user namespaces Chromium's sandbox needs. Allow them
+      # for this job so the tests run with the sandbox on, as people's installs do.
+      - name: Allow the Chromium sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Desktop smoke tests
+        run: xvfb-run -a npm run test:desktop
   playwright:
     name: playwright (${{ matrix.project }}, ${{ matrix.shard }}/${{ matrix.total }})
     needs: select
@@ -170,7 +190,7 @@ jobs:
   validation:
     name: Validation gate
     if: always()
-    needs: [select, unit, playwright, mcp]
+    needs: [select, unit, playwright, mcp, desktop]
     runs-on: ubuntu-latest
     steps:
       - name: Require selected checks to pass
@@ -181,8 +201,11 @@ jobs:
           BROWSER: ${{ needs.playwright.result }}
           MCP_NEEDED: ${{ needs.select.outputs.mcp }}
           MCP: ${{ needs.mcp.result }}
+          DESKTOP_NEEDED: ${{ needs.select.outputs.desktop }}
+          DESKTOP: ${{ needs.desktop.result }}
         run: |
           [[ "$SELECTION" == success ]] || exit 1
           if [[ "$MCP_NEEDED" == true && "$MCP" != success ]]; then exit 1; fi
+          if [[ "$DESKTOP_NEEDED" == true && "$DESKTOP" != success ]]; then exit 1; fi
           if [[ "$MODE" == none ]]; then exit 0; fi
           [[ "$UNIT" == success && "$BROWSER" == success ]]
