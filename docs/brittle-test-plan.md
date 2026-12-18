@@ -44,7 +44,7 @@ Edward chose:
 | Question | Choice |
 | --- | --- |
 | How status messages are fixed (phase 2) | **Message table**: every message has a key and a kind; tests check the key; `STATUS_PERSIST` is removed |
-| When CI fails a run for a test that passed only on retry (phase 7) | **Last**, after the known flaky tests are fixed |
+| When CI fails a run for a test that passed only on retry (phase 7) | **On hold.** Edward is unsure about a check that fails runs for flaky tests; revisit after phases 2–6 |
 
 ## Phases
 
@@ -132,7 +132,10 @@ These follow the `project-loaded` pattern from PR #287: document events, names i
 - Add a `gotoApp(page, {viewport})` helper that loads the page and waits for `data-ready`, and move specs to it as they are touched. This is not a bulk rewrite.
 - **Done when:** the guard's `classSelector` count is 0, or on a reviewed allowlist.
 
-### Phase 7 — Make flaky tests visible
+### Phase 7 — Make flaky tests visible (on hold)
+
+**On hold (18 December 2026).** Edward is unsure about a check aimed at flaky tests, much like a test for bad code. Do not start this phase unless he asks. Flaky tests found meanwhile are still fixed at their cause.
+
 
 - **Changed** `playwright.config.cjs`: in CI, `failOnFlakyTests: true`. Keep `retries: 1`, so a flaky test still reports what happened on the retry, but the job fails.
 - **Done when:** a test that fails once and then passes turns its job red, with both attempts attached.
@@ -148,7 +151,7 @@ These follow the `project-loaded` pattern from PR #287: document events, names i
 | 4 Events | Medium | 1 |
 | 5 Draft | Small | — |
 | 6 Selectors | Medium, ongoing | 1 |
-| 7 Flaky = red | Small | 2, 3, 4 |
+| 7 Flaky = red | Small, on hold | 2, 3, 4 |
 
 ## Risks, and what to check first if this plan is wrong
 
