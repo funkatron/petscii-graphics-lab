@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {expectStatus,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
 // Raskin review L1: quasimodes end when released, and a two-finger tap undoes.
 test('holding Alt picks from the canvas and releasing returns to the previous tool',async({page})=>{
  await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
@@ -7,7 +7,7 @@ test('holding Alt picks from the canvas and releasing returns to the previous to
  await page.keyboard.down('Alt');
  await expect(page.locator('#tool-picker')).toHaveClass(/active/);
  await page.locator('#canvas').click({position:{x:10,y:10}});
- await expect(page.locator('#status')).toContainText('Picked glyph and Green ink');
+ await expectStatus(page,'pickedGlyphAndInk');await expect(page.locator('#quickInkPalette button[data-ink="5"]')).toHaveAttribute('aria-pressed','true');
  await page.keyboard.up('Alt');
  await expect(page.locator('#tool-line')).toHaveAttribute('aria-pressed','true');
 });

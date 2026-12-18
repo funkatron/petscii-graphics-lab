@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download,chooseInk,setTrayPinned}=require('./helpers.cjs');
+const {expectStatus,test,expect,ui,project,loadProject,download,chooseInk,setTrayPinned}=require('./helpers.cjs');
 
 // Redesign phase 3: the shell is a top strip, a tool rail, the stage and a brush dock.
 // These tests cover the size of the picture and the rule that controls keep fixed slots.
@@ -87,7 +87,7 @@ for(const [width,height] of [[1180,820],[820,1180],[390,844]])test(`all 16 inks 
  await chooseInk(page,2);
  await expect(page.locator('#quickInkPalette button[data-ink="2"]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#quickInkPalette button[aria-pressed=true]')).toHaveCount(1);
- await expect(page.locator('#status')).toHaveText('Red brush ink selected');
+ await expectStatus(page,'brushInkSelected');
  // Painting uses the new ink, and choosing it was one undo step.
  await page.locator('#canvas').click({position:{x:5,y:5}});
  const saved=JSON.parse((await download(page,'#saveProject')).toString());

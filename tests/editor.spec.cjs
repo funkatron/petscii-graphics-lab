@@ -1,4 +1,4 @@
-const {ui, reveal, test, expect }=require('./helpers.cjs');
+const {PROJECT_EVENTS,loadProject,ui, reveal, test, expect }=require('./helpers.cjs');
 test.beforeEach(async ({page}) => {
   await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
   await expect(page.locator('#canvas')).toBeVisible();await ui(page,'#palette [data-g="160"]');
@@ -70,8 +70,7 @@ test('mirror glyph setting loads from projects and rejects invalid values',async
  await page.locator('#projectFile').setInputFiles({name:'m.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...base,mirrorGlyphs:true}))});
  await expect(page.locator('#symMirror')).toBeChecked();
  await expect(page.locator('#symMirror')).toBeEnabled();
- await page.locator('#projectFile').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...base,mirrorGlyphs:'yes'}))});
- await expect(page.locator('#status')).toContainText(/mirror glyph/i);
+ expect(await loadProject(page,{...base,mirrorGlyphs:'yes'})).toBe(PROJECT_EVENTS.loadFailed);
  await expect(page.locator('#symMirror')).toBeChecked();
 });
 test('project JSON save and reload round-trip',async({page})=>{

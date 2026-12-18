@@ -1,4 +1,4 @@
-const {test,expect,ui,openCommands,loadProject,project,download}=require('./helpers.cjs');
+const {expectStatus,test,expect,ui,openCommands,loadProject,project,download}=require('./helpers.cjs');
 // Redesign Phase 7: hold a finger still to pick, two-finger tap to undo, three-finger tap to redo.
 // Touches are dispatched as touch PointerEvents so the same steps run on Chromium and WebKit.
 
@@ -20,7 +20,7 @@ test('holding one finger still picks the cell, paints nothing and keeps Draw sel
  await ready(page,project([81,''],2,1,{cellColors:[5,1],selectedGlyph:160}));
  const before=await saved(page);
  await touch(page,2,1,[['pointerdown',1,0,0],['pointermove',1,0,0,3]]);
- await expect(page.locator('#status')).toContainText('Picked glyph and Green ink');
+ await expectStatus(page,'pickedGlyphAndInk');await expect(page.locator('#quickInkPalette button[data-ink="5"]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('.pick-ring')).toHaveCount(1);
  await touch(page,2,1,[['pointerup',1,0,0,3]]);
  expect((await saved(page)).grid).toEqual(before.grid);
@@ -40,13 +40,13 @@ test('a hold with Erase keeps Erase, and a hold on an empty cell does not turn D
  await ready(page,project([81,''],2,1,{cellColors:[5,3],selectedGlyph:160}));
  await ui(page,'#erase');
  await touch(page,2,1,[['pointerdown',1,0,0]]);
- await expect(page.locator('#status')).toContainText('Picked glyph');
+ await expectStatus(page,'pickedGlyphAndInk');
  await touch(page,2,1,[['pointerup',1,0,0]]);
  await expect(page.locator('#erase')).toHaveAttribute('aria-pressed','true');
  expect((await saved(page)).grid).toEqual([81,'']);
  await ui(page,'#paint');
  await touch(page,2,1,[['pointerdown',1,1,0]]);
- await expect(page.locator('#status')).toContainText(/Picked .*ink/);
+ await expectStatus(page,'pickedInk');
  await touch(page,2,1,[['pointerup',1,1,0]]);
  await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#erase')).toHaveAttribute('aria-pressed','false');
@@ -99,7 +99,7 @@ test('native Chromium touch hold picks and paints nothing',async({page,browserNa
  const r=await page.locator('#canvas').boundingBox();
  const point={x:r.x+r.width*.25,y:r.y+r.height*.5,id:1};
  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
- await expect(page.locator('#status')).toContainText('Picked glyph and Green ink');
+ await expectStatus(page,'pickedGlyphAndInk');await expect(page.locator('#quickInkPalette button[data-ink="5"]')).toHaveAttribute('aria-pressed','true');
  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  expect((await saved(page)).grid).toEqual([81,'']);
 });

@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {STATUS_MESSAGES, STATUS_KIND, statusText, isStatusKey} from '../editor/status-messages.js';
 
-const SAMPLE_VALUES = {reason: 'sample reason', name: 'Ribbon Fox'};
+const SAMPLE_VALUES = {
+  reason: 'sample reason', name: 'Ribbon Fox', theme: 'Commodore 128', look: 'tv', palette: 'pepto',
+  code: 65, machine: 'C64', ink: 'Green', slot: 'from', scope: 'Drawing', inSelection: true, count: 2,
+  mode: 'both', action: 'move', warning: 'Increase Loop duration',
+};
 
 test('every message has a known kind and renders non-empty text', () => {
   for (const [key, entry] of Object.entries(STATUS_MESSAGES)) {

@@ -1,4 +1,4 @@
-const {test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {expectStatus,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
 // Raskin review H2, revised for the Motion monitor (Phase 6a): playback never makes a drawing tool look or
 // behave unavailable, and edits neither stop the monitor nor announce a mode change.
 test('while the monitor plays or is paused every drawing tool stays available, and edits keep it showing',async({page})=>{
@@ -16,6 +16,6 @@ test('while the monitor plays or is paused every drawing tool stays available, a
  await ui(page,'#tool-line');await expect(page.locator('#tool-line')).toHaveAttribute('aria-pressed','true');await ui(page,'#paint');
  const before=await download(page,'#saveProject');
  await page.locator('#quickInkPalette button').nth(2).click();
- await expect(page.locator('#motionMonitor')).toBeVisible();await expect(page.locator('#status')).not.toContainText('Returned to drawing');
+ await expect(page.locator('#motionMonitor')).toBeVisible();await expectStatus(page,'brushInkSelected');
  await ui(page,'#undo');await expect(page.locator('#motionMonitor')).toBeVisible();expect(await download(page,'#saveProject')).toEqual(before);
 });

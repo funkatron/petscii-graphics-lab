@@ -1,26 +1,18 @@
 {
   "statusWording": {
     "animation.spec.cjs": 1,
-    "bonfire.spec.cjs": 1,
     "builtin.spec.cjs": 1,
     "c64-kaleidoscope-player.spec.cjs": 1,
     "c64-melt-player.spec.cjs": 1,
     "c64-reu.spec.cjs": 11,
     "c64-timing-override.spec.cjs": 3,
     "c64.spec.cjs": 4,
-    "canvas-space.spec.cjs": 1,
     "cycles.spec.cjs": 1,
     "d64.spec.cjs": 3,
     "download-actions.spec.cjs": 2,
-    "editor.spec.cjs": 1,
     "frame-rate-standard.spec.cjs": 2,
     "frames.spec.cjs": 5,
-    "motion-tray.spec.cjs": 2,
-    "preview-consistency.spec.cjs": 1,
-    "shortcuts.spec.cjs": 1,
     "status-feedback.spec.cjs": 3,
-    "touch-gestures.spec.cjs": 4,
-    "ui-theme.spec.cjs": 1,
     "video.spec.cjs": 6
   },
   "wallClock": {
