@@ -178,7 +178,11 @@ async function previewSample(page,columns,rows,offset=.5,target='#motionMonitorC
  },{columns,rows,offset});
  return sample;
 }
-async function waitForProjectAutosave(page,expected){await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('petscii-graphics-project-v3')))).toEqual(expected)}
+// The autosave draft is written on its own schedule. Read it only to test autosave itself;
+// to check artwork, download the project (#saveProject) instead.
+const PROJECT_AUTOSAVE_KEY='petscii-graphics-project-v3';
+function readProjectAutosave(page){return page.evaluate(key=>JSON.parse(localStorage.getItem(key)),PROJECT_AUTOSAVE_KEY)}
+async function waitForProjectAutosave(page,expected){await expect.poll(()=>readProjectAutosave(page)).toEqual(expected)}
 // The app fires one of these document events when an opened project file has been applied or rejected.
 const PROJECT_EVENTS={loaded:'project-loaded',loadFailed:'project-load-failed'};
 const TEXT_GRID_EVENTS={imported:'text-grid-imported',importFailed:'text-grid-import-failed'};
@@ -251,4 +255,4 @@ async function setBrush(page, mode) {
     if (on !== want[id]) await key.click();
   }
 }
-module.exports={PROJECT_EVENTS,TEXT_GRID_EVENTS,REFERENCE_EVENTS,EXPORT_EVENTS,EXPORT_OUTCOME,nextOutcome,openTextGrid,importPastedGrid,waitForExport,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={readProjectAutosave,PROJECT_EVENTS,TEXT_GRID_EVENTS,REFERENCE_EVENTS,EXPORT_EVENTS,EXPORT_OUTCOME,nextOutcome,openTextGrid,importPastedGrid,waitForExport,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};

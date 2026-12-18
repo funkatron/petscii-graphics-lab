@@ -1,5 +1,5 @@
 const {PNG}=require('pngjs');
-const {test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {waitForProjectAutosave,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
 const {glyphRows}=require('./glyph-reference.cjs');
 const saved=async page=>JSON.parse(await download(page,'#saveProject'));
 async function startText(page,x=0,y=0){
@@ -18,7 +18,7 @@ test('typed mixed-case text previews without changing files, then applies exact 
  for(const [i,g] of [[9,1],[10,282],[11,48],[12,57],[17,258],[18,32],[19,0]]){expected[i]=g;inks[i]=3}
  expect(after.grid).toEqual(expected);expect(after.cellColors).toEqual(inks);expect(after.animation).toEqual(before.animation);expect(after.selectedGlyph).toBe(before.selectedGlyph);await expect(page.locator('#showAlphanumerics')).not.toBeChecked();
  await ui(page,'#undo');expect(await saved(page)).toEqual(before);await ui(page,'#redo');expect(await saved(page)).toEqual(after);
- await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('petscii-graphics-project-v3')))).toEqual(after);
+ await waitForProjectAutosave(page,after);
  await ui(page,'#pngScale','selectOption','1');await ui(page,'#pngBg','selectOption','transparent');const png=PNG.sync.read(await download(page,'#png'));
  for(const i of [9,10,11,12,17,18,19])for(let y=0;y<8;y++)for(let x=0;x<8;x++){
   const offset=((Math.floor(i/8)*16+y*2+1)*png.width+(i%8)*16+x*2+1)*4,on=!!(glyphRows(expected[i])[y]&(128>>x));

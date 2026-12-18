@@ -1,4 +1,4 @@
-const {openTextGrid,TEXT_GRID_EVENTS,expectStatus,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {waitForProjectAutosave,openTextGrid,TEXT_GRID_EVENTS,expectStatus,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 const saved=async page=>JSON.parse(await download(page,'#saveProject'));
 // The Open text grid button opens the system file chooser; Playwright supplies its selected file.
@@ -13,7 +13,7 @@ test('Project opens downloaded color text with one-step Undo, Redo and autosave'
  await expectStatus(page,'textFileImported');await expect(page.locator('#commandSheet')).toBeHidden();
  const after=await saved(page);expect(after.grid).toEqual(art.grid);expect(after.cellColors).toEqual(art.cellColors);expect(after.colors).toEqual({ink:3,background:0});expect(after.animation).toEqual(before.animation);expect(after.selectedGlyph).toBe(before.selectedGlyph);
  await ui(page,'#undo');expect(await saved(page)).toEqual(before);await ui(page,'#redo');expect(await saved(page)).toEqual(after);
- await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('petscii-graphics-project-v3')))).toEqual(after);
+ await waitForProjectAutosave(page,after);
  await page.reload();await page.locator('.app[data-ready=true]').waitFor();expect(await saved(page)).toEqual(after);
 });
 test('glyph-only file imports keep brush/background and can reopen the same file',async({page})=>{
