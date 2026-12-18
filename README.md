@@ -57,7 +57,19 @@ Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every o
 - Type in **Find a command** to narrow the list; **Enter** runs the first match.
 - Tap **Back to drawing**, press **Esc**, or tap outside the sheet to close it.
 
-Tap the project name in the top strip to go straight to **Rename**.
+### Project panel
+
+Tap the project name in the top strip to open the **Project** panel under it. It shows:
+
+| Part | What it does |
+| --- | --- |
+| **Project name** | Edit the name, or tap the refresh icon for a new random one. Same name as **Commands → Rename**. |
+| Machine and size line | Shows the machine, display palette and canvas size, for example **C64 · Pepto · 16 × 16**. |
+| Save line | **Saved on this device**, or **Not saved** if the automatic draft failed. |
+| **New**, **Open**, **Save a copy** | The same as **New project**, **Open project** and **Save a copy** in Commands. |
+| **Bring in → Text grid**, **Image to trace** | The same as **Open text grid** and **Trace a reference image** in Commands. |
+
+Close it with ✕, **Esc**, or a tap outside it.
 
 Left-handed? Open **Commands** and tick **Left-handed layout** to move the rail to the right edge.
 

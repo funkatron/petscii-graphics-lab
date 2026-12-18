@@ -179,7 +179,20 @@ async function previewSample(page,columns,rows,offset=.5,target='#motionMonitorC
  return sample;
 }
 async function waitForProjectAutosave(page,expected){await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('petscii-graphics-project-v3')))).toEqual(expected)}
-async function loadProject(page,data){await page.locator('#projectFile').setInputFiles({name:'project.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await expect(page.locator('#projectFile')).toHaveValue('')}
+// The app fires one of these document events when an opened project file has been applied or rejected.
+const PROJECT_EVENTS={loaded:'project-loaded',loadFailed:'project-load-failed'};
+// Open a project file the way Open project does, and wait for the app's outcome event.
+// Returns 'project-loaded' or 'project-load-failed'.
+async function loadProject(page,data){
+ await page.evaluate(events=>{
+  window.__projectLoadOutcome=null;
+  if(window.__projectLoadListening)return;
+  window.__projectLoadListening=true;
+  for(const type of Object.values(events))document.addEventListener(type,()=>{window.__projectLoadOutcome=type});
+ },PROJECT_EVENTS);
+ await page.locator('#projectFile').setInputFiles({name:'project.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+ return (await page.waitForFunction(()=>window.__projectLoadOutcome)).jsonValue();
+}
 // Keep historical fixtures at an explicit four-second baseline; new-project speed is tested separately.
 function project(grid,columns=grid.length,rows=1,extra={}){
  const p={format:'petscii-stencil-lab',version:3,columns,rows,grid,selectedGlyph:0,symmetry:'none',animation:{effect:'replay',seconds:4,scale:2,background:'dark'},...extra};
@@ -210,4 +223,4 @@ async function setBrush(page, mode) {
     if (on !== want[id]) await key.click();
   }
 }
-module.exports={expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={PROJECT_EVENTS,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};

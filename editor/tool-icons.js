@@ -52,6 +52,12 @@ export const KEY_ICONS = Object.freeze({
   // Rectangle outline and filled rectangle: the Rect style keys.
   rectOutline: 'M5 7h14v10H5z',
   rectFilled: 'M5 7h14v10H5z',
+  // Project panel actions: a new page, a folder, a download into a tray, a grid, a picture.
+  projectNew: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 11v6M9 14h6',
+  projectOpen: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  projectSave: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  textGrid: 'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16',
+  traceImage: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
 });
 const FILLED_KEY_ICONS = new Set(['rectFilled']);
 

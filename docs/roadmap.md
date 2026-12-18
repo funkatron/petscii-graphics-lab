@@ -377,7 +377,7 @@ Today **Settings and help → Interface theme** offers only **Match the machine*
 
 Already fixed: the Motion monitor's **Pause** key (0.40.0) now shows its pressed state.
 
-## Project panel — proposed
+## Project panel — done (0.52.7)
 
 Requested by Edward on 17 December 2026.
 
@@ -385,9 +385,46 @@ Requested by Edward on 17 December 2026.
 
 **Proposal.** Tapping the project key opens a small **Project** panel instead. It follows the design system and the existing anchored-panel pattern (like **Background** and the zoom list): it opens under the key, closes on an outside tap or Escape, and returns focus to the key.
 
-- [ ] Decide what the panel holds, at least the project name (editable), machine and canvas size, the save state, and the project actions now in **Commands → Project** (New, Open, Save, Download project). Keep one place per action: either move those rows here, or link to them.
-- [ ] Build it in the existing popover pattern; keep the key's fixed slot and accessible name.
-- [ ] Tests: opens from the key, rename applies, outside tap and Escape close it, focus returns, in all four themes and at the three sizes.
+- [x] Decide what the panel holds. Edward chose, 18 December 2026: the editable name, the machine and size, the save state, and the project actions as **second doors** (Commands keeps its rows, like the Download key). Layout B: **New**, **Open**, **Save a copy** as icon keys, then a **Bring in** group with **Text grid** and **Image to trace**. One **Open** for every file type was declined, because the file type would decide what gets replaced.
+- [x] Build it in the existing popover pattern; keep the key's fixed slot and accessible name (`editor/project-panel.js`).
+- [x] Tests: opens from the key, rename applies, outside tap and Escape close it, focus returns, in all four themes and at the three sizes (`tests/project-panel.spec.cjs`).
+
+## Trace a reference image — keep its shape (proposed)
+
+Requested by Edward on 18 December 2026.
+
+**Problem.** **Trace a reference image** stretches the picture to the canvas (`paintReferenceOverlay()` draws it at the canvas's full width and height). A picture with a different shape from the canvas comes out squashed or stretched.
+
+- [ ] Keep the picture's aspect ratio when it is laid over the canvas, and when it is turned into glyphs.
+- [ ] Decide how a picture that doesn't match the canvas shape is placed. Probably ask the person:
+
+| Choice | Result |
+| --- | --- |
+| **Fit** | The whole picture shows; empty bands fill the leftover space |
+| **Fill** | The picture covers the canvas; its edges are cropped |
+
+- [ ] Account for **Cell shape**: with **CRT proportion** the cells are not square, so the canvas's shape on screen differs from its column and row count.
+- [ ] Tests: a wide and a tall picture on a square canvas, for Fit and Fill.
+
+## Symmetry for other drawing tools (proposed)
+
+Requested by Edward on 18 December 2026.
+
+**Today.** Symmetry applies only to **Draw** and **Erase**. Its control hides for other tools, which keep the saved setting.
+
+- [ ] Work out how Symmetry should apply to **Rect**, **Line** and **Fill**: mirror the whole shape across the canvas's center lines, with the same mirrored glyphs `glyph-mirror.js` gives Draw.
+- [ ] Decide what the preview shows before the shape is placed (all mirrored copies, or the original only).
+- [ ] Keep one shape and its mirrored copies as one undoable step.
+- [ ] Decide whether **Text** and **Select** ever mirror (probably not).
+
+## More shapes than rectangles (investigate)
+
+Requested by Edward on 18 December 2026.
+
+- [ ] List candidate shapes and how each looks on a character grid. Candidates: ellipse and circle, rounded rectangle, triangle, polygon.
+- [ ] Decide how a shape's edge uses glyphs: one chosen glyph throughout, or edge glyphs picked to follow the curve (for example quarter blocks and diagonals).
+- [ ] Decide where the shapes live without breaking the rail's rules: every tool shows a picture and a word, and no tool has an option menu.
+- [ ] Check symmetry (above), outline and filled styles, and undo for each shape.
 
 ## Sidebar follow-up — in progress
 
