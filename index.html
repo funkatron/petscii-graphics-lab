@@ -1960,13 +1960,16 @@ $('shareProject').onclick=async()=>{
  try{const file=projectFile();await navigator.share({files:[file]});setStatus('Project handed to the share sheet.')}catch(e){setStatus(e.name==='AbortError'?'Project sharing canceled.':'Project sharing failed: '+e.message+'. Please try Share / Save project again.')}finally{button.disabled=false}
 };
 $('loadProject').onclick=()=>$('projectFile').click();
+// Opening a project file finishes asynchronously. These document events say when, so code and tests
+// can wait for the outcome instead of reading the status message.
+const PROJECT_EVENTS=Object.freeze({loaded:'project-loaded',loadFailed:'project-load-failed'});
 $('projectFile').onchange=async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
   const data=JSON.parse(await file.text());
   validateProject(data,{fallbackMachine:workspaceMachine});remember();applyProject(data);setStatus(grid.some(g=>typeof g==='number')&&!rom?'Project loaded: reload C64 glyphs to render screen codes':'Project loaded');
- }catch(err){setStatus('Load failed: '+err.message)}
- e.target.value='';
+  e.target.value='';document.dispatchEvent(new CustomEvent(PROJECT_EVENTS.loaded,{detail:{columns:W,rows:H}}));
+ }catch(err){setStatus('Load failed: '+err.message);e.target.value='';document.dispatchEvent(new CustomEvent(PROJECT_EVENTS.loadFailed,{detail:{message:err.message}}))}
 };
 function openAnimationSettings(){
  $('downloadDialog').close();if($('commandSheet').open)$('commandSheet').close();

@@ -1,4 +1,4 @@
-const {test,expect,ui,reveal,contents,download,loadProject,project}=require('./helpers.cjs');
+const {test,expect,ui,reveal,contents,download,loadProject,project,PROJECT_EVENTS}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 const {GifReader}=require('omggif');
 const AdmZip=require('adm-zip');
@@ -25,15 +25,13 @@ test('autosave draft upgrades to include projectName after the field is set',asy
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('petscii-graphics-project-v3')).projectName)).toBe('Ribbon Fox');
 });
 test('projectName in JSON restores the name field on open',async({page})=>{
- await loadProject(page,project([160,''],2,1,{projectName:'Castle Quest'}));
- await expect(page.locator('#status')).toContainText('Project loaded');
+ expect(await loadProject(page,project([160,''],2,1,{projectName:'Castle Quest'}))).toBe(PROJECT_EVENTS.loaded);
  await expect(page.locator('#projectFilename')).toHaveValue('Castle Quest');
  await ui(page,'#projectFilename','fill','Temporary');
  const bytes=await download(page,'#saveProject');
  const saved=JSON.parse(bytes);
  expect(saved.projectName).toBe('Temporary');
- await loadProject(page,saved);
- await expect(page.locator('#status')).toContainText('Project loaded');
+ expect(await loadProject(page,saved)).toBe(PROJECT_EVENTS.loaded);
  await expect(page.locator('#projectFilename')).toHaveValue('Temporary');
 });
 test('the project name in the top strip opens the Project panel with the name ready to edit',async({page})=>{

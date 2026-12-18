@@ -496,6 +496,17 @@ The movement-only player for Column wave and Row blinds (`c64-procedural-codegen
 
 Covered in CI by two py65 cases in `tests/c64-procedural-playback.spec.cjs` (the whole screen, and the time the last frame is shown), and by the four procedural-v2 cases in `tests/vice.integration.mjs`.
 
+### Project load events (0.52.7)
+
+Opening a project file finishes asynchronously. When it does, `#projectFile`'s handler fires one document event (`PROJECT_EVENTS` in `index.html`):
+
+| Event | When | `detail` |
+| --- | --- | --- |
+| `project-loaded` | The file passed validation and was applied | `{columns, rows}` |
+| `project-load-failed` | The file was rejected; nothing changed | `{message}` |
+
+Tests wait for these through `loadProject()` in `tests/helpers.cjs`, which returns the event's name. Do not wait on the status message's wording.
+
 ### Project panel (0.52.7)
 
 `#projectIdentity` has `popovertarget="projectPanel"`. `#projectPanel` is a `popover="auto"` section placed under the key by `initProjectPanel()` in `editor/project-panel.js`, which also keeps the key's `aria-expanded` in step. Like the Download key, it is a second door: the Commands rows stay.
