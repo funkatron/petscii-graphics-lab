@@ -1,8 +1,8 @@
-const {test,expect,ui,setTrayPinned}=require('./helpers.cjs');
+const {gotoApp,regions,test,expect,ui,setTrayPinned}=require('./helpers.cjs');
 // Redesign phase 4: the glyph picker is a tray that rises from the dock across the stage.
 // Unpinned it overlays the stage and the canvas stays put; pinned it takes its own row and the canvas refits above it.
 async function open(page,[width,height]){
- await page.setViewportSize({width,height});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await page.setViewportSize({width,height});await gotoApp(page);
 }
 const SIZES=[[1440,900],[1180,820],[1179,820],[820,1180],[390,844]];
 for(const size of SIZES)test(`glyph tray spans the stage above the dock and never sits beside the canvas at ${size.join('x')}`,async({page})=>{
@@ -12,7 +12,7 @@ for(const size of SIZES)test(`glyph tray spans the stage above the dock and neve
  await ui(page,'#glyphToggle');await expect(tray).toBeVisible();await expect(page.locator('#glyphToggle')).toHaveAttribute('aria-expanded','true');
  for(const pinned of [false,true]){
   await setTrayPinned(page,pinned);
-  const t=await tray.boundingBox(),stage=await page.locator('.stage').boundingBox(),dock=await page.locator('#brushDock').boundingBox(),canvas=await page.locator('#canvas').boundingBox();
+  const t=await tray.boundingBox(),stage=await regions.stage(page).boundingBox(),dock=await page.locator('#brushDock').boundingBox(),canvas=await page.locator('#canvas').boundingBox();
   // Full stage width: nothing beside the tray, and it ends where the stage column ends.
   expect(Math.abs(t.x-stage.x)).toBeLessThanOrEqual(1);expect(Math.abs(t.x+t.width-(stage.x+stage.width))).toBeLessThanOrEqual(1);
   expect(t.y+t.height).toBeLessThanOrEqual(dock.y+1);
@@ -108,7 +108,7 @@ test('the palette is not a scroller of its own inside the tray',async({page})=>{
 // Design system phases 5 and 6: rail and dock sizes, and a dock that never overflows.
 const {openTheme}=require('./theme-helpers.cjs');
 test('the rail keys are 68 x 60 and 4px from the outer edge in both handed layouts',async({page})=>{
- await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await gotoApp(page,{viewport:{width:1180,height:820}});
  const key=()=>page.locator('#tool-fill').boundingBox();
  let box=await key();expect([box.width,box.height]).toEqual([68,60]);expect(box.x).toBe(4);
  const [undo,redo]=await Promise.all([page.locator('#undo').boundingBox(),page.locator('#redo').boundingBox()]);
@@ -132,11 +132,11 @@ for(const [name,width,height] of [['landscape',1180,820],['iPad landscape',1080,
   for(const control of await dock.locator('button:visible').all()){const b=await control.boundingBox();expect(b.x).toBeGreaterThanOrEqual(d.x);expect(b.x+b.width).toBeLessThanOrEqual(d.x+d.width+.5);expect(b.y+b.height).toBeLessThanOrEqual(d.y+d.height+.5)}
   for(const ink of await page.locator('#quickInkPalette button:visible').all()){const b=await ink.boundingBox();expect(b.width).toBeGreaterThanOrEqual(44);expect(b.height).toBeGreaterThanOrEqual(44)}
   await expect(dock.getByRole('group',{name:'Brush puts down'})).toBeVisible();
-  for(const label of ['Brush puts down','Ink','Background'])await expect(dock.locator('.dock-label',{hasText:label}).first()).toBeVisible();
+  for(const label of ['Brush puts down','Ink','Background'])await expect(dock.getByText(label,{exact:true}).first()).toBeVisible();
  });
 }
 test('the Background key is filled with the background colour and names it',async({page})=>{
- await page.setViewportSize({width:1180,height:820});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await gotoApp(page,{viewport:{width:1180,height:820}});
  const key=page.locator('#backgroundKey');
  const box=await key.boundingBox();expect([box.width,box.height]).toEqual([76,84]);
  const before=await page.locator('#backgroundChip').evaluate(e=>getComputedStyle(e).backgroundColor);
@@ -154,7 +154,7 @@ test('glyph tray tabs and keys are 44px tall, and Letters & numbers shows its st
  await open(page,[1180,820]);await ui(page,'#glyphToggle');
  for(const tab of await page.locator('#glyphFamilyTabs [role=tab]').all())expect((await tab.boundingBox()).height).toBe(44);
  for(const id of ['favoriteGlyph','glyphPin','glyphClose']){const b=await page.locator('#'+id).boundingBox();expect([b.width,b.height],id).toEqual([44,44])}
- const toggle=page.locator('.letters-toggle');
+ const toggle=page.locator('label',{has:page.locator('#showAlphanumerics')});
  expect((await toggle.boundingBox()).height).toBe(44);
  const off=await toggle.evaluate(e=>getComputedStyle(e).backgroundColor);
  await page.getByRole('checkbox',{name:'Letters & numbers'}).check();

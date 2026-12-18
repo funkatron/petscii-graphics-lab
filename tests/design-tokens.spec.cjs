@@ -10,7 +10,7 @@ for(const id of Object.keys(THEMES)){
    return {accent:read('--accent'),panel:read('--bg-panel'),dock:read('--bg-dock'),controlOn:read('--bg-control-on'),textOn:read('--text-on')};
   });
   expect(tokens).toEqual({accent:theme.accent,panel:theme.panel,dock:theme.dock,controlOn:theme.controlOn,textOn:theme.textOn});
-  await expect(page.locator('.tool-key[aria-pressed=true]')).toHaveCSS('background-color',rgb(theme.accent));
+  await expect(page.locator('#toolRail').getByRole('button',{pressed:true})).toHaveCSS('background-color',rgb(theme.accent));
  });
 }
 
@@ -31,7 +31,7 @@ for(const id of ['c64c','dark']){
 
  test('theme '+id+' toggles that are on take the on fill, and focus shows a 2px outline',async({page})=>{
   const theme=await openTheme(page,id);
-  const grid=page.locator('.stage-view-guides');
+  const grid=page.locator('label',{has:page.locator('#centerGuides')});
   if(!await page.locator('#centerGuides').isChecked())await page.locator('#centerGuides').check({force:true});
   await expect(grid).toHaveCSS('background-color',rgb(theme.controlOn));
   await expect(grid).toHaveCSS('color',rgb(theme.textOn));

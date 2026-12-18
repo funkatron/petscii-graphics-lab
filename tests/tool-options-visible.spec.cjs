@@ -1,17 +1,17 @@
-const {test,expect,ui,setBrush}=require('./helpers.cjs');
+const {gotoApp,test,expect,ui,setBrush}=require('./helpers.cjs');
 // Raskin review H3, redesign phase 1: what the brush changes is always visible as two keys,
 // no drawing tool has an option menu, and the canvas hint names the tool first.
 test('brush keys are visible, tools have no menus, and the hint names the tool',async({page})=>{
  await page.addInitScript(()=>localStorage.removeItem('petscii-workspace-prefs'));
- await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await gotoApp(page);
  await expect(page.locator('details.tool-mode-menu')).toHaveCount(0);
  const icon=id=>page.locator('#'+id+' > svg path').getAttribute('d');
- await expect(page.locator('#tool-fill .tool-word')).toHaveText('Fill');
+ await expect(page.locator('#tool-fill')).toHaveText('Fill');
  expect(await icon('paint')).not.toBe(await icon('tool-fill'));
  for(const id of ['brushGlyphKey','brushInkKey']){
   const key=page.locator('#'+id);await expect(key).toBeVisible();
   // Each key shows its word and its state, with a preview of the glyph or ink above them.
-  await expect(key.locator('.brush-key-word')).toHaveText(id==='brushGlyphKey'?'Glyph':'Ink');await expect(key.locator('.brush-key-state')).toHaveCount(0);
+  await expect(key).toHaveText(id==='brushGlyphKey'?'Glyph':'Ink');
   const box=await key.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
  }
  await expect(page.locator('#stageHint')).toHaveText(/^Draw · Glyph and ink · /);

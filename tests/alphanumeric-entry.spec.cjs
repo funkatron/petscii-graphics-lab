@@ -1,5 +1,5 @@
 const {PNG}=require('pngjs');
-const {waitForProjectAutosave,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {gotoApp,regions,waitForProjectAutosave,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
 const {glyphRows}=require('./glyph-reference.cjs');
 const saved=async page=>JSON.parse(await download(page,'#saveProject'));
 async function startText(page,x=0,y=0){
@@ -9,7 +9,7 @@ async function startText(page,x=0,y=0){
  if(await page.evaluate(()=>navigator.maxTouchPoints>0))await canvas.tap({position});else await canvas.click({position});
  await expect(page.locator('#typedText')).toBeFocused();
 }
-test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();await loadProject(page,project(Array(32).fill(160),8,4,{cellColors:Array(32).fill(7),colors:{ink:3,background:6}}))});
+test.beforeEach(async({page})=>{await gotoApp(page);await loadProject(page,project(Array(32).fill(160),8,4,{cellColors:Array(32).fill(7),colors:{ink:3,background:6}}))});
 test('typed mixed-case text previews without changing files, then applies exact glyphs and colors in one Undo',async({page})=>{
  const before=await saved(page);await startText(page,1,1);const pixels=await page.locator('#canvas').evaluate(c=>c.toDataURL());
  await page.locator('#typedText').fill('Az09\nb @');await expect(page.locator('#applyText')).toBeEnabled();
@@ -39,17 +39,17 @@ test('unsupported or overflowing text and cancellation preserve source and redo'
  for(const text of ['AB','A🙂','é','\\','_']){
   await page.locator('#typedText').fill(text);await expect(page.locator('#applyText')).toBeDisabled();await expect(page.locator('#typedText')).toHaveAttribute('aria-invalid','true');expect(await saved(page)).toEqual(before);await expect(page.locator('#redo')).toBeEnabled();
  }
- await page.locator('#typedText').fill('Z');await page.locator('#typedText').press('Escape');await expect(page.locator('.text-entry')).toBeHidden();await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');expect(await saved(page)).toEqual(before);await ui(page,'#redo');expect(await saved(page)).toEqual(future);
+ await page.locator('#typedText').fill('Z');await page.locator('#typedText').press('Escape');await expect(regions.textEntry(page)).toBeHidden();await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');expect(await saved(page)).toEqual(before);await ui(page,'#redo');expect(await saved(page)).toEqual(future);
 });
 test('drafts are discarded by tool changes and project loads, and survive playing the monitor',async({page})=>{
  const before=await saved(page);await startText(page);await page.locator('#typedText').fill('Draft');await ui(page,'#tool-line');expect(await saved(page)).toEqual(before);await expect(page.locator('#typedText')).toHaveValue('');
- await startText(page);await page.locator('#typedText').fill('Draft');await ui(page,'#quickPlay');await expect(page.locator('#tool-text')).toBeEnabled();await expect(page.locator('.text-entry')).toBeVisible();await expect(page.locator('#typedText')).toHaveValue('Draft');expect(await saved(page)).toEqual(before);
+ await startText(page);await page.locator('#typedText').fill('Draft');await ui(page,'#quickPlay');await expect(page.locator('#tool-text')).toBeEnabled();await expect(regions.textEntry(page)).toBeVisible();await expect(page.locator('#typedText')).toHaveValue('Draft');expect(await saved(page)).toEqual(before);
  await ui(page,'#motionStop');await page.locator('#typedText').fill('Draft');await loadProject(page,project([0],1,1));expect((await saved(page)).grid).toEqual([0]);await expect(page.locator('#typedText')).toHaveValue('');
 });
 test('text controls sit in the top strip, clear of the artwork, at iPad sizes',async({page},testInfo)=>{
  for(const [width,height] of [[810,1080],[1080,810]]){
   await page.setViewportSize({width,height});await startText(page);await page.locator('#typedText').fill('Hello 64');
-  const canvas=await page.locator('#canvas').boundingBox(),dock=await page.locator('.text-entry').boundingBox(),strip=await page.locator('header').boundingBox();expect(dock.y+dock.height).toBeLessThanOrEqual(canvas.y+1);expect(dock.y+dock.height).toBeLessThanOrEqual(strip.y+strip.height+1);expect(canvas.height).toBeGreaterThan(0);
+  const canvas=await page.locator('#canvas').boundingBox(),dock=await regions.textEntry(page).boundingBox(),strip=await page.locator('header').boundingBox();expect(dock.y+dock.height).toBeLessThanOrEqual(canvas.y+1);expect(dock.y+dock.height).toBeLessThanOrEqual(strip.y+strip.height+1);expect(canvas.height).toBeGreaterThan(0);
   await expect(page.locator('#applyText')).toBeInViewport();await expect(page.locator('#cancelText')).toBeInViewport();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   await testInfo.attach(`text-${width}x${height}`,{body:await page.screenshot({fullPage:true}),contentType:'image/png'});await ui(page,'#cancelText');
  }

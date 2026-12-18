@@ -1,17 +1,17 @@
-const {test,expect,ui,project,loadProject,download,setBrush}=require('./helpers.cjs');
+const {gotoApp,test,expect,ui,project,loadProject,download,setBrush}=require('./helpers.cjs');
 // Redesign phase 2: every tool is a picture and a word, and Rect has a visible Outline / Filled switch.
 const TOOLS={paint:'Draw',erase:'Erase','tool-picker':'Pick','tool-fill':'Fill','tool-line':'Line','tool-rectangle':'Rect','tool-select':'Select','tool-text':'Text',undo:'Undo',redo:'Redo'};
 async function drag(page,a,b){await page.locator('#canvas').evaluate((c,{a,b})=>{const r=c.getBoundingClientRect(),fire=(type,p)=>c.dispatchEvent(new PointerEvent(type,{pointerId:42,pointerType:'pen',isPrimary:true,bubbles:true,cancelable:true,clientX:r.left+(p[0]+.5)*r.width/4,clientY:r.top+(p[1]+.5)*r.height/4}));fire('pointerdown',a);fire('pointermove',b);fire('pointerup',b)},{a,b})}
 const saved=async page=>JSON.parse(await download(page,'#saveProject'));
 // Start from default preferences without an init script, so a reload inside a test keeps what the test saved.
 // The app must finish loading before the reload: WebKit reports module loads cut off by a reload as page errors.
-test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();await page.evaluate(()=>localStorage.removeItem('petscii-workspace-prefs'));await page.reload();await page.locator('.app[data-ready=true]').waitFor()});
+test.beforeEach(async({page})=>{await gotoApp(page);await page.evaluate(()=>localStorage.removeItem('petscii-workspace-prefs'));await page.reload();await page.locator('.app[data-ready=true]').waitFor()});
 
 test('every tool shows a word that is also its accessible name, at touch size, without overlap',async({page})=>{
  const boxes=[];
  for(const [id,word] of Object.entries(TOOLS)){
   const key=page.locator('#'+id);
-  await expect(key).toBeVisible();await expect(key.locator('.tool-word')).toHaveText(word);await expect(key.locator('svg')).toHaveAttribute('aria-hidden','true');
+  await expect(key).toBeVisible();await expect(key).toHaveText(word);await expect(key.locator('svg')).toHaveAttribute('aria-hidden','true');
   await expect(page.getByRole('button',{name:word,exact:true})).toHaveCount(1);
   const box=await key.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);boxes.push(box);
  }

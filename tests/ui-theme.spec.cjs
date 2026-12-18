@@ -77,8 +77,8 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
  if(await page.locator('#glyphPicker').isHidden()){
   await page.locator('#glyphToggle').click();
  }
- await expect(page.locator('.glyph-picker .palette .glyph').first()).toBeVisible();
- const plus4Glyph=await page.locator('.glyph-picker .palette .glyph').first().evaluate(el=>{
+ await expect(page.locator('#palette').getByRole('button',{name:/^C64 glyph ID /}).first()).toBeVisible();
+ const plus4Glyph=await page.locator('#palette').getByRole('button',{name:/^C64 glyph ID /}).first().evaluate(el=>{
   const root=getComputedStyle(document.documentElement);
   const style=getComputedStyle(el);
   const canvas=el.querySelector('canvas');
@@ -91,7 +91,7 @@ test('default C64C look matches ivory baseline; machine switches map to themes w
  // Glyph keys are flat panel-coloured beds with no border.
  expect(plus4Glyph.panel).toBe('#3a3a3a');
  // Glyph keys fade their background too, so wait for the settled color.
- await expect(page.locator('.glyph-picker .palette .glyph').first()).toHaveCSS('background-color','rgb(58, 58, 58)');
+ await expect(page.locator('#palette').getByRole('button',{name:/^C64 glyph ID /}).first()).toHaveCSS('background-color','rgb(58, 58, 58)');
  expect(plus4Glyph.borderWidth).toBe('0px');
  expect(plus4Glyph.filter==='none'||plus4Glyph.filter==='').toBeTruthy();
  await testInfo.attach('theme-plus4-glyphs-'+testInfo.project.name,{

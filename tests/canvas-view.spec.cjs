@@ -1,25 +1,25 @@
-const {test,expect,ui,project,loadProject,download,openMotionPanel}=require('./helpers.cjs');
+const {gotoApp,regions,test,expect,ui,project,loadProject,download,openMotionPanel}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 
 test.beforeEach(async({page})=>{
-  await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+  await gotoApp(page);
 });
 
 test('zoom and guides live in the stage bar above the canvas',async({page})=>{
   await expect(page.locator('#stageCanvasView #zoomButton')).toBeVisible();
   await expect(page.locator('#stageCanvasView #centerGuides')).toBeVisible();
-  await expect(page.locator('.stage-view-guides .strip-word')).toHaveText('Grid');
+  await expect(page.locator('label',{has:page.locator('#centerGuides')})).toHaveText('Grid');
   await expect(page.locator('#stageCanvasView #symmetryMenu')).toBeVisible();
   // Tap endpoints moved to Commands → Settings and help (decision D7).
   await expect(page.locator('#stageCanvasView #tapPoints')).toHaveCount(0);
   await expect(page.locator('#commandSheet [data-column=settings] #tapPoints')).toHaveCount(1);
-  await expect(page.locator('.drawing-strip #symmetryMenu')).toHaveCount(0);
+  await expect(page.locator('#toolRail #symmetryMenu, #brushDock #symmetryMenu')).toHaveCount(0);
   await expect(page.locator('#canvasViewGroup')).toHaveCount(0);
 });
 
 test('canvas zoom enlarges the editor surface without changing export pixels',async({page})=>{
   await loadProject(page,project([160],4,4));
-  const read=()=>page.evaluate(()=>({w:document.getElementById('canvas').offsetWidth,z:Number(document.querySelector('.canvas-frame').dataset.zoom||1)}));
+  const read=()=>page.evaluate(()=>({w:document.getElementById('canvas').offsetWidth,z:Number(document.getElementById('frame').dataset.zoom||1)}));
   await ui(page,'#editorZoom','selectOption','1');
   const atFit=await read();
   await ui(page,'#editorZoom','selectOption','2');
@@ -27,7 +27,7 @@ test('canvas zoom enlarges the editor surface without changing export pixels',as
   const zoomed=await read();
   expect(zoomed.z).toBe(2);
   expect(zoomed.w).toBeGreaterThan(atFit.w*1.9);
-  await expect(page.locator('.canvas-frame')).toHaveClass(/canvas-zoomed/);
+  await expect(page.locator('#frame')).toHaveClass(/canvas-zoomed/);
   const png1=PNG.sync.read(await download(page,'#png'));
   await ui(page,'#editorZoom','selectOption','1');
   const png2=PNG.sync.read(await download(page,'#png'));
@@ -119,7 +119,7 @@ test('two-finger drag pans a zoomed canvas',async({page})=>{
 test('Symmetry opens a popover under its key without moving the top strip',async({page})=>{
   await page.setViewportSize({width:1180,height:820});
   await expect(page.locator('header details')).toHaveCount(0);
-  const key=page.locator('#symmetrySummary'),strip=page.locator('.strip-view');
+  const key=page.locator('#symmetrySummary'),strip=regions.canvasView(page);
   const before=await strip.boundingBox();
   await expect(key).toHaveAttribute('aria-expanded','false');
   await key.click();

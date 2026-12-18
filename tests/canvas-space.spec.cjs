@@ -1,4 +1,4 @@
-const {expectStatus,test,expect,ui,project,loadProject,download,chooseInk,setTrayPinned}=require('./helpers.cjs');
+const {gotoApp,regions,expectStatus,test,expect,ui,project,loadProject,download,chooseInk,setTrayPinned}=require('./helpers.cjs');
 
 // Redesign phase 3: the shell is a top strip, a tool rail, the stage and a brush dock.
 // These tests cover the size of the picture and the rule that controls keep fixed slots.
@@ -35,7 +35,7 @@ for(const [width,height] of [[810,1080],[1080,810],[1180,820],[820,1180],[1440,9
  expect(Object.keys(initial.slots).length).toBeGreaterThan(30);
  for(const tool of ['#erase','#tool-picker','#tool-fill','#tool-text','#tool-line','#tool-rectangle','#tool-select','#paint']){await ui(page,tool);expect(await geometry(),tool).toEqual(initial)}
  // Text entry covers the view controls in the top strip; it never covers the picture.
- await ui(page,'#tool-text');const entry=await page.locator('.text-entry').boundingBox(),strip=await page.locator('header').boundingBox();
+ await ui(page,'#tool-text');const entry=await regions.textEntry(page).boundingBox(),strip=await page.locator('header').boundingBox();
  expect(overlap(entry,initial.canvas)).toBe(false);expect(entry.y+entry.height).toBeLessThanOrEqual(strip.y+strip.height+1);
  await expect(page.locator('#typedText')).toBeVisible();await expect(page.locator('#applyText')).toBeVisible();await expect(page.locator('#cancelText')).toBeVisible();
  await canvas.click({position:{x:5,y:5}});await page.locator('#typedText').fill('HI');expect(await geometry()).toEqual(initial);
@@ -43,7 +43,7 @@ for(const [width,height] of [[810,1080],[1080,810],[1180,820],[820,1180],[1440,9
  // Selection actions float beside the selection, inside the stage, clear of the selected cells.
  await ui(page,'#tool-select');await canvas.focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
  await expect(page.locator('#deselect')).toBeVisible();expect(await geometry()).toEqual(initial);
- const actions=await page.locator('.selection-dock').boundingBox(),stage=await page.locator('.stage').boundingBox();
+ const actions=await regions.selectionActions(page).boundingBox(),stage=await regions.stage(page).boundingBox();
  const cell={w:initial.canvas.width/2,h:initial.canvas.height/8},selected={x:initial.canvas.x,y:initial.canvas.y,width:cell.w,height:cell.h*2};
  expect(overlap(actions,selected)).toBe(false);
  expect(actions.x).toBeGreaterThanOrEqual(stage.x);expect(actions.x+actions.width).toBeLessThanOrEqual(stage.x+stage.width+1);
@@ -186,12 +186,12 @@ test('animation settings float over the stage, start closed, and close when draw
 test('selection actions stay inside the stage on a short phone screen without resizing the canvas',async({page},info)=>{
  await ready(page,568,320);
  await loadProject(page,project(Array(16).fill(160),2,8));const before=await download(page,'#saveProject');
- const dock=page.locator('.selection-dock'),canvas=page.locator('#canvas');
+ const dock=regions.selectionActions(page),canvas=page.locator('#canvas');
  for(const tool of ['#paint','#erase','#tool-fill','#tool-text']){await ui(page,tool);await expect(dock).toBeHidden()}
  await ui(page,'#tool-select');const initial=await canvas.boundingBox();
  await canvas.focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
  await expect(page.locator('#deselect')).toBeVisible();expect(await canvas.boundingBox()).toEqual(initial);
- const actions=await dock.boundingBox(),stage=await page.locator('.stage').boundingBox();
+ const actions=await dock.boundingBox(),stage=await regions.stage(page).boundingBox();
  expect(actions.y).toBeGreaterThanOrEqual(stage.y);expect(actions.y+actions.height).toBeLessThanOrEqual(stage.y+stage.height+1);
  await info.attach('selection-actions',{body:await page.screenshot(),contentType:'image/png'});
  await ui(page,'#deselect');await ui(page,'#paint');await expect(dock).toBeHidden();expect(await download(page,'#saveProject')).toEqual(before);
@@ -206,7 +206,7 @@ test('download dialog keeps tabs and Close in place when switching tabs',async({
  for(const tab of ['#export-tab-motion','#export-tab-data','#export-tab-still']){await ui(page,tab);expect(await boxes()).toEqual(first)}
 });
 test('the strip has a Download key that opens the Download dialog and takes focus back when it closes',async({page})=>{
- await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await gotoApp(page);
  const key=page.getByRole('banner').getByRole('button',{name:'Download artwork'});
  await expect(key).toBeVisible();
  const box=await key.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);

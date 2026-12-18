@@ -172,6 +172,11 @@ These follow the `project-loaded` pattern from PR #287: document events, names i
 - **Keep, with a comment:** position picks where the order is what is being tested. For example, `canvas-space` checks the 16 inks in palette order.
 - Add a `gotoApp(page, {viewport})` helper that loads the page and waits for `data-ready`, and move specs to it as they are touched. This is not a bulk rewrite.
 - **Done when:** the guard's `classSelector` count is 0, or on a reviewed allowlist.
+- **Status: done (0.52.14).**
+  - Every class selector is replaced. `classSelector` fell from 33 to 0, so no allowlist is needed.
+  - New helper `regions` in `tests/helpers.cjs` finds the stage (`main`), the canvas view and selection actions (groups), and text entry (a region), each by role and name.
+  - Other replacements: help buttons by name, the Grid and Letters & numbers labels by their checkbox, the pressed tool by `pressed:true`, glyph keys by their "C64 glyph ID" names, tool and brush keys by their own text, and readiness issues by a new `data-testid="readiness-issue"`.
+  - `gotoApp(page, {viewport})` is in `tests/helpers.cjs`; the specs touched here use it.
 
 ### Phase 7 — Make flaky tests visible (on hold)
 
