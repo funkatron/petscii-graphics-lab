@@ -1,5 +1,5 @@
 const {PNG}=require('pngjs'),{GifReader}=require('omggif'),AdmZip=require('adm-zip');
-const {chooseInk,closeUnpinnedTray,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
+const {PROJECT_EVENTS,chooseInk,closeUnpinnedTray,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 const {decodeVideo,nearPixel}=require('./video-utils.cjs');
 const red=[104,55,43],cyan=[112,164,178],blue=[108,94,181],black=[0,0,0];
 const pixel=(png,x,y)=>Array.from(png.data.slice((y*png.width+x)*4,(y*png.width+x)*4+4));
@@ -17,8 +17,8 @@ test('color survives symmetry, resize, patterns, screen codes and separate color
 });
 test('older files inherit global ink and malformed color recordings fail atomically',async({page})=>{
  await loadProject(page,project([160,0],2,1,{colors:{ink:0,background:1},drawingReplay:{base:['',''],events:[[0,160],[1,0]]}}));const p=await saved(page);expect(p.cellColors).toEqual([0,0]);expect(p.drawingReplay.eventColors).toEqual([0,0]);
- for(const cellColors of [[],[0],[0,16],[0,-1],[0,'2'],null]){await loadProject(page,{...p,cellColors});await expect(page.locator('#status')).toContainText('Load failed');expect(await saved(page)).toEqual(p)}
- for(const r of [{...p.drawingReplay,eventColors:[1,0]},{...p.drawingReplay,eventColors:[]},{...p.drawingReplay,baseColors:[0,16]}]){await loadProject(page,{...p,drawingReplay:r});await expect(page.locator('#status')).toContainText('Load failed');expect(await saved(page)).toEqual(p)}
+ for(const cellColors of [[],[0],[0,16],[0,-1],[0,'2'],null]){expect(await loadProject(page,{...p,cellColors})).toBe(PROJECT_EVENTS.loadFailed);expect(await saved(page)).toEqual(p)}
+ for(const r of [{...p.drawingReplay,eventColors:[1,0]},{...p.drawingReplay,eventColors:[]},{...p.drawingReplay,baseColors:[0,16]}]){expect(await loadProject(page,{...p,drawingReplay:r})).toBe(PROJECT_EVENTS.loadFailed);expect(await saved(page)).toEqual(p)}
 });
 test('mixed cell colors match SVG, PNG, scrolling GIF/ZIP, inverse slots and transparent black',async({page})=>{
  const p=project([160,160,160,''],4,1,{cellColors:[2,3,0,14],colors:{ink:7,background:0},animation:{effect:'scroll-x',seconds:.5,scale:2,background:'transparent'}});await loadProject(page,p);

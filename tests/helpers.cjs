@@ -194,6 +194,9 @@ async function loadProject(page,data){
  return (await page.waitForFunction(()=>window.__projectLoadOutcome)).jsonValue();
 }
 // Keep historical fixtures at an explicit four-second baseline; new-project speed is tested separately.
+// Waits for the status line to show the message with this key from editor/status-messages.js.
+// Checks the key, not the words, so copy edits do not break tests.
+async function expectStatus(page,key){await expect(page.locator('#status')).toHaveAttribute('data-status-key',key)}
 function project(grid,columns=grid.length,rows=1,extra={}){
  const p={format:'petscii-stencil-lab',version:3,columns,rows,grid,selectedGlyph:0,symmetry:'none',animation:{effect:'replay',seconds:4,scale:2,background:'dark'},...extra};
  // Existing test vectors describe source ROM banks; fixtures encode them as absolute atlas IDs.
@@ -223,4 +226,4 @@ async function setBrush(page, mode) {
     if (on !== want[id]) await key.click();
   }
 }
-module.exports={PROJECT_EVENTS,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={PROJECT_EVENTS,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};

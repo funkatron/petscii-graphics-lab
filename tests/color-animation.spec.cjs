@@ -1,5 +1,5 @@
 const fs=require('node:fs'),{PNG}=require('pngjs'),{GifReader}=require('omggif'),AdmZip=require('adm-zip');
-const {chooseInk,ui,test,expect,download,contents,loadProject,project}=require('./helpers.cjs');
+const {PROJECT_EVENTS,chooseInk,ui,test,expect,download,contents,loadProject,project}=require('./helpers.cjs');
 const {decodeVideo,nearPixel}=require('./video-utils.cjs');
 const hex=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'];
 const rgb=i=>[0,2,4].map(n=>parseInt(hex[i].slice(n,n+2),16));
@@ -31,7 +31,7 @@ test('color previews pause, stop and reload safely, while static exports keep or
   const png=PNG.sync.read(await download(page,'#png'));expect(Array.from(png.data.slice((32*png.width+32)*4,(32*png.width+32)*4+4))).toEqual([...rgb(2),255]);await ui(page,'#motionStop');expect(await pixels()).toEqual(original);
  }
  await page.reload();await page.locator('.app[data-ready=true]').waitFor();await expect(page.locator('#animationColor')).toHaveValue('color-glow');await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');expect(await pixels()).toEqual(original);
- const before=JSON.parse(await download(page,'#saveProject'));await loadProject(page,{...before,animation:{...before.animation,effect:'color-unknown'}});await expect(page.locator('#status')).toContainText('Load failed');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
+ const before=JSON.parse(await download(page,'#saveProject'));expect(await loadProject(page,{...before,animation:{...before.animation,effect:'color-unknown'}})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  await loadProject(page,project([160]));await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
 });
 test('color-cycle export snapshots colors and effect before encoder loading',async({page})=>{

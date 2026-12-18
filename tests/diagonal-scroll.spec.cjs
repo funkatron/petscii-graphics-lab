@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip'),{PNG}=require('pngjs');
-const {test,expect,ui,project,loadProject,download,waitForPreviewAdvance,previewSample,waitForProjectAutosave}=require('./helpers.cjs');
+const {PROJECT_EVENTS,test,expect,ui,project,loadProject,download,waitForPreviewAdvance,previewSample,waitForProjectAutosave}=require('./helpers.cjs');
 const rgb=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'].map(c=>[0,2,4].map(n=>parseInt(c.slice(n,n+2),16)));
 const directions=['up-left','up-right','down-left','down-right'];
 function frame(p,d,f,count){
@@ -23,7 +23,7 @@ test('diagonal controls, preview, history and saved projects preserve direction 
  await loadProject(page,project([160],1,1));await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  await ui(page,'#quickPlay');await waitForPreviewAdvance(page);await ui(page,'#quickPlay');const {f,pixels:actual}=await previewSample(page,5,3),picture=frame(p,'down-right',f,5);expect(actual).toEqual(picture.cells.map((g,i)=>rgb[g===''?6:picture.inks[i]]));
  expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);await ui(page,'#motionStop');await waitForProjectAutosave(page,before);await page.reload();await page.locator('.app[data-ready=true]').waitFor();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
- await loadProject(page,{...before,animation:{...before.animation,effect:'scroll-x'}});await expect(page.locator('#status')).toContainText('Load failed');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
+ expect(await loadProject(page,{...before,animation:{...before.animation,effect:'scroll-x'}})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  await loadProject(page,{...before,animation:{...before.animation,effect:'wipe'}});await expect(page.locator('#animationEffect')).toHaveValue('wipe');await expect(page.locator('#scrollDirection')).toHaveValue('down-right');expect(JSON.parse(await download(page,'#saveProject')).animation).toMatchObject({effect:'wipe',scrollDirection:'down-right'});await loadProject(page,before);
  await ui(page,'#animationEffect','selectOption','wipe');await expect(page.locator('#scrollDirection')).toHaveValue('down-right');await ui(page,'#animationEffect','selectOption','scroll');await expect(page.locator('#scrollDirection')).toHaveValue('down-right');
 });

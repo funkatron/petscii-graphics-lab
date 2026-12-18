@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip'),{PNG}=require('pngjs');
-const {test,expect,ui,project,loadProject,download,waitForPreviewAdvance,previewSample,waitForProjectAutosave}=require('./helpers.cjs');
+const {PROJECT_EVENTS,test,expect,ui,project,loadProject,download,waitForPreviewAdvance,previewSample,waitForProjectAutosave}=require('./helpers.cjs');
 const {reference}=require('./sine-scroll-reference.cjs');
 const rgb=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'].map(c=>[0,2,4].map(n=>parseInt(c.slice(n,n+2),16)));
 const directions=['up-left','up-right','down-left','down-right'];
@@ -30,7 +30,7 @@ test('Sine scroller preview, save, reload and Undo preserve diagonal settings an
   await waitForProjectAutosave(page,saved);await page.reload();await page.locator('.app[data-ready=true]').waitFor();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(saved);
  }
  const before=JSON.parse(await download(page,'#saveProject'));
- await loadProject(page,{...before,animation:{...before.animation,scrollDirection:'diagonal'}});await expect(page.locator('#status')).toContainText('Load failed');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
+ expect(await loadProject(page,{...before,animation:{...before.animation,scrollDirection:'diagonal'}})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  await loadProject(page,{...before,animation:{...before.animation,effect:'wipe'}});await expect(page.locator('#animationEffect')).toHaveValue('wipe');await expect(page.locator('#scrollDirection')).toHaveValue('down-right');await loadProject(page,before);
  await ui(page,'#animationEffect','selectOption','starfield');await expect(page.locator('#scrollDirection')).toHaveValue('down-right');
  await ui(page,'#animationEffect','selectOption','sine-scroll');await expect(page.locator('#scrollDirection')).toHaveValue('down-right');

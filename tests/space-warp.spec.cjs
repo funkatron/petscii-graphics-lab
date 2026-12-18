@@ -1,5 +1,5 @@
 const {GifReader}=require('omggif'),AdmZip=require('adm-zip'),{PNG}=require('pngjs');
-const {test,expect,project,loadProject,ui,download,waitForPreviewAdvance,previewSample,waitForProjectAutosave}=require('./helpers.cjs');
+const {PROJECT_EVENTS,test,expect,project,loadProject,ui,download,waitForPreviewAdvance,previewSample,waitForProjectAutosave}=require('./helpers.cjs');
 const palette=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'].map(c=>[0,2,4].map(n=>parseInt(c.slice(n,n+2),16)));
 // Independent depth-buffer reference: visit sources in order instead of sorting.
 function expected(p,f){const out=Array(p.grid.length).fill(''),inks=p.cellColors.slice(),depths=Array(p.grid.length).fill(Infinity),cx=(p.columns-1)/2,cy=(p.rows-1)/2;
@@ -14,6 +14,6 @@ for(const direction of ['toward','away'])test(`Space warp ${direction} matches e
 test('Space warp preview, import defaults and persisted settings preserve artwork',async({page})=>{
  const p=art('away');await loadProject(page,p);const before=JSON.parse(await download(page,'#saveProject'));await ui(page,'#quickPlay');await waitForPreviewAdvance(page);await ui(page,'#quickPlay');const {f,pixels}=await previewSample(page,7,5),picture=expected(p,f);expect(pixels).toEqual(picture.cells.map((g,i)=>palette[g===''?6:picture.inks[i]]));expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);await ui(page,'#motionStop');
  await waitForProjectAutosave(page,before);await page.reload();await page.locator('.app[data-ready=true]').waitFor();expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
- await loadProject(page,{...before,animation:{...before.animation,depthTravel:'invalid'}});await expect(page.locator('#status')).toContainText('Load failed');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
+ expect(await loadProject(page,{...before,animation:{...before.animation,depthTravel:'invalid'}})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
  const defaults={...p,animation:{...p.animation}};delete defaults.animation.depthTravel;await loadProject(page,defaults);expect(JSON.parse(await download(page,'#saveProject')).animation.depthTravel).toBe('toward');await ui(page,'#undo');expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before);
 });

@@ -1,4 +1,4 @@
-const {expectOffered,test,expect,project,loadProject,download,ui,waitForPreviewAdvance}=require('./helpers.cjs');
+const {PROJECT_EVENTS,expectOffered,test,expect,project,loadProject,download,ui,waitForPreviewAdvance}=require('./helpers.cjs');
 const {GifReader}=require('omggif');
 
 const knobs={parallaxGroup:'ink',parallaxSpread:1,parallaxTravel:'same',fieldRamp:'cycle',fieldDirection:'forward',fieldLead:1};
@@ -35,8 +35,7 @@ test('backdrop and parallax knobs persist and leave the drawing unchanged',async
  await ui(page,'#fieldRamp','selectOption','Plasma field');
  expect(JSON.parse(await download(page,'#saveProject')).animation.fieldRamp).toBe('plasma');
  for(const [key,value] of [['fieldLead',3],['parallaxSpread',3],['fieldRamp','field'],['fieldRamp','inverse']]){
-  await loadProject(page,{...saved,animation:{...saved.animation,[key]:value}});
-  await expect(page.locator('#status')).toContainText('Load failed');
+  expect(await loadProject(page,{...saved,animation:{...saved.animation,[key]:value}})).toBe(PROJECT_EVENTS.loadFailed);
   expect(JSON.parse(await download(page,'#saveProject')).animation[key]).not.toBe(value);
  }
 });
