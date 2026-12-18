@@ -214,6 +214,12 @@ button,select,.field input[type=number]{min-height:44px}
 .drawing-strip button,.drawing-strip summary{white-space:nowrap}
 .drawing-strip summary{padding:10px;list-style:none}
 #backgroundPopover{position:fixed;inset:auto;margin:0;width:min(320px,calc(100vw - 16px));max-height:calc(100dvh - 145px);overflow:auto;background:var(--bg-sheet);color:var(--text);border:0;border-radius:var(--radius-xl);padding:14px;box-shadow:0 10px 35px #0008}
+/* Project panel: opens under the project key in the top strip, the same sheet surface as Background. */
+#projectPanel{position:fixed;inset:auto;margin:0;width:min(320px,calc(100vw - 16px));max-height:calc(100dvh - 72px);overflow:auto;background:var(--bg-sheet);color:var(--text);border:0;border-radius:var(--radius-xl);padding:14px;box-shadow:0 10px 35px #0008}
+#projectPanel h2{font-size:.9rem;margin:0}
+#projectPanel .project-panel-details,#projectPanel .project-panel-save{margin:6px 0 0}
+#projectPanel .project-panel-save[data-state=failed]{color:var(--text-error);font-weight:600}
+#projectPanel .project-panel-actions{margin-top:var(--space-2)}
 #backgroundPopover h2{font-size:.9rem;margin:0}#backgroundPopover .color-grid{margin-bottom:0}#backgroundPopover .color-grid button{font-size:.7rem}#inkSelection{margin:8px 0 0}
 .tool-popover{position:absolute;top:100%;right:0;background:var(--bg-sheet);border:0;padding:14px;width:210px;border-radius:var(--radius-xl);box-shadow:0 10px 30px #0008;z-index:14}
 .project-menu .row:has(>button[hidden]){display:none}
@@ -373,7 +379,7 @@ select:disabled{background-color:var(--ui-field-disabled-bg);color:var(--ui-fiel
 
 /* Enclosure surfaces: panels, popovers, dialogs — token-driven for all themes. */
 .motion-panel,.glyph-picker,.picker-heading,.tool-strip,
-.tool-popover,#backgroundPopover,dialog{
+.tool-popover,#backgroundPopover,#projectPanel,dialog{
  background:var(--bg-sheet);color:var(--text);
 }
 .motion-panel .tool-group,.motion-panel .animation-section,.motion-panel .sidebar-section,
@@ -435,7 +441,7 @@ dialog details>summary:hover{color:var(--header-title)}
 
 
 /* Text fields and selects keep a border, the one place a control has an edge. */
-:is(.motion-panel,.glyph-picker,dialog,.tool-popover,#backgroundPopover)
+:is(.motion-panel,.glyph-picker,dialog,.tool-popover,#backgroundPopover,#projectPanel)
 :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),
     textarea,select){
  background-color:var(--ui-field-bg);
@@ -443,20 +449,20 @@ dialog details>summary:hover{color:var(--header-title)}
  border:1px solid var(--line-strong);
  border-radius:var(--radius-lg);
 }
-:is(.motion-panel,.glyph-picker,dialog,.tool-popover,#backgroundPopover)
+:is(.motion-panel,.glyph-picker,dialog,.tool-popover,#backgroundPopover,#projectPanel)
 :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),
     textarea,select):disabled{
  background-color:var(--ui-field-disabled-bg);
  color:var(--ui-field-disabled-text);
  opacity:1;
 }
-:is(.motion-panel,.glyph-picker,dialog,.tool-popover,#backgroundPopover)
+:is(.motion-panel,.glyph-picker,dialog,.tool-popover,#backgroundPopover,#projectPanel)
 :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),
     textarea,select):focus-visible{
  outline:2px solid var(--focus);
  outline-offset:2px;
 }
-:is(dialog,.tool-popover,#backgroundPopover) button:not(.color-grid button):disabled{
+:is(dialog,.tool-popover,#backgroundPopover,#projectPanel) button:not(.color-grid button):disabled{
  background:var(--ui-field-disabled-bg);
  color:var(--ui-field-disabled-text);
  opacity:1;

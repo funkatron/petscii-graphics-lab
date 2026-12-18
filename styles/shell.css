@@ -77,6 +77,11 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 .tool-key .tool-word{display:block;white-space:nowrap}
 
 #backgroundPopover .dialog-heading{align-items:center;gap:8px}
+#projectPanel .dialog-heading{align-items:center;gap:8px}
+#projectPanel .dialog-heading>button{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center}
+#projectPanel .project-name input{flex:1 1 auto;min-width:0;height:44px}
+#projectPanel .project-name>button{width:44px;min-width:44px;height:44px;flex:0 0 44px}
+#projectPanel .command-row{height:44px;min-height:44px}
 #backgroundPopover .dialog-heading>button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center}
 .picker-title{justify-content:flex-start;gap:8px}
 .picker-title #glyphPin,.picker-title #glyphClose{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-lg)}
