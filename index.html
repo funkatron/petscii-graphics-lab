@@ -160,6 +160,7 @@ const toolIcons=await import('./editor/tool-icons.js');
 const downloadShellModule=await import('./editor/download-shell.js');
 const {initExportProgress,downloadReadyFile:saveReadyFile}=await import('./editor/export-progress.js');
 const {saveFile,clearExports,SAVE_RESULT}=await import('./platform/save-file.js');
+const {backupDraft,restoreDraft}=await import('./platform/draft-backup.js');
 const reportSaveFailure=error=>setStatus('saveFailed',{reason:error.message});
 const downloadReadyFile=file=>{saveReadyFile(file).catch(reportSaveFailure)};
 clearExports().catch(error=>console.error('Could not clear earlier exports',error));
@@ -1927,7 +1928,8 @@ function setSaveStatus(state,fullText){
  mark.setAttribute('aria-label',failed?STRIP_TEXT.notSaved:STRIP_TEXT.saved);
  if(failed)mark.textContent=STRIP_TEXT.notSaved;else mark.innerHTML=SAVED_MARK_SVG;
 }
-function autosave(){if(!initialized)return;try{localStorage.setItem(PROJECT_KEY,JSON.stringify(projectData()));setSaveStatus('saved',STRIP_TEXT.savedFull);$('saveFailure').hidden=true}catch{setSaveStatus('failed',STRIP_TEXT.notSavedFull);$('saveFailure').hidden=false;setStatus('autosaveUnavailable')}}
+// The iPad app also keeps each autosave in a file, written even when local storage is full.
+function autosave(){if(!initialized)return;let json;try{json=JSON.stringify(projectData());localStorage.setItem(PROJECT_KEY,json);setSaveStatus('saved',STRIP_TEXT.savedFull);$('saveFailure').hidden=true}catch{setSaveStatus('failed',STRIP_TEXT.notSavedFull);$('saveFailure').hidden=false;setStatus('autosaveUnavailable')}if(json!==undefined)backupDraft(json).catch(error=>setStatus('draftBackupFailed',{reason:error.message}))}
 function applyProject(data){
  stopAnimation();
  // Missing machine/palette: keep the current workspace host (do not force C64 / Pepto).
@@ -2167,7 +2169,7 @@ let standard=await analyzeStandard(s),standardRate=null;if(moving&&!standard.ok)
 // Do not autosave until the glyph asset and existing draft have been restored.
 $('motionTray').inert=true;$('glyphPicker').inert=true;$('glyphToggle').disabled=true;canvas.style.pointerEvents='none';
 try{await loadBuiltinGlyphs();glyph=64;updateSourceInfo()}catch{updateSourceInfo();setStatus('glyphsUnavailable')}
-try{const saved=JSON.parse(localStorage.getItem(PROJECT_KEY));if(saved){validateProject(saved,{fallbackMachine:workspaceMachine});applyProject(saved);setStatus(!rom&&grid.some(g=>typeof g==='number')?'autosaveRestoredNeedsGlyphs':'autosaveRestored')}}catch{setStatus('autosaveRestoreFailed')}
+try{const saved=JSON.parse(localStorage.getItem(PROJECT_KEY)??await restoreDraft());if(saved){validateProject(saved,{fallbackMachine:workspaceMachine});applyProject(saved);setStatus(!rom&&grid.some(g=>typeof g==='number')?'autosaveRestoredNeedsGlyphs':'autosaveRestored')}}catch{setStatus('autosaveRestoreFailed')}
 stageView.populateZoomSelect();zoomChoices=zoomChoicesModule.initZoomChoices({select:$('editorZoom'),button:$('zoomButton'),popover:$('zoomPopover'),namePrefix:STRIP_TEXT.zoomName});stageView.attachWheelAndPan();
 $('leftHanded').checked=leftHanded;$('leftHanded').onchange=()=>{leftHanded=$('leftHanded').checked;applyLeftHanded();writeWorkspacePrefs(prefsPayload());setStatus(leftHanded?'toolsOnRight':'toolsOnLeft')};
 $('centerGuides').checked=centerGuidesEnabled;$('centerGuides').onchange=()=>{centerGuidesEnabled=$('centerGuides').checked;writeWorkspacePrefs(prefsPayload());redraw()};

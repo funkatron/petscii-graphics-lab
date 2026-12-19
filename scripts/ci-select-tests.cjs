@@ -166,6 +166,7 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/download-actions.spec.cjs');
     set.add('tests/project-save.spec.cjs');
     set.add('tests/staged-app.spec.cjs');
+    set.add('tests/ipad-channel.spec.cjs');
   }
   if (changed(/^editor\/help-popovers\.js$/)) {
     set.add('tests/cleanup.spec.cjs');
@@ -237,6 +238,7 @@ const WEBKIT_SPECS = [
   'tests/project-save.spec.cjs',
   'tests/project-naming.spec.cjs',
   'tests/download-actions.spec.cjs',
+  'tests/ipad-channel.spec.cjs',
   'tests/download-preview.spec.cjs',
   'tests/video.spec.cjs',
   'tests/animation.spec.cjs',
