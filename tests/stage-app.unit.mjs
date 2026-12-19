@@ -17,7 +17,7 @@ function fakeRepository(t) {
   t.after(() => fs.rmSync(root, {recursive: true, force: true}));
   const files = {
     'index.html': '<!doctype html>', 'LICENSE': 'BSD', 'app-version.js': '', 'build-info.js': 'committed',
-    'editor/a.js': '', 'styles/a.css': '', 'assets/a.svg': '', 'vendor/a.js': '',
+    'editor/a.js': '', 'platform/a.js': '', 'styles/a.css': '', 'assets/a.svg': '', 'vendor/a.js': '',
     'tests/a.spec.cjs': '', 'docs/a.md': '', 'scripts/a.mjs': '', 'package.json': '{}', 'Upper.js': '',
   };
   for (const [name, body] of Object.entries(files)) {
@@ -35,7 +35,7 @@ test('stages the real editor files and nothing that only serves development', as
   const committed = fs.readFileSync(path.join(repository, 'build-info.js'), 'utf8');
   const info = stageApp({root: repository, out, channel: 'desktop', sha: SHA, now: NOW});
   assert.deepEqual(info, {published: true, sha: SHA, utc: '2026-12-18T17:30:00Z', channel: 'desktop'});
-  for (const file of ['index.html', 'LICENSE', 'app-version.js', 'build-stamp.js', 'vendor/gifenc.esm.js', 'editor/status-messages.js', 'styles/shell.css', 'assets/c64-glyphs.svg'])
+  for (const file of ['index.html', 'LICENSE', 'app-version.js', 'build-stamp.js', 'vendor/gifenc.esm.js', 'editor/status-messages.js', 'platform/save-file.js', 'styles/shell.css', 'assets/c64-glyphs.svg'])
     assert.ok(fs.existsSync(path.join(out, file)), file);
   for (const entry of ['tests', 'docs', 'agents', 'scripts', '.github', 'node_modules', 'package.json', 'playwright.config.cjs'])
     assert.equal(fs.existsSync(path.join(out, entry)), false, entry);
@@ -48,7 +48,7 @@ test('copies only lower-case root modules, and restaging replaces an earlier sta
   const root = fakeRepository(t);
   const out = path.join(root, 'apps', 'web');
   stageApp({root, out, channel: 'web', sha: SHA, now: NOW});
-  assert.deepEqual(fs.readdirSync(out).sort(), [STAGED_MARKER, 'LICENSE', 'app-version.js', 'assets', 'build-info.js', 'editor', 'index.html', 'styles', 'vendor'].sort());
+  assert.deepEqual(fs.readdirSync(out).sort(), [STAGED_MARKER, 'LICENSE', 'app-version.js', 'assets', 'build-info.js', 'editor', 'index.html', 'platform', 'styles', 'vendor'].sort());
   fs.writeFileSync(path.join(out, 'stale.js'), '');
   stageApp({root, out, channel: 'web', sha: SHA, now: NOW});
   assert.equal(fs.existsSync(path.join(out, 'stale.js')), false);
