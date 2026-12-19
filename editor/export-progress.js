@@ -1,4 +1,5 @@
 /** Animation download progress: the dialog and stage bars, and their status lines (boot-script slice 6). */
+import { saveFile } from '../platform/save-file.js';
 
 /** Words for each animation download kind, used inside progress messages. */
 export const EXPORT_PROGRESS_LABELS = Object.freeze({ gif: 'GIF', video: 'video', zip: 'PNG frames' });
@@ -79,12 +80,7 @@ export function initExportProgress({ $ }) {
   };
 }
 
-/** Ask the browser to save a finished file ({url, name}) through a temporary link. */
-export function downloadReadyFile(file, doc = document) {
-  const link = doc.createElement('a');
-  link.href = file.url;
-  link.download = file.name;
-  doc.body.append(link);
-  link.click();
-  link.remove();
+/** Save a finished file ({url, name}) the way this build saves files. Resolves to a SAVE_RESULT. */
+export function downloadReadyFile(file, save = saveFile) {
+  return save({name: file.name, url: file.url});
 }

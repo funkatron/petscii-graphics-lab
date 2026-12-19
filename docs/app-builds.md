@@ -34,7 +34,7 @@ The website does not use a staged build. GitHub Pages still publishes the reposi
 
 ## What gets copied
 
-`index.html`, `LICENSE`, the folders `editor/`, `styles/`, `assets/` and `vendor/`, and every lower-case `.js` module in the repository root. The list is `APP_ENTRIES` in `scripts/stage-app.mjs`.
+`index.html`, `LICENSE`, the folders `editor/`, `platform/`, `styles/`, `assets/` and `vendor/`, and every lower-case `.js` module in the repository root. The list is `APP_ENTRIES` in `scripts/stage-app.mjs`.
 
 The staged copy gets its own `build-info.js`, with the commit, the time and the channel. The committed `build-info.js` is never changed.
 

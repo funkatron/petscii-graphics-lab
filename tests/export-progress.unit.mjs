@@ -84,10 +84,9 @@ test('a missing stage bar is skipped', () => {
   assert.equal(els.exportProgress.value, 50);
 });
 
-test('downloadReadyFile clicks a temporary link with the file name and removes it', () => {
-  const events = [];
-  const link = { click: () => events.push(['click', link.href, link.download]), remove: () => events.push(['remove']) };
-  const doc = { createElement: (tag) => (assert.equal(tag, 'a'), link), body: { append: (el) => events.push(['append', el === link]) } };
-  downloadReadyFile({ url: 'blob:x', name: 'art.gif' }, doc);
-  assert.deepEqual(events, [['append', true], ['click', 'blob:x', 'art.gif'], ['remove']]);
+test('downloadReadyFile hands the finished file to the save function by name and URL', async () => {
+  const requests = [];
+  const result = await downloadReadyFile({ url: 'blob:x', name: 'art.gif', key: 'ignored' }, async (request) => (requests.push(request), 'requested'));
+  assert.equal(result, 'requested');
+  assert.deepEqual(requests, [{ name: 'art.gif', url: 'blob:x' }]);
 });

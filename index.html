@@ -158,7 +158,11 @@ const stageHint=await import('./editor/stage-hint.js');
 const brushKeys=await import('./editor/brush-keys.js');
 const toolIcons=await import('./editor/tool-icons.js');
 const downloadShellModule=await import('./editor/download-shell.js');
-const {initExportProgress,downloadReadyFile}=await import('./editor/export-progress.js');
+const {initExportProgress,downloadReadyFile:saveReadyFile}=await import('./editor/export-progress.js');
+const {saveFile,clearExports,SAVE_RESULT}=await import('./platform/save-file.js');
+const reportSaveFailure=error=>setStatus('saveFailed',{reason:error.message});
+const downloadReadyFile=file=>{saveReadyFile(file).catch(reportSaveFailure)};
+clearExports().catch(error=>console.error('Could not clear earlier exports',error));
 const commandSheetModule=await import('./editor/command-sheet.js');
 const {initProjectPanel,PROJECT_PANEL_TEXT}=await import('./editor/project-panel.js');
 const {STATUS_MESSAGES,STATUS_KIND,statusText,statusError}=await import('./editor/status-messages.js');
@@ -1735,7 +1739,7 @@ $('columns').onchange=updateResizeDraft;$('rows').onchange=updateResizeDraft;$('
 let leftHanded=prefs.leftHanded===true;
 function applyLeftHanded(){document.querySelector('.app').classList.toggle('left-handed',leftHanded);requestAnimationFrame(fit)}
 applyLeftHanded();
-function download(suffix,txt,type){let name;try{name=projectStem()+suffix}catch(e){setStatusFromError(e,'exportNotStarted');return}const url=URL.createObjectURL(new Blob([txt],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return true}
+function download(suffix,txt,type){let name;try{name=projectStem()+suffix}catch(e){setStatusFromError(e,'exportNotStarted');return}saveFile({name,blob:new Blob([txt],{type})}).catch(reportSaveFailure);return true}
 $('text').onclick=()=>download('.txt',textGrid(),'text/plain;charset=utf-8');
 function makeSvg(foreground=colorHex('ink'),background=colorHex('background')){
  if(!rom&&grid.some(g=>typeof g==='number'))throw statusError('artworkNeedsGlyphs');
@@ -1782,10 +1786,7 @@ $('png').onclick=async()=>{
   if(look!=='none')shadeScreenImage(pixels,look,cellW/8,cellH/8);
   c.putImageData(pixels,0,0);
   const pngBlob=await new Promise((resolve,reject)=>bmp.toBlob(b=>b?resolve(b):reject(new Error('PNG encoding failed')),'image/png'));
-  const pngUrl=URL.createObjectURL(pngBlob);
-  const a=document.createElement('a');a.href=pngUrl;a.download=stillPngFilename(name,bmp.width,bmp.height);
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(pngUrl),60000);
+  await saveFile({name:stillPngFilename(name,bmp.width,bmp.height),blob:pngBlob});
   setStatus('pngExported',{width:bmp.width,height:bmp.height});outcome=EXPORT_OUTCOME.done;
  }catch(e){setStatus('pngExportFailed',{reason:e.message})}
  finally{button.disabled=false;announce(EXPORT_EVENTS.finished,{format:'png',outcome})}
@@ -1973,15 +1974,16 @@ function projectFile(){return new File([JSON.stringify(projectData(),null,2)],pr
 function downloadProject(){
  const name=projectFilename(),bytes=new TextEncoder().encode(JSON.stringify(projectData(),null,2));let binary='';
  for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
- const a=document.createElement('a');a.href='data:application/octet-stream;base64,'+btoa(binary);a.download=name;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+ saveFile({name,url:'data:application/octet-stream;base64,'+btoa(binary)}).catch(e=>setStatus('projectDownloadFailed',{reason:e.message}));
 }
 $('saveProject').onclick=()=>{try{downloadProject();setStatus('projectDownloadRequested')}catch(e){setStatus('projectDownloadFailed',{reason:e.message})}};
-try{$('shareProject').hidden=!(navigator.share&&navigator.canShare?.({files:[new File(['{}'],'petscii-project.json',{type:'application/json'})]}))}catch{$('shareProject').hidden=true}
+const IPAD_APP=BUILD_INFO.channel==='ipad';
+try{$('shareProject').hidden=!(IPAD_APP||navigator.share&&navigator.canShare?.({files:[new File(['{}'],'petscii-project.json',{type:'application/json'})]}))}catch{$('shareProject').hidden=true}
 $('saveProject').hidden=!$('shareProject').hidden;for(const id of ['saveProject','shareProject'])$(id).toggleAttribute('data-unavailable',$(id).hidden);
 $('projectSaveHint').textContent=$('shareProject').hidden?'Download an editable JSON file. Check Downloads or Files to confirm it was saved.':'Choose Save to Files in the share sheet on iPad.';
 $('shareProject').onclick=async()=>{
  const button=$('shareProject');button.disabled=true;
- try{const file=projectFile();await navigator.share({files:[file]});setStatus('projectShared')}catch(e){if(e.name==='AbortError')setStatus('projectShareCanceled');else setStatus('projectShareFailed',{reason:e.message})}finally{button.disabled=false}
+ try{const file=projectFile();if(IPAD_APP){setStatus(await saveFile({name:file.name,blob:file})===SAVE_RESULT.canceled?'projectShareCanceled':'projectShared');return}await navigator.share({files:[file]});setStatus('projectShared')}catch(e){if(e.name==='AbortError')setStatus('projectShareCanceled');else setStatus('projectShareFailed',{reason:e.message})}finally{button.disabled=false}
 };
 $('loadProject').onclick=()=>$('projectFile').click();
 $('projectFile').onchange=async e=>{
