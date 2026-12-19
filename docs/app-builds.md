@@ -123,6 +123,23 @@ The app runs on iPad only, from iPadOS 16.4.
 
 Every download goes through `platform/save-file.js`. In the iPad app it writes the file to the app's cache folder in 3 MB pieces, then opens the share sheet, where people choose **Save to Files** or **Save Image**. The website and the desktop app still save with an ordinary download.
 
+### Try a build on your own iPad
+
+Before TestFlight is set up, you can install the unsigned build yourself. The iPad only runs signed apps, so a sideloading tool signs it with your free Apple Account.
+
+1. Run the `apps` workflow with **target** `ipad` and **publish** off, or open a pull request's run.
+2. Download `ipad-unsigned` from the run's **Artifacts** list and unzip it. Inside is `PETSCII-Lab-<version>-unsigned.ipa`.
+3. On a Mac or Windows computer, install [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io).
+4. Connect the iPad by cable, then drop the `.ipa` into the tool and sign in with your Apple Account.
+5. On the iPad, turn on **Settings → Privacy & Security → Developer Mode**, and restart when asked.
+6. Trust your account under **Settings → General → VPN & Device Management**.
+
+| Limit | Why |
+| --- | --- |
+| The app stops opening after 7 days | Free Apple Account signatures expire. Install it again, or let AltStore refresh it. |
+| At most 3 such apps at once | Apple's limit for free accounts |
+| Not for sharing | Each person signs their own copy. Use TestFlight for testers. |
+
 ### The backup copy of the drawing
 
 iPadOS can clear the app's local storage when the iPad runs short of space. So in the iPad app, each autosave is also written to a file, `draft/petscii-graphics-project-v3.json` in the app's Library folder (`platform/draft-backup.js`).
@@ -142,7 +159,7 @@ The `apps` workflow (`.github/workflows/apps.yml`) builds the desktop app on Git
 1. On GitHub, open **Actions → apps → Run workflow**.
 2. Pick the branch or tag to build.
 3. Leave **publish** off for a test build. Turn it on to sign the Mac build, push the desktop builds to itch.io, and upload the iPad build to TestFlight.
-4. Download the finished builds from the run's **Artifacts** list: `desktop-linux`, `desktop-windows` and `desktop-mac`.
+4. Download the finished builds from the run's **Artifacts** list: `desktop-linux`, `desktop-windows` and `desktop-mac`. A run with **publish** off also lists `ipad-unsigned`, kept for 14 days.
 
 A publishing run stops for approval at the `stores` environment before each job that uses its secrets: the Mac build, the iPad build and the itch.io upload. Jobs that are waiting at the same time can be approved together.
 
@@ -155,7 +172,7 @@ A pull request that changes the workflow file or `apps/ipad/` also runs every bu
 | desktop (Linux) | `.deb`, `.AppImage` | Smoke tests from source and on the packaged app |
 | desktop (Windows) | `.zip`, setup `.exe` | Smoke tests on the packaged app |
 | desktop (Mac) | universal `.zip`, `.dmg` | Smoke tests on the packaged app; when signed, `spctl` reports it notarized |
-| iPad | an Xcode archive; with **publish** on, signed and uploaded to App Store Connect | The built app is iPad-only, carries this version and iPadOS 16.4, and holds the privacy manifest and the iPad-stamped editor |
+| iPad | an Xcode archive. With **publish** off, an unsigned `.ipa`; with it on, signed and uploaded to App Store Connect | The built app is iPad-only, carries this version and iPadOS 16.4, and holds the privacy manifest and the iPad-stamped editor. The `.ipa` holds the app and the editor |
 | push to itch.io | — | `butler status` lists the new builds |
 
 ### itch.io channels

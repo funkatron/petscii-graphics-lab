@@ -227,6 +227,26 @@ jobs:
           test -f "$app/PrivacyInfo.xcprivacy"
           test -f "$app/public/index.html"
           grep -q '"channel":"ipad"' "$app/public/build-info.js"
+      # An unsigned .ipa for testing on your own iPad: Sideloadly or AltStore signs it with a free
+      # Apple Account. Such an install stops opening after 7 days. Publishing runs skip this.
+      - name: Package the unsigned app
+        if: env.PUBLISH != 'true'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          ipa="$RUNNER_TEMP/ipa/PETSCII-Lab-$version-unsigned.ipa"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/PGL.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$ipa" Payload)
+          unzip -l "$ipa" | grep -q ' Payload/App.app/Info.plist$'
+          unzip -l "$ipa" | grep -q ' Payload/App.app/public/index.html$'
+          ls -l "$ipa"
+      - uses: actions/upload-artifact@v4
+        if: env.PUBLISH != 'true'
+        with:
+          name: ipad-unsigned
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/ipa/*.ipa
       # Export signs the app for the App Store and uploads it; it then appears in TestFlight.
       - name: Upload to App Store Connect
         if: env.PUBLISH == 'true'
