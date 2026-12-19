@@ -428,6 +428,46 @@ Requested by Edward on 18 December 2026.
 - [ ] Decide where the shapes live without breaking the rail's rules: every tool shows a picture and a word, and no tool has an option menu.
 - [ ] Check symmetry (above), outline and filled styles, and undo for each shape.
 
+## Still of a chosen moment (proposed)
+
+Requested by Edward on 19 December 2026.
+
+**Today.** A still PNG or SVG shows only the drawn artwork. It leaves out movement, the color effect and the backdrop, even when the preview shows them. To get a still of an animation, you have to take a frame out of a GIF or ZIP.
+
+- [ ] Let the person choose a moment in the loop for a still download, for example a slider from 0 to 100% with a preview. Default to the start of the loop, so stills look as they do today unless the person changes it.
+- [ ] Draw that moment with every active setting: movement, color effect and backdrop. It must match the GIF, ZIP and video frame at the same moment, pixel for pixel, using the same frame function (`animationCells`).
+- [ ] Work for every movement type, including the depth and solid-motion effects (Perspective floor, Rotating cube and similar).
+- [ ] Decide how SVG shows a moment: the glyphs at their moved positions, and the backdrop as filled cells.
+- [ ] Decide whether the moment is saved with the project or chosen each time.
+- [ ] Keep the source artwork unchanged, and keep native PRG and D64 still output as it is.
+- [ ] Tests: a still at 0% equals today's still; a still at a chosen moment equals the same frame from GIF and ZIP; the PNG file has the right size and pixels for a movement effect, a color effect and a backdrop.
+
+## A website for the app (proposed)
+
+Requested by Edward on 19 December 2026.
+
+**Today.** The editor itself is the website: https://funkatron.github.io/petscii-graphics-lab/ opens straight into the canvas. There is no page that explains what the Lab is, shows examples, or offers the desktop and iPad apps.
+
+- [ ] Decide where the site lives (its own address, or a page beside the editor on GitHub Pages) and keep the editor's address working.
+- [ ] Plan the pages: what the Lab is, a gallery of artwork and animations, a **Start drawing** link to the editor, downloads for the desktop and iPad apps, and the itch.io page.
+- [ ] Use art made in the Lab (for example the cover in `docs/media/itch-cover/`), not screenshots of other editors or the Commodore logo.
+- [ ] Keep it fast and accessible (WCAG 2.2 AA), readable on phones, and free of a backend, like the editor.
+- [ ] Decide how download links follow releases from `apps.yml`, so the site never points at an old version.
+
+## Choose which areas animate (proposed)
+
+Requested by Edward on 19 December 2026.
+
+**Today.** Movement, the color effect and the backdrop apply to the whole canvas. Parallax can separate layers by ink or glyph, but nothing limits an effect to part of the picture.
+
+- [ ] Let the person mark areas that animate, and leave the rest still. Probably reuse **Select** to pick a rectangle, then a choice to animate it.
+- [ ] Decide whether each area can have its own effect (for example a scrolling title over a still landscape), or whether areas only switch the shared effects on and off.
+- [ ] Decide what happens at an area's edge for movement: content wraps inside the area, or leaves and is clipped.
+- [ ] Show the areas on the canvas while editing, without changing the artwork, and keep them out of still exports.
+- [ ] Save the areas in the project, with validation; this is a project format change and needs a version plan.
+- [ ] Check what native PRG and D64 players can do. Updating part of the screen may be cheaper on hardware, but each area adds player work.
+- [ ] Keep adding and changing an area as one undoable step.
+
 ## Sidebar follow-up — in progress
 
 - [x] Group all animation timing in Timeline & preview; pair wavelength/height under each effect.
