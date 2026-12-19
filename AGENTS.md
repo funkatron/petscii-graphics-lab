@@ -41,7 +41,7 @@ The [audit](AUDIT.md) records earlier versions. The [UI review](docs/ui-review.m
 
 - `index.html` contains the application’s HTML and plain JavaScript (styles live in `styles/`: `editor.css` for theme surfaces, `shell.css` for control geometry, `workspace.css` for the page grid); `editor/help-popovers.js` owns the help popover. `assets/c64-glyphs.svg` and `assets/ted-glyphs.svg` supply built-in character artwork (Machine selects which). Keep it usable from GitHub Pages without a backend. C64 Scroll glide and backdrop bands live in `c64-fine-scroll.js` and `c64-backdrop-bands.js`; the Pages stamp is `build-info.js` plus `.github/workflows/pages.yml`.
 
-- `scripts/stage-app.mjs` copies the files the editor needs into one folder for an app shell to bundle; the desktop shell (Electron) is `apps/desktop/`, tested by `npm run test:desktop` (see the [app builds guide](docs/app-builds.md)). The website still deploys from the repository root.
+- `scripts/stage-app.mjs` copies the files the editor needs into one folder for an app shell to bundle; the desktop shell (Electron) is `apps/desktop/`, tested by `npm run test:desktop` and built for release by the hand-started `.github/workflows/apps.yml` (see the [app builds guide](docs/app-builds.md)). The website still deploys from the repository root.
 
 - `package.json`, `playwright.config.cjs`, `tests/*.spec.cjs`, and `.github/workflows/ci.yml` implement automated browser testing: desktop Chromium and Chromium at iPad landscape and portrait sizes on every run, and a focused iPad WebKit set on request and weekly (the whole suite for release tags).
 

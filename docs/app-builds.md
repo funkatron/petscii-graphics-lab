@@ -8,7 +8,7 @@ PETSCII Graphics Lab is planned to ship as three builds of the same editor:
 | Desktop app | Mac, Windows and Linux (Electron) | `desktop` |
 | iPad app | The App Store (Capacitor, planned) | `ipad` |
 
-The staging step, the desktop shell and its installers exist today. The release workflow and the iPad app come later.
+The staging step, the desktop shell, its installers and the desktop release workflow exist today. The iPad app comes later.
 
 ## What a staged build is
 
@@ -94,6 +94,60 @@ The icon `apps/desktop/build/icon.png` is a placeholder until the real icon exis
 4. Draw something. Download a GIF, then a C64 `.d64` (Download → C64, format D64).
 5. Quit, open the app again, and check that the drawing is back.
 6. Remove it afterwards, if you like: `sudo apt remove petscii-graphics-lab-desktop`
+
+## Build and publish with GitHub Actions
+
+The `apps` workflow (`.github/workflows/apps.yml`) builds the desktop app on GitHub's Linux, Windows and Mac machines, so no Mac or Windows computer is needed. It only runs when started by hand.
+
+### Start a run
+
+1. On GitHub, open **Actions → apps → Run workflow**.
+2. Pick the branch or tag to build.
+3. Leave **publish** off for a test build. Turn it on to sign the Mac build and push every build to itch.io.
+4. Download the finished builds from the run's **Artifacts** list: `desktop-linux`, `desktop-windows` and `desktop-mac`.
+
+A publishing run stops twice for approval at the `stores` environment: once before the Mac build (it needs the signing secrets) and once before the upload.
+
+A pull request that changes the workflow file also runs the three builds, unsigned and without uploading.
+
+### What each run checks
+
+| Job | Builds | Checks |
+| --- | --- | --- |
+| desktop (Linux) | `.deb`, `.AppImage` | Smoke tests from source and on the packaged app |
+| desktop (Windows) | `.zip`, setup `.exe` | Smoke tests on the packaged app |
+| desktop (Mac) | universal `.zip`, `.dmg` | Smoke tests on the packaged app; when signed, `spctl` reports it notarized |
+| push to itch.io | — | `butler status` lists the new builds |
+
+### itch.io channels
+
+| Channel | File | For |
+| --- | --- | --- |
+| `linux` | AppImage | The itch.io app |
+| `windows` | Windows zip | The itch.io app |
+| `mac` | Mac zip | The itch.io app |
+| `linux-deb` | `.deb` | Web-page buyers |
+| `windows-installer` | setup `.exe` | Web-page buyers |
+| `mac-dmg` | `.dmg` | Web-page buyers |
+
+### Settings to add before the first publishing run
+
+Add these in the repository's **Settings**.
+
+1. **Environments → New environment** named `stores`. Under **Deployment protection rules**, add yourself as a required reviewer.
+2. In the `stores` environment, add these secrets:
+
+   | Secret | What it is |
+   | --- | --- |
+   | `BUTLER_API_KEY` | The itch.io API key, from your itch.io account settings |
+   | `CSC_LINK` | The Developer ID Application certificate, as a base64 `.p12` |
+   | `CSC_KEY_PASSWORD` | That certificate's password |
+   | `ASC_KEY_ID`, `ASC_ISSUER_ID` | The App Store Connect API key's ID and issuer ID |
+   | `ASC_KEY_P8` | The API key's `.p8` file, base64 |
+
+3. **Secrets and variables → Actions → Variables → New repository variable** named `ITCH_PROJECT`, set to your itch.io account and project, for example `someone/petscii-graphics-lab`.
+
+Without the certificate or API key, a publishing run still finishes but warns that the Mac build is unsigned. The Windows build is unsigned until Azure Artifact Signing is set up. The release steps are in the [app release checklist](release-checklist-apps.md).
 
 ## Test the desktop app
 
