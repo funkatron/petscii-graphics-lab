@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSaver, clearExports, SAVE_RESULT, REVOKE_DELAY_MS, CHUNK_BYTES, CACHE_DIRECTORY} from '../platform/save-file.js';
+import {createSaver, clearExports, capacitorPlugins, SAVE_RESULT, REVOKE_DELAY_MS, CHUNK_BYTES, CACHE_DIRECTORY} from '../platform/save-file.js';
 
 // Only the boundaries are fake: the page (links), URL, the timer, fetch and the iPad plugins.
 function fakePage() {
@@ -115,4 +115,12 @@ test('clearing old exports happens only in the iPad app, and a missing folder is
   assert.equal(await clearExports({channel: 'ipad', plugins: missing}), true);
   const denied = {...fake.plugins, Filesystem: {rmdir: async () => {throw new Error('Permission denied')}}};
   await assert.rejects(clearExports({channel: 'ipad', plugins: denied}), /Permission denied/);
+});
+
+test('the iPad plugins come from Capacitor.Plugins, or from registerPlugin when a build does not list them', () => {
+  const listed = {Filesystem: {name: 'listed files'}, Share: {name: 'listed share'}};
+  assert.deepEqual(capacitorPlugins({Plugins: listed, registerPlugin: () => assert.fail('not needed')}), listed);
+  const registered = capacitorPlugins({Plugins: {}, registerPlugin: name => ({name: 'registered ' + name})});
+  assert.deepEqual(registered, {Filesystem: {name: 'registered Filesystem'}, Share: {name: 'registered Share'}});
+  assert.equal(capacitorPlugins(undefined), undefined);
 });

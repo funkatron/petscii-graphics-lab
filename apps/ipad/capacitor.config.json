@@ -1,0 +1,10 @@
+{
+  "appId": "com.funkatron.petsciigraphicslab",
+  "appName": "PETSCII Graphics Lab",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}
