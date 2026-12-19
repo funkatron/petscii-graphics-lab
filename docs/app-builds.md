@@ -123,6 +123,16 @@ The app runs on iPad only, from iPadOS 16.4.
 
 Every download goes through `platform/save-file.js`. In the iPad app it writes the file to the app's cache folder in 3 MB pieces, then opens the share sheet, where people choose **Save to Files** or **Save Image**. The website and the desktop app still save with an ordinary download.
 
+### The backup copy of the drawing
+
+iPadOS can clear the app's local storage when the iPad runs short of space. So in the iPad app, each autosave is also written to a file, `draft/petscii-graphics-project-v3.json` in the app's Library folder (`platform/draft-backup.js`).
+
+1. At startup, the editor reads local storage first.
+2. If local storage has no drawing, it reads the backup file instead.
+3. If the file cannot be written, the status line says so; the drawing in local storage is unchanged.
+
+Autosaves that arrive while one is being written are folded into one write of the newest drawing. The website and the desktop app do not write this file.
+
 ## Build and publish with GitHub Actions
 
 The `apps` workflow (`.github/workflows/apps.yml`) builds the desktop app on GitHub's Linux, Windows and Mac machines and the iPad app on a Mac machine, so no Mac or Windows computer is needed. It only runs when started by hand. Its **target** choice picks `desktop`, `ipad` or `all`.

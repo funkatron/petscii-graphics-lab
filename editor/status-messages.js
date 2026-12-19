@@ -105,6 +105,7 @@ export const STATUS_MESSAGES = Object.freeze({
   pngExported: routine(({width, height}) => `PNG exported: ${width} × ${height}`),
   pngExportFailed: problem(({reason}) => `PNG export failed: ${reason}`),
   saveFailed: problem(({reason}) => `Saving the file failed: ${reason}`),
+  draftBackupFailed: problem(({reason}) => `The backup copy of your drawing could not be saved: ${reason}`),
   videoRepeatsInvalid: problem('Video repetitions must be a whole number from 1 to 100'),
   animationDownloadRequested: routine(({button}) => `Download requested. Tap ${button} again if needed.`),
   animationExportReady: routine(({label, frames, width, height, loops, seconds, button}) =>
