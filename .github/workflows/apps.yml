@@ -139,10 +139,14 @@ jobs:
           result=$(spctl -a -vv "apps/desktop/dist/mac-universal/PETSCII Graphics Lab.app" 2>&1)
           echo "$result"
           case "$result" in *accepted*"Notarized Developer ID"*) ;; *) echo "::error::The Mac app is not signed and notarized."; exit 1 ;; esac
+      # The program inside the .app is named by its Info.plist, so read the name from there.
       - name: Desktop smoke tests on the packaged app
-        env:
-          PGL_DESKTOP_EXECUTABLE: ${{ github.workspace }}/apps/desktop/dist/mac-universal/PETSCII Graphics Lab.app/Contents/MacOS/PETSCII Graphics Lab
-        run: npm run test:desktop
+        run: |
+          app="$GITHUB_WORKSPACE/apps/desktop/dist/mac-universal/PETSCII Graphics Lab.app"
+          program=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          export PGL_DESKTOP_EXECUTABLE="$app/Contents/MacOS/$program"
+          echo "Testing $PGL_DESKTOP_EXECUTABLE"
+          npm run test:desktop
       - name: Remove the API key file
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
