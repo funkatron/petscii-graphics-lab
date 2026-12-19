@@ -136,14 +136,19 @@ jobs:
       - name: Check the signature and notarization
         if: env.MAC_SIGNED == 'true'
         run: |
-          result=$(spctl -a -vv "apps/desktop/dist/mac-universal/PETSCII Graphics Lab.app" 2>&1)
+          result=$(spctl -a -vv apps/desktop/dist/mac-universal/*.app 2>&1)
           echo "$result"
           case "$result" in *accepted*"Notarized Developer ID"*) ;; *) echo "::error::The Mac app is not signed and notarized."; exit 1 ;; esac
-      # The program inside the .app is named by its Info.plist, so read the name from there.
+      # Find the .app electron-builder made, and the program inside it named by its Info.plist.
       - name: Desktop smoke tests on the packaged app
         run: |
-          app="$GITHUB_WORKSPACE/apps/desktop/dist/mac-universal/PETSCII Graphics Lab.app"
-          program=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          shopt -s nullglob
+          apps=("$GITHUB_WORKSPACE"/apps/desktop/dist/mac-universal/*.app)
+          ls -la "$GITHUB_WORKSPACE/apps/desktop/dist/mac-universal"
+          [ ${#apps[@]} -eq 1 ] || { echo "::error::Expected one .app in dist/mac-universal, found ${#apps[@]}."; exit 1; }
+          app="${apps[0]}"
+          ls -la "$app/Contents" "$app/Contents/MacOS"
+          program=$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")
           export PGL_DESKTOP_EXECUTABLE="$app/Contents/MacOS/$program"
           echo "Testing $PGL_DESKTOP_EXECUTABLE"
           npm run test:desktop
