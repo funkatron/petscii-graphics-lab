@@ -8,7 +8,7 @@ PETSCII Graphics Lab is planned to ship as three builds of the same editor:
 | Desktop app | Mac, Windows and Linux (Electron) | `desktop` |
 | iPad app | The App Store (Capacitor) | `ipad` |
 
-The staging step, the desktop app with its installers and release workflow, and the iPad app's Xcode project exist today. Signing and uploading the iPad app to TestFlight come next.
+The staging step, the desktop app with its installers, the iPad app, and the release workflow that builds and uploads both exist today.
 
 ## What a staged build is
 
@@ -131,12 +131,12 @@ The `apps` workflow (`.github/workflows/apps.yml`) builds the desktop app on Git
 
 1. On GitHub, open **Actions → apps → Run workflow**.
 2. Pick the branch or tag to build.
-3. Leave **publish** off for a test build. Turn it on to sign the Mac build and push every build to itch.io.
+3. Leave **publish** off for a test build. Turn it on to sign the Mac build, push the desktop builds to itch.io, and upload the iPad build to TestFlight.
 4. Download the finished builds from the run's **Artifacts** list: `desktop-linux`, `desktop-windows` and `desktop-mac`.
 
-A publishing run stops twice for approval at the `stores` environment: once before the Mac build (it needs the signing secrets) and once before the upload.
+A publishing run stops for approval at the `stores` environment before each job that uses its secrets: the Mac build, the iPad build and the itch.io upload. Jobs that are waiting at the same time can be approved together.
 
-A pull request that changes the workflow file or `apps/ipad/` also runs every build, unsigned and without uploading. The iPad build is unsigned for now; signing and the TestFlight upload come next.
+A pull request that changes the workflow file or `apps/ipad/` also runs every build, unsigned and without uploading.
 
 ### What each run checks
 
@@ -145,7 +145,7 @@ A pull request that changes the workflow file or `apps/ipad/` also runs every bu
 | desktop (Linux) | `.deb`, `.AppImage` | Smoke tests from source and on the packaged app |
 | desktop (Windows) | `.zip`, setup `.exe` | Smoke tests on the packaged app |
 | desktop (Mac) | universal `.zip`, `.dmg` | Smoke tests on the packaged app; when signed, `spctl` reports it notarized |
-| iPad (unsigned build) | an Xcode archive | The built app is iPad-only, carries this version and iPadOS 16.4, and holds the privacy manifest and the iPad-stamped editor |
+| iPad | an Xcode archive; with **publish** on, signed and uploaded to App Store Connect | The built app is iPad-only, carries this version and iPadOS 16.4, and holds the privacy manifest and the iPad-stamped editor |
 | push to itch.io | — | `butler status` lists the new builds |
 
 ### itch.io channels
@@ -172,7 +172,8 @@ Add these in the repository's **Settings**.
    | `CSC_LINK` | The Developer ID Application certificate, as a base64 `.p12` |
    | `CSC_KEY_PASSWORD` | That certificate's password |
    | `ASC_KEY_ID`, `ASC_ISSUER_ID` | The App Store Connect API key's ID and issuer ID |
-   | `ASC_KEY_P8` | The API key's `.p8` file, base64 |
+   | `ASC_KEY_P8` | The API key's `.p8` file, base64. The key needs the Admin role |
+   | `APPLE_TEAM_ID` | Your 10-character Apple team ID |
 
 3. **Secrets and variables → Actions → Variables → New repository variable** named `ITCH_PROJECT`, set to your itch.io account and project, for example `someone/petscii-graphics-lab`.
 

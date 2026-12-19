@@ -1,5 +1,5 @@
-# Builds the desktop app for Linux, Windows and Mac and the iPad app, and pushes the desktop
-# builds to itch.io when asked. Started by hand only (Actions → apps → Run workflow). Nothing
+# Builds the desktop app for Linux, Windows and Mac and the iPad app. When asked, pushes the
+# desktop builds to itch.io and uploads the iPad build to App Store Connect (TestFlight). Started by hand only (Actions → apps → Run workflow). Nothing
 # reaches a store until Edward approves the run at the `stores` environment. See
 # docs/app-builds.md and docs/release-checklist-apps.md.
 #
@@ -16,7 +16,7 @@ on:
         options: [desktop, ipad, all]
         default: desktop
       publish:
-        description: Sign the Mac build and push every build to itch.io (needs approval)
+        description: Sign and upload — desktop to itch.io, iPad to TestFlight (needs approval)
         type: boolean
         default: false
   pull_request:
@@ -167,32 +167,53 @@ jobs:
             apps/desktop/dist/*.dmg
 
   ipad:
-    name: iPad (unsigned build)
+    name: iPad
     if: github.event_name == 'pull_request' || inputs.target != 'desktop'
     runs-on: macos-26
     timeout-minutes: 45
+    # Signing and uploading need the App Store Connect key kept in the `stores` environment, so a
+    # publishing run waits here for approval. Other runs build unsigned and need no approval.
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.publish == true && 'stores' || '' }}
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # Signing and the TestFlight upload are added in the next step of the packaging plan.
-      - name: Stop a publishing run
+      - name: Check the settings and write the API key
         if: env.PUBLISH == 'true'
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          echo "::error::Uploading the iPad app is not set up yet. Run with publish off, or with target desktop."
-          exit 1
+          missing=0
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+            [ -n "${!name}" ] || { echo "::error::Add the $name secret to the stores environment."; missing=1; }
+          done
+          [ $missing = 0 ] || exit 1
+          echo "$ASC_KEY_P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
       - run: npm ci --prefix apps/ipad
       - name: Stage the editor and copy it into the Xcode project
         run: npm run sync --prefix apps/ipad
       - run: xcodebuild -version
-      - name: Build the app without signing
+      # Publishing runs sign automatically with the API key; other runs build without signing.
+      # The build number is this workflow's run number, so every upload has a higher one.
+      - name: Build the app
         run: |
           version=$(node -p "require('./package.json').version")
+          if [ "$PUBLISH" = true ]; then
+            signing=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8"
+              -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+              DEVELOPMENT_TEAM="$APPLE_TEAM_ID")
+          else
+            signing=(CODE_SIGNING_ALLOWED=NO)
+          fi
           xcodebuild -project apps/ipad/ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/PGL.xcarchive" \
             MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            CODE_SIGNING_ALLOWED=NO archive
+            "${signing[@]}" archive
       # Check the built app, not the project: iPad only, this version, and the editor inside it.
       - name: Check the built app
         run: |
@@ -206,6 +227,20 @@ jobs:
           test -f "$app/PrivacyInfo.xcprivacy"
           test -f "$app/public/index.html"
           grep -q '"channel":"ipad"' "$app/public/build-info.js"
+      # Export signs the app for the App Store and uploads it; it then appears in TestFlight.
+      - name: Upload to App Store Connect
+        if: env.PUBLISH == 'true'
+        run: |
+          cp apps/ipad/ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/PGL.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Uploaded build $GITHUB_RUN_NUMBER. It appears in TestFlight once Apple has processed it."
+      - name: Remove the API key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
 
   desktop-publish:
     name: push to itch.io
