@@ -3,8 +3,6 @@
 # The appId cannot change after release.
 appId: com.funkatron.petsciigraphicslab
 productName: PETSCII Graphics Lab
-# The command and program file name on Linux and Windows.
-executableName: petscii-graphics-lab
 copyright: Copyright © Ed Finkler
 directories:
   output: dist
@@ -34,12 +32,16 @@ mac:
   category: public.app-category.graphics-design
   hardenedRuntime: true
 win:
+  # The program file name. Set per system: at the top level it would also rename the Mac app.
+  executableName: petscii-graphics-lab
   target:
     - target: zip
       arch: x64
     - target: nsis
       arch: x64
 linux:
+  # The command people type and the program file name.
+  executableName: petscii-graphics-lab
   target:
     - deb
     - AppImage
