@@ -1,26 +1,26 @@
-# Builds the desktop app for Linux, Windows and Mac, and pushes the builds to itch.io when asked.
-# Started by hand only (Actions → apps → Run workflow). Nothing reaches a store until Edward
-# approves the run at the `stores` environment. See docs/app-builds.md and
-# docs/release-checklist-apps.md.
+# Builds the desktop app for Linux, Windows and Mac and the iPad app, and pushes the desktop
+# builds to itch.io when asked. Started by hand only (Actions → apps → Run workflow). Nothing
+# reaches a store until Edward approves the run at the `stores` environment. See
+# docs/app-builds.md and docs/release-checklist-apps.md.
 #
-# A pull request that changes this file also runs the three build jobs, unsigned and with no
-# upload, so the workflow is checked before it merges.
+# A pull request that changes this file or the iPad app also runs every build job, unsigned and
+# with no upload, so both are checked before they merge.
 name: apps
 
 on:
   workflow_dispatch:
     inputs:
       target:
-        description: Which apps to build (the iPad build arrives with the iPad app)
+        description: Which apps to build
         type: choice
-        options: [desktop]
+        options: [desktop, ipad, all]
         default: desktop
       publish:
         description: Sign the Mac build and push every build to itch.io (needs approval)
         type: boolean
         default: false
   pull_request:
-    paths: ['.github/workflows/apps.yml']
+    paths: ['.github/workflows/apps.yml', 'apps/ipad/**']
 
 permissions:
   contents: read
@@ -36,6 +36,7 @@ env:
 jobs:
   desktop-linux:
     name: desktop (Linux)
+    if: github.event_name == 'pull_request' || inputs.target != 'ipad'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -66,6 +67,7 @@ jobs:
 
   desktop-windows:
     name: desktop (Windows)
+    if: github.event_name == 'pull_request' || inputs.target != 'ipad'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -96,6 +98,7 @@ jobs:
 
   desktop-mac:
     name: desktop (Mac)
+    if: github.event_name == 'pull_request' || inputs.target != 'ipad'
     runs-on: macos-26
     timeout-minutes: 45
     # Signing needs the secrets kept in the `stores` environment, so a publishing run waits here
@@ -162,6 +165,47 @@ jobs:
           path: |
             apps/desktop/dist/*.zip
             apps/desktop/dist/*.dmg
+
+  ipad:
+    name: iPad (unsigned build)
+    if: github.event_name == 'pull_request' || inputs.target != 'desktop'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Signing and the TestFlight upload are added in the next step of the packaging plan.
+      - name: Stop a publishing run
+        if: env.PUBLISH == 'true'
+        run: |
+          echo "::error::Uploading the iPad app is not set up yet. Run with publish off, or with target desktop."
+          exit 1
+      - run: npm ci --prefix apps/ipad
+      - name: Stage the editor and copy it into the Xcode project
+        run: npm run sync --prefix apps/ipad
+      - run: xcodebuild -version
+      - name: Build the app without signing
+        run: |
+          version=$(node -p "require('./package.json').version")
+          xcodebuild -project apps/ipad/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/PGL.xcarchive" \
+            MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO archive
+      # Check the built app, not the project: iPad only, this version, and the editor inside it.
+      - name: Check the built app
+        run: |
+          version=$(node -p "require('./package.json').version")
+          app="$RUNNER_TEMP/PGL.xcarchive/Products/Applications/App.app"
+          plutil -p "$app/Info.plist" | grep -E 'CFBundleDisplayName|CFBundleShortVersionString|UIDeviceFamily|MinimumOSVersion' -A2
+          [ "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "$version" ]
+          [ "$(plutil -extract UIDeviceFamily.0 raw "$app/Info.plist")" = 2 ]
+          [ "$(plutil -extract UIDeviceFamily raw "$app/Info.plist")" = 1 ]
+          [ "$(plutil -extract MinimumOSVersion raw "$app/Info.plist")" = 16.4 ]
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test -f "$app/public/index.html"
+          grep -q '"channel":"ipad"' "$app/public/build-info.js"
 
   desktop-publish:
     name: push to itch.io

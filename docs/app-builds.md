@@ -6,9 +6,9 @@ PETSCII Graphics Lab is planned to ship as three builds of the same editor:
 | --- | --- | --- |
 | Website | GitHub Pages, as today | `web` |
 | Desktop app | Mac, Windows and Linux (Electron) | `desktop` |
-| iPad app | The App Store (Capacitor, planned) | `ipad` |
+| iPad app | The App Store (Capacitor) | `ipad` |
 
-The staging step, the desktop shell, its installers and the desktop release workflow exist today. The iPad app comes later.
+The staging step, the desktop app with its installers and release workflow, and the iPad app's Xcode project exist today. Signing and uploading the iPad app to TestFlight come next.
 
 ## What a staged build is
 
@@ -95,9 +95,37 @@ The icon `apps/desktop/build/icon.png` is a placeholder until the real icon exis
 5. Quit, open the app again, and check that the drawing is back.
 6. Remove it afterwards, if you like: `sudo apt remove petscii-graphics-lab-desktop`
 
+## The iPad app
+
+The iPad app is `apps/ipad/`: a Capacitor 8 shell around the staged editor. Its Xcode project, `apps/ipad/ios/`, is committed. Building it needs a Mac, so GitHub's Mac runners build it in the `apps` workflow, and no Mac of your own is needed.
+
+### What is in the folder
+
+| Path | What it is |
+| --- | --- |
+| `package.json` | Capacitor versions and the `sync` script |
+| `capacitor.config.json` | App identifier, name, and web view settings |
+| `ios/App/App/Info.plist` | Home Screen name (**PETSCII Lab**), orientations, camera and photo descriptions |
+| `ios/App/App/PrivacyInfo.xcprivacy` | Privacy manifest: no tracking, nothing collected |
+| `ios/App/App/Assets.xcassets` | Placeholder icon and a plain splash screen |
+| `ExportOptions.plist` | How the archive is exported to App Store Connect |
+
+The app runs on iPad only, from iPadOS 16.4.
+
+### Update the editor inside it
+
+1. `npm ci --prefix apps/ipad`
+2. `npm run sync --prefix apps/ipad`
+
+`sync` stages the editor into `apps/ipad/www/` (not committed) and copies it into the Xcode project. `npx cap add ios` works on Linux too, if the `ios/` folder ever has to be made again.
+
+### How saving works in the app
+
+Every download goes through `platform/save-file.js`. In the iPad app it writes the file to the app's cache folder in 3 MB pieces, then opens the share sheet, where people choose **Save to Files** or **Save Image**. The website and the desktop app still save with an ordinary download.
+
 ## Build and publish with GitHub Actions
 
-The `apps` workflow (`.github/workflows/apps.yml`) builds the desktop app on GitHub's Linux, Windows and Mac machines, so no Mac or Windows computer is needed. It only runs when started by hand.
+The `apps` workflow (`.github/workflows/apps.yml`) builds the desktop app on GitHub's Linux, Windows and Mac machines and the iPad app on a Mac machine, so no Mac or Windows computer is needed. It only runs when started by hand. Its **target** choice picks `desktop`, `ipad` or `all`.
 
 ### Start a run
 
@@ -108,7 +136,7 @@ The `apps` workflow (`.github/workflows/apps.yml`) builds the desktop app on Git
 
 A publishing run stops twice for approval at the `stores` environment: once before the Mac build (it needs the signing secrets) and once before the upload.
 
-A pull request that changes the workflow file also runs the three builds, unsigned and without uploading.
+A pull request that changes the workflow file or `apps/ipad/` also runs every build, unsigned and without uploading. The iPad build is unsigned for now; signing and the TestFlight upload come next.
 
 ### What each run checks
 
@@ -117,6 +145,7 @@ A pull request that changes the workflow file also runs the three builds, unsign
 | desktop (Linux) | `.deb`, `.AppImage` | Smoke tests from source and on the packaged app |
 | desktop (Windows) | `.zip`, setup `.exe` | Smoke tests on the packaged app |
 | desktop (Mac) | universal `.zip`, `.dmg` | Smoke tests on the packaged app; when signed, `spctl` reports it notarized |
+| iPad (unsigned build) | an Xcode archive | The built app is iPad-only, carries this version and iPadOS 16.4, and holds the privacy manifest and the iPad-stamped editor |
 | push to itch.io | — | `butler status` lists the new builds |
 
 ### itch.io channels

@@ -26,6 +26,16 @@ function base64(bytes) {
   return btoa(binary);
 }
 
+/**
+ * The two native plugins the iPad app saves with. The app shell puts them on
+ * Capacitor.Plugins; registerPlugin reaches them if a build does not.
+ */
+export function capacitorPlugins(capacitor = globalThis.Capacitor) {
+  if (!capacitor) return undefined;
+  const plugin = name => capacitor.Plugins?.[name] ?? capacitor.registerPlugin?.(name);
+  return {Filesystem: plugin('Filesystem'), Share: plugin('Share')};
+}
+
 function filePlugins(plugins) {
   if (!plugins?.Filesystem || !plugins?.Share) throw new Error('The app cannot reach its file and share features');
   return plugins;
@@ -81,11 +91,11 @@ export function createSaver({channel, doc, plugins, urls = globalThis.URL, sched
 
 /** Saves with this build's channel, the page's document and, in the iPad app, its plugins. */
 export function saveFile(request) {
-  return createSaver({channel: BUILD_INFO.channel, doc: document, plugins: globalThis.Capacitor?.Plugins})(request);
+  return createSaver({channel: BUILD_INFO.channel, doc: document, plugins: capacitorPlugins()})(request);
 }
 
 /** On the iPad, removes files left in the cache by earlier share sheets. Elsewhere does nothing. */
-export async function clearExports({channel = BUILD_INFO.channel, plugins = globalThis.Capacitor?.Plugins} = {}) {
+export async function clearExports({channel = BUILD_INFO.channel, plugins = capacitorPlugins()} = {}) {
   if (channel !== IPAD_CHANNEL) return false;
   try {
     await filePlugins(plugins).Filesystem.rmdir({path: EXPORTS_FOLDER, directory: CACHE_DIRECTORY, recursive: true});

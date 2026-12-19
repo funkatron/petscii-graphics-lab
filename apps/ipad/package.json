@@ -1,0 +1,21 @@
+{
+  "name": "petscii-graphics-lab-ipad",
+  "private": true,
+  "version": "0.52.20",
+  "description": "PETSCII Graphics Lab as an iPad app (Capacitor). See docs/app-builds.md.",
+  "license": "BSD-3-Clause",
+  "author": "Ed Finkler",
+  "scripts": {
+    "stage": "node ../../scripts/stage-app.mjs --out apps/ipad/www --channel ipad",
+    "sync": "npm run stage && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/ios": "8.7.1",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
+  }
+}

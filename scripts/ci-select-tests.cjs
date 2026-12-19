@@ -63,13 +63,14 @@ function mcpNeeded(files, {full=false}={}) {
     || file === '.github/workflows/ci.yml');
 }
 // The desktop shell (apps/desktop) has its own Electron smoke job (npm run test:desktop).
-// It runs when the shell, the staging it bundles, or the shared test helpers change.
+// It runs when the shell, the staging it bundles, the save function or the shared test helpers change.
 const DESKTOP_DIR = 'apps/desktop/';
 function desktopNeeded(files, {full=false}={}) {
   if (full) return true;
   return files.some(file =>
     (file.startsWith(DESKTOP_DIR) && !file.endsWith('.md'))
     || /^scripts\/(stage-app|build-info-file)\.mjs$/.test(file)
+    || file.startsWith('platform/')
     || /^(package(-lock)?\.json|tests\/helpers\.cjs|\.github\/workflows\/ci\.yml)$/.test(file));
 }
 function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
@@ -158,6 +159,12 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   }
   // The staged copy an app shell bundles (scripts/stage-app.mjs) and the stamp it writes.
   if (changed(/^(scripts\/(stage-app|build-info-file)\.mjs|build-stamp\.js)$/)) {
+    set.add('tests/staged-app.spec.cjs');
+  }
+  // Every download and Save a copy go through platform/save-file.js (and export-progress).
+  if (changed(/^(platform\/|editor\/export-progress\.js$)/)) {
+    set.add('tests/download-actions.spec.cjs');
+    set.add('tests/project-save.spec.cjs');
     set.add('tests/staged-app.spec.cjs');
   }
   if (changed(/^editor\/help-popovers\.js$/)) {

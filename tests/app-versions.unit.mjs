@@ -11,4 +11,6 @@ test('the editor and every app shell carry the same version', () => {
   assert.equal(versionOf('../package-lock.json'), root);
   assert.equal(versionOf('../apps/desktop/package.json'), root);
   assert.equal(versionOf('../apps/desktop/package-lock.json'), root);
+  assert.equal(versionOf('../apps/ipad/package.json'), root);
+  assert.equal(versionOf('../apps/ipad/package-lock.json'), root);
 });
