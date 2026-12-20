@@ -103,6 +103,13 @@ async function ui(page,selector,method='click',...args){
    for(let i=0;i<Math.abs(delta);i++)await button.click();
    return [value];
   }
+  // Screen look: Show a screen look turns it on or off; a look can be chosen only while it is on.
+  if(selector==='#screenLook'){
+   const on=page.locator('#screenLookOn');
+   if((value==='none')===await on.isChecked())await on.click();
+   if(value!=='none'&&await page.locator(selector).inputValue()!==value)await choice.click();
+   await returnFromCommands(page,selector);return [value];
+  }
   // Backdrop has one key per ramp and a Still key; turning it on presses the current ramp's key.
   if(selector==='#backdropEffect'&&value!=='none'){
    const ramp=await page.locator('#fieldRamp').inputValue();

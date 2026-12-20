@@ -602,14 +602,19 @@ The larger canvas has millions of backing pixels on a high-density screen, so `p
 | --- | --- |
 | `filterCommands(commands, query)` | Pure. Every word of the query must appear in a row's label or `data-keywords`, case-insensitive; original order. |
 | `isCommandShortcut(event)` | ⌘K / Ctrl+K with no other modifier. |
-| `initCommandSheet({$, onOpen})` | Open (`open({focusFilter, form, focus})`), close, inline forms (`[data-form]`), filter, backdrop tap, ⌘K. |
-| `addChoices(select, container, keywords)` | Shows a hidden `<select>` as choice rows (`#<select>-choice-<value>`, `aria-pressed`, “On”). A tap sets the value and dispatches `change`. |
+| `initCommandSheet({$, onOpen, focusFilterOnOpen})` | Open (`open({focusFilter, form, focus})`), close, inline forms (`[data-form]`), filter, backdrop tap, ⌘K. An open with no `form` or `focus` puts focus in `#commandFilter` when `focusFilterOnOpen()` is true. |
+| `addChoices(select, container, keywords, {optionDisabled})` | Shows a hidden `<select>` as choice rows (`#<select>-choice-<value>`, `aria-pressed`, “On”). A tap sets the value and dispatches `change`. `optionDisabled(value)`, read on every sync, disables a row that cannot be taken yet. |
+| `addCommandIcons(root)` (`editor/command-icons.js`) | Puts an 18 px stroke icon (`svg.command-icon`, `aria-hidden`) first in every `[data-command]` row. `COMMAND_ICONS` is keyed by the row id, the `data-choice-for` select id, or a toggle's checkbox id. A new row needs an entry. |
 
 Rules:
 
 - An element with `data-closes` closes the sheet in the capture phase, before its own handler, so a handler may open another dialog or reopen the sheet (an invalid project name reopens it at Rename). The `close` listener resets the filter only if the sheet is still closed.
 - Choices and toggles keep the sheet open. `data-unavailable` (with `hidden`) keeps a row or group out of view and out of the filter: `#saveProject` or `#shareProject`, and `#displayPaletteField` on TED and VDC.
-- `syncCommandValues()` (the `onOpen` hook) refreshes the Rename and Canvas size values and the Replace-ink defaults.
+- `syncCommandValues()` (the `onOpen` hook) refreshes the Rename and Canvas size values, the Replace-ink defaults and the Screen look switch.
+- **Look (20 December 2026, from the welcome-sheet mock):** a chosen choice row (`.command-choice[aria-pressed=true]`) uses `--bg-selected` (each theme sets one) with a 3 px inset `--accent` bar at the start edge, a 600-weight label and “On” in `--accent-text`; `button[aria-pressed=true]`'s solid accent excludes `.command-choice`. Group headings (`.command-group h4`) are 14 px / 700 in `--text` with a rule above. Rows with an icon grow to two lines instead of cutting a label. In the sheet, `.help-trigger` is a 30 px circle with a 15 px bold mark and a 44 px hit area.
+- **Start typing to search** (`#commandSearchFocus`) is the device preference `commandSearchFocus` in `petscii-workspace-prefs` (missing means on).
+- **Screen look switch:** `#screenLookOn` (Show a screen look) is checked when `#screenLook` is not `none`. Checking it restores the last look chosen this session (`lastScreenLook`, Monitor at first); clearing it sets `none`. Both dispatch `change`, so the project's `screen` field and autosave follow. The `none` row is `hidden` and `data-unavailable`; the other looks are disabled while the look is off.
+- **Recolor swatch:** `#recolorInkSwatch` inside `#recolorDrawing` shows the brush ink (`updateColorUI`), and the row's `title` names it ("Brush ink: Red"). `syncCanvasScopeLabels()` writes the row's `.command-label`, not the whole button.
 - Download rows carry `data-download="tab:format"`; their click opens `#downloadDialog`, selects the tab and sets `#stillFormat`, `#animationFormat` or `#c64Format`. Closing the Download dialog returns focus to `#commandsButton`.
 - Replace glyph borrows the glyph tray: `pickReplaceGlyph()` closes the sheet; `chooseGlyph()`, or closing the tray, reopens it at `#replaceGlyphForm`.
 - **Tap endpoints** is a saved setting (`tapEndpoints`) read by `stageHint.effectiveTapPoints(tool, preference, current)`: on for Line, Rect and Select when set; the keyboard and Move/Duplicate still turn taps on for themselves.

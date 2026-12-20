@@ -138,7 +138,7 @@ test('workspace prefs round-trip cellAspect with square default', () => {
     assert.equal(readWorkspacePrefs().cellAspect, CELL_ASPECT.SQUARE);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true});
     // Brush keys default to on when they were never saved.
-    assert.deepEqual(readWorkspacePrefs(), {machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true, brushGlyph: true, brushInk: true, rectFilled: false, leftHanded: false, motionPinned: false, tapEndpoints: false, interfaceTheme: 'machine'});
+    assert.deepEqual(readWorkspacePrefs(), {machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true, brushGlyph: true, brushInk: true, rectFilled: false, leftHanded: false, motionPinned: false, tapEndpoints: false, interfaceTheme: 'machine', commandSearchFocus: true});
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, brushGlyph: false, brushInk: true});
     assert.equal(readWorkspacePrefs().brushGlyph, false);
     assert.equal(readWorkspacePrefs().brushInk, true);
@@ -153,6 +153,11 @@ test('workspace prefs round-trip cellAspect with square default', () => {
     assert.equal(readWorkspacePrefs().motionPinned, true);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, motionPinned: 'yes'});
     assert.equal(readWorkspacePrefs().motionPinned, false);
+    // Start typing to search defaults to on; only an explicit false is kept.
+    writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, commandSearchFocus: false});
+    assert.equal(readWorkspacePrefs().commandSearchFocus, false);
+    writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, commandSearchFocus: 'no'});
+    assert.equal(readWorkspacePrefs().commandSearchFocus, true);
     // Commands → Settings: Tap endpoints and Interface theme (redesign phase 5).
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, tapEndpoints: true, interfaceTheme: 'dark'});
     assert.equal(readWorkspacePrefs().tapEndpoints, true);

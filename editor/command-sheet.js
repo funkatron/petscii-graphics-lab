@@ -64,8 +64,11 @@ export function commandsFromSheet(root) {
  * @param {HTMLSelectElement} select
  * @param {HTMLElement} container  Receives one row per option.
  * @param {string} groupLabel      Added to each row's keywords, so "machine" finds every machine.
+ * @param {object} [options]
+ * @param {(value: string) => boolean} [options.optionDisabled]  True for a choice that cannot be
+ *   taken right now (Screen look's looks while the look is off). Read on every sync.
  */
-export function initChoiceRows(select, container, groupLabel) {
+export function initChoiceRows(select, container, groupLabel, { optionDisabled = () => false } = {}) {
   const rows = [...select.options].map((option) => {
     const row = document.createElement('button');
     row.type = 'button';
@@ -89,7 +92,7 @@ export function initChoiceRows(select, container, groupLabel) {
   function sync() {
     for (const row of rows) row.setAttribute('aria-pressed', String(row.dataset.value === select.value));
     const disabled = select.disabled || !!select.closest('fieldset:disabled');
-    for (const row of rows) row.disabled = disabled;
+    for (const row of rows) row.disabled = disabled || optionDisabled(row.dataset.value);
   }
   // Code that sets select.value directly (machine changes, project loads) calls refresh().
   select.addEventListener('change', sync);
@@ -106,8 +109,10 @@ export function initChoiceRows(select, container, groupLabel) {
  * @param {(id: string) => HTMLElement} deps.$
  * @param {() => void} [deps.onOpen]   Refresh values and labels before the sheet shows.
  * @param {() => void} [deps.onClose]
+ * @param {() => boolean} [deps.focusFilterOnOpen]  True when an ordinary open should put the
+ *   cursor in Find a command (the Start typing to search preference).
  */
-export function initCommandSheet({ $, onOpen = () => {}, onClose = () => {} }) {
+export function initCommandSheet({ $, onOpen = () => {}, onClose = () => {}, focusFilterOnOpen = () => false }) {
   const sheet = $('commandSheet');
   const filter = $('commandFilter');
   const empty = $('commandFilterEmpty');
@@ -141,8 +146,9 @@ export function initCommandSheet({ $, onOpen = () => {}, onClose = () => {} }) {
     for (const group of choiceGroups) group.sync();
     if (!sheet.open) sheet.showModal();
     openForm(form, !!form);
-    if (focusFilter) filter.focus();
-    else if (focus) $(focus).focus({ preventScroll: true });
+    // An open for a form or a named control keeps that focus; any other open may start in search.
+    if (focus) $(focus).focus({ preventScroll: true });
+    else if (focusFilter || (!form && focusFilterOnOpen())) filter.focus({ preventScroll: true });
   }
 
   function close() {
@@ -193,8 +199,8 @@ export function initCommandSheet({ $, onOpen = () => {}, onClose = () => {} }) {
     openForm,
     isOpen: () => sheet.open,
     /** Show a select as choice rows inside the sheet. */
-    addChoices(select, container, groupLabel) {
-      const group = initChoiceRows(select, container, groupLabel);
+    addChoices(select, container, groupLabel, options) {
+      const group = initChoiceRows(select, container, groupLabel, options);
       choiceGroups.push(group);
       return group;
     },

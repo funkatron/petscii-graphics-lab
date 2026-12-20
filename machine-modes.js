@@ -309,7 +309,9 @@ export function readWorkspacePrefs() {
     // Tap endpoints (Commands → Settings) applies to Line, Rect and Select.
     const tapEndpoints = saved?.tapEndpoints === true;
     const interfaceTheme = isInterfaceThemeId(saved?.interfaceTheme) ? saved.interfaceTheme : 'machine';
-    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme};
+    // Start typing to search (Commands sheet) defaults to on; only an explicit false is kept.
+    const commandSearchFocus = saved?.commandSearchFocus !== false;
+    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus};
   } catch {
     return {
       machine: MACHINE.C64,
@@ -324,6 +326,7 @@ export function readWorkspacePrefs() {
       motionPinned: false,
       tapEndpoints: false,
       interfaceTheme: 'machine',
+      commandSearchFocus: true,
     };
   }
 }
@@ -337,7 +340,7 @@ export function isInterfaceThemeId(id) {
   return INTERFACE_THEMES.includes(id);
 }
 
-export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme}) {
+export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus}) {
   try {
     localStorage.setItem(
       WORKSPACE_PREFS_KEY,
@@ -354,6 +357,7 @@ export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, c
         motionPinned: motionPinned === true,
         tapEndpoints: tapEndpoints === true,
         interfaceTheme: isInterfaceThemeId(interfaceTheme) ? interfaceTheme : 'machine',
+        commandSearchFocus: commandSearchFocus !== false,
       }),
     );
   } catch {

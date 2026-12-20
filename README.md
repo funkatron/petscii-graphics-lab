@@ -52,9 +52,12 @@ Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every o
 | **Settings and help** | **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Help topics**, **About** |
 
 - A command runs when you tap it, and the sheet closes so you see the result.
-- A choice (a machine, a palette, a screen look, a theme) applies at once and shows **On**. The sheet stays open.
+- A choice (a machine, a palette, a screen look, a theme) applies at once. The chosen row turns pale orange with a bar at its start and shows **On**. The sheet stays open.
+- Every command has a small picture in front of its words. **Recolor picture with brush ink** also shows the current brush ink.
 - **Canvas size**, **Replace one ink**, **Replace glyph** and **Rename** open a small form under their row.
-- Type in **Find a command** to narrow the list; **Enter** runs the first match.
+- The sheet opens with the cursor in **Find a command**, so you can type at once. Type to narrow the list; **Enter** runs the first match.
+- To stop the cursor going there (on iPad it also brings up the keyboard), clear **Start typing to search** beside the field. This device remembers the choice. **⌘K** / **Ctrl+K** still starts in search.
+- **Screen look** starts off. Check **Show a screen look** to turn it on, then choose **Monitor**, **Television**, **Green** or **Amber**; the looks stay dimmed until it is on. A screen look makes drawing slower. PNG, GIF, video and frames show it; SVG, programs and disks stay clean.
 - Tap **Back to drawing**, press **Esc**, or tap outside the sheet to close it.
 
 ### Project panel
