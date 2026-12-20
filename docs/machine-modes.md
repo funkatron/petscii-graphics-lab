@@ -33,12 +33,13 @@ Exploratory MCP chrome demos live under `agents/petscii-preview/` and are **not*
 
 - **C64 / C128:** cell inks and shared background are integers `0–15`.
 - **Plus/4:** cell inks and shared background are TED indices `0–120` (black + chroma 1–15 × luma 0–7), using `plus4-colors.js` (RGB from measured TED parameters; see the maintainer reference, *TED palette*).
-- VIC **Display palette** (Pepto, Colodore, VICE, RGB) remaps RGB for the same `0–15` indices. It does not rewrite cells.
+- VIC **Display palette** (Pepto, Colodore, VICE, RGB, Black and white) remaps RGB for the same `0–15` indices. It does not rewrite cells.
+- **Black and white** (`mono`, added 20 December 2026) simulates a black-and-white monitor or TV: each ink is the grey of its Pepto brightness, so inks that share a VIC-II luminance level look the same. The VIC-II colors were chosen to read well on a black-and-white TV: every ink has a luminance as well as a hue, with nine levels on later chips (five on the earliest), so most inks stay apart in grey. Native PRG/D64 output is unchanged; the machine still gets the color index.
 - In Plus/4 mode the VIC display-palette control is hidden or disabled; drawing and still/animation RGB use the TED table.
 
 ### Persistence
 
-- Optional v3 project fields: `machine` (`c64` | `c128` | `c128-80` | `plus4`) and `palette` (`pepto` | `colodore` | `vice` | `rgb`).
+- Optional v3 project fields: `machine` (`c64` | `c128` | `c128-80` | `plus4`) and `palette` (`pepto` | `colodore` | `vice` | `rgb` | `mono`).
 - **When present**, project `machine` / `palette` are authoritative on open (with existing VIC↔TED↔VDC remap / confirm / Undo rules).
 - **When `machine` is missing**, keep the **current** workspace machine (do not force `c64`). Same for a missing `palette`: keep the current display palette.
 - **New Project** keeps the current machine and writes `machine` / `palette` into the new project JSON.
@@ -78,7 +79,7 @@ Exploratory MCP chrome demos live under `agents/petscii-preview/` and are **not*
 | Control | Choices |
 | --- | --- |
 | Machine | Commodore 64 · Commodore 128 (40-col) · Commodore Plus/4 |
-| Display palette | Pepto PAL · Colodore · VICE · RGB (VIC machines only) |
+| Display palette | Pepto PAL · Colodore · VICE · RGB · Black and white (VIC machines only) |
 
 Summary examples: `C64 · Pepto`, `Plus/4 · TED`.
 

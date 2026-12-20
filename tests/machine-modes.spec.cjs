@@ -1,4 +1,4 @@
-const {DEFAULT_CANVAS,importPastedGrid,TEXT_GRID_EVENTS,test,expect,ui,loadProject,download,project:baseProject}=require('./helpers.cjs');
+const {DEFAULT_CANVAS,importPastedGrid,TEXT_GRID_EVENTS,test,expect,ui,loadProject,download,openCommands,expectStatus,project:baseProject}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 const AdmZip=require('adm-zip');
 
@@ -95,6 +95,24 @@ test('display palette remaps PNG RGB without changing cell indices',async({page}
  const at=(x,y)=>[...png.data.subarray((y*png.width+x)*4,(y*png.width+x)*4+3)];
  // RGB light blue is #8080ff — not Pepto #6c5eb5
  expect(at(4,4)).toEqual([128,128,255]);
+});
+
+test('Black and white palette shows grey PNG pixels, keeps cell inks, and reopens',async({page})=>{
+ await loadProject(page,fixture());
+ await ui(page,'#workspacePalette','selectOption','Black and white');
+ // The status names the palette as the menu does, not by its id.
+ await expectStatus(page,'displayPalette',{palette:'Black and white'});
+ const saved=JSON.parse(await download(page,'#saveProject'));
+ expect(saved.palette).toBe('mono');
+ expect(saved.cellColors).toEqual([14,6]);
+ const png=PNG.sync.read(await download(page,'#png'));
+ const at=(x,y)=>[...png.data.subarray((y*png.width+x)*4,(y*png.width+x)*4+3)];
+ // Light blue sits at Pepto brightness 108 on a black-and-white screen.
+ expect(at(4,4)).toEqual([108,108,108]);
+ await ui(page,'#workspacePalette','selectOption','pepto');
+ await loadProject(page,saved);
+ await openCommands(page);
+ await expect(page.getByRole('button',{name:'Black and white',pressed:true})).toBeVisible();
 });
 
 test('undo restores VIC indices after leaving Plus/4',async({page})=>{

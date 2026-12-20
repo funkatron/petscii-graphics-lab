@@ -1,4 +1,4 @@
-const {test,expect,ui,loadProject,project,download}=require('./helpers.cjs');
+const {test,expect,ui,loadProject,project,download,chooseInk,readProjectAutosave,openCommands,closeCommands}=require('./helpers.cjs');
 // Redesign phase 5: one Commands sheet holds every occasional command, in words.
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 
@@ -130,4 +130,94 @@ test('Help topics lists every help topic in words',async({page})=>{
  await expect(page.locator('#contextHelpBody')).toContainText('Each cell keeps its own ink');
  await page.locator('#closeHelp').click();
  await expect(topics.filter({hasText:'Colors'})).toBeFocused();
+});
+
+// Commands sheet from the welcome-sheet mock (20 December 2026).
+const findCommand=page=>page.getByRole('searchbox',{name:'Find a command'});
+const searchFocusPref=page=>page.getByRole('checkbox',{name:'Start typing to search'});
+
+test('the sheet opens ready to search, and Start typing to search can turn that off for this device',async({page})=>{
+ await openCommands(page);
+ // Unchosen, the default follows the pointer: on with a mouse or trackpad, off on a touch screen.
+ const touch=await page.evaluate(()=>matchMedia('(pointer: coarse)').matches);
+ await expect(searchFocusPref(page)).toBeChecked({checked:!touch});
+ if(touch){await searchFocusPref(page).check();await closeCommands(page);await openCommands(page);}
+ await expect(findCommand(page)).toBeFocused();
+ await page.keyboard.type('svg');
+ await expect(page.locator('#downloadSvg')).toBeVisible();
+ await expect(page.locator('#downloadPng')).toBeHidden();
+ await searchFocusPref(page).uncheck();
+ await closeCommands(page);
+ await openCommands(page);
+ await expect(findCommand(page)).not.toBeFocused();
+ // The choice is a device preference, so it survives a reload.
+ await page.reload();await page.locator('.app[data-ready=true]').waitFor();
+ await openCommands(page);
+ await expect(searchFocusPref(page)).not.toBeChecked();
+ await expect(findCommand(page)).not.toBeFocused();
+ // ⌘K / Ctrl+K always starts in search.
+ await closeCommands(page);
+ await page.keyboard.press('ControlOrMeta+k');
+ await expect(findCommand(page)).toBeFocused();
+});
+
+test('the shortcut that opens the sheet shows beside Find a command',async({page})=>{
+ await openCommands(page);
+ const hint=page.locator('#commandShortcutHint');
+ await expect(hint).toBeVisible();
+ const label=(await hint.textContent()).trim();
+ expect(['⌘K','Ctrl+K']).toContain(label);
+ // The key it names opens the sheet.
+ await closeCommands(page);
+ await page.keyboard.press(label==='⌘K'?'Meta+k':'Control+k');
+ await expect(page.locator('#commandSheet')).toBeVisible();
+});
+
+test('a chosen row takes the pale selected fill with an accent bar, not the solid accent',async({page})=>{
+ await openCommands(page);
+ const chosen=page.getByRole('button',{name:'Commodore 64',pressed:true}).first();
+ await expect(chosen).toBeVisible();
+ const look=await chosen.evaluate(row=>{const css=getComputedStyle(row),probe=document.createElement('span');
+  probe.style.background='var(--bg-selected)';row.closest('dialog').append(probe);const selected=getComputedStyle(probe).backgroundColor;
+  probe.style.background='var(--accent)';const accent=getComputedStyle(probe).backgroundColor;probe.remove();
+  return {fill:css.backgroundColor,selected,accent,bar:getComputedStyle(row,'::before').backgroundColor}});
+ expect(look.fill).toBe(look.selected);
+ expect(look.fill).not.toBe(look.accent);
+ expect(look.bar).toBe(look.accent);
+});
+
+test('Show a screen look starts off, the looks wait for it, and it brings back the last look',async({page})=>{
+ await openCommands(page);
+ const show=page.getByRole('checkbox',{name:'Show a screen look'});
+ const looks=page.locator('#screenLookChoices');
+ await expect(show).not.toBeChecked();
+ for(const name of ['Monitor','Television','Green','Amber'])await expect(looks.getByRole('button',{name})).toBeDisabled();
+ await expect(looks.getByRole('button',{name:'None'})).toBeHidden();
+ await show.check();
+ await expect(looks.getByRole('button',{name:'Monitor',pressed:true})).toBeEnabled();
+ await expect.poll(async()=>(await readProjectAutosave(page)).screen).toBe('monitor');
+ await looks.getByRole('button',{name:'Amber'}).click();
+ await expect.poll(async()=>(await readProjectAutosave(page)).screen).toBe('amber');
+ await show.uncheck();
+ await expect.poll(async()=>(await readProjectAutosave(page)).screen).toBe('none');
+ await expect(looks.getByRole('button',{name:'Amber'})).toBeDisabled();
+ await show.check();
+ await expect(looks.getByRole('button',{name:'Amber',pressed:true})).toBeEnabled();
+});
+
+test('every command row starts with an icon',async({page})=>{
+ await openCommands(page);
+ const rows=page.locator('#commandSheet [data-command]').locator('visible=true');
+ expect(await rows.count()).toBeGreaterThan(30);
+ const missing=await rows.evaluateAll(list=>list.filter(row=>!row.querySelector(':scope > svg.command-icon')).map(row=>row.textContent.trim()));
+ expect(missing).toEqual([]);
+});
+
+test('Recolor shows the brush ink it will use',async({page})=>{
+ await chooseInk(page,2);
+ await openCommands(page);
+ const recolor=page.getByRole('button',{name:'Recolor picture with brush ink'});
+ await expect(recolor).toHaveAttribute('title','Brush ink: Red');
+ const [swatch,chip]=await Promise.all([page.locator('#recolorInkSwatch').evaluate(e=>getComputedStyle(e).backgroundColor),page.locator('#inkChip').evaluate(e=>getComputedStyle(e).backgroundColor)]);
+ expect(swatch).toBe(chip);
 });

@@ -48,7 +48,7 @@ Say which machine you want when you ask for a picture. The agent sets it when it
 
 | Machine | Canvas | Glyphs | Colors |
 | --- | --- | --- | --- |
-| C64 (default) | up to 40 × 40 | C64 character set | 16 VIC colors; Pepto unless you choose Colodore, VICE, or RGB |
+| C64 (default) | up to 40 × 40 | C64 character set | 16 VIC colors; Pepto unless you choose Colodore, VICE, RGB, or Black and white (`mono`) |
 | C128 40-column | up to 40 × 40 | C64 character set | 16 VIC colors |
 | C128 80-column | up to 80 × 40 | C64 character set | 16 VDC RGBI colors |
 | Plus/4 | up to 40 × 40 | Plus/4 (TED) character set | 121 TED colors |

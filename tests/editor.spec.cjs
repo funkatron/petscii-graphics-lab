@@ -20,8 +20,10 @@ test('canvas scales within frame; Commands opens and closes by button, Escape an
  const sheet=page.locator('#commandSheet');
  await expect(sheet).toBeHidden();
  await page.locator('#commandsButton').click();await expect(sheet).toBeVisible();
- // The filter is not focused on a tap, so the iPad keyboard stays down.
- await expect(page.locator('#commandFilter')).not.toBeFocused();
+ // Until the person chooses, a touch screen opens without focusing the filter, so the iPad keyboard stays down.
+ const touch=await page.evaluate(()=>matchMedia('(pointer: coarse)').matches);
+ if(touch)await expect(page.locator('#commandFilter')).not.toBeFocused();
+ else await expect(page.locator('#commandFilter')).toBeFocused();
  await page.locator('#commandSheetClose').click();await expect(sheet).toBeHidden();
  await page.locator('#commandsButton').click();await page.keyboard.press('Escape');await expect(sheet).toBeHidden();
  await page.keyboard.press('ControlOrMeta+k');await expect(sheet).toBeVisible();await expect(page.locator('#commandFilter')).toBeFocused();

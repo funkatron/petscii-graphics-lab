@@ -47,14 +47,17 @@ Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every o
 | --- | --- |
 | **Project** | **New project**, **Open project**, **Open text grid**, **Rename**, **Save a copy**, **Trace a reference image** |
 | **Picture** | **Canvas size**, **Clear picture**, **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, **Swap ink and background**, **Screen look** |
-| **Machine** | **Computer**, **Display palette** and **Cell shape** |
+| **Machine** | **Computer**, **Display palette** and **Cell shape**. **Black and white** under Display palette shows the picture as a black-and-white monitor or TV would. |
 | **Download** | **Download artwork**, then a shortcut for each format: **PNG image**, **SVG vector**, **Animated GIF**, **Video**, **PNG frames**, **Program**, **Disk image** |
 | **Settings and help** | **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Help topics**, **About** |
 
 - A command runs when you tap it, and the sheet closes so you see the result.
-- A choice (a machine, a palette, a screen look, a theme) applies at once and shows **On**. The sheet stays open.
+- A choice (a machine, a palette, a screen look, a theme) applies at once. The chosen row turns pale orange with a bar at its start and shows **On**. The sheet stays open.
+- Every command has a small picture in front of its words. **Recolor picture with brush ink** also shows the current brush ink.
 - **Canvas size**, **Replace one ink**, **Replace glyph** and **Rename** open a small form under their row.
-- Type in **Find a command** to narrow the list; **Enter** runs the first match.
+- With a mouse or trackpad, the sheet opens with the cursor in **Find a command**, so you can type at once. On a touch screen it does not, so the on-screen keyboard stays down. The key beside it (**⌘K** on Mac and iPad, **Ctrl+K** elsewhere) opens the sheet from anywhere. Type to narrow the list; **Enter** runs the first match.
+- To change this, tick or clear **Start typing to search** beside the field. This device remembers the choice. **⌘K** / **Ctrl+K** still starts in search.
+- **Screen look** starts off. Check **Show a screen look** to turn it on, then choose **Monitor**, **Television**, **Green** or **Amber**; the looks stay dimmed until it is on. A screen look makes drawing slower. PNG, GIF, video and frames show it; SVG, programs and disks stay clean.
 - Tap **Back to drawing**, press **Esc**, or tap outside the sheet to close it.
 
 ### Project panel
