@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {inkHex, isDisplayPaletteId, paletteColors} from '../c64-colors.js';
+import {inkHex, inkName, isDisplayPaletteId, paletteColors} from '../c64-colors.js';
 import {
   MACHINE,
   INDEX_SPACE,
@@ -34,11 +34,26 @@ const base = {
 };
 
 test('display palettes expose sixteen named colors', () => {
-  for (const id of ['pepto', 'colodore', 'vice', 'rgb']) {
+  for (const id of ['pepto', 'colodore', 'vice', 'rgb', 'mono']) {
     assert.equal(isDisplayPaletteId(id), true);
     assert.equal(paletteColors(id).length, 16);
   }
   assert.notEqual(inkHex(6, 'pepto'), inkHex(6, 'rgb'));
+});
+
+test('Black and white shows every ink as a grey at its VIC-II brightness', () => {
+  const greys = paletteColors('mono').map(([, hex]) => hex);
+  for (const hex of greys) assert.match(hex, /^#([0-9a-f]{2})\1\1$/);
+  // Inks that share a luminance level look the same on a black-and-white screen.
+  assert.equal(inkHex(2, 'mono'), inkHex(11, 'mono'));
+  assert.equal(inkHex(6, 'mono'), inkHex(9, 'mono'));
+  assert.equal(inkHex(7, 'mono'), inkHex(13, 'mono'));
+  // Brightness order follows the inks: black, blue, red, purple, gray, green, light gray, yellow, white.
+  const level = (ink) => parseInt(inkHex(ink, 'mono').slice(1, 3), 16);
+  const order = [0, 6, 2, 4, 12, 5, 15, 7, 1].map(level);
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.equal(inkName(2, 'mono'), 'Red');
+  assert.match(machineSummary('c64', 'mono'), /B&W/);
 });
 
 test('C128 defaults use light green on dark gray', () => {

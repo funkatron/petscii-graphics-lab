@@ -3,7 +3,8 @@
  *
  * Pepto PAL is the editor default. Colodore and VICE come from common emulator
  * tables. RGB is a brighter web-style interpretation for comparison, not a
- * claim of official VIC hardware RGB.
+ * claim of official VIC hardware RGB. Black and white shows each ink at its
+ * brightness alone, as a black-and-white monitor or TV would.
  *
  * References:
  * - Pepto: https://www.pepto.de/projects/colorvic/2001/
@@ -114,11 +115,37 @@ export const RGB_COLORS = tableFromHex([
   '#c0c0c0',
 ]);
 
+/**
+ * Black and white: each ink's grey is the brightness (Y = 0.299 R + 0.587 G + 0.114 B) of
+ * its Pepto color, which Pepto built from the measured VIC-II luminance. So inks that share
+ * one of the nine luminance levels (Red and Dark gray, Blue and Brown, Light green and Yellow…)
+ * look the same, as they do on a black-and-white screen.
+ */
+export const MONO_COLORS = tableFromHex([
+  '#000000',
+  '#ffffff',
+  '#444444',
+  '#969696',
+  '#545454',
+  '#757575',
+  '#353535',
+  '#b8b8b8',
+  '#545454',
+  '#353535',
+  '#757575',
+  '#444444',
+  '#6c6c6c',
+  '#b8b8b8',
+  '#6c6c6c',
+  '#969696',
+]);
+
 export const DISPLAY_PALETTES = Object.freeze({
   pepto: Object.freeze({id: 'pepto', label: 'Pepto PAL', colors: PEPTO_COLORS}),
   colodore: Object.freeze({id: 'colodore', label: 'Colodore', colors: COLODORE_COLORS}),
   vice: Object.freeze({id: 'vice', label: 'VICE', colors: VICE_COLORS}),
   rgb: Object.freeze({id: 'rgb', label: 'RGB', colors: RGB_COLORS}),
+  mono: Object.freeze({id: 'mono', label: 'Black and white', colors: MONO_COLORS}),
 });
 
 export const DISPLAY_PALETTE_IDS = Object.freeze(Object.keys(DISPLAY_PALETTES));

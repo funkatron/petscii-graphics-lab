@@ -34,6 +34,16 @@ export function isCommandShortcut(event) {
   return Boolean(event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && String(event.key).toLowerCase() === 'k';
 }
 
+/**
+ * The shortcut as this device writes it: ⌘K on a Mac, iPhone or iPad (a hardware keyboard there
+ * uses Command), Ctrl+K anywhere else. Both work everywhere; the label only names the usual one.
+ * @param {{platform?: string, userAgent?: string}} nav  Usually `navigator`.
+ */
+export function commandShortcutLabel(nav = {}) {
+  const apple = /Mac|iPhone|iPad|iPod/.test(nav.platform ?? '') || /Macintosh|iPhone|iPad/.test(nav.userAgent ?? '');
+  return apple ? '⌘K' : 'Ctrl+K';
+}
+
 const ROW_SELECTOR = '[data-command]';
 
 /** The visible words of a row, without its value or state badge. */

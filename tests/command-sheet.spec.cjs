@@ -157,6 +157,18 @@ test('the sheet opens ready to search, and Start typing to search can turn that 
  await expect(findCommand(page)).toBeFocused();
 });
 
+test('the shortcut that opens the sheet shows beside Find a command',async({page})=>{
+ await openCommands(page);
+ const hint=page.locator('#commandShortcutHint');
+ await expect(hint).toBeVisible();
+ const label=(await hint.textContent()).trim();
+ expect(['⌘K','Ctrl+K']).toContain(label);
+ // The key it names opens the sheet.
+ await closeCommands(page);
+ await page.keyboard.press(label==='⌘K'?'Meta+k':'Control+k');
+ await expect(page.locator('#commandSheet')).toBeVisible();
+});
+
 test('a chosen row takes the pale selected fill with an accent bar, not the solid accent',async({page})=>{
  await openCommands(page);
  const chosen=page.getByRole('button',{name:'Commodore 64',pressed:true}).first();

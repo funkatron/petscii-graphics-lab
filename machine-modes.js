@@ -374,7 +374,7 @@ export function machineSummary(machineId, paletteId, cellAspect = CELL_ASPECT.SQ
     base = `${machine.shortLabel} · RGBI`;
   } else {
     const palette = isDisplayPaletteId(paletteId) ? paletteId : 'pepto';
-    const labels = {pepto: 'Pepto', colodore: 'Colodore', vice: 'VICE', rgb: 'RGB'};
+    const labels = {pepto: 'Pepto', colodore: 'Colodore', vice: 'VICE', rgb: 'RGB', mono: 'B&W'};
     base = `${machine.shortLabel} · ${labels[palette]}`;
   }
   if (cellAspect === CELL_ASPECT.CRT) {

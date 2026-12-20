@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterCommands, isCommandShortcut, queryTerms } from '../editor/command-sheet.js';
+import { commandShortcutLabel, filterCommands, isCommandShortcut, queryTerms } from '../editor/command-sheet.js';
 
 const commands = [
   { id: 'newProject', label: 'New project', keywords: 'blank start' },
@@ -50,4 +50,14 @@ test('only ⌘K or Ctrl+K without other modifiers opens the sheet', () => {
   assert.equal(isCommandShortcut({ key: 'k', metaKey: true, shiftKey: true }), false);
   assert.equal(isCommandShortcut({ key: 'k', ctrlKey: true, altKey: true }), false);
   assert.equal(isCommandShortcut({ key: 'j', metaKey: true }), false);
+});
+
+test('the shortcut label follows the device: Command on Apple devices, Ctrl elsewhere', () => {
+  assert.equal(commandShortcutLabel({ platform: 'MacIntel' }), '⌘K');
+  assert.equal(commandShortcutLabel({ platform: 'iPad' }), '⌘K');
+  // iPadOS Safari reports itself as a Mac in its user agent.
+  assert.equal(commandShortcutLabel({ platform: '', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' }), '⌘K');
+  assert.equal(commandShortcutLabel({ platform: 'Win32', userAgent: 'Mozilla/5.0 (Windows NT 10.0)' }), 'Ctrl+K');
+  assert.equal(commandShortcutLabel({ platform: 'Linux x86_64' }), 'Ctrl+K');
+  assert.equal(commandShortcutLabel(), 'Ctrl+K');
 });
