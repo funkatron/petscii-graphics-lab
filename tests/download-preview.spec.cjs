@@ -114,3 +114,28 @@ test('download dialog heading keeps help beside the title, and every export tab 
   expect(tab.fill).not.toBe(dialogFill);
  }
 });
+for(const width of [null,390])test('Native program tab puts Play preview and the readiness panel under the preview'+(width?' (phone width)':''),async({page})=>{
+ if(width)await page.setViewportSize({width,height:844});
+ await ui(page,'#export-tab-data');
+ await ui(page,'#c64Mode','selectOption','animation');
+ const readiness=page.locator('#c64Readiness');
+ await expect(readiness).toContainText(/Ready|Needs adjustment|Timing warning/);
+ await expect(page.locator('#c64Preview')).toBeVisible();
+ const figure=await page.locator('#downloadFigure').boundingBox(),play=await page.locator('#c64Preview').boundingBox(),panel=await readiness.boundingBox();
+ const settings=await page.locator('#c64Format').boundingBox();
+ const wide=await page.evaluate(()=>innerWidth>600);
+ if(wide){
+  // Same column as the preview, stacked below it, beside the settings.
+  for(const box of [play,panel]){expect(box.x).toBeGreaterThanOrEqual(figure.x-1);expect(box.x).toBeGreaterThan(settings.x+settings.width)}
+  expect(play.y).toBeGreaterThan(figure.y+figure.height-1);
+  expect(panel.y).toBeGreaterThan(play.y+play.height-1);
+ }else{
+  // Narrow: the preview leads, and the key and panel follow the settings.
+  expect(play.y).toBeGreaterThan(settings.y);
+  expect(panel.y).toBeGreaterThan(play.y);
+ }
+ await ui(page,'#c64Mode','selectOption','still');
+ await expect(page.locator('#c64Preview')).toBeHidden();
+ await ui(page,'#export-tab-motion');
+ await expect(readiness).toBeHidden();
+});
