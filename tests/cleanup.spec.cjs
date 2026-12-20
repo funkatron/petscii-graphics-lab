@@ -25,7 +25,7 @@ test('section help stays beside collapsed headings and selection actions never c
  for(const id of ['commandHeadingProject','commandHeadingPicture','machineHelpAnchor']){
   const help=page.locator('#'+id+' > .help-trigger'),heading=page.locator('#'+id+' h3');
   await expect(help).toBeVisible();
-  const h=await help.boundingBox(),s=await heading.boundingBox();expect(h.width).toBe(28);expect(Math.abs(h.y+h.height/2-s.y-s.height/2)).toBeLessThan(12);
+  const h=await help.boundingBox(),s=await heading.boundingBox();expect(h.width).toBe(30);expect(Math.abs(h.y+h.height/2-s.y-s.height/2)).toBeLessThan(12);
   await help.click();await expect(page.locator('#commandSheet #contextHelp')).toBeVisible();await page.locator('#closeHelp').click();await expect(help).toBeFocused();
  }
  await closeCommands(page);

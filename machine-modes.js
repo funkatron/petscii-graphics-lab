@@ -309,8 +309,8 @@ export function readWorkspacePrefs() {
     // Tap endpoints (Commands → Settings) applies to Line, Rect and Select.
     const tapEndpoints = saved?.tapEndpoints === true;
     const interfaceTheme = isInterfaceThemeId(saved?.interfaceTheme) ? saved.interfaceTheme : 'machine';
-    // Start typing to search (Commands sheet) defaults to on; only an explicit false is kept.
-    const commandSearchFocus = saved?.commandSearchFocus !== false;
+    // Start typing to search (Commands sheet): null until the person chooses, so the editor can pick a default for the device.
+    const commandSearchFocus = typeof saved?.commandSearchFocus === 'boolean' ? saved.commandSearchFocus : null;
     return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus};
   } catch {
     return {
@@ -326,7 +326,7 @@ export function readWorkspacePrefs() {
       motionPinned: false,
       tapEndpoints: false,
       interfaceTheme: 'machine',
-      commandSearchFocus: true,
+      commandSearchFocus: null,
     };
   }
 }
@@ -357,7 +357,7 @@ export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, c
         motionPinned: motionPinned === true,
         tapEndpoints: tapEndpoints === true,
         interfaceTheme: isInterfaceThemeId(interfaceTheme) ? interfaceTheme : 'machine',
-        commandSearchFocus: commandSearchFocus !== false,
+        commandSearchFocus: typeof commandSearchFocus === 'boolean' ? commandSearchFocus : null,
       }),
     );
   } catch {

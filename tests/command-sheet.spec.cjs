@@ -138,6 +138,10 @@ const searchFocusPref=page=>page.getByRole('checkbox',{name:'Start typing to sea
 
 test('the sheet opens ready to search, and Start typing to search can turn that off for this device',async({page})=>{
  await openCommands(page);
+ // Unchosen, the default follows the pointer: on with a mouse or trackpad, off on a touch screen.
+ const touch=await page.evaluate(()=>matchMedia('(pointer: coarse)').matches);
+ await expect(searchFocusPref(page)).toBeChecked({checked:!touch});
+ if(touch){await searchFocusPref(page).check();await closeCommands(page);await openCommands(page);}
  await expect(findCommand(page)).toBeFocused();
  await page.keyboard.type('svg');
  await expect(page.locator('#downloadSvg')).toBeVisible();

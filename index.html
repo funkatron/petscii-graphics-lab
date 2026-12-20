@@ -222,9 +222,10 @@ const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext
 const versionLabel='Version '+APP_VERSION;
 $('appVersion').textContent=versionLabel;$('buildStamp').textContent=buildStampLabel(BUILD_INFO);
 // Redesign phase 5: one Commands sheet holds every occasional command. Each row keeps the id its handler uses.
-// Start typing to search: a device preference, on unless turned off (missing means on).
-let commandSearchFocus=prefs.commandSearchFocus!==false;
-const commandSheet=commandSheetModule.initCommandSheet({$,onOpen:syncCommandValues,focusFilterOnOpen:()=>commandSearchFocus});
+// Start typing to search: the person's choice, or null. Unchosen, it is on with a mouse or trackpad and off on a touch screen, so a tap never raises the on-screen keyboard.
+let commandSearchFocusChoice=prefs.commandSearchFocus;
+const commandSearchFocusOn=()=>commandSearchFocusChoice??!matchMedia('(pointer: coarse)').matches;
+const commandSheet=commandSheetModule.initCommandSheet({$,onOpen:syncCommandValues,focusFilterOnOpen:commandSearchFocusOn});
 commandSheet.addChoices($('workspaceMachine'),$('workspaceMachineChoices'),'machine computer host');
 commandSheet.addChoices($('workspacePalette'),$('workspacePaletteChoices'),'display palette colors');
 commandSheet.addChoices($('workspaceCellAspect'),$('workspaceCellAspectChoices'),'cell shape aspect');
@@ -235,8 +236,8 @@ commandSheet.addChoices($('interfaceTheme'),$('interfaceThemeChoices'),'interfac
 addCommandIcons($('commandSheet'));
 // Show the shortcut beside Find a command, written the way this device writes it.
 {const shortcut=commandSheetModule.commandShortcutLabel(navigator);$('commandShortcutHint').textContent=shortcut;$('commandShortcutHint').title='Press '+shortcut+' anywhere to open Commands and search';$('commandsButton').title='Commands ('+shortcut+')';$('commandsButton').setAttribute('aria-keyshortcuts','Meta+K Control+K')}
-$('commandSearchFocus').checked=commandSearchFocus;
-$('commandSearchFocus').onchange=()=>{commandSearchFocus=$('commandSearchFocus').checked;writeWorkspacePrefs(prefsPayload())};
+$('commandSearchFocus').checked=commandSearchFocusOn();
+$('commandSearchFocus').onchange=()=>{commandSearchFocusChoice=$('commandSearchFocus').checked;writeWorkspacePrefs(prefsPayload())};
 $('commandsButton').onclick=()=>commandSheet.open();
 // The project key opens its own Project panel; Commands → Project keeps the same rows.
 const projectPanel=initProjectPanel({$,beforeOpen:()=>{$('symmetryPopover').hidePopover();$('backgroundPopover').hidePopover();$('zoomPopover').hidePopover()}});
@@ -760,7 +761,7 @@ function cropCanvasToMachineLimits(){
  for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){next[y*nw+x]=grid[y*W+x];inks[y*nw+x]=cellColors[y*W+x]}
  grid=next;cellColors=inks;W=nw;resetReplay();$('columns').value=String(W);
 }
-function prefsPayload(){return{machine:workspaceMachine,palette:workspacePalette,cellAspect:workspaceCellAspect,canvasZoom,centerGuides:centerGuidesEnabled,brushGlyph:brushGlyphOn,brushInk:brushInkOn,rectFilled,leftHanded,motionPinned,tapEndpoints:tapEndpointsPref,interfaceTheme,commandSearchFocus}}
+function prefsPayload(){return{machine:workspaceMachine,palette:workspacePalette,cellAspect:workspaceCellAspect,canvasZoom,centerGuides:centerGuidesEnabled,brushGlyph:brushGlyphOn,brushInk:brushInkOn,rectFilled,leftHanded,motionPinned,tapEndpoints:tapEndpointsPref,interfaceTheme,commandSearchFocus:commandSearchFocusChoice}}
 function syncMachineControls(){
  const ted=isTedMachine(workspaceMachine),vdc=isVdcMachine(workspaceMachine);
  $('workspaceMachine').value=workspaceMachine;$('workspacePalette').value=workspacePalette;$('workspaceCellAspect').value=workspaceCellAspect;
