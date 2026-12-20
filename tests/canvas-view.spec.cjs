@@ -34,6 +34,27 @@ test('canvas zoom enlarges the editor surface without changing export pixels',as
   expect([png1.width,png1.height]).toEqual([png2.width,png2.height]);
 });
 
+test('Cell lines setting hides the cell outlines and is remembered on the device',async({page})=>{
+  await expect(page.locator('#commandSheet [data-column=settings] #cellLines')).toHaveCount(1);
+  await expect(page.locator('#cellLines')).toBeChecked();
+  await loadProject(page,project([''],8,8,{colors:{ink:14,background:6}}));
+  // The brightest pixel across the first column boundary, halfway down a cell row: an outline lightens it.
+  const boundary=()=>page.locator('#canvas').evaluate(c=>{
+    const px=c.getContext('2d'),x=Math.round(c.width/8),y=Math.floor(c.height/16);
+    return Math.max(...[-2,-1,0,1].map(d=>{const p=px.getImageData(x+d,y,1,1).data;return p[0]+p[1]+p[2]}));
+  });
+  const inside=await page.locator('#canvas').evaluate(c=>{const p=c.getContext('2d').getImageData(Math.floor(c.width/16),Math.floor(c.height/16),1,1).data;return p[0]+p[1]+p[2]});
+  expect(await boundary()).toBeGreaterThan(inside+20);
+  await ui(page,'#cellLines','uncheck');
+  await expect.poll(boundary).toBe(inside);
+  await page.reload();
+  await page.locator('.app[data-ready=true]').waitFor();
+  await expect(page.locator('#cellLines')).not.toBeChecked();
+  await expect.poll(boundary).toBe(inside);
+  await ui(page,'#cellLines','check');
+  await expect.poll(boundary).toBeGreaterThan(inside+20);
+});
+
 test('center guides render on the canvas but not in PNG export',async({page})=>{
   await loadProject(page,project([160],8,8,{colors:{ink:14,background:6}}));
   const sample=()=>page.locator('#canvas').evaluate(c=>{
