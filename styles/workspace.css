@@ -407,7 +407,8 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .command-row .command-chevron{flex:none;font-size:1rem;line-height:1;opacity:.7;transition:transform .12s}
 .command-row[aria-expanded=true] .command-chevron{transform:rotate(90deg)}
 /* The chosen row in a list: a pale accent fill with an accent bar at its start edge, not solid accent. */
-.command-choice[aria-pressed=true]{background:var(--bg-selected);color:var(--text);box-shadow:inset 3px 0 0 var(--accent);font-weight:600}
+.command-choice[aria-pressed=true]{position:relative;background:var(--bg-selected);color:var(--text);font-weight:600}
+.command-choice[aria-pressed=true]::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;border-start-start-radius:inherit;border-end-start-radius:inherit;background:var(--accent)}
 .command-choice[aria-pressed=true]:where(:hover:not(:disabled)){background:var(--bg-selected)}
 /* A choice that cannot be taken yet keeps its place with dimmed words and no fill (beats the dialog-wide disabled fill). */
 #commandSheet .command-choices .command-choice:disabled{background:transparent;cursor:default}

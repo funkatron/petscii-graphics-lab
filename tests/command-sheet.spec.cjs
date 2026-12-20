@@ -176,10 +176,10 @@ test('a chosen row takes the pale selected fill with an accent bar, not the soli
  const look=await chosen.evaluate(row=>{const css=getComputedStyle(row),probe=document.createElement('span');
   probe.style.background='var(--bg-selected)';row.closest('dialog').append(probe);const selected=getComputedStyle(probe).backgroundColor;
   probe.style.background='var(--accent)';const accent=getComputedStyle(probe).backgroundColor;probe.remove();
-  return {fill:css.backgroundColor,selected,accent,bar:css.boxShadow}});
+  return {fill:css.backgroundColor,selected,accent,bar:getComputedStyle(row,'::before').backgroundColor}});
  expect(look.fill).toBe(look.selected);
  expect(look.fill).not.toBe(look.accent);
- expect(look.bar).toContain(look.accent);
+ expect(look.bar).toBe(look.accent);
 });
 
 test('Show a screen look starts off, the looks wait for it, and it brings back the last look',async({page})=>{
