@@ -1,5 +1,6 @@
-const {ui,reveal,test,expect,download,loadProject,project,openMotionPanel,closeMotionPanel}=require('./helpers.cjs');
-test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#palette [data-g="160"]');});
+const {seedBlankCanvas,ui,reveal,test,expect,download,loadProject,project,openMotionPanel,closeMotionPanel}=require('./helpers.cjs');
+// Rows of 16 painted cells below are worked out for a 16 × 16 canvas.
+test.beforeEach(async({page})=>{await seedBlankCanvas(page,16,16);await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();await ui(page,'#palette [data-g="160"]');});
 test('sparse touch and pen drags interpolate every cell, ignore secondary pointers, and undo once',async({page})=>{
  for(const pointerType of ['touch','pen']){
   await page.locator('#canvas').evaluate((c,pointerType)=>{

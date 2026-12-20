@@ -64,7 +64,7 @@ Tap the project name in the top strip to open the **Project** panel under it. It
 | Part | What it does |
 | --- | --- |
 | **Project name** | Edit the name, or tap the refresh icon for a new random one. Same name as **Commands → Rename**. |
-| Machine and size line | Shows the machine, display palette and canvas size, for example **C64 · Pepto · 16 × 16**. |
+| Machine and size line | Shows the machine, display palette and canvas size, for example **C64 · Pepto · 40 × 25**. |
 | Save line | **Saved on this device**, or **Not saved** if the automatic draft failed. |
 | **New**, **Open**, **Save a copy** | The same as **New project**, **Open project** and **Save a copy** in Commands. |
 | **Bring in → Text grid**, **Image to trace** | The same as **Open text grid** and **Trace a reference image** in Commands. |
@@ -260,7 +260,7 @@ Resizing keeps the overlapping artwork at the top left. Applying both dimensions
 
 Only one **Save a copy** appears: it opens the share sheet when native file sharing is supported, and downloads the file otherwise. Both produce editable JSON files.
 
-**Commands → New project** starts a blank 16 × 16 drawing with default colors and animation settings. If you have artwork, replay or unplaced text, confirm before replacing the automatic draft. Save an editable project first to keep a separate copy. **Undo** restores the previous drawing and settings; names stay outside drawing history.
+**Commands → New project** starts a blank 40 × 25 drawing (the full screen) with default colors and animation settings. If you have artwork, replay or unplaced text, confirm before replacing the automatic draft. Save an editable project first to keep a separate copy. **Undo** restores the previous drawing and settings; names stay outside drawing history.
 
 **Commands → Rename** shows the project name. It starts with two words: an adjective followed by a noun, such as `electric-raven`, picked from a large built-in word pool so casual regeneration is unlikely to repeat. Edit it freely, or tap the refresh icon beside it to generate another name without changing your drawing. The name is saved in editable JSON project files and in this browser’s autosave draft; opening a project restores its name. Every download uses this name: editable JSON, SVG, PNG, text, binary data, GIF, video, frame ZIP and C64 PRG/D64. Animation downloads append movement, color, and backdrop effect ids (for example `scroll-x_color-wave` with `_` between effect ids), then pixel dimensions. A cycle count above one trip is added on that effect, as in `scroll-y-4x_color-cycle-8x`. One trip is left unmarked. Native programs and disks also include the machine slug (`c64`, `c128`, `c128-80`, `plus4`) and grid size. Characters unsuitable for filenames are replaced with underscores; trailing dots and spaces are removed. An empty name must be corrected before exporting.
 

@@ -1,4 +1,4 @@
-const {test,expect,contents,download,loadProject,project,PROJECT_EVENTS}=require('./helpers.cjs');
+const {DEFAULT_CANVAS,test,expect,contents,download,loadProject,project,PROJECT_EVENTS}=require('./helpers.cjs');
 const {THEMES,openTheme}=require('./theme-helpers.cjs');
 
 // The project key opens its own Project panel (0.52.7). Its buttons are second doors to the
@@ -116,7 +116,7 @@ test('Save a copy downloads the editable project, and New starts a fresh one',as
  await door(page,'New').click();
  await expect(panel(page)).toBeHidden();
  const fresh=await savedProject(page);
- expect([fresh.columns,fresh.rows]).toEqual([16,16]);
+ expect([fresh.columns,fresh.rows]).toEqual([DEFAULT_CANVAS.columns,DEFAULT_CANVAS.rows]);
  expect(fresh.grid.every(cell=>cell==='')).toBe(true);
  expect(fresh.projectName).not.toBe('Castle Quest');
 });

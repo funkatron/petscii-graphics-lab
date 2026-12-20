@@ -1,5 +1,7 @@
-const {download,PROJECT_EVENTS,loadProject,ui, reveal, test, expect }=require('./helpers.cjs');
+const {seedBlankCanvas,download,PROJECT_EVENTS,loadProject,ui, reveal, test, expect }=require('./helpers.cjs');
+// Cell positions in these tests are worked out for a 16 × 16 canvas.
 test.beforeEach(async ({page}) => {
+  await seedBlankCanvas(page,16,16);
   await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
   await expect(page.locator('#canvas')).toBeVisible();await ui(page,'#palette [data-g="160"]');
 });

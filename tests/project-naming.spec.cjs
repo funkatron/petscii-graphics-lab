@@ -1,4 +1,4 @@
-const {readProjectAutosave,test,expect,ui,reveal,contents,download,loadProject,project,PROJECT_EVENTS}=require('./helpers.cjs');
+const {DEFAULT_CANVAS,readProjectAutosave,test,expect,ui,reveal,contents,download,loadProject,project,PROJECT_EVENTS}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 const {GifReader}=require('omggif');
 const AdmZip=require('adm-zip');
@@ -71,7 +71,7 @@ test('New Project cancel preserves source; confirm resets defaults and Undo rest
  await ui(page,'#quickPlay');await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
  page.once('dialog',d=>d.accept());await ui(page,'#newProject');
  const fresh=JSON.parse((await namedDownload(page,'#saveProject')).bytes);
- expect(fresh.columns).toBe(16);expect(fresh.rows).toBe(16);expect(fresh.grid).toEqual(Array(256).fill(''));
+ expect(fresh.columns).toBe(DEFAULT_CANVAS.columns);expect(fresh.rows).toBe(DEFAULT_CANVAS.rows);expect(fresh.grid).toEqual(Array(DEFAULT_CANVAS.columns*DEFAULT_CANVAS.rows).fill(''));
  expect(fresh.colors).toEqual({ink:14,background:6});expect(fresh.drawingReplay.events).toEqual([]);
  expect(fresh.animation).toMatchObject({effect:'replay',colorEffect:'none',seconds:2});
  await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');
@@ -125,4 +125,11 @@ test('invalid names block artwork exports and focus the name field',async({page}
   await expect(page.locator('#projectFilename')).toHaveAttribute('aria-invalid','true');
  }
  expect(requests).toBe(0);
+});
+test('a first visit starts a blank canvas the size of the full screen',async({page})=>{
+ const saved=JSON.parse((await namedDownload(page,'#saveProject')).bytes);
+ expect([saved.columns,saved.rows]).toEqual([DEFAULT_CANVAS.columns,DEFAULT_CANVAS.rows]);
+ expect(saved.grid).toEqual(Array(DEFAULT_CANVAS.columns*DEFAULT_CANVAS.rows).fill(''));
+ await expect(page.locator('#columns')).toHaveValue(String(DEFAULT_CANVAS.columns));
+ await expect(page.locator('#rows')).toHaveValue(String(DEFAULT_CANVAS.rows));
 });

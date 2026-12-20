@@ -815,15 +815,17 @@ const mirrorTableCache=new WeakMap();
 // Mirrored copies use the glyph whose pixels reflect the brush glyph in the active machine's sheet (glyph-mirror.js).
 function activeMirrorTables(){if(!rom)return null;let t=mirrorTableCache.get(rom);if(!t){t=buildMirrorTables(rom);mirrorTableCache.set(rom,t)}return t}
 const PROJECT_KEY='petscii-graphics-project-v3';
-let replayBase=Array(256).fill(''),replayEvents=[],replayBaseColors=Array(256).fill(colors.ink),replayEventColors=[];
-let cellColors=Array(256).fill(colors.ink);
+// New drawings fill the full 40 × 25 text screen that VIC and TED machines show.
+const DEFAULT_COLUMNS=40,DEFAULT_ROWS=25,DEFAULT_CELLS=DEFAULT_COLUMNS*DEFAULT_ROWS;
+let replayBase=Array(DEFAULT_CELLS).fill(''),replayEvents=[],replayBaseColors=Array(DEFAULT_CELLS).fill(colors.ink),replayEventColors=[];
+let cellColors=Array(DEFAULT_CELLS).fill(colors.ink);
 // previewTarget: 'monitor' (header ▶, plays in #motionMonitor while the canvas stays editable) or
 // 'dialog' (Download › Play preview, plays only in the dialog). Only dialog playback sets animationPreview.
 // monitorOn: the monitor is showing, playing or paused. monitorHeld: a pointer is holding the monitor,
 // so the canvas shows the animation full size until it lets go.
 let previewTarget='monitor',monitorOn=false,monitorHeld=false,monitorDirty=true,monitorWarning='';
 let animationPlaying=false,animationPreview=false,animationFrame=0,animationRAF=null,animationStart=0,animationElapsed=0;
-let W=16,H=16,grid=Array(256).fill(''),glyph=64,erasing=false,painting=false,last=null,pointer=null,unit=20,touchPending=null,touchStrokeEntry=null;
+let W=DEFAULT_COLUMNS,H=DEFAULT_ROWS,grid=Array(DEFAULT_CELLS).fill(''),glyph=64,erasing=false,painting=false,last=null,pointer=null,unit=20,touchPending=null,touchStrokeEntry=null;
 // Raskin review M1: routine stage messages clear after a few seconds so stale text ("Redid edit")
 // is not mistaken for current state; problems stay until replaced. Downloads only mirror status
 // while that dialog is open. Every message is a key in editor/status-messages.js, whose kind
@@ -1967,7 +1969,7 @@ $('newProject').onclick=()=>{
  if((grid.some(g=>g!=='')||replayEvents.length||$('typedText').value)&&!confirm('Start a new project? This replaces the automatic draft on this device. Save an editable project first if you need a separate copy. You can Undo to recover the drawing.'))return;
  remember();
  const machine=getMachine(workspaceMachine);
- applyProject({machine:workspaceMachine,palette:workspacePalette,columns:16,rows:16,grid:Array(256).fill(''),colors:{ink:machine.defaultInk,background:machine.defaultBackground}});
+ applyProject({machine:workspaceMachine,palette:workspacePalette,columns:DEFAULT_COLUMNS,rows:DEFAULT_ROWS,grid:Array(DEFAULT_CELLS).fill(''),colors:{ink:machine.defaultInk,background:machine.defaultBackground}});
  regenerateProjectName();c64TimingConsentKey=null;$('c64TimingOverride').checked=false;
  autosave();setStatus('newProjectStarted');canvas.focus({preventScroll:true});
 };
@@ -2005,7 +2007,7 @@ function openAnimationSettings(){
 // Fit on the next animation frame to avoid writing layout during that delivery.
 let fitRAF=null;
 const ro=new ResizeObserver(()=>{if(fitRAF===null)fitRAF=requestAnimationFrame(()=>{fitRAF=null;fit()})});ro.observe(frame);
-for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(let n=1;n<=40;n++){const o=document.createElement('option');o.value=o.textContent=n;select.appendChild(o)}select.value='16'}
+for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(let n=1;n<=40;n++){const o=document.createElement('option');o.value=o.textContent=n;select.appendChild(o)}select.value=String(id==='columns'?DEFAULT_COLUMNS:DEFAULT_ROWS)}
 /* Compact workspace chrome helpers (styles live in styles/shell.css). */
 (()=>{
  for(const name of ['undo','redo'])toolIcons.makeToolKey($(name),name);
