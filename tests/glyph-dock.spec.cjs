@@ -1,4 +1,4 @@
-const {gotoApp,regions,test,expect,ui,setTrayPinned}=require('./helpers.cjs');
+const {seedBlankCanvas,gotoApp,regions,test,expect,ui,setTrayPinned}=require('./helpers.cjs');
 // Redesign phase 4: the glyph picker is a tray that rises from the dock across the stage.
 // Unpinned it overlays the stage and the canvas stays put; pinned it takes its own row and the canvas refits above it.
 async function open(page,[width,height]){
@@ -32,6 +32,8 @@ test('choosing a glyph from an unpinned tray closes it, updates the Glyph key an
 });
 
 for(const size of [[1180,820],[820,1180]])test(`pinning refits the canvas above the tray and unpinning restores it at ${size.join('x')}`,async({page})=>{
+ // A square canvas is limited by height at both sizes, so pinning must shrink it.
+ await seedBlankCanvas(page,16,16);
  await open(page,size);
  const closed=await page.locator('#canvas').boundingBox();
  await setTrayPinned(page,true);

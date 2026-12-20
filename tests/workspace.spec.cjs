@@ -1,4 +1,4 @@
-const {test,expect,ui,reveal,closeUnpinnedTray,setTrayPinned,download,loadProject,project}=require('./helpers.cjs');
+const {DEFAULT_CANVAS,test,expect,ui,reveal,closeUnpinnedTray,setTrayPinned,download,loadProject,project}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('letters reveal both cases without a whole-drawing character switch',async({page})=>{
@@ -49,7 +49,7 @@ test('download sheet shows actual dimensions and matching grid-free colors, with
 });
 test('autosave failures stay visible on a small screen and do not prevent project backups',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.addInitScript(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='petscii-graphics-project-v3')throw new DOMException('Storage full','QuotaExceededError');return original.call(this,key,value)}});await page.reload();await page.locator('.app[data-ready=true]').waitFor();
- await expect(page.locator('#saveFailure')).toBeVisible();await expect(page.locator('#saveStatus')).toHaveAttribute('data-state','failed');const p=JSON.parse(await download(page,'#saveProject'));expect(p.grid).toHaveLength(256);
+ await expect(page.locator('#saveFailure')).toBeVisible();await expect(page.locator('#saveStatus')).toHaveAttribute('data-state','failed');const p=JSON.parse(await download(page,'#saveProject'));expect(p.grid).toHaveLength(DEFAULT_CANVAS.columns*DEFAULT_CANVAS.rows);
 });
 test('visual families include authentic graphics and inverse glyphs, with exact pages still accessible',async({page})=>{
  await ui(page,'#glyphFamilyTab-corners');await expect(page.locator('#palette button[data-g="75"]')).toHaveCount(1);await expect(page.locator('#palette button[data-g="203"]')).toHaveCount(1);

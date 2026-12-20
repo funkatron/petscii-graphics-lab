@@ -1,4 +1,4 @@
-const {importPastedGrid,TEXT_GRID_EVENTS,test,expect,ui,loadProject,download,project:baseProject}=require('./helpers.cjs');
+const {DEFAULT_CANVAS,importPastedGrid,TEXT_GRID_EVENTS,test,expect,ui,loadProject,download,project:baseProject}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 const AdmZip=require('adm-zip');
 
@@ -205,7 +205,7 @@ test('New Project keeps the current machine in the saved file',async({page})=>{
  await ui(page,'#newProject');
  const saved=JSON.parse(await download(page,'#saveProject'));
  expect(saved.machine).toBe('c128');
- expect(saved.columns).toBe(16);
+ expect(saved.columns).toBe(DEFAULT_CANVAS.columns);
 });
 
 test('the Animation key opens settings while the monitor plays, without stopping it',async({page})=>{

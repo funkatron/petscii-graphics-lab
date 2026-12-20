@@ -232,6 +232,16 @@ function project(grid,columns=grid.length,rows=1,extra={}){
  if(p.charset===1){const id=g=>g===''?g:g+256;p.grid=p.grid.map(id);p.selectedGlyph=id(p.selectedGlyph);if(p.drawingReplay)p.drawingReplay={...p.drawingReplay,base:p.drawingReplay.base.map(id),events:p.drawingReplay.events.map(([i,g])=>[i,id(g)])}}
  delete p.charset;return p;
 }
+// New drawings start at the full 40 × 25 screen (DEFAULT_COLUMNS × DEFAULT_ROWS in index.html).
+const DEFAULT_CANVAS={columns:40,rows:25};
+// Tests whose cell positions are worked out for another size start from a blank canvas of that size.
+// It is seeded as the autosave draft, so it opens like a returning visit and adds no undo step.
+// Call before page.goto.
+async function seedBlankCanvas(page,columns,rows){
+ const draft=JSON.stringify(project(Array(columns*rows).fill(''),columns,rows));
+ // Only on the first load: a reload must show what the test drew, not the seed again.
+ await page.addInitScript(([key,json])=>{if(sessionStorage.getItem('pgl-test-seeded'))return;sessionStorage.setItem('pgl-test-seeded','1');localStorage.setItem(key,json)},[PROJECT_AUTOSAVE_KEY,draft]);
+}
 // Brush ink has one control: the ink swatches in the dock.
 const TED_LUMA_LEVELS=8;
 async function chooseInk(page,index){
@@ -267,4 +277,4 @@ const regions=Object.freeze({
  selectionActions:page=>page.getByRole('group',{name:'Selection actions',exact:true}),
  textEntry:page=>page.getByRole('region',{name:'Type C64 text',exact:true}),
 });
-module.exports={gotoApp,regions,readProjectAutosave,PROJECT_EVENTS,TEXT_GRID_EVENTS,REFERENCE_EVENTS,EXPORT_EVENTS,EXPORT_OUTCOME,nextOutcome,openTextGrid,importPastedGrid,waitForExport,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={DEFAULT_CANVAS,seedBlankCanvas,gotoApp,regions,readProjectAutosave,PROJECT_EVENTS,TEXT_GRID_EVENTS,REFERENCE_EVENTS,EXPORT_EVENTS,EXPORT_OUTCOME,nextOutcome,openTextGrid,importPastedGrid,waitForExport,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
