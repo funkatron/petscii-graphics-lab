@@ -35,11 +35,11 @@ Answers to the guide's intake questions. "Open" means not decided yet.
 | Credits | Open | — |
 | Languages | English at launch. German, then Dutch, after the feedback round | Launch plan |
 | Mailing list | The shared Buttondown list, no product tag | Guide, decision 3 |
-| Who made this | **A personal story**, not the company line: three or four sentences in Edward's voice, with the desk photo in place of a headshot | Edward, 20 Dec |
+| Who made this | **A personal story**, not the company line: a short blurb in Edward's voice on how long he has been a Commodore fan and user, and how he fell in love with the Commodore 8-bit machines, with the desk photo in place of a headshot | Edward, 20 Dec |
 
 ## Decisions that differ from the guide
 
-1. **Who made this.** The guide's decision 4 defaults to a company line with no name, and its company facts say sites speak as the company. For this site Edward chose a personal story (20 Dec). The handbook needs a matching change: decision 4 should record that product sites may carry a short personal story.
+1. **Who made this.** The guide's decision 4 defaults to a company line with no name, and its company facts say sites speak as the company. For this site Edward chose a personal story (20 Dec), because the Lab trades on nostalgia: visitors should hear how long he has been a Commodore fan and user, and how he fell in love with the 8-bit machines. Treat it as an exception for this site; the handbook's decision 4 is unchanged for now. Edward writes the blurb; do not draft his history for him.
 2. **Prices before launch.** The guide's safe default is "coming soon". Edward chose to show prices now.
 
 ## Claims to avoid
@@ -69,7 +69,7 @@ The guide's standard outline, filled for the Lab. All copy is DRAFT until Edward
 | 6 | Proof | The desk photo now; real-hardware clips and tester quotes later |
 | 7 | How it's made | Design approach, plus the AI disclosure line (DRAFT, see above) |
 | 8 | Mailing list | "Hear about new releases" |
-| 9 | About | Edward's personal story with the desk photo, plus the lineage line "In the spirit of the old construction sets" |
+| 9 | About | Edward's blurb on his years as a Commodore fan and user, with the desk photo, plus the lineage line "In the spirit of the old construction sets" |
 | 10 | Footer | © Meade Street LLC, contact email, source and BSD license links, privacy note, and the line for hardware makers: "Building this into hardware? I can help." |
 
 ## Look

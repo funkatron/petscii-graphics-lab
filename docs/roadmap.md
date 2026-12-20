@@ -203,6 +203,7 @@ A shader is a visual effect applied over the rendered canvas. The shipped screen
 - [ ] Include the selected effect in image and animation exports, matching the canvas preview. Evaluate raster output and how SVG should handle effects.
 - [ ] Keep C64 native exports free of shaders; retain authentic glyph, ink and playback data in PRG/D64 output.
 - [ ] Define export snapshots, animation timing and project persistence for shader settings before implementation; add pixel and source-preservation checks.
+- [ ] Add a **Black and white** television look beside Monitor, Television, Green and Amber, like a monochrome TV set: brightness follows the ink, with no hue, and the softness of Television. Requested by Edward on 20 December 2026.
 
 ## Typed alphanumeric entry — implemented
 
