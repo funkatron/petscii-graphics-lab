@@ -98,3 +98,19 @@ test('dialog preview leaves the editor canvas still and stops when the dialog cl
  await page.clock.runFor(500);expect(await editor()).toEqual(editorBefore);
  await ui(page,'#c64Mode','selectOption','animation');await expect(button).toHaveText('▶ Play preview');
 });
+test('download dialog heading keeps help beside the title, and every export tab reads as a button',async({page})=>{
+ await page.locator('#stripDownload').click();
+ await expect(page.locator('#downloadDialog')).toBeVisible();
+ const title=await page.locator('#downloadTitle').boundingBox();
+ const help=await page.getByRole('button',{name:'Help about download artwork'}).boundingBox();
+ // Same row: the help key's middle lies within the title's height, to its right.
+ expect(help.y+help.height/2).toBeGreaterThan(title.y);
+ expect(help.y+help.height/2).toBeLessThan(title.y+title.height);
+ expect(help.x).toBeGreaterThan(title.x+title.width-1);
+ const fills=await page.locator('#exportTabs [role=tab]').evaluateAll(tabs=>tabs.map(t=>({selected:t.getAttribute('aria-selected')==='true',fill:getComputedStyle(t).backgroundColor})));
+ const dialogFill=await page.locator('#downloadDialog').evaluate(d=>getComputedStyle(d).backgroundColor);
+ for(const tab of fills.filter(t=>!t.selected)){
+  expect(tab.fill).not.toBe('rgba(0, 0, 0, 0)');
+  expect(tab.fill).not.toBe(dialogFill);
+ }
+});
