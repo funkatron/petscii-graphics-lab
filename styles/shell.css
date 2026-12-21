@@ -172,3 +172,39 @@ dialog button[hidden]{display:none!important}
 .pick-ring{position:fixed;z-index:30;pointer-events:none;box-sizing:border-box;border:3px solid #fff;border-radius:4px;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #000}
 @media(prefers-reduced-motion:no-preference){.pick-ring{animation:pick-ring .6s ease-out forwards}}
 @keyframes pick-ring{from{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}to{transform:scale(1);opacity:0}}
+/* Welcome sheet (#welcomeSheet) and the example list in Commands → Open an example. */
+#welcomeSheet{padding:24px}
+#welcomeSheet[open]{display:flex;flex-direction:column;gap:20px}
+.welcome-heading{display:flex;flex-direction:column;gap:8px}
+.welcome-heading h2{margin:0;font-size:24px;line-height:30px;font-weight:600}
+.welcome-heading p{margin:0;font-size:14px;line-height:1.45;color:var(--text-soft);max-width:640px}
+.welcome-examples{display:flex;flex-direction:column;gap:10px}
+.welcome-examples h3{margin:0;font-size:11px;line-height:14px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+.welcome-examples .note:empty{display:none}
+.example-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.example-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 8px 0;margin:0;text-align:start;border:0;border-radius:var(--radius-lg);background:var(--bg-control-on);color:var(--text);box-shadow:0 1px 2px #1418202e,0 3px 8px #1418201f;cursor:pointer;overflow:hidden;font:inherit;min-height:0}
+.example-card:hover{box-shadow:0 2px 4px #14182033,0 6px 14px #14182029}
+.example-card:active{transform:translateY(1px)}
+.example-card:focus-visible,.example-row:focus-visible,.link-button:focus-visible,.welcome-blank:focus-visible,.welcome-keep:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.example-thumb{position:relative;display:block}
+.example-thumb img{display:block;width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:var(--radius-md);image-rendering:pixelated;background:var(--crt)}
+.example-play{position:absolute;inset-inline-end:8px;inset-block-end:8px;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--bg-sheet) 92%,transparent);color:var(--accent-text);box-shadow:0 1px 4px #14182066;display:flex;align-items:center;justify-content:center}
+.example-title{font-size:15px;line-height:20px;font-weight:600}
+.example-blurb{font-size:13px;line-height:18px;color:var(--text-muted)}
+.example-tag{flex-grow:1;font-family:var(--font-code);font-size:12px;line-height:16px;font-weight:600;letter-spacing:.02em;color:var(--text-muted)}
+.example-open{margin:4px -8px 0;height:40px;background:var(--accent);color:var(--on-accent);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px}
+.welcome-footer{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:16px}
+.welcome-footer>.note{margin:0;font-size:13px;line-height:18px;color:var(--text-muted)}
+.link-button{all:unset;cursor:pointer;font-weight:600;color:var(--accent-text);text-decoration:underline;text-underline-offset:2px;padding:12px 2px;margin:-12px -2px}
+dialog .link-button{min-width:0}
+.welcome-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.welcome-optout{display:flex;align-items:center;gap:12px;min-height:52px;box-sizing:border-box;padding:8px 14px;border-radius:var(--radius-lg);background:var(--bg-panel);box-shadow:inset 3px 0 0 var(--focus);cursor:pointer;font-size:15px;line-height:20px;font-weight:600;flex:1 1 240px}
+.welcome-optout input{width:24px;height:24px;margin:0;accent-color:var(--accent);flex-shrink:0}
+.welcome-keep{min-height:56px;padding:0 20px;border-radius:var(--radius-lg);font-size:16px;font-weight:600}
+.welcome-blank{min-height:56px;padding:0 28px;border:0;border-radius:var(--radius-lg);background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px}
+.welcome-size{font-family:var(--font-code);font-size:14px;font-weight:400;opacity:.9}
+@media(max-width:760px){.example-cards{grid-template-columns:repeat(2,minmax(0,1fr))}#welcomeSheet{padding:16px}}
+.example-list{display:flex;flex-direction:column;gap:6px}
+.example-row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px;line-height:1.2;text-align:start;border-radius:var(--radius-lg);font:inherit;font-weight:600}
+.example-row .example-thumb{flex:0 0 64px}
+.example-row .example-play{display:none}

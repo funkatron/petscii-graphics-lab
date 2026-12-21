@@ -24,6 +24,10 @@ export const STATUS_MESSAGES = Object.freeze({
   projectRenamed: routine(({name}) => `New project name: ${name}`),
   newProjectBlockedByExport: problem('Finish or cancel the current export before starting a new project'),
   newProjectStarted: routine('New project started. Undo restores the previous drawing.'),
+  // Examples (welcome sheet and Commands → Open an example)
+  exampleOpened: routine(({title}) => `Opened the ${title} example. Undo restores the previous drawing.`),
+  exampleOpenFailed: problem(({reason}) => `Could not open the example: ${reason}`),
+  exampleBlockedByExport: problem('Finish or cancel the current export before opening an example'),
   // Text grids
   textImported: routine('Imported text'),
   textFileImported: routine('Imported text file'),

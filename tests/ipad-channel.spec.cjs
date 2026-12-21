@@ -25,7 +25,7 @@ async function ipadApp(page){
  });
  await page.addInitScript(clearKey=>{
   // A relaunch after iPadOS cleared the web view's storage.
-  if(sessionStorage.getItem(clearKey)){sessionStorage.removeItem(clearKey);localStorage.clear()}
+  if(sessionStorage.getItem(clearKey)){sessionStorage.removeItem(clearKey);localStorage.clear();localStorage.setItem('petscii-welcome-at-start','off')}
   const call=method=>async options=>{const result=await window.fakeCapacitor(method,options);if(result.error)throw new Error(result.error);return result};
   window.Capacitor={Plugins:{
    Filesystem:Object.fromEntries(['writeFile','appendFile','getUri','readFile','rmdir'].map(m=>[m,call(m)])),

@@ -1,4 +1,6 @@
 const {test,expect}=require('@playwright/test');
+// This spec uses Playwright's own fixture, so it turns the welcome sheet off itself (see tests/helpers.cjs).
+test.beforeEach(async({page})=>{await page.addInitScript(()=>localStorage.setItem('petscii-welcome-at-start','off'))});
 const {expectStatus,ui}=require('./helpers.cjs');
 
 async function closeChromeForMachineMenu(page){

@@ -66,7 +66,10 @@ try {
   for (const item of cases) {
     const context = await browser.newContext({ acceptDownloads: true });
     const prefs = { machine: item.project.machine ?? 'c64', palette: item.project.palette ?? 'pepto', cellAspect: item.cellAspect ?? 'square', canvasZoom: 1, centerGuides: false };
-    await context.addInitScript((p) => localStorage.setItem('petscii-workspace-prefs', JSON.stringify(p)), prefs);
+    await context.addInitScript((p) => {
+      localStorage.setItem('petscii-workspace-prefs', JSON.stringify(p));
+      localStorage.setItem('petscii-welcome-at-start', 'off'); // the welcome sheet would cover the editor
+    }, prefs);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));

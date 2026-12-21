@@ -31,6 +31,8 @@ const REGIONS=[
 ];
 
 async function prepare(page,theme){
+ // The welcome sheet would cover the editor.
+ await page.addInitScript(()=>localStorage.setItem('petscii-welcome-at-start','off'));
  await page.goto(BASE);
  await page.locator('.app[data-ready=true]').waitFor();
  await page.evaluate(theme=>{
