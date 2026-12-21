@@ -1,54 +1,153 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cellBitmapFromRegion,
   convertImageToGrid,
+  dominantPaletteIndex,
+  glyphPatternBits,
+  imagePlacement,
   nearestPaletteIndex,
-  REFERENCE_EMPTY_FILL,
+  resampleToGlyphPixels,
+  rgbToLab,
+  TRACE_FILL,
+  TRACE_FIT,
 } from '../reference-overlay.js';
 
-const PAL = ['#000000', '#ffffff', '#ff0000', '#00ff00'];
+const PAL = ['#000000', '#ffffff', '#ff0000', '#00ff00', '#808080'];
 
-function solidRows(fill) {
-  const byte = fill ? 0xff : 0x00;
-  return Array(8).fill(byte);
-}
+// A few real-shaped glyphs: nothing, solid, top half, left half.
+const SHAPES = {
+  32: Array(8).fill(0x00),
+  160: Array(8).fill(0xff),
+  99: [0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0],
+  98: Array(8).fill(0xf0),
+};
+const glyphRowsFor = (id) => SHAPES[id] ?? null;
 
-test('nearestPaletteIndex picks closest hex', () => {
-  assert.equal(nearestPaletteIndex(10, 10, 10, PAL), 0);
-  assert.equal(nearestPaletteIndex(250, 250, 250, PAL), 1);
-});
-
-test('convertImageToGrid maps a 2×2 checker to glyphs and inks', () => {
-  const w = 16;
-  const h = 16;
-  const data = new Uint8ClampedArray(w * h * 4);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const light = (x < w / 2) !== (y < h / 2);
-      const v = light ? 255 : 0;
-      const o = (y * w + x) * 4;
-      data[o] = v;
-      data[o + 1] = v;
-      data[o + 2] = v;
-      data[o + 3] = 255;
+function picture(width, height, colorAt) {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const [r, g, b] = colorAt(x, y);
+      data.set([r, g, b, 255], (y * width + x) * 4);
     }
   }
-  const glyphRowsFor = (id) => (id === 160 ? solidRows(1) : id === 32 ? solidRows(0) : solidRows(1));
-  const {cells, inks} = convertImageToGrid({
-    data,
-    width: w,
-    height: h,
-    columns: 2,
-    rows: 2,
-    paletteHex: PAL,
-    candidateGlyphs: [32, 160],
-    glyphRowsFor,
+  return {data, width, height};
+}
+
+const convert = (image, extra = {}) => convertImageToGrid({
+  ...image, columns: 4, rows: 4, paletteHex: PAL, candidateGlyphs: [32, 160, 99, 98], glyphRowsFor, ...extra,
+});
+
+test('nearestPaletteIndex picks the closest color', () => {
+  assert.equal(nearestPaletteIndex(10, 10, 10, PAL), 0);
+  assert.equal(nearestPaletteIndex(250, 250, 250, PAL), 1);
+  assert.equal(nearestPaletteIndex(250, 20, 20, PAL), 2);
+});
+
+test('Lab keeps near-white closer to white than to grey', () => {
+  const [l] = rgbToLab(255, 255, 255);
+  assert.ok(Math.abs(l - 100) < 0.1);
+  assert.equal(nearestPaletteIndex(216, 213, 204, PAL), 1);
+});
+
+test('glyphPatternBits reads a glyph row by row, left pixel first', () => {
+  const bits = glyphPatternBits([0x80, 0, 0, 0, 0, 0, 0, 0x01]);
+  assert.equal(bits.length, 64);
+  assert.equal(bits[0], 1);
+  assert.equal(bits[63], 1);
+  assert.equal(bits.reduce((a, b) => a + b, 0), 2);
+});
+
+test('imagePlacement keeps the picture shape: Fit shows it all, Fill covers the canvas', () => {
+  const wide = imagePlacement(200, 100, 100, 100, TRACE_FIT);
+  assert.deepEqual([wide.x0, wide.x1], [0, 1]);
+  assert.ok(Math.abs(wide.y1 - wide.y0 - 0.5) < 1e-9, 'half the height');
+  assert.ok(Math.abs(wide.y0 - 0.25) < 1e-9, 'centered');
+  const wideFill = imagePlacement(200, 100, 100, 100, TRACE_FILL);
+  assert.deepEqual([wideFill.y0, wideFill.y1], [0, 1]);
+  assert.ok(Math.abs(wideFill.x1 - wideFill.x0 - 2) < 1e-9, 'twice the width, cropped by the canvas');
+  const tall = imagePlacement(100, 200, 100, 100, TRACE_FIT);
+  assert.deepEqual([tall.y0, tall.y1], [0, 1]);
+  assert.ok(Math.abs(tall.x1 - tall.x0 - 0.5) < 1e-9);
+  const same = imagePlacement(300, 150, 200, 100, TRACE_FIT);
+  assert.deepEqual(same, {x0: 0, y0: 0, x1: 1, y1: 1});
+  // Pixel shape of the placed picture equals the picture's own shape in both modes.
+  for (const mode of [TRACE_FIT, TRACE_FILL]) {
+    const p = imagePlacement(640, 480, 1000, 625, mode);
+    assert.ok(Math.abs(((p.x1 - p.x0) * 1000) / ((p.y1 - p.y0) * 625) - 640 / 480) < 1e-9);
+  }
+});
+
+test('resampleToGlyphPixels averages area and marks what the picture does not reach', () => {
+  const image = picture(8, 8, (x) => (x < 4 ? [0, 0, 0] : [255, 255, 255]));
+  const {lab, covered} = resampleToGlyphPixels({
+    ...image, columns: 1, rows: 1, placement: {x0: 0, y0: 0.5, x1: 1, y1: 1.5},
   });
-  assert.equal(cells.length, 4);
-  assert.ok(cells.every((c) => c === 160 || c === 32));
-  assert.ok(inks.every((i) => i >= 0 && i < PAL.length));
-  assert.ok(REFERENCE_EMPTY_FILL < 0.5);
-  const {fill} = cellBitmapFromRegion(data, w, 0, 0, w / 2, h / 2);
-  assert.ok(fill > REFERENCE_EMPTY_FILL);
+  assert.equal(covered.slice(0, 32).reduce((a, b) => a + b, 0), 0, 'top half is outside the picture');
+  assert.equal(covered.slice(32).reduce((a, b) => a + b, 0), 32);
+  assert.ok(lab[32 * 3] < 1, 'left pixels are black');
+  assert.ok(lab[(32 + 7) * 3] > 99, 'right pixels are white');
+});
+
+test('the most common color in the picture becomes the background', () => {
+  const image = picture(16, 16, (x, y) => (x < 3 && y < 3 ? [0, 0, 0] : [255, 255, 255]));
+  const placement = {x0: 0, y0: 0, x1: 1, y1: 1};
+  const {lab, covered} = resampleToGlyphPixels({...image, columns: 2, rows: 2, placement});
+  const palette = new Float32Array(PAL.length * 3);
+  PAL.forEach((hex, i) => palette.set(rgbToLab(...[1, 3, 5].map((o) => parseInt(hex.slice(o, o + 2), 16))), i * 3));
+  assert.equal(dominantPaletteIndex(lab, covered, palette), 1);
+});
+
+test('flat paper stays empty and the picture sets the background', () => {
+  const image = picture(32, 32, () => [216, 213, 204]);
+  const {cells, background} = convert(image);
+  assert.ok(cells.every((cell) => cell === ''), 'no solid blocks over plain paper');
+  assert.equal(background, 1);
+});
+
+test('dark marks on light paper get the dark ink, even where anti-aliasing greys them', () => {
+  // White paper with a black bar through the top half of the left two columns, edge softened.
+  const image = picture(32, 32, (x, y) => {
+    if (x >= 16 || y >= 16) return [255, 255, 255];
+    return y === 15 ? [90, 90, 90] : [0, 0, 0];
+  });
+  const {cells, inks, background} = convert(image);
+  assert.equal(background, 1);
+  const marked = [0, 1, 4, 5];
+  for (const i of marked) {
+    assert.notEqual(cells[i], '', `cell ${i} has a glyph`);
+    assert.equal(inks[i], 0, `cell ${i} uses black, not grey`);
+  }
+  for (const i of [2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) assert.equal(cells[i], '', `cell ${i} stays paper`);
+});
+
+test('a half-filled cell picks the half block that matches its side', () => {
+  const image = picture(8, 8, (x) => (x < 4 ? [0, 0, 0] : [255, 255, 255]));
+  const result = convertImageToGrid({
+    ...image, columns: 1, rows: 1, paletteHex: PAL, candidateGlyphs: [32, 160, 99, 98], glyphRowsFor, background: 1,
+  });
+  assert.equal(result.cells[0], 98);
+  assert.equal(result.inks[0], 0);
+});
+
+test('Fit leaves the cells outside the picture empty; Fill reaches every row', () => {
+  // A 2:1 picture on a square canvas: white paper with black bands at its top and bottom edges.
+  const image = picture(64, 32, (x, y) => (y < 6 || y >= 26 ? [0, 0, 0] : [255, 255, 255]));
+  const fit = convert(image, {placement: imagePlacement(64, 32, 100, 100, TRACE_FIT)});
+  const fill = convert(image, {placement: imagePlacement(64, 32, 100, 100, TRACE_FILL)});
+  const rowCells = (result, row) => result.cells.slice(row * 4, row * 4 + 4);
+  assert.ok(rowCells(fit, 0).every((c) => c === ''), 'row above the picture is empty');
+  assert.ok(rowCells(fit, 3).every((c) => c === ''), 'row below the picture is empty');
+  assert.ok(rowCells(fit, 1).some((c) => c !== ''), 'the top band shows in the first covered row');
+  assert.ok(rowCells(fill, 0).some((c) => c !== ''), 'Fill puts the picture edge in the first row');
+});
+
+test('a bigger palette does not slow the choice of ink into a wrong color', () => {
+  const big = Array.from({length: 121}, (_, i) => `#${(i * 2).toString(16).padStart(2, '0').repeat(3)}`);
+  const image = picture(8, 8, (x) => (x < 4 ? [0, 0, 0] : [255, 255, 255]));
+  const result = convertImageToGrid({
+    ...image, columns: 1, rows: 1, paletteHex: big, candidateGlyphs: [32, 160, 98], glyphRowsFor, background: 120,
+  });
+  assert.equal(result.cells[0], 98);
+  assert.equal(result.inks[0], 0);
 });
