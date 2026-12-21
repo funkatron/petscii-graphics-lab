@@ -298,6 +298,8 @@ export function readWorkspacePrefs() {
     const cellAspect = isCellAspectId(saved?.cellAspect) ? saved.cellAspect : CELL_ASPECT.SQUARE;
     const canvasZoom = isCanvasZoom(saved?.canvasZoom) ? Number(saved.canvasZoom) : 1;
     const centerGuides = saved?.centerGuides === true;
+    // Cell lines (Commands → Settings and help) outline every cell on the editor canvas; only an explicit false hides them.
+    const cellLines = saved?.cellLines !== false;
     // Brush keys default to on; only an explicit false is kept.
     const brushGlyph = saved?.brushGlyph !== false;
     const brushInk = saved?.brushInk !== false;
@@ -311,7 +313,7 @@ export function readWorkspacePrefs() {
     const interfaceTheme = isInterfaceThemeId(saved?.interfaceTheme) ? saved.interfaceTheme : 'machine';
     // Start typing to search (Commands sheet): null until the person chooses, so the editor can pick a default for the device.
     const commandSearchFocus = typeof saved?.commandSearchFocus === 'boolean' ? saved.commandSearchFocus : null;
-    return {machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus};
+    return {machine, palette, cellAspect, canvasZoom, centerGuides, cellLines, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus};
   } catch {
     return {
       machine: MACHINE.C64,
@@ -319,6 +321,7 @@ export function readWorkspacePrefs() {
       cellAspect: CELL_ASPECT.SQUARE,
       canvasZoom: 1,
       centerGuides: false,
+      cellLines: true,
       brushGlyph: true,
       brushInk: true,
       rectFilled: false,
@@ -340,7 +343,7 @@ export function isInterfaceThemeId(id) {
   return INTERFACE_THEMES.includes(id);
 }
 
-export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus}) {
+export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, cellLines, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus}) {
   try {
     localStorage.setItem(
       WORKSPACE_PREFS_KEY,
@@ -350,6 +353,7 @@ export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, c
         cellAspect: isCellAspectId(cellAspect) ? cellAspect : CELL_ASPECT.SQUARE,
         canvasZoom: isCanvasZoom(canvasZoom) ? Number(canvasZoom) : 1,
         centerGuides: centerGuides === true,
+        cellLines: cellLines !== false,
         brushGlyph: brushGlyph !== false,
         brushInk: brushInk !== false,
         rectFilled: rectFilled === true,

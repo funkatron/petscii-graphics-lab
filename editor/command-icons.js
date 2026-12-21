@@ -36,6 +36,7 @@ export const COMMAND_ICONS = {
   downloadFrames: '<rect x="3.5" y="9" width="10" height="10"/><rect x="7" y="6.5" width="10" height="10"/><rect x="10.5" y="4" width="10" height="10"/>',
   downloadPrg: '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M7 10l3 2-3 2M12 15h5"/>',
   downloadD64: '<rect x="4" y="3.5" width="16" height="17" rx="1"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v3"/>',
+  cellLines: '<rect x="4" y="4" width="16" height="16"/><path d="M12 4v16M4 12h16"/>',
   tapPoints: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M7.5 16.5l9-9"/>',
   showGlyphCodes: '<path d="M9.5 4l-2 16M16.5 4l-2 16M4.5 9h15M4 15h15"/>',
   leftHanded: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M15 4.5v15"/>',

@@ -153,7 +153,7 @@ test('workspace prefs round-trip cellAspect with square default', () => {
     assert.equal(readWorkspacePrefs().cellAspect, CELL_ASPECT.SQUARE);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true});
     // Brush keys default to on when they were never saved.
-    assert.deepEqual(readWorkspacePrefs(), {machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true, brushGlyph: true, brushInk: true, rectFilled: false, leftHanded: false, motionPinned: false, tapEndpoints: false, interfaceTheme: 'machine', commandSearchFocus: null});
+    assert.deepEqual(readWorkspacePrefs(), {machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true, cellLines: true, brushGlyph: true, brushInk: true, rectFilled: false, leftHanded: false, motionPinned: false, tapEndpoints: false, interfaceTheme: 'machine', commandSearchFocus: null});
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, brushGlyph: false, brushInk: true});
     assert.equal(readWorkspacePrefs().brushGlyph, false);
     assert.equal(readWorkspacePrefs().brushInk, true);
@@ -168,6 +168,12 @@ test('workspace prefs round-trip cellAspect with square default', () => {
     assert.equal(readWorkspacePrefs().motionPinned, true);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, motionPinned: 'yes'});
     assert.equal(readWorkspacePrefs().motionPinned, false);
+    // Cell lines default to on; only an explicit false hides them.
+    assert.equal(readWorkspacePrefs().cellLines, true);
+    writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, cellLines: false});
+    assert.equal(readWorkspacePrefs().cellLines, false);
+    writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, cellLines: 'no'});
+    assert.equal(readWorkspacePrefs().cellLines, true);
     // Start typing to search stays unchosen (null) until the person picks; only a true or false is kept.
     assert.equal(readWorkspacePrefs().commandSearchFocus, null);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, commandSearchFocus: false});

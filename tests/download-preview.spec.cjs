@@ -98,3 +98,44 @@ test('dialog preview leaves the editor canvas still and stops when the dialog cl
  await page.clock.runFor(500);expect(await editor()).toEqual(editorBefore);
  await ui(page,'#c64Mode','selectOption','animation');await expect(button).toHaveText('▶ Play preview');
 });
+test('download dialog heading keeps help beside the title, and every export tab reads as a button',async({page})=>{
+ await page.locator('#stripDownload').click();
+ await expect(page.locator('#downloadDialog')).toBeVisible();
+ const title=await page.locator('#downloadTitle').boundingBox();
+ const help=await page.getByRole('button',{name:'Help about download artwork'}).boundingBox();
+ // Same row: the help key's middle lies within the title's height, to its right.
+ expect(help.y+help.height/2).toBeGreaterThan(title.y);
+ expect(help.y+help.height/2).toBeLessThan(title.y+title.height);
+ expect(help.x).toBeGreaterThan(title.x+title.width-1);
+ const fills=await page.locator('#exportTabs [role=tab]').evaluateAll(tabs=>tabs.map(t=>({selected:t.getAttribute('aria-selected')==='true',fill:getComputedStyle(t).backgroundColor})));
+ const dialogFill=await page.locator('#downloadDialog').evaluate(d=>getComputedStyle(d).backgroundColor);
+ for(const tab of fills.filter(t=>!t.selected)){
+  expect(tab.fill).not.toBe('rgba(0, 0, 0, 0)');
+  expect(tab.fill).not.toBe(dialogFill);
+ }
+});
+for(const width of [null,390])test('Native program tab puts Play preview and the readiness panel under the preview'+(width?' (phone width)':''),async({page})=>{
+ if(width)await page.setViewportSize({width,height:844});
+ await ui(page,'#export-tab-data');
+ await ui(page,'#c64Mode','selectOption','animation');
+ const readiness=page.locator('#c64Readiness');
+ await expect(readiness).toContainText(/Ready|Needs adjustment|Timing warning/);
+ await expect(page.locator('#c64Preview')).toBeVisible();
+ const figure=await page.locator('#downloadFigure').boundingBox(),play=await page.locator('#c64Preview').boundingBox(),panel=await readiness.boundingBox();
+ const settings=await page.locator('#c64Format').boundingBox();
+ const wide=await page.evaluate(()=>innerWidth>600);
+ if(wide){
+  // Same column as the preview, stacked below it, beside the settings.
+  for(const box of [play,panel]){expect(box.x).toBeGreaterThanOrEqual(figure.x-1);expect(box.x).toBeGreaterThan(settings.x+settings.width)}
+  expect(play.y).toBeGreaterThan(figure.y+figure.height-1);
+  expect(panel.y).toBeGreaterThan(play.y+play.height-1);
+ }else{
+  // Narrow: the preview leads, and the key and panel follow the settings.
+  expect(play.y).toBeGreaterThan(settings.y);
+  expect(panel.y).toBeGreaterThan(play.y);
+ }
+ await ui(page,'#c64Mode','selectOption','still');
+ await expect(page.locator('#c64Preview')).toBeHidden();
+ await ui(page,'#export-tab-motion');
+ await expect(readiness).toBeHidden();
+});

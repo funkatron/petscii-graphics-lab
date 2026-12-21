@@ -134,7 +134,7 @@
 
    | Group | Selectors | Rest | Selected or on |
    |---|---|---|---|
-   | Set members | `.tool-key`, `.family-tabs [role=tab]`, `.motion-choice`, `.command-choices button`, `.export-tabs [role=tab]` | `background:transparent` | `aria-pressed=true` or `aria-selected=true` gives `background:var(--accent);color:var(--on-accent)` |
+   | Set members | `.tool-key`, `.family-tabs [role=tab]`, `.motion-choice`, `.command-choices button`, `.export-tabs [role=tab]` | `background:transparent` (exception, 20 December 2026: `.export-tabs` rest on `--bg-panel` with a 1px `--line` inset so they read as buttons on the dialog sheet) | `aria-pressed=true` or `aria-selected=true` gives `background:var(--accent);color:var(--on-accent)` |
    | Toggles | `#symmetrySummary.symmetry-on`, `.stage-view-guides:has(input:checked)`, `.letters-toggle:has(input:checked)`, `#glyphPin`, `#motionPin`, `#favoriteGlyph`, `.brush-key` | `bg-control` (rule 1) | `aria-pressed=true` or checked gives `background:var(--bg-control-on);color:var(--text-on)` |
    | Actions | everything else | `bg-control` (rule 1) | none |
 
