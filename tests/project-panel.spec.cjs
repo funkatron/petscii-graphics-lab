@@ -18,7 +18,7 @@ async function openPanel(page){
 async function start(page){
  page.on('dialog',dialog=>dialog.accept());
  await page.addInitScript(()=>{
-  if(!sessionStorage.getItem('panelTestStarted')){localStorage.clear();sessionStorage.setItem('panelTestStarted','1')}
+  if(!sessionStorage.getItem('panelTestStarted')){localStorage.clear();localStorage.setItem('petscii-welcome-at-start','off');sessionStorage.setItem('panelTestStarted','1')}
   Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true});
  });
  await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();

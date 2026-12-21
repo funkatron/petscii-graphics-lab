@@ -1,4 +1,6 @@
 const {test,expect}=require('@playwright/test');
+// This spec uses Playwright's own fixture, so it turns the welcome sheet off itself (see tests/helpers.cjs).
+test.beforeEach(async({page})=>{await page.addInitScript(()=>localStorage.setItem('petscii-welcome-at-start','off'))});
 const {THEMES,openTheme}=require('./theme-helpers.cjs');
 
 // Spacing rule (styles/README.md): separate targets in the strip and rail sit at least 8 px apart;

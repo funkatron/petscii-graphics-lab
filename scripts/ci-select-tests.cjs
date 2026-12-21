@@ -225,6 +225,7 @@ const WEBKIT_SPECS = [
   'tests/design-tokens.spec.cjs',
   'tests/target-spacing.spec.cjs',
   'tests/project-panel.spec.cjs',
+  'tests/welcome.spec.cjs',
   'tests/interaction.spec.cjs',
   'tests/canvas-view.spec.cjs',
   'tests/canvas-space.spec.cjs',

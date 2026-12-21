@@ -18,6 +18,23 @@ See [real-hardware validation notes](docs/real-hardware-validation.md) for the p
 
 For faster physical-floppy iterations, see the [ZoomFloppy quick-transfer guide](docs/zoomfloppy-quick-transfer.md).
 
+## Start with an example
+
+When the Lab opens, a welcome sheet offers four example projects and **Start blank**.
+
+1. Tap an example to open it. It opens as a copy and starts playing in the Motion monitor.
+2. Or tap **Start blank** for an empty 40 × 25 canvas, the full C64 text screen.
+3. If you were already drawing, **Keep drawing** returns to your picture. Opening an example or starting blank asks first, and **Undo** brings your drawing back.
+
+| Example | Machine | What moves |
+| --- | --- | --- |
+| **Game title screen** | C64 | A wave rolls through a loader screen |
+| **Bonfire** | C64 | Glyphs rise and flicker as flames |
+| **Checkerboard wipe** | C128 | The picture wipes in while the backdrop glows |
+| **Chipmaker** | Plus/4 | Ripples roll through the Plus/4's colors |
+
+To stop the sheet appearing, tick **Don't show this when the app starts**. To bring it back, turn on **Commands → Welcome sheet at start**. The examples are always in **Commands → Open an example**.
+
 ## Draw your first picture
 
 1. Tap **All glyphs** in the dock (the strip along the bottom) and choose a shape. A *glyph* is one 8×8 character image. Shapes you used lately stay in the dock beside it.
@@ -45,11 +62,11 @@ Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every o
 
 | Column | Holds |
 | --- | --- |
-| **Project** | **New project**, **Open project**, **Open text grid**, **Rename**, **Save a copy**, **Trace a reference image** |
+| **Project** | **New project**, **Open project**, **Open text grid**, **Open an example**, **Rename**, **Save a copy**, **Trace a reference image** |
 | **Picture** | **Canvas size**, **Clear picture**, **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, **Swap ink and background**, **Screen look** |
 | **Machine** | **Computer**, **Display palette** and **Cell shape**. **Black and white** under Display palette shows the picture as a black-and-white monitor or TV would. |
 | **Download** | **Download artwork**, then a shortcut for each format: **PNG image**, **SVG vector**, **Animated GIF**, **Video**, **PNG frames**, **Program**, **Disk image** |
-| **Settings and help** | **Cell lines**, **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Help topics**, **About** |
+| **Settings and help** | **Cell lines**, **Welcome sheet at start**, **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Help topics**, **About** |
 
 - A command runs when you tap it, and the sheet closes so you see the result.
 - A choice (a machine, a palette, a screen look, a theme) applies at once. The chosen row turns pale orange with a bar at its start and shows **On**. The sheet stays open.

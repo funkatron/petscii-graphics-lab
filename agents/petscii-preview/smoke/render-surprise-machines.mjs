@@ -107,6 +107,8 @@ try {
   page.on('dialog', async (dialog) => {
     await dialog.accept();
   });
+  // The welcome sheet would cover the editor.
+  await page.addInitScript(() => localStorage.setItem('petscii-welcome-at-start', 'off'));
   await page.goto(baseUrl);
   await page.locator('.app[data-ready=true]').waitFor();
   for (const machine of MACHINES) {

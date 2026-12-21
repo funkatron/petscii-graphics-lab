@@ -1,5 +1,9 @@
 const {test:base,expect}=require('@playwright/test');
-const test=base.extend({page:async({page},use)=>{
+// The welcome sheet opens at start until a device turns it off. Specs about other features start
+// with it off, as a returning person would; tests/welcome.spec.cjs opts in with test.use({welcomeSheet:true}).
+// A spec whose own init script clears localStorage must set petscii-welcome-at-start to 'off' again.
+const test=base.extend({welcomeSheet:[false,{option:true}],page:async({page,welcomeSheet},use)=>{
+ if(!welcomeSheet)await page.addInitScript(()=>{try{localStorage.setItem('petscii-welcome-at-start','off')}catch{}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await use(page);expect(errors,'No uncaught application exceptions').toEqual([]);
 }});

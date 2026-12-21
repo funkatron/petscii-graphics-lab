@@ -28,6 +28,11 @@ async function launch(dir){
  page.on('requestfailed',request=>problems.push('failed '+request.url()));
  page.on('response',response=>{if(response.status()>=400)problems.push(response.status()+' '+response.url())});
  await page.locator('.app[data-ready=true]').waitFor();
+ // The welcome sheet opens at every launch until it is turned off; close it as a person would.
+ const welcome=page.getByRole('dialog',{name:'Welcome to PETSCII Graphics Lab'});
+ await expect(welcome).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(welcome).toBeHidden();
  return {app,page,problems};
 }
 // Waits for a download the shell saved into the test folder and returns its bytes.
