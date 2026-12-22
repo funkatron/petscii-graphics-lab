@@ -116,3 +116,69 @@ test('Commands lists the touch and keyboard shortcuts',async({page})=>{
  const list=page.locator('#shortcutsForm');await expect(list).toBeVisible();
  for(const words of ['Hold one finger still','Tap with two fingers','Tap with three fingers','Hold Option'])await expect(list).toContainText(words);
 });
+
+// Pinch zoom. Fingers start either side of a cell and move apart or together; offsets are in pixels.
+async function pinch(page,from,to,{lift=true}={}){
+ await page.locator('#canvas').evaluate((c,{from,to,lift})=>{
+  const r=c.getBoundingClientRect(),x=r.left+r.width/4,y=r.top+r.height/2;
+  const fire=(type,id,dx)=>c.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===1,bubbles:true,cancelable:true,clientX:x+dx,clientY:y}));
+  fire('pointerdown',1,-from);fire('pointerdown',2,from);
+  for(let step=1;step<=4;step++){const d=from+(to-from)*step/4;fire('pointermove',1,-d);fire('pointermove',2,d)}
+  if(lift){fire('pointerup',1,-to);fire('pointerup',2,to)}
+ },{from,to,lift});
+}
+const zoomOf=page=>page.locator('#frame').evaluate(f=>Number(f.dataset.zoom));
+const art=()=>project(Array(40*25).fill('').map((_,i)=>i%7?'':81),40,25,{selectedGlyph:160});
+
+test('a pinch zooms around the fingers, names the zoom and is remembered; pinching back returns to Fit',async({page})=>{
+ await ready(page,art());
+ const before=await page.locator('#canvas').boundingBox(),data=await saved(page);
+ await pinch(page,50,110);
+ // 100 px apart to 220 px, less the 20 px that recognizes the pinch.
+ await expect(page.getByRole('button',{name:'Canvas zoom: 200%'})).toBeVisible();
+ const after=await page.locator('#canvas').boundingBox();
+ expect(after.width/before.width).toBeCloseTo(2,1);
+ // The picture's quarter point was between the fingers and still is.
+ expect(Math.abs(after.x+after.width/4-(before.x+before.width/4))).toBeLessThan(3);
+ await pinch(page,100,82);
+ await expect(page.locator('#zoomButton')).toHaveText('184%');
+ await page.reload();await page.locator('.app[data-ready=true]').waitFor();
+ expect(await zoomOf(page)).toBe(1.84);
+ await pinch(page,150,60);
+ await expect(page.locator('#zoomButton')).toHaveText('Fit');
+ await expect.poll(async()=>Math.round((await page.locator('#canvas').boundingBox()).width)).toBe(Math.round(before.width));
+ expect((await saved(page)).grid).toEqual(data.grid);
+});
+
+for(const tool of ['paint','tool-fill','tool-line'])test(`a pinch with ${tool} leaves no mark and no Undo step`,async({page})=>{
+ await ready(page,art());await ui(page,'#'+tool);
+ const before=await saved(page);
+ await pinch(page,50,110);
+ expect(await zoomOf(page)).toBeGreaterThan(1);
+ expect((await saved(page)).grid).toEqual(before.grid);
+ await ui(page,'#undo');expect((await saved(page)).grid).not.toEqual(before.grid);
+});
+
+test('at Fit a second finger that does not pinch never stops a stroke',async({page})=>{
+ await ready(page,project(Array(8).fill(''),8,1,{selectedGlyph:160}));
+ await touch(page,8,1,[['pointerdown',1,0,0],['pointermove',1,1,0],['pointerdown',2,7,0],['pointermove',1,1,0,8],['pointerup',2,7,0],['pointermove',1,4,0],['pointerup',1,4,0]]);
+ expect((await saved(page)).grid).toEqual([160,160,160,160,160,'','','']);
+ expect(await zoomOf(page)).toBe(1);
+});
+
+test('native Chromium touch pinches and then pans in one movement',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','CDP native touch dispatch is Chromium-only');
+ await ready(page,art());const before=await saved(page);
+ const session=await page.context().newCDPSession(page);await session.send('Emulation.setTouchEmulationEnabled',{enabled:true});
+ const r=await page.locator('#canvas').boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+ const fingers=(type,...xs)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:xs.map((dx,id)=>({x:x+dx,y,id}))});
+ await fingers('touchStart',-50);await fingers('touchStart',-50,50);
+ for(const d of [65,80,95,110])await fingers('touchMove',-d,d);
+ const zoomed=await zoomOf(page);expect(zoomed).toBeGreaterThan(1.8);
+ const left=await page.locator('#frame').evaluate(f=>f.scrollLeft);
+ for(const d of [20,40,60])await fingers('touchMove',-110-d,110-d);
+ expect(await page.locator('#frame').evaluate(f=>f.scrollLeft)).toBeGreaterThan(left+40);
+ await fingers('touchEnd');
+ expect(await zoomOf(page)).toBeCloseTo(zoomed,1);
+ expect((await saved(page)).grid).toEqual(before.grid);
+});

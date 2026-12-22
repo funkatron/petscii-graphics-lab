@@ -282,9 +282,10 @@ export function applyMachineChrome(machineId, paletteId = 'pepto', root = docume
 
 export const CANVAS_ZOOM_LEVELS = Object.freeze([1, 1.25, 1.5, 2, 3]);
 
+/** Pinching can stop at any zoom between the first and last level. */
 export function isCanvasZoom(value) {
   const n = Number(value);
-  return CANVAS_ZOOM_LEVELS.some((level) => level === n);
+  return n >= CANVAS_ZOOM_LEVELS[0] && n <= CANVAS_ZOOM_LEVELS.at(-1);
 }
 
 export function readWorkspacePrefs() {

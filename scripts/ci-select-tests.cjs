@@ -115,6 +115,10 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   if (changed(/^(animation-areas|c64-playback|c64-procedural-vic)\.js$/)) {
     set.add('tests/animation-areas-native.spec.cjs');
   }
+  // Pinch, pan and drawing share the same touches.
+  if (changed(/^editor\/(canvas-view|touch-gestures|drawing-tools)\.js$/)) {
+    for (const spec of ['interaction', 'touch-gestures', 'canvas-view', 'drawing-tools']) set.add(`tests/${spec}.spec.cjs`);
+  }
   if (changed(/^kaleidoscope\.js$|^glyph-mirror\.js$/)) {
     set.add('tests/kaleidoscope.spec.cjs');
   }
