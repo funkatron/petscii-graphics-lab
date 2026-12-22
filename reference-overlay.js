@@ -195,8 +195,6 @@ function glyphShapes(candidateGlyphs, glyphRowsFor) {
   return shapes;
 }
 
-/** Lightness counts for less than hue, so a muted blue stays blue instead of turning grey. */
-const LIGHTNESS_WEIGHT = 0.8;
 /** Differences from the background up to this size are paper grain or uneven light, and cost nothing. */
 const PAPER_TOLERANCE = 4;
 /** Cost of each change between ink and background inside a glyph, so noise never earns a busy shape. */
@@ -225,12 +223,21 @@ const CAST_MAX_CHROMA = 25;
 /** Charged for each filled cell when backgrounds are compared, so between equals the emptier drawing wins. */
 const FILLED_CELL_COST = 30;
 /** Photos are more muted than the machine palettes; this much more color keeps their hues from landing on grey. */
-const CHROMA_GAIN = 1.5;
+const CHROMA_GAIN = 1.75;
+/** Warm tones up to the first chroma get none of it, or beige turns brown; from the second they get it all. */
+const CHROMA_GAIN_FROM = 10;
+const CHROMA_GAIN_FULL = 20;
 
 /** Screen code of the checkerboard, the one glyph that reads as an even mix of ink and background. */
 const CHECKER_CODE = 102;
 /** Cost per pixel of mixing two colors, as a share of how far apart they are: a harsh mix reads as texture, not tone. */
 const MIX_COST = 0.12;
+
+/** Takes `shift` off a value of the same sign, stopping at zero. */
+function towardNeutral(value, shift) {
+  if (value * shift <= 0) return value;
+  return Math.sign(value) * Math.max(0, Math.abs(value) - Math.abs(shift));
+}
 
 /** Shifts the picture away from the yellow tint of its light, near-grey areas (lamp light, aged paper), in place. A pale blue sky is left alone. */
 export function removeWarmCast(lab, covered) {
@@ -245,8 +252,21 @@ export function removeWarmCast(lab, covered) {
   }
   if (!count || b <= 0) return;
   for (let i = 0; i < covered.length; i++) {
-    lab[i * 3 + 1] -= CAST_REMOVED * a / count;
-    lab[i * 3 + 2] -= CAST_REMOVED * b / count;
+    // Only as far as neutral: a blue or a black that the lamp did not tint must not turn bluer.
+    lab[i * 3 + 1] = towardNeutral(lab[i * 3 + 1], CAST_REMOVED * a / count);
+    lab[i * 3 + 2] = towardNeutral(lab[i * 3 + 2], CAST_REMOVED * b / count);
+  }
+}
+
+/** Raises the color of everything that has a hue of its own, in place. */
+export function raiseChroma(lab) {
+  for (let i = 0; i < lab.length; i += 3) {
+    const chroma = Math.hypot(lab[i + 1], lab[i + 2]);
+    const beige = lab[i + 1] >= 0 && lab[i + 2] > 0;
+    const share = beige ? Math.min(1, Math.max(0, (chroma - CHROMA_GAIN_FROM) / (CHROMA_GAIN_FULL - CHROMA_GAIN_FROM))) : 1;
+    const gain = 1 + (CHROMA_GAIN - 1) * share;
+    lab[i + 1] *= gain;
+    lab[i + 2] *= gain;
   }
 }
 
@@ -320,7 +340,7 @@ function raiseLocalContrast(lab, covered, width, radius, amount, brightenShare =
 }
 
 function colorDistance(a, ai, b, bi) {
-  const dl = (a[ai] - b[bi]) * LIGHTNESS_WEIGHT;
+  const dl = a[ai] - b[bi];
   const da = a[ai + 1] - b[bi + 1];
   const db = a[ai + 2] - b[bi + 2];
   return Math.sqrt(dl * dl + da * da + db * db);
@@ -461,10 +481,7 @@ export function convertImageToGrid(opts) {
   const {lab, covered, outWidth} = resampleToGlyphPixels({data, width, height, columns, rows, placement});
   removeWarmCast(lab, covered);
   stretchLightness(lab, covered);
-  for (let i = 0; i < covered.length; i++) {
-    lab[i * 3 + 1] *= CHROMA_GAIN;
-    lab[i * 3 + 2] *= CHROMA_GAIN;
-  }
+  raiseChroma(lab);
   raiseLocalContrast(lab, covered, outWidth, SHADING_RADIUS, SHADING_AMOUNT, BRIGHTEN_SHARE);
   raiseLocalContrast(lab, covered, outWidth, STROKE_RADIUS, STROKE_AMOUNT);
   const palette = paletteLabs(paletteHex);

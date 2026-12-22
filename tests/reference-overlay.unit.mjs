@@ -7,6 +7,7 @@ import {
   imagePlacement,
   nearestPaletteIndex,
   removeWarmCast,
+  raiseChroma,
   resampleToGlyphPixels,
   rgbToLab,
   settleWithNeighbors,
@@ -276,4 +277,21 @@ test('empty neighbors have no say in a cell\'s ink', () => {
     empty, [{glyph: 160, ink: 1, error: 0}, {glyph: 160, ink: 0, error: 1}], empty,
   ], 3, 1, palette);
   assert.equal(picks[1].ink, 1);
+});
+
+test('removeWarmCast turns warm light neutral without tinting blues or blacks', () => {
+  // Lamp-lit wall, black, and a slate blue screen, as Lab.
+  const lab = Float32Array.from([80, 4, 12, 80, 4, 12, 80, 4, 12, 10, 0, 1, 45, 0, -23]);
+  removeWarmCast(lab, new Uint8Array(5).fill(1));
+  assert.ok(lab[2] < 6, 'the wall loses most of its yellow');
+  assert.equal(lab[11], 0, 'black stops at neutral instead of turning blue');
+  assert.equal(lab[14], -23, 'the blue is left alone');
+});
+
+test('raiseChroma leaves beige alone and strengthens colors with a hue of their own', () => {
+  const lab = Float32Array.from([60, 1, 9, 45, 0, -23, 60, 30, 20]);
+  raiseChroma(lab);
+  assert.deepEqual([...lab.slice(0, 3)], [60, 1, 9]);
+  assert.ok(lab[5] < -30, 'a muted blue gets bluer');
+  assert.ok(lab[7] > 40, 'a real red gets redder');
 });
