@@ -16,6 +16,7 @@ import {
   TRACE_FILL,
   TRACE_FIT,
 } from '../reference-overlay.js';
+import {PLUS4_COLORS} from '../plus4-colors.js';
 
 const PAL = ['#000000', '#ffffff', '#ff0000', '#00ff00', '#808080'];
 
@@ -294,4 +295,12 @@ test('raiseChroma leaves beige alone and strengthens colors with a hue of their 
   assert.deepEqual([...lab.slice(0, 3)], [60, 1, 9]);
   assert.ok(lab[5] < -30, 'a muted blue gets bluer');
   assert.ok(lab[7] > 40, 'a real red gets redder');
+});
+
+test('off-white paper becomes white, not a pale tint or grey, with the 121 Plus/4 colors', () => {
+  const image = picture(64, 48, (x, y) => (x >= 8 && x < 40 && y >= 16 && y < 24 ? [10, 10, 10] : [214, 211, 202]));
+  const paletteHex = PLUS4_COLORS.map(([, hex]) => hex);
+  const result = convertImageToGrid({...image, columns: 8, rows: 6, paletteHex, candidateGlyphs: [32, 160, 99, 98], glyphRowsFor});
+  assert.equal(paletteHex[result.background].toLowerCase(), '#ffffff');
+  assert.equal(result.cells.filter((cell) => cell !== '').length, 4, 'only the dark bar is drawn');
 });

@@ -141,11 +141,20 @@ export function resampleToGlyphPixels({data, width, height, columns, rows, place
   return {lab, covered, outWidth, outHeight};
 }
 
+/** Palette colors under this chroma are true greys. */
+const NEUTRAL_CHROMA = 2;
+/** Every other color counts as at least this colorful, so white paper never lands on a pale pink. */
+const TINT_CHROMA = 30;
+
+/** The palette as matched against: Lab, with pale tints made more distinct from grey and white. */
 function paletteLabs(paletteHex) {
   const labs = new Float32Array(paletteHex.length * 3);
   paletteHex.forEach((hex, i) => {
     const [r, g, b] = hexToRgb(hex);
-    labs.set(rgbToLab(r, g, b), i * 3);
+    const [l, a, bb] = rgbToLab(r, g, b);
+    const chroma = Math.hypot(a, bb);
+    const gain = chroma < NEUTRAL_CHROMA ? 1 : Math.max(1, TINT_CHROMA / chroma);
+    labs.set([l, a * gain, bb * gain], i * 3);
   });
   return labs;
 }
@@ -215,6 +224,10 @@ const LEVELS_PERCENTILE = 0.03;
 const LEVELS_MAX_GAIN = 1.6;
 /** The most the picture's highlights are brightened, in Lab lightness. */
 const HIGHLIGHT_LIFT = 3;
+/** Unless this much of the picture is one light tone, at least this light and this near its highlights: that is paper, and it goes to white. */
+const PAPER_SHARE = 0.8;
+const PAPER_MIN_LIGHTNESS = 75;
+const PAPER_SPREAD = 4;
 /** How much of a warm cast in the picture's light, near-grey areas is taken out. */
 const CAST_REMOVED = 0.75;
 const CAST_MIN_LIGHTNESS = 60;
@@ -291,7 +304,9 @@ export function stretchLightness(lab, covered) {
   const high = percentile(1 - LEVELS_PERCENTILE);
   if (high <= low) return;
   // Highlights move little, so pale things keep a tone of their own instead of washing out to white.
-  const top = Math.min(100, high + HIGHLIGHT_LIFT);
+  const mostlyAbove = percentile(1 - PAPER_SHARE);
+  const isPaper = mostlyAbove >= PAPER_MIN_LIGHTNESS && high - mostlyAbove <= PAPER_SPREAD;
+  const top = isPaper ? 100 : Math.min(100, high + HIGHLIGHT_LIFT);
   const gain = Math.min(LEVELS_MAX_GAIN, top / (high - low));
   for (let i = 0; i < covered.length; i++) {
     if (covered[i]) lab[i * 3] = Math.min(100, Math.max(0, top - (high - lab[i * 3]) * gain));
