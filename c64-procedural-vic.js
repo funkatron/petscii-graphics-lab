@@ -1,3 +1,4 @@
+import {activeArea} from './animation-areas.js';
 import {
   animationCount,
   cyclePhase,
@@ -17,7 +18,8 @@ export function proceduralVicEligible(motionSource) {
   return motionSource
     && PROCEDURAL_EFFECTS.has(motionSource.effect)
     && motionSource.colorEffect === 'none'
-    && !backgroundActive(motionSource);
+    && !backgroundActive(motionSource)
+    && !activeArea(motionSource.motionArea, motionSource.W, motionSource.H);
 }
 
 function backgroundActive(source) {

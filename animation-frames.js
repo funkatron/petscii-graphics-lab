@@ -1,3 +1,4 @@
+import {activeArea, windowIndex, windowSource} from './animation-areas.js';
 import {bonfireFrame, bonfireHeat, BONFIRE_COLORS} from './bonfire.js';
 import {spaceWarpFrame} from './space-warp.js';
 import {depthSurfaceFrame} from './depth-surfaces.js';
@@ -228,7 +229,16 @@ function backgroundStepsFor(source) {
   return fieldSequence(source).length;
 }
 
+/** Movement inside an area plays in its windows; the largest one sets how many frames the loop needs. */
 function samplesPerMotionCycle(source) {
+  const area = source.effect === 'replay' ? null : activeArea(source.motionArea, source.W, source.H);
+  if (!area) {
+    return pictureSamples(source);
+  }
+  return Math.max(...area.windows.map(({w, h}) => pictureSamples({...source, W: w, H: h})));
+}
+
+function pictureSamples(source) {
   const direction = scrollDirection(source);
   const horizontal = direction === 'left' || direction === 'right';
 
@@ -878,7 +888,7 @@ function fieldColors(colorPhase, source) {
   return {background, border};
 }
 
-function applyInversePass(colorPhase, source, cells) {
+function applyInversePass(colorPhase, source, cells, colorMask) {
   if (source.colorEffect !== 'inverse') {
     return;
   }
@@ -886,7 +896,7 @@ function applyInversePass(colorPhase, source, cells) {
     return;
   }
   for (let index = 0; index < cells.length; index++) {
-    if (cells[index] === '') {
+    if (cells[index] === '' || (colorMask && !colorMask[index])) {
       continue;
     }
     cells[index] = cells[index] ^ 128;
@@ -1021,7 +1031,7 @@ function fieldMatte(backgroundPhase, source) {
   return matte;
 }
 
-function applyColorPass(colorPhase, source, cells, inks) {
+function applyColorPass(colorPhase, source, cells, inks, colorMask) {
   const effect = source.colorEffect;
   const ramp = COLOR_CYCLES[effect];
   if (!ramp) {
@@ -1029,21 +1039,46 @@ function applyColorPass(colorPhase, source, cells, inks) {
   }
 
   for (let index = 0; index < cells.length; index++) {
-    if (cells[index] === '') {
+    if (cells[index] === '' || (colorMask && !colorMask[index])) {
       continue;
     }
     inks[index] = colorRampInk(index, effect, colorPhase, source, undefined, inks[index]);
   }
 }
 
-export function animationCells(frame, source) {
-  const normalized = normalizeAnimation(source);
-  const frameCount = animationCount(normalized);
-  const cycles = effectCycles(normalized);
-  const phase = cyclePhase(frame, frameCount, cycles.motion);
-  const colorPhase = cyclePhase(frame, frameCount, cycles.color);
-  const backgroundPhase = cyclePhase(frame, frameCount, cycles.background);
+/**
+ * Movement for one frame, before color. With an area, each window plays as a small picture of its own and
+ * every cell outside keeps the drawing. Replay is the exception: its strokes belong to the whole picture.
+ */
+function movementPicture(frame, frameCount, phase, cycles, source) {
+  const area = source.effect === 'none' ? null : activeArea(source.motionArea, source.W, source.H);
+  if (!area) {
+    return pictureMovement(frame, frameCount, phase, cycles, source);
+  }
+  const cells = source.grid.slice();
+  const inks = source.inks.slice();
+  if (source.effect === 'replay') {
+    const replay = pictureMovement(frame, frameCount, phase, cycles, source);
+    area.mask.forEach((marked, index) => {
+      if (marked) {
+        cells[index] = replay.cells[index];
+        inks[index] = replay.inks[index];
+      }
+    });
+    return {cells, inks};
+  }
+  for (const window of area.windows) {
+    const picture = pictureMovement(frame, frameCount, phase, cycles, windowSource(source, window));
+    for (const index of window.members) {
+      const local = windowIndex(window, index, source.W);
+      cells[index] = picture.cells[local];
+      inks[index] = picture.inks[local];
+    }
+  }
+  return {cells, inks};
+}
 
+function pictureMovement(frame, frameCount, phase, cycles, normalized) {
   const cells = normalized.effect === 'replay'
     ? normalized.base.slice()
     : Array(normalized.W * normalized.H).fill('');
@@ -1105,9 +1140,21 @@ export function animationCells(frame, source) {
   } else {
     applyGridMotion(frame, phase, normalized, cells, inks);
   }
+  return {cells, inks};
+}
 
-  applyInversePass(colorPhase, normalized, cells);
-  applyColorPass(colorPhase, normalized, cells, inks);
+export function animationCells(frame, source) {
+  const normalized = normalizeAnimation(source);
+  const frameCount = animationCount(normalized);
+  const cycles = effectCycles(normalized);
+  const phase = cyclePhase(frame, frameCount, cycles.motion);
+  const colorPhase = cyclePhase(frame, frameCount, cycles.color);
+  const backgroundPhase = cyclePhase(frame, frameCount, cycles.background);
+
+  const {cells, inks} = movementPicture(frame, frameCount, phase, cycles, normalized);
+  const colorMask = activeArea(normalized.colorArea, normalized.W, normalized.H)?.mask;
+  applyInversePass(colorPhase, normalized, cells, colorMask);
+  applyColorPass(colorPhase, normalized, cells, inks, colorMask);
   const field = fieldColors(backgroundPhase, normalized);
   const inkTable = backdropInkTable(normalized);
   const brightness = normalized.fieldBrightness ?? 100;
