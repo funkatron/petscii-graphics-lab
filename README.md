@@ -314,7 +314,7 @@ No setting opens a menu. Every choice applies at once and the tray stays open.
 
 1. Tap **Animation** beside **Play** in the top strip. The animation tray rises from the bottom of the picture. Tap **Animation** again, **✕**, or the picture to close it. A tap on the picture only closes the tray; it does not paint.
 2. Tap **?** in the tray for the **Animation timing** help, which includes a glossary of generated frames, cycles, and exports.
-3. On the **Movement** tab, tap one of the eight **Recent movements**, or tap **All movements** to see all of them in four kinds (Basics, Waves, Effects, 3D). A movement you pick from **All movements** takes the place of the recent movement you used longest ago; the other keys stay where they are.
+3. On the **Movement** tab, tap one of the eight **Recent movements**, or tap **All movements** to see all of them in four kinds (Basics, Waves, Effects, 3D). A movement you pick from **All movements** takes the place of the recent movement you used longest ago; the other keys stay where they are. The full list stays open so you can try several; tap **Back** to return.
 4. Set the options that appear beside the movement. They change with the movement.
 5. On the **Color** tab, choose a **Color animation**. For example, combine **Scroll** with **Rainbow wave**. Use **Still drawing** for color alone, or **Still** on the Color tab for movement alone.
 6. On the **Backdrop** tab, choose a **Backdrop animation**, or **Still** for a plain background.
@@ -379,6 +379,34 @@ Movement carries each cell’s ink with its glyph. Color animation then changes 
 For example, an **8-second loop** with **4× movement** and **8× color** repeats movement every 2 seconds and color every 1 second. Both return to their starting phase at the loop boundary. Video repetitions still count complete 8-second loops.
 
 Faster rates use fewer intermediate positions or colors per cycle. Increase loop duration for more detail. Very short loops cannot represent every high cycle rate reliably. If a warning appears, increase **Loop duration** or reduce cycles. Preview and animation downloads wait for a supported combination instead of silently skipping whole cycles. Repeated replay completes and holds the finished drawing within each cycle.
+
+### Animate part of the picture
+
+Movement and color can each play in their own part of the picture. For example, scroll the credits line, cycle the colors of the logo, and leave the rest still.
+
+1. Tap **Animation**, then the **Movement** or **Color** tab, and choose an effect.
+2. Tap **Part of it**. The tray closes, and a marking bar covers the top strip.
+3. Drag a box over the cells to animate. They play in place as soon as you let go.
+4. Tap **Done**. The tray returns, and the tab says **part** after the effect's name.
+
+If you already have a selection from **Select**, step 2 uses it as the area straight away.
+
+| Control | What it does |
+| --- | --- |
+| **Whole picture** / **Part of it** | Switches between the two. **Whole picture** keeps your marks for later. |
+| **Change area** | Opens the marking bar again. |
+| **Box** / **Brush** | Mark with a rectangle, or paint cells one by one. |
+| **Add** / **Remove** | Choose whether a drag marks cells or unmarks them. |
+| **Copy from Color** / **Copy from Movement** | Uses the other tab's area. Narrow screens show **Copy**. |
+| **Clear** | Removes every mark. |
+| **Pause** / **Play** | Stops or starts the animation while you mark. |
+
+- **Edges.** Movement wraps inside its area. Marked places that do not touch each move on their own. A color effect runs across the whole picture and shows only in the marked cells.
+- **Outlines.** While the tray is open, a solid line shows the movement area and a dashed line shows the color area. They are never part of your artwork or downloads.
+- **One effect each.** There is one movement and one color effect, in any number of places. **Backdrop** always covers the whole screen.
+- **Undo.** Each mark is one step.
+- **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Escape cancels a drag, then closes the bar.
+- **C64 programs.** **Scroll** in an area moves one character at a time, as in the preview. Smooth scrolling needs the whole picture.
 
 ### Try the intro effects
 

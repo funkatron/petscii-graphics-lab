@@ -124,7 +124,7 @@ async function ui(page,selector,method='click',...args){
    if(await page.locator('#movementBrowser').isHidden())await page.locator('#allMovements').click();
    const inKind=page.locator('#movementKindChoices [data-value="'+value+'"]');
    for(const kind of await page.locator('#movementKinds button').all()){if(await inKind.count())break;await kind.click()}
-   await inKind.click();return [value];
+   await inKind.click();await page.locator('#movementBrowserBack').click();return [value];
   }
   if(await choice.count()>1)choice=choice.locator('visible=true');
   // The canvas zoom choices live in the Fit button's popover.

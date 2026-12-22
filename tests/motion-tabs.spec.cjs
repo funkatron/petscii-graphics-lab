@@ -105,6 +105,7 @@ test('Recent movements keep their slots; a movement from All movements takes the
  await page.getByRole('button',{name:'Waves',exact:true}).click();
  await page.getByRole('button',{name:'Ripple',exact:true}).click();
  await expect(page.locator('#animationEffect')).toHaveValue('ripple');
+ await page.getByRole('button',{name:'Back',exact:true}).click();
  await expect(page.locator('#movementBrowser')).toBeHidden();
  const after=await recents(page);
  expect(after).toHaveLength(8);
@@ -113,6 +114,17 @@ test('Recent movements keep their slots; a movement from All movements takes the
  await expect(choice(page,'animationEffect','ripple')).toHaveAttribute('aria-pressed','true');await expect(choice(page,'animationEffect','ripple')).toBeFocused();
  await page.reload();await page.locator('.app[data-ready=true]').waitFor();await openTray(page);
  expect(await recents(page)).toEqual(after);
+});
+
+test('All movements stays open while movements are tried, and its highlight follows the choice',async({page})=>{
+ await page.getByRole('button',{name:'All movements'}).click();
+ await page.getByRole('button',{name:'Waves',exact:true}).click();
+ const list=page.locator('#movementKindChoices'),ripple=list.getByRole('button',{name:'Ripple',exact:true}),other=list.locator('button:not([data-value=ripple])').first();
+ await other.click();await expect(other).toHaveAttribute('aria-pressed','true');
+ await ripple.click();
+ await expect(list).toBeVisible();await expect(ripple).toBeFocused();
+ await expect(ripple).toHaveAttribute('aria-pressed','true');await expect(other).toHaveAttribute('aria-pressed','false');
+ await expect(tab(page,'Movement')).toContainText('Ripple');
 });
 
 test('All movements lists every movement once, in kinds, and Back or Escape returns',async({page})=>{

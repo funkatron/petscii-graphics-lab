@@ -113,6 +113,20 @@ def main() -> int:
                         mine["gif"] = pgl_export.render_animation_gif(str(project), None, 1, str(folder / f"mcp-{name}.gif"), aspect)["saved_to"]
                     local[name] = {key: Path(value) for key, value in mine.items()}
                     cases.append({"name": name, "project": json.loads(project.read_text()), "cellAspect": aspect, "outputs": outputs})
+        # Animation areas: movement plays in two windows and colour in part of the picture; GIF and animated PRG.
+        area_data = json.loads(build(folder, "c64", None).read_text())
+        area_data["animation"].update({
+            "backgroundEffect": "none",
+            "motionArea": {"on": True, "rows": [".####.......", ".####.......", "............", "..........##"]},
+            "colorArea": {"on": True, "rows": ["............", "...####.....", "...####.....", "............"]},
+        })
+        area_path = folder / "c64-areas.json"
+        area_path.write_text(json.dumps(area_data))
+        area_prg = pgl_export.export_native(str(area_path), mode="animation", repetitions=0, save_path=str(folder / "mcp-c64-areas.prg"))
+        assert area_prg["ok"], area_prg
+        area_gif = pgl_export.render_animation_gif(str(area_path), None, 1, str(folder / "mcp-c64-areas.gif"), "square")
+        local["c64-areas"] = {"prg": Path(area_prg["saved_to"]), "gif": Path(area_gif["saved_to"])}
+        cases.append({"name": "c64-areas", "project": area_data, "cellAspect": "square", "outputs": ["gif", "prg"], "nativeMode": "animation"})
         # Expanded memory → REU (C64 only, one character set): bank-0 strokes, animated, D64.
         reu_project = build(folder, "c64", None)
         reu_data = json.loads(reu_project.read_text())

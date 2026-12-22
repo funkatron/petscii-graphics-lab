@@ -21,6 +21,7 @@ const FFMPEG_SPECS = new Set([
 ]);
 // Specs that execute native PRG/D64 with py65 (tests/c64-emulate.py).
 const PY65_SPECS = new Set([
+  'tests/animation-areas-native.spec.cjs',
   'tests/c64.spec.cjs',
   'tests/c64-centering.spec.cjs',
   'tests/c64-decoder.spec.cjs',
@@ -107,6 +108,12 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/reassemble.spec.cjs');
     set.add('tests/life.spec.cjs');
     set.add('tests/page-flip.spec.cjs');
+  }
+  if (changed(/^(animation-areas|editor\/animation-area|animation-frames|project-validation)\.js$/)) {
+    set.add('tests/animation-areas.spec.cjs');
+  }
+  if (changed(/^(animation-areas|c64-playback|c64-procedural-vic)\.js$/)) {
+    set.add('tests/animation-areas-native.spec.cjs');
   }
   if (changed(/^kaleidoscope\.js$|^glyph-mirror\.js$/)) {
     set.add('tests/kaleidoscope.spec.cjs');
@@ -257,6 +264,7 @@ const WEBKIT_SPECS = [
   'tests/motion-monitor.spec.cjs',
   'tests/motion-tray.spec.cjs',
   'tests/motion-tabs.spec.cjs',
+  'tests/animation-areas.spec.cjs',
   'tests/touch-gestures.spec.cjs',
   'tests/zoom-choices.spec.cjs',
   'tests/toggle-states.spec.cjs',

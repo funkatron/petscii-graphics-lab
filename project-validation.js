@@ -1,3 +1,4 @@
+import {AREA_KEYS, validateArea} from './animation-areas.js';
 import {isDisplayPaletteId} from './c64-colors.js';
 import {MACHINE, isMachineId, isValidInkForMachine, maxColumnsForMachine} from './machine-modes.js';
 import {sanitizeProjectStem} from './project-naming.js';
@@ -390,6 +391,9 @@ function validateAnimationField(data) {
   }
   if (!ALLOWED_BACKGROUNDS.includes(animation.background)) {
     throw Error('Invalid animation settings');
+  }
+  for (const key of Object.values(AREA_KEYS)) {
+    validateArea(animation[key], data.columns, data.rows);
   }
   if (animation.videoRepeats !== undefined) {
     const repeats = animation.videoRepeats;

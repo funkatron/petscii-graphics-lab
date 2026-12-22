@@ -131,6 +131,7 @@ test('requested WebKit runs the focused engine-sensitive set; release tags run t
 // Specs whose results do not depend on the browser engine. A new spec file must be added here or
 // to WEBKIT_SPECS in scripts/ci-select-tests.cjs.
 const ENGINE_NEUTRAL_SPECS=[
+  'tests/animation-areas-native.spec.cjs',
   'tests/frame-rate-standard.spec.cjs',
   'tests/readiness-panel.spec.cjs',
   'tests/staged-app.spec.cjs',
