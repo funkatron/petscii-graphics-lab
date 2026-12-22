@@ -61,15 +61,16 @@ test('the brush paints every crossed cell, and Remove takes cells away',async({p
  expect(await savedArea(page,'colorArea')).toEqual({on:true,rows:['#####...','..#.....','..#.....','..#.....']});
 });
 
-test('touch marks an area, and a second finger drops the mark in progress',async({page,hasTouch})=>{
- test.skip(!hasTouch,'touch projects only');
+test('touch marks an area, and a second finger drops the mark in progress',async({page})=>{
  await openTab(page,'Movement');await part(page).click();
- const client=await page.context().newCDPSession(page);
- const [ax,ay]=await cellPoint(page,[1,1]),[bx,by]=await cellPoint(page,[3,2]);
- const touch=(type,...points)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
- await touch('touchStart',[ax,ay]);await touch('touchMove',[bx,by]);await touch('touchEnd');
- await touch('touchStart',[ax,ay]);await touch('touchStart',[ax,ay],[bx,by]);
- await touch('touchMove',[ax+30,ay],[bx+30,by]);await touch('touchEnd');
+ // Pointer events, as the other touch tests use: they work in WebKit too.
+ await page.locator('#canvas').evaluate((c,{W,H})=>{
+  const box=c.getBoundingClientRect();
+  const touch=(type,id,x,y)=>c.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===1,bubbles:true,cancelable:true,clientX:box.left+(x+.5)*box.width/W,clientY:box.top+(y+.5)*box.height/H}));
+  touch('pointerdown',1,1,1);touch('pointermove',1,3,2);touch('pointerup',1,3,2);
+  touch('pointerdown',1,5,0);touch('pointermove',1,6,1);touch('pointerdown',2,7,3);
+  touch('pointermove',1,7,1);touch('pointerup',2,7,3);touch('pointerup',1,7,1);
+ },{W,H});
  await barKey(page,'Done').click();
  expect(await savedArea(page)).toEqual({on:true,rows:['........','.###....','.###....','........']});
 });
