@@ -1,6 +1,6 @@
 # Selective animation plan
 
-Status: proposed on 22 December 2026. Nothing here is built yet. It replaces the open questions in the [roadmap](roadmap.md#choose-which-areas-animate-proposed).
+Status: approved and built on 22 December 2026. The controls are explained in the [user guide](../README.md#animate-part-of-the-picture), and the code in the [maintainer reference](maintainer-reference.md#animation-areas).
 
 ## Goal
 
@@ -31,7 +31,8 @@ If cells are already selected with **Select**, step 3 uses that selection as the
 | **Clear**, **Done** | Marking bar | Empties the area; leaves marking. |
 
 - The tab row has free space, so no setting moves. On **Timing** and **Backdrop** the **Where** group stays in its slot, dimmed and disabled.
-- The marking bar covers `.strip-view` in the top strip, as text entry does. The canvas does not change size.
+- The marking bar covers the whole top strip, because its keys need more room than `.strip-view` has on a portrait iPad. It has its own play key. The canvas does not change size.
+- At 900 px wide or less, the **Where** group takes a second row under the tabs, on every tab.
 - While marking, the drawing tools and dock are inert. **Undo** and **Redo** stay on.
 - The tab's value line gains "part", for example **Scroll · part**.
 
@@ -124,7 +125,7 @@ Ship steps 1–4 together with 5–8 in one PR, or as two PRs (engine, then inte
 | An effect breaks in a tiny window (one row or one cell) | Step 2 runs every effect at 1 × 1, 1 × 5 and 5 × 1. |
 | Two windows of different widths do not loop cleanly | Compare the first frame with the frame after the last. |
 | The tab row is too tight at 820 px wide | Drop the word **Where** and the map before anything else. |
-| People miss that **Backdrop** ignores areas | Say it on the Backdrop tab. |
+| People miss that **Backdrop** ignores areas | On that tab the **Where** group is dimmed on **Whole picture**, and the help says so. |
 
 ## Later, not now
 

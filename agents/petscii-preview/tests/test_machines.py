@@ -277,6 +277,19 @@ class ReplayTests(unittest.TestCase):
             self.assertTrue(resized["ok"], resized)
             self.assertNotIn("drawingReplay", json.loads(Path(path).read_text()))
 
+    def test_animation_areas_are_checked_and_follow_a_resize(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "a.json")
+            drawing.create_canvas(path, 4, 2)
+            marked = {"on": True, "rows": [".##.", "...."]}
+            self.assertTrue(project_io.update_project(path, {"animation": {"effect": "scroll-x", "motionArea": marked}})["ok"])
+            self.assertTrue(project_io.update_project(path, {"columns": 2, "rows": 3})["ok"])
+            area = json.loads(Path(path).read_text())["animation"]["motionArea"]
+            self.assertEqual(area, {"on": True, "rows": [".#", "..", ".."]})
+            refused = project_io.update_project(path, {"animation": {"colorArea": {"on": True, "rows": ["#"]}}})
+            self.assertFalse(refused["ok"], refused)
+            self.assertNotIn("colorArea", json.loads(Path(path).read_text())["animation"])
+
 
 if __name__ == "__main__":
     unittest.main()

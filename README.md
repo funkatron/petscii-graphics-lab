@@ -380,6 +380,34 @@ For example, an **8-second loop** with **4× movement** and **8× color** repeat
 
 Faster rates use fewer intermediate positions or colors per cycle. Increase loop duration for more detail. Very short loops cannot represent every high cycle rate reliably. If a warning appears, increase **Loop duration** or reduce cycles. Preview and animation downloads wait for a supported combination instead of silently skipping whole cycles. Repeated replay completes and holds the finished drawing within each cycle.
 
+### Animate part of the picture
+
+Movement and color can each play in their own part of the picture. For example, scroll the credits line, cycle the colors of the logo, and leave the rest still.
+
+1. Tap **Animation**, then the **Movement** or **Color** tab, and choose an effect.
+2. Tap **Part of it**. The tray closes, and a marking bar covers the top strip.
+3. Drag a box over the cells to animate. They play in place as soon as you let go.
+4. Tap **Done**. The tray returns, and the tab says **part** after the effect's name.
+
+If you already have a selection from **Select**, step 2 uses it as the area straight away.
+
+| Control | What it does |
+| --- | --- |
+| **Whole picture** / **Part of it** | Switches between the two. **Whole picture** keeps your marks for later. |
+| **Change area** | Opens the marking bar again. |
+| **Box** / **Brush** | Mark with a rectangle, or paint cells one by one. |
+| **Add** / **Remove** | Choose whether a drag marks cells or unmarks them. |
+| **Copy from Color** / **Copy from Movement** | Uses the other tab's area. Narrow screens show **Copy**. |
+| **Clear** | Removes every mark. |
+| **Pause** / **Play** | Stops or starts the animation while you mark. |
+
+- **Edges.** Movement wraps inside its area. Marked places that do not touch each move on their own. A color effect runs across the whole picture and shows only in the marked cells.
+- **Outlines.** While the tray is open, a solid line shows the movement area and a dashed line shows the color area. They are never part of your artwork or downloads.
+- **One effect each.** There is one movement and one color effect, in any number of places. **Backdrop** always covers the whole screen.
+- **Undo.** Each mark is one step.
+- **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Escape cancels a drag, then closes the bar.
+- **C64 programs.** **Scroll** in an area moves one character at a time, as in the preview. Smooth scrolling needs the whole picture.
+
 ### Try the intro effects
 
 For **Bouncing logo**, draw a small logo with empty space around it. Playback centers its travel within the canvas; a full-canvas drawing has no room to move. **Travel** ranges from 10% to 100% of the available space.

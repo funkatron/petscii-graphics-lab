@@ -561,6 +561,17 @@ Other work that finishes later announces itself the same way. `announce(type, de
 
 `#stripDownload` is a 44 px key at the end of the top strip, after its own rule (design board 19, option A). Its `onclick` calls `$('downloadOpen').click()`, so it opens the same Download dialog, with the same snapshot and focus handling, as the **Download artwork** row in Commands. It and the Project panel are the commands with two places; the Commands rows stay. `tests/canvas-space.spec.cjs` checks its size, that it opens the dialog, and that focus returns to it on close.
 
+### Animation areas
+
+The rules and the reasons are in the [selective animation plan](selective-animation-plan.md).
+
+- **Data.** `animation.motionArea` and `animation.colorArea` are optional: `{on: boolean, rows: string[]}`, one string per picture row, `#` marked and `.` not. Absent, off or empty means the whole picture. `validateArea()` rejects any other shape. The format stays v3.
+- **Frames.** `animation-areas.js` holds the area maths. `activeArea()` returns the mask and its windows (groups of cells that share an edge), cached by area object, so areas must never be changed in place. `animationCells()` animates each window as a small picture, then applies color through its mask. Every preview and download uses it.
+- **Native players.** Any active area turns off the whole-picture players: smooth Scroll, Kaleidoscope, Screen melt and the procedural VIC player. `motionSourceForExport()` returns null, in `index.html` and in `pgl-shared.mjs`. The sampled-frame player takes over.
+- **Interface.** `editor/animation-area.js` owns the areas, the **Where** group (`#animationWhere`) and the marking bar (`#areaBar`, over the top strip). Its canvas listeners run in the capture phase before the drawing tools and stop events while marking. `renderStage()` in `index.html` draws the frame and the outlines on the editor canvas only.
+- **Undo.** Each edit calls `remember()` first. Areas travel in `animationSettings()`, so snapshots, autosave and projects include them. `resize()` crops them in the same step.
+- **Tests.** `tests/animation-areas.unit.mjs` runs every movement in small windows. `tests/animation-areas.spec.cjs` covers marking and downloads. `tests/animation-areas-native.spec.cjs` runs exported programs in the C64, C128 and Plus/4 CPU emulators.
+
 ### Animation tray in tabs (0.44.0)
 
 The build steps are in the [animation tray plan](animation-tray-plan.md).
@@ -570,7 +581,7 @@ The build steps are in the [animation tray plan](animation-tray-plan.md).
 - **Button attributes.** Choice buttons carry `data-choice-for` (the select's id) and `data-value`. Stepper buttons carry `data-stepper-for` and `data-step` (`-1` or `1`).
 - **Recent movements.** `createRecentList` keeps eight slots. A movement already shown keeps its slot; a new one (from **All movements**, a loaded project, or Undo) takes the slot used longest ago. `MOVEMENT_KINDS` in `index.html` groups every `#animationEffect` option into one of six kinds for **All movements** (`#movementBrowser`). A choice there leaves the list open; `syncMovementBrowser` moves the highlight without redrawing, so focus stays on the key.
 - **Device storage.** `petscii-motion-tray` holds `{recentMovements: {slots, used}, tab}`. Unknown movement values are dropped on read. Nothing is added to the project file.
-- **Sizes.** The open animation tray is `min(312px, 44vh)` tall (`.layout.motion-open` sets `--tray-height`): a 60 px tab row and one panel. A panel is a choice column and an options grid of equal width. At 1000 px wide or more, in landscape, every tab fits without scrolling for every movement. At 900 px wide or less the columns stack and the panel scrolls.
+- **Sizes.** The open animation tray is `min(312px, 44vh)` tall (`.layout.motion-open` sets `--tray-height`): a 60 px tab row and one panel. A panel is a choice column and an options grid of equal width. At 1000 px wide or more, in landscape, every tab fits without scrolling for every movement. At 900 px wide or less the tray is `min(360px, 48vh)`, **Where** takes a second row under the tabs, the columns stack and the panel scrolls.
 - **Recent glyphs.** `#recentStrip` holds 12 fixed slots in a two-row grid of 44 px targets, the same height as the inks. CSS shows five columns by default, six from 1240 px, and three up to 1159 px or when Plus/4 brightness shows. Portrait keeps one row of three.
 - **Tests.** `tests/motion-tabs.spec.cjs` (tabs, steppers, pads, Backdrop keys, recents, All movements, fit and 44 px targets), `tests/motion-controls.unit.mjs` (the recent list), `tests/motion-tray.spec.cjs` (tray mechanics). In `tests/helpers.cjs`, `ui(page, '#select', 'selectOption', value)` opens the right tab and presses the control a person would; `expectOffered(page, '#select')` checks that a setting's control is offered.
 

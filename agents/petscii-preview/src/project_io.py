@@ -136,6 +136,15 @@ def _resize_grid(
     return next_grid, next_inks
 
 
+ANIMATION_AREA_KEYS = ("motionArea", "colorArea")
+
+
+def _resize_area(area: dict, new_w: int, new_h: int) -> dict:
+    """Keep the marks that still fit; new cells are unmarked (animation-areas.js resizeArea)."""
+    rows = [row[:new_w].ljust(new_w, ".") for row in area["rows"][:new_h]]
+    return {**area, "rows": rows + ["." * new_w] * (new_h - len(rows))}
+
+
 def update_project(
     project_path: str,
     patch: dict[str, Any] | None = None,
@@ -181,6 +190,10 @@ def update_project(
         grid, inks = _resize_grid(grid, inks, old_w, old_h, new_w, new_h, ink)
         data["columns"] = new_w
         data["rows"] = new_h
+        animation = data.get("animation", {})
+        for key in ANIMATION_AREA_KEYS:
+            if animation.get(key):
+                animation[key] = _resize_area(animation[key], new_w, new_h)
 
     if "grid" in patch or "cellColors" in patch or new_w != old_w or new_h != old_h:
         # The editor resets the drawing replay after resize or import; without the field,

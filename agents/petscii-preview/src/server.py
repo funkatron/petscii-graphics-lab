@@ -66,6 +66,14 @@ CombinationId = _choices([combo["id"] for combo in rug_styles.list_style_combina
 DisplayPalette = _choices(_LISTING["displayPalettes"])
 
 
+class AnimationArea(BaseModel):
+    """Cells where an effect plays, one string per canvas row: '#' marked, '.' not. on=false keeps the marks but plays the whole picture."""
+
+    model_config = ConfigDict(extra="forbid")
+    on: bool = True
+    rows: list[str]
+
+
 def _animation_model() -> type[BaseModel]:
     """Typed project.animation fields; the editor validator still checks cross-field rules."""
     L = _LISTING
@@ -111,6 +119,8 @@ def _animation_model() -> type[BaseModel]:
         "parallaxGroup": optional(L["parallaxGroups"], "Parallax layers by ink or glyph."),
         "parallaxSpread": optional(L["parallaxSpreads"], "Parallax speed spread."),
         "parallaxTravel": optional(L["parallaxTravels"], "Parallax layer direction."),
+        "motionArea": (Optional[AnimationArea], Field(None, description="Part of the picture where movement plays; without it, the whole picture. Each separate group of cells is its own window, and movement wraps inside it.")),
+        "colorArea": (Optional[AnimationArea], Field(None, description="Part of the picture where the colour effect plays; without it, the whole picture.")),
         "videoRepeats": (Optional[int], Field(None, ge=1, le=100, description="Video loops stored with the project.")),
     }
     for key, values in L["solidCamera"].items():

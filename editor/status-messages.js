@@ -97,6 +97,8 @@ export const STATUS_MESSAGES = Object.freeze({
   // Animation preview
   animationPlaying: routine('Animation playing'),
   animationPaused: routine('Animation paused'),
+  areaMarked: routine('Only the marked area animates. The rest stays still.'),
+  areaEmpty: routine('Nothing is marked, so the whole picture animates.'),
   animationStopped: routine('Animation stopped'),
   previewStopped: routine('Preview stopped'),
   animationNeedsDrawing: problem('Draw something first, then press Play'),

@@ -457,19 +457,16 @@ Requested by Edward on 19 December 2026.
 - [ ] Keep it fast and accessible (WCAG 2.2 AA), readable on phones, and free of a backend, like the editor.
 - [ ] Decide how download links follow releases from `apps.yml`, so the site never points at an old version.
 
-## Choose which areas animate (proposed)
+## Choose which areas animate
 
-Requested by Edward on 19 December 2026. The proposed answers to the questions below are in the [selective animation plan](selective-animation-plan.md), waiting for approval.
+Requested by Edward on 19 December 2026; built as described in the [selective animation plan](selective-animation-plan.md).
 
-**Today.** Movement, the color effect and the backdrop apply to the whole canvas. Parallax can separate layers by ink or glyph, but nothing limits an effect to part of the picture.
-
-- [ ] Let the person mark areas that animate, and leave the rest still. Probably reuse **Select** to pick a rectangle, then a choice to animate it.
-- [ ] Decide whether each area can have its own effect (for example a scrolling title over a still landscape), or whether areas only switch the shared effects on and off.
-- [ ] Decide what happens at an area's edge for movement: content wraps inside the area, or leaves and is clipped.
-- [ ] Show the areas on the canvas while editing, without changing the artwork, and keep them out of still exports.
-- [ ] Save the areas in the project, with validation; this is a project format change and needs a version plan.
-- [ ] Check what native PRG and D64 players can do. Updating part of the screen may be cheaper on hardware, but each area adds player work.
-- [ ] Keep adding and changing an area as one undoable step.
+- [x] Mark the cells where movement plays and, separately, where color plays, with a box, a brush or the current selection.
+- [x] Movement wraps inside each marked place; areas are saved in the project, follow a resize, and use Undo.
+- [x] Show the areas while editing without changing the artwork or any download.
+- [x] Play areas in PRG and D64 programs. Checked in CPU emulators only, not in VICE or on hardware.
+- [ ] Give different areas different effects.
+- [ ] Glide **Scroll** one pixel at a time inside an area on the C64.
 
 ## Sidebar follow-up — in progress
 
