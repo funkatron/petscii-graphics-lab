@@ -6,6 +6,7 @@ import {
   glyphPatternBits,
   imagePlacement,
   nearestPaletteIndex,
+  removeWarmCast,
   resampleToGlyphPixels,
   rgbToLab,
   stretchLightness,
@@ -192,4 +193,49 @@ test('tracing never uses punctuation, card suits or the check mark, in either se
   assert.equal(traceableGlyph(378), false);
   assert.equal(traceableGlyph(506), false);
   for (const id of [32, 160, 98, 105, 122, 233]) assert.equal(traceableGlyph(id), true, `glyph ${id}`);
+});
+
+test('stretchLightness keeps pale highlights below white', () => {
+  const lab = new Float32Array(200 * 3);
+  for (let i = 0; i < 200; i++) lab[i * 3] = i < 100 ? 5 : 78;
+  stretchLightness(lab, new Uint8Array(200).fill(1));
+  assert.ok(lab[199 * 3] > 78 && lab[199 * 3] < 90, `highlight ${lab[199 * 3]}`);
+  assert.ok(lab[0] < 5, 'shadows still deepen');
+});
+
+test('removeWarmCast reduces lamp light but leaves a pale blue sky alone', () => {
+  const covered = new Uint8Array(1).fill(1);
+  const lamp = Float32Array.from([80, 5, 15]);
+  removeWarmCast(lamp, covered);
+  assert.ok(lamp[2] > 0 && lamp[2] < 10 && lamp[1] < 5);
+  const sky = Float32Array.from([80, -4, -18]);
+  removeWarmCast(sky, covered);
+  assert.deepEqual([...sky], [80, -4, -18]);
+});
+
+test('a tone halfway between ink and background becomes a checkerboard', () => {
+  const checker = [0xcc, 0xcc, 0x33, 0x33, 0xcc, 0xcc, 0x33, 0x33];
+  // A strip of white and one of black keep the contrast stretch from moving the middle tone.
+  const image = picture(24, 8, (x) => (x < 8 ? [225, 225, 225] : (x < 16 ? [255, 255, 255] : [0, 0, 0])));
+  const result = convertImageToGrid({
+    ...image, columns: 3, rows: 1, paletteHex: ['#000000', '#ffffff', '#b8b8b8'], candidateGlyphs: [32, 160, 98, 102],
+    glyphRowsFor: (id) => (id === 102 ? checker : glyphRowsFor(id)), background: 1,
+  });
+  assert.deepEqual(result.cells, [102, '', 160]);
+  assert.deepEqual(result.inks.filter((_, i) => i !== 1), [2, 0]);
+});
+
+test('a soft shadow on a mid-tone surface is drawn, not flattened away', () => {
+  // A band a little darker than the skin around it, like a closed mouth or a brow. The white and
+  // black top row holds the contrast stretch still, so only local contrast can bring the band out.
+  const image = picture(48, 48, (x, y) => {
+    if (y < 8) return x < 24 ? [255, 255, 255] : [0, 0, 0];
+    return y >= 24 && y < 28 && x >= 16 && x < 32 ? [127, 76, 64] : [176, 112, 96];
+  });
+  const result = convertImageToGrid({
+    ...image, columns: 6, rows: 6, paletteHex: ['#000000', '#ffffff', '#9a6759', '#68372b'], candidateGlyphs: [32, 160, 99, 98],
+    glyphRowsFor, background: 2,
+  });
+  assert.deepEqual(result.cells.slice(18, 24), ['', '', 99, 99, '', '']);
+  assert.deepEqual(result.inks.slice(20, 22), [3, 3]);
 });

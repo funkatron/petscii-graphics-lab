@@ -51,6 +51,10 @@ function srgbToLinear(value) {
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 }
 
+function linearToSrgb(value) {
+  return 255 * (value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055);
+}
+
 const LAB_WHITE = [0.95047, 1, 1.08883];
 
 /** CIE Lab (D65) so that "near" means near to the eye, not to the RGB numbers. */
@@ -206,11 +210,40 @@ const BACKGROUNDS_TRIED = 4;
 /** The darkest and lightest few percent of the picture may be stretched to black and white by this much. */
 const LEVELS_PERCENTILE = 0.03;
 const LEVELS_MAX_GAIN = 1.6;
+/** The most the picture's highlights are brightened, in Lab lightness. */
+const HIGHLIGHT_LIFT = 8;
+/** How much of a warm cast in the picture's light, near-grey areas is taken out. */
+const CAST_REMOVED = 0.6;
+const CAST_MIN_LIGHTNESS = 60;
+const CAST_MAX_CHROMA = 25;
 
 /** Charged for each filled cell when backgrounds are compared, so between equals the emptier drawing wins. */
 const FILLED_CELL_COST = 30;
 /** Photos are more muted than the machine palettes; this much more color keeps their hues from landing on grey. */
 const CHROMA_GAIN = 1.25;
+
+/** Screen code of the checkerboard, the one glyph that reads as an even mix of ink and background. */
+const CHECKER_CODE = 102;
+/** Cost per pixel of mixing two colors, as a share of how far apart they are: a harsh mix reads as texture, not tone. */
+const MIX_COST = 0.12;
+
+/** Shifts the picture away from the yellow tint of its light, near-grey areas (lamp light, aged paper), in place. A pale blue sky is left alone. */
+export function removeWarmCast(lab, covered) {
+  let a = 0;
+  let b = 0;
+  let count = 0;
+  for (let i = 0; i < covered.length; i++) {
+    if (!covered[i] || lab[i * 3] < CAST_MIN_LIGHTNESS || Math.hypot(lab[i * 3 + 1], lab[i * 3 + 2]) > CAST_MAX_CHROMA) continue;
+    a += lab[i * 3 + 1];
+    b += lab[i * 3 + 2];
+    count++;
+  }
+  if (!count || b <= 0) return;
+  for (let i = 0; i < covered.length; i++) {
+    lab[i * 3 + 1] -= CAST_REMOVED * a / count;
+    lab[i * 3 + 2] -= CAST_REMOVED * b / count;
+  }
+}
 
 /** Stretches a flat photo's lightness toward the full range, in place. */
 export function stretchLightness(lab, covered) {
@@ -232,36 +265,47 @@ export function stretchLightness(lab, covered) {
   const low = percentile(LEVELS_PERCENTILE);
   const high = percentile(1 - LEVELS_PERCENTILE);
   if (high <= low) return;
-  const gain = Math.min(LEVELS_MAX_GAIN, 100 / (high - low));
-  // Where the gain is capped, the leftover range is shared between the two ends in proportion.
-  const spare = 100 - (high - low) * gain;
-  const offset = spare * (low / (low + 100 - high || 1));
+  // Highlights move little, so pale things keep a tone of their own instead of washing out to white.
+  const top = Math.min(100, high + HIGHLIGHT_LIFT);
+  const gain = Math.min(LEVELS_MAX_GAIN, top / (high - low));
   for (let i = 0; i < covered.length; i++) {
-    if (covered[i]) lab[i * 3] = Math.min(100, Math.max(0, (lab[i * 3] - low) * gain + offset));
+    if (covered[i]) lab[i * 3] = Math.min(100, Math.max(0, top - (high - lab[i * 3]) * gain));
   }
 }
 
-/** How strongly shrinking's softening of thin dark or light strokes is undone. */
-const SHARPEN_AMOUNT = 1;
+/** Undoes shrinking's softening, so thin strokes keep their contrast: a 3 × 3 neighborhood. */
+const STROKE_RADIUS = 1;
+const STROKE_AMOUNT = 1;
+/** Brings out soft shading, such as the features of a face, that differs little from its surroundings. */
+const SHADING_RADIUS = 10;
+const SHADING_AMOUNT = 0.5;
 
-/** Moves each pixel's lightness away from its 3 × 3 neighborhood mean, so thin strokes keep their contrast. */
-function sharpenLightness(lab, covered, width) {
-  const source = Float32Array.from(covered, (_, i) => lab[i * 3]);
+/** Moves each pixel's lightness away from the mean of the square around it, in place. */
+function raiseLocalContrast(lab, covered, width, radius, amount) {
   const height = covered.length / width;
+  // Running totals from the top-left corner make every square's mean four lookups, whatever its size.
+  const stride = width + 1;
+  const sums = new Float64Array(stride * (height + 1));
+  const counts = new Uint32Array(stride * (height + 1));
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
+      const at = (y + 1) * stride + x + 1;
+      sums[at] = sums[at - 1] + sums[at - stride] - sums[at - stride - 1] + (covered[i] ? lab[i * 3] : 0);
+      counts[at] = counts[at - 1] + counts[at - stride] - counts[at - stride - 1] + covered[i];
+    }
+  }
+  for (let y = 0; y < height; y++) {
+    const top = Math.max(0, y - radius) * stride;
+    const bottom = Math.min(height, y + radius + 1) * stride;
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
       if (!covered[i]) continue;
-      let sum = 0;
-      let count = 0;
-      for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny++) {
-        for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx++) {
-          if (!covered[ny * width + nx]) continue;
-          sum += source[ny * width + nx];
-          count++;
-        }
-      }
-      lab[i * 3] = Math.min(100, Math.max(0, source[i] + SHARPEN_AMOUNT * (source[i] - sum / count)));
+      const left = Math.max(0, x - radius);
+      const right = Math.min(width, x + radius + 1);
+      const square = (totals) => totals[bottom + right] - totals[bottom + left] - totals[top + right] + totals[top + left];
+      const mean = square(sums) / square(counts);
+      lab[i * 3] = Math.min(100, Math.max(0, lab[i * 3] + amount * (lab[i * 3] - mean)));
     }
   }
 }
@@ -273,6 +317,15 @@ function colorDistance(a, ai, b, bi) {
   return Math.sqrt(dl * dl + da * da + db * db);
 }
 
+/** For each ink, the Lab color its checkerboard over the background gives from a distance, and that mix's cost. */
+function checkerMixes(paletteHex, palette, background) {
+  const paper = hexToRgb(paletteHex[background]);
+  return paletteHex.map((hex, ink) => {
+    const mixed = hexToRgb(hex).map((value, i) => linearToSrgb((srgbToLinear(value) + srgbToLinear(paper[i])) / 2));
+    return {lab: rgbToLab(...mixed), cost: MIX_COST * colorDistance(palette, ink * 3, palette, background * 3)};
+  });
+}
+
 /**
  * Best (glyph, ink) for one cell, with its error. The glyph is null when the background alone is right.
  *
@@ -280,7 +333,7 @@ function colorDistance(a, ai, b, bi) {
  * is set and to the background where it is not. Plain distance, not squared, keeps black type black
  * where anti-aliasing greyed its edges.
  */
-function bestForCell({pixels, background, backgroundIndex, palette, shapes}) {
+function bestForCell({pixels, background, backgroundIndex, palette, shapes, mixes, checkerGlyph}) {
   const pixelCount = CELL * CELL;
   const paperCost = new Float32Array(pixelCount);
   let emptyError = 0;
@@ -320,6 +373,13 @@ function bestForCell({pixels, background, backgroundIndex, palette, shapes}) {
       if (error < best.error) best = {glyph: shape.id, ink, error};
     }
   }
+  for (let ink = 0; checkerGlyph !== null && ink < mixes.length; ink++) {
+    if (ink === backgroundIndex) continue;
+    const {lab: mix, cost} = mixes[ink];
+    let error = pixelCount * cost;
+    for (let p = 0; p < pixelCount && error < best.error; p++) error += colorDistance(pixels, p * 3, mix, 0);
+    if (error < best.error) best = {glyph: checkerGlyph, ink, error};
+  }
   // A shape must clearly beat leaving the cell bare, or grain and anti-aliasing become speckle.
   return emptyError - best.error >= MIN_GAIN ? best : empty;
 }
@@ -342,26 +402,30 @@ export function convertImageToGrid(opts) {
   const {data, width, height, columns, rows, paletteHex, candidateGlyphs, glyphRowsFor} = opts;
   const placement = opts.placement ?? {x0: 0, y0: 0, x1: 1, y1: 1};
   const {lab, covered, outWidth} = resampleToGlyphPixels({data, width, height, columns, rows, placement});
+  removeWarmCast(lab, covered);
   stretchLightness(lab, covered);
   for (let i = 0; i < covered.length; i++) {
     lab[i * 3 + 1] *= CHROMA_GAIN;
     lab[i * 3 + 2] *= CHROMA_GAIN;
   }
-  sharpenLightness(lab, covered, outWidth);
+  raiseLocalContrast(lab, covered, outWidth, SHADING_RADIUS, SHADING_AMOUNT);
+  raiseLocalContrast(lab, covered, outWidth, STROKE_RADIUS, STROKE_AMOUNT);
   const palette = paletteLabs(paletteHex);
   const shapes = glyphShapes(candidateGlyphs, glyphRowsFor);
+  const checkerGlyph = candidateGlyphs.includes(CHECKER_CODE) ? CHECKER_CODE : null;
   const backgrounds = Number.isInteger(opts.background)
     ? [opts.background]
     : commonPaletteIndexes(lab, covered, palette).slice(0, BACKGROUNDS_TRIED);
   let best = null;
   for (const background of backgrounds.length ? backgrounds : [0]) {
-    const result = convertWithBackground({lab, covered, outWidth, columns, rows, palette, shapes, background});
+    const result = convertWithBackground({lab, covered, outWidth, columns, rows, paletteHex, palette, shapes, checkerGlyph, background});
     if (!best || result.error < best.error) best = result;
   }
   return {cells: best.cells, inks: best.inks, background: best.background};
 }
 
-function convertWithBackground({lab, covered, outWidth, columns, rows, palette, shapes, background}) {
+function convertWithBackground({lab, covered, outWidth, columns, rows, paletteHex, palette, shapes, checkerGlyph, background}) {
+  const mixes = checkerMixes(paletteHex, palette, background);
   const backgroundLab = palette.subarray(background * 3, background * 3 + 3);
   const cells = Array(columns * rows).fill('');
   const inks = Array(columns * rows).fill(background === 1 ? 0 : 1);
@@ -383,7 +447,7 @@ function convertWithBackground({lab, covered, outWidth, columns, rows, palette, 
         }
       }
       if (coveredCount / (CELL * CELL) < REFERENCE_MIN_COVERAGE) continue;
-      const pick = bestForCell({pixels, background: backgroundLab, backgroundIndex: background, palette, shapes});
+      const pick = bestForCell({pixels, background: backgroundLab, backgroundIndex: background, palette, shapes, mixes, checkerGlyph});
       error += pick.error;
       if (pick.glyph === null) continue;
       error += FILLED_CELL_COST;
