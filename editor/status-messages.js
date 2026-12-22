@@ -35,11 +35,11 @@ export const STATUS_MESSAGES = Object.freeze({
   textCopied: routine('Text copied'),
   textCopyNeedsSelection: problem('Select text to copy'),
   // Reference image
-  referenceReady: routine('Reference overlay ready. Adjust opacity, then Apply as import.'),
+  referenceReady: routine('Reference overlay ready. Choose Fit or Fill and adjust opacity, then Apply as import.'),
   referenceFailed: problem(({reason}) => reason || 'Reference image failed'),
   referenceRemoved: routine('Reference overlay removed'),
   referenceNeedsGlyphs: problem('Reload C64 glyphs to apply a reference'),
-  referenceApplied: routine('Reference applied. Undo restores the previous drawing. Import is approximate, not photo-accurate.'),
+  referenceApplied: routine('Reference applied, with the background taken from the picture. Undo restores the previous drawing. Import is approximate, not photo-accurate.'),
   // Workspace and machine
   readyToDraw: routine('Ready to draw'),
   interfaceMatchesMachine: routine('Interface matches the machine'),

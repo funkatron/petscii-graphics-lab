@@ -392,22 +392,23 @@ Requested by Edward on 17 December 2026.
 - [x] Build it in the existing popover pattern; keep the key's fixed slot and accessible name (`editor/project-panel.js`).
 - [x] Tests: opens from the key, rename applies, outside tap and Escape close it, focus returns, in all four themes and at the three sizes (`tests/project-panel.spec.cjs`).
 
-## Trace a reference image — keep its shape (proposed)
+## Trace a reference image — keep its shape (done)
 
-Requested by Edward on 18 December 2026.
+Requested by Edward on 18 December 2026. Done in the trace-image PR.
 
-**Problem.** **Trace a reference image** stretches the picture to the canvas (`paintReferenceOverlay()` draws it at the canvas's full width and height). A picture with a different shape from the canvas comes out squashed or stretched.
+- [x] The picture keeps its aspect ratio over the canvas and when it is turned into glyphs (`imagePlacement()` in `reference-overlay.js`).
+- [x] **Fit** shows the whole picture, with empty margins. **Fill** covers the canvas and crops its edges. Fit is the default; the choice is not saved.
+- [x] **Cell shape**: the placement is a fraction of the canvas as drawn, so CRT proportion needs no special case.
+- [x] Tests: `tests/reference-overlay.unit.mjs` (placement math) and `tests/reference-overlay.spec.cjs` (Fit leaves outside rows empty, Fill covers every row).
 
-- [ ] Keep the picture's aspect ratio when it is laid over the canvas, and when it is turned into glyphs.
-- [ ] Decide how a picture that doesn't match the canvas shape is placed. Probably ask the person:
+## Trace a reference image — smarter import (done)
 
-| Choice | Result |
-| --- | --- |
-| **Fit** | The whole picture shows; empty bands fill the leftover space |
-| **Fill** | The picture covers the canvas; its edges are cropped |
+Requested by Edward on 21 December 2026, tuned against a typographic wallpaper (beige paper, black type, orange accents).
 
-- [ ] Account for **Cell shape**: with **CRT proportion** the cells are not square, so the canvas's shape on screen differs from its column and row count.
-- [ ] Tests: a wide and a tall picture on a square canvas, for Fit and Fill.
+- [x] Read the picture at the glyph's own pixel size, in Lab color, with the most common color as the project background.
+- [x] Choose ink and glyph together: the ink is the palette color nearest the dark core of the cell, and the glyph is the shape closest to the cell's ink share, with a 2×2 block check. A shape must beat an empty cell by a margin, so paper grain stays empty.
+- [ ] Follow-ups: an option to keep the current background; more than one ink per cell is not possible in this format.
+
 
 ## Symmetry for other drawing tools (proposed)
 
