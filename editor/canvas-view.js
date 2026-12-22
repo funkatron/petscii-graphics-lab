@@ -55,15 +55,24 @@ export function computeFitLayout({ availableW, availableH, columns, rows, aw, ah
   };
 }
 
+/** The next level up or down; a pinched zoom between two levels steps to its neighbor. */
 export function nextCanvasZoomFromWheel(zoomLevels, currentZoom, deltaY) {
-  let index = zoomLevels.indexOf(currentZoom);
-  if (index < 0) {
-    index = Math.max(0, zoomLevels.findIndex((z) => z >= currentZoom));
-  }
-  const step = deltaY < 0 ? 1 : -1;
-  const next = index + step;
-  const clamped = Math.max(0, Math.min(zoomLevels.length - 1, next));
-  return zoomLevels[clamped];
+  return deltaY < 0
+    ? zoomLevels.find((z) => z > currentZoom) ?? zoomLevels.at(-1)
+    : zoomLevels.findLast((z) => z < currentZoom) ?? zoomLevels[0];
+}
+
+/** How far the gap between two fingers must change before it is a pinch. Above twice the tap slop, so a tap is never both. */
+export const PINCH_SLOP_PX = 20;
+/** A finger that has moved this far is taking part in a pinch rather than resting. */
+export const FINGER_MOVED_PX = 6;
+/** A pinch that ends below this zoom returns to Fit. */
+export const FIT_SNAP_ZOOM = 1.06;
+
+/** Zoom for a finger gap, in whole percent. The slop is taken off so zooming starts without a jump. */
+export function pinchZoom({ startZoom, startGap, gap, direction, zoomLevels }) {
+  const zoom = startZoom * Math.max(1, gap - direction * PINCH_SLOP_PX) / startGap;
+  return Math.round(Math.max(zoomLevels[0], Math.min(zoomLevels.at(-1), zoom)) * 100) / 100;
 }
 
 /**
@@ -82,6 +91,7 @@ export function nextCanvasZoomFromWheel(zoomLevels, currentZoom, deltaY) {
  * @param {() => void} options.updateDrawingHint
  * @param {() => boolean} options.getAnimationPreview
  * @param {() => void} options.onCancelStroke
+ * @param {() => void} options.onPinchStart Undo whatever the first finger began
  * @param {(unit: number) => void} options.setUnit
  */
 export function initCanvasView(options) {
@@ -100,58 +110,103 @@ export function initCanvasView(options) {
     updateDrawingHint,
     getAnimationPreview,
     onCancelStroke,
+    onPinchStart,
     setUnit,
   } = options;
 
+  const zoomName = (zoom) => (zoom === 1 ? 'Fit' : Math.round(zoom * 100) + '%');
+  const pinchedOption = new Option();
   let fittedGridKey = '';
   const panPointers = new Map();
-  let panScrollAnchor = null;
+  // Where the two fingers started: their gap, the zoom, and the canvas point between them.
+  let pinchAnchor = null;
+  let pinching = false;
   let listenersAttached = false;
 
   function isEditorZoomed() {
     return editorZoomed(getCanvasZoom());
   }
 
+  /** Fingers that are moving the canvas. At Fit, a resting second finger moves nothing until it pinches. */
   function panPointerCount() {
-    return panPointers.size;
+    return pinching || isEditorZoomed() ? panPointers.size : 0;
   }
 
-  function panCentroid() {
-    let x = 0;
-    let y = 0;
-    for (const p of panPointers.values()) {
-      x += p.x;
-      y += p.y;
+  function fingerPair() {
+    const [a, b] = panPointers.values();
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+  }
+
+  function setPinchAnchor() {
+    const pair = fingerPair();
+    const box = canvas.getBoundingClientRect();
+    for (const finger of panPointers.values()) Object.assign(finger, { fromX: finger.x, fromY: finger.y });
+    pinchAnchor = {
+      // At Fit one finger may be drawing beside a resting one, so both must move to pinch.
+      bothMustMove: !isEditorZoomed() && !pinching,
+      gap: pair.gap,
+      zoom: getCanvasZoom(),
+      direction: 0,
+      across: (pair.x - box.left) / box.width,
+      down: (pair.y - box.top) / box.height,
+    };
+  }
+
+  /** Scrolls so the canvas point that started between the fingers is between them now. */
+  function followFingers({ x, y }) {
+    const box = canvas.getBoundingClientRect();
+    frame.scrollLeft += box.left + pinchAnchor.across * box.width - x;
+    frame.scrollTop += box.top + pinchAnchor.down * box.height - y;
+  }
+
+  function moveWithFingers() {
+    const pair = fingerPair();
+    const change = pair.gap - pinchAnchor.gap;
+    const bothMoved = () => [...panPointers.values()].slice(0, 2).every((f) => Math.hypot(f.x - f.fromX, f.y - f.fromY) >= FINGER_MOVED_PX);
+    if (!pinchAnchor.direction && Math.abs(change) >= PINCH_SLOP_PX && (!pinchAnchor.bothMustMove || bothMoved())) {
+      pinchAnchor.direction = Math.sign(change);
+      if (!pinching) onPinchStart();
+      pinching = true;
     }
-    const n = panPointers.size;
-    if (!n) {
-      return { x: 0, y: 0 };
+    if (pinchAnchor.direction) {
+      const zoom = pinchZoom({
+        startZoom: pinchAnchor.zoom, startGap: pinchAnchor.gap, gap: pair.gap, direction: pinchAnchor.direction, zoomLevels,
+      });
+      if (zoom !== getCanvasZoom()) {
+        setCanvasZoomState(zoom);
+        updateCanvasViewChrome({ center: false });
+        // Only stretch the picture while the fingers move; it is drawn sharp again when they lift.
+        const layout = measureLayout();
+        canvas.style.width = layout.styleW;
+        canvas.style.height = layout.styleH;
+      }
     }
-    return { x: x / n, y: y / n };
+    if (isEditorZoomed()) followFingers(pair);
   }
 
-  function syncPanScrollAnchor() {
-    const c = panCentroid();
-    panScrollAnchor = { sl: frame.scrollLeft, st: frame.scrollTop, x: c.x, y: c.y };
-  }
-
-  function applyZoomPan() {
-    if (!panScrollAnchor || panPointers.size < 2) return;
-    const c = panCentroid();
-    frame.scrollLeft = Math.max(0, panScrollAnchor.sl - (c.x - panScrollAnchor.x));
-    frame.scrollTop = Math.max(0, panScrollAnchor.st - (c.y - panScrollAnchor.y));
+  function endPinch() {
+    pinching = false;
+    if (getCanvasZoom() < FIT_SNAP_ZOOM) setCanvasZoomState(zoomLevels[0]);
+    if (persistZoom) persistZoom();
+    fittedGridKey = '';
+    fit({ center: false });
   }
 
   function trackPanPointer(e) {
+    // A primary touch starts a new gesture, so a lost pointerup cannot wedge the next one.
+    if (e.isPrimary) {
+      panPointers.clear();
+      pinchAnchor = null;
+    }
     panPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (panPointers.size >= 2) {
-      onCancelStroke();
-      if (!panScrollAnchor) syncPanScrollAnchor();
-      try {
-        frame.setPointerCapture(e.pointerId);
-      } catch {
-        /* ignore */
-      }
+    if (panPointers.size < 2) return;
+    if (!pinchAnchor) setPinchAnchor();
+    if (!isEditorZoomed()) return;
+    onCancelStroke();
+    try {
+      frame.setPointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
     }
   }
 
@@ -162,20 +217,36 @@ export function initCanvasView(options) {
     } catch {
       /* ignore */
     }
-    if (panPointers.size < 2) panScrollAnchor = null;
+    if (panPointers.size >= 2) {
+      setPinchAnchor();
+      return;
+    }
+    pinchAnchor = null;
+    if (pinching) endPinch();
   }
 
-  function updateCanvasViewChrome() {
+  // A pinched zoom is not one of the listed levels; it gets an option of its own so its name can show.
+  function syncZoomSelect(canvasZoom) {
+    const listed = zoomLevels.includes(canvasZoom);
+    if (!listed) {
+      pinchedOption.value = String(canvasZoom);
+      pinchedOption.textContent = zoomName(canvasZoom);
+      if (!pinchedOption.isConnected) editorZoom.append(pinchedOption);
+    } else pinchedOption.remove();
+    editorZoom.value = String(canvasZoom);
+  }
+
+  function updateCanvasViewChrome({ center = true } = {}) {
     const canvasZoom = getCanvasZoom();
     const zoomed = editorZoomed(canvasZoom);
     frame.classList.toggle('canvas-zoomed', zoomed);
     frame.setAttribute('data-zoom', String(canvasZoom));
-    if (editorZoom.value !== String(canvasZoom)) editorZoom.value = String(canvasZoom);
+    syncZoomSelect(canvasZoom);
     updateDrawingHint();
-    if (zoomed) requestAnimationFrame(() => centerFrameScroll(frame, canvasZoom));
+    if (zoomed && center) requestAnimationFrame(() => centerFrameScroll(frame, canvasZoom));
   }
 
-  function fit() {
+  function measureLayout() {
     // Fit inside the frame's content box. The bevel border and padding vary by
     // breakpoint, so measure them; a fixed inset let the canvas overshoot and CSS
     // max-width/max-height then squashed one axis, distorting the cell shape.
@@ -188,17 +259,24 @@ export function initCanvasView(options) {
     const availableH = Math.max(20, r.height - insetY - 4);
     const { columns, rows, machine, cellAspect } = getGridContext();
     const { aw, ah } = cellAspectUnits(machine, cellAspect);
-    const canvasZoom = getCanvasZoom();
-    const layout = computeFitLayout({
+    return computeFitLayout({
       availableW,
       availableH,
       columns,
       rows,
       aw,
       ah,
-      canvasZoom,
+      canvasZoom: getCanvasZoom(),
       dpr: devicePixelRatio,
     });
+  }
+
+  function fit({ center = true } = {}) {
+    // The pinch owns the size until the fingers lift.
+    if (pinching) return;
+    const { columns, rows, machine, cellAspect } = getGridContext();
+    const canvasZoom = getCanvasZoom();
+    const layout = measureLayout();
     const unchangedSize =
       canvas.style.width === layout.styleW &&
       canvas.style.height === layout.styleH &&
@@ -215,7 +293,7 @@ export function initCanvasView(options) {
     if (unchangedSize && fittedGridKey === gridKey) return;
     fittedGridKey = gridKey;
     redraw();
-    updateCanvasViewChrome();
+    updateCanvasViewChrome({ center });
   }
 
   function setCanvasZoom(next, opts = { persist: true, scroll: true }) {
@@ -232,9 +310,9 @@ export function initCanvasView(options) {
 
   function populateZoomSelect() {
     editorZoom.replaceChildren(
-      ...zoomLevels.map((z) => new Option(z === 1 ? 'Fit' : Math.round(z * 100) + '%', String(z))),
+      ...zoomLevels.map((z) => new Option(zoomName(z), String(z))),
     );
-    editorZoom.value = String(getCanvasZoom());
+    syncZoomSelect(getCanvasZoom());
     editorZoom.onchange = () => setCanvasZoom(editorZoom.value);
   }
 
@@ -255,18 +333,22 @@ export function initCanvasView(options) {
     frame.addEventListener(
       'pointerdown',
       (e) => {
-        if (!isEditorZoomed() || getAnimationPreview() || e.pointerType === 'mouse') return;
+        if (getAnimationPreview() || e.pointerType === 'mouse') return;
         trackPanPointer(e);
-        if (panPointers.size >= 2 && e.cancelable) e.preventDefault();
+        if (panPointerCount() >= 2 && e.cancelable) e.preventDefault();
       },
       true,
     );
     frame.addEventListener(
       'pointermove',
       (e) => {
-        if (panPointers.size < 2 || !panPointers.has(e.pointerId)) return;
-        panPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        applyZoomPan();
+        const finger = panPointers.get(e.pointerId);
+        if (!finger) return;
+        finger.x = e.clientX;
+        finger.y = e.clientY;
+        if (panPointers.size < 2) return;
+        moveWithFingers();
+        if (panPointerCount() < 2) return;
         if (e.cancelable) e.preventDefault();
       },
       true,
@@ -275,6 +357,8 @@ export function initCanvasView(options) {
       frame.addEventListener(
         type,
         (e) => {
+          // The canvas gives up its capture when a stroke is dropped; that finger is still down.
+          if (type === 'lostpointercapture' && e.target !== frame) return;
           if (panPointers.has(e.pointerId)) releasePanPointer(e);
         },
         true,

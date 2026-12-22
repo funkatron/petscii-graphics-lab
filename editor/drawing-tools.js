@@ -274,5 +274,13 @@ export function initDrawingTools(options) {
     }
   }
 
-  return { toolPreview, attachToolListeners, clearDrag: () => setToolDrag(null) };
+  /** A second finger took over: drop the first finger's drag, or go back to waiting for the second point. */
+  function interruptDrag() {
+    const d = getToolDrag();
+    if (!d || d.anchor) return;
+    if (d.second) Object.assign(d, { anchor: true, second: false, id: null });
+    else setToolDrag(null);
+  }
+
+  return { toolPreview, attachToolListeners, interruptDrag, clearDrag: () => setToolDrag(null) };
 }

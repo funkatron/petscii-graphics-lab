@@ -207,6 +207,8 @@ Every option plays at the editor's frame rate first. It drops to 30, then 20 fra
 | Do this | Result |
 | --- | --- |
 | Hold one finger still on a cell (Draw or Erase) | Pick its glyph and ink, following the **Glyph** and **Ink** keys; the tool stays selected |
+| Pinch with two fingers | Zoom between **Fit** and 300%, centered on your fingers. Pinch almost all the way out to return to **Fit** |
+| Drag with two fingers (zoomed in) | Move around the canvas |
 | Tap with two fingers | **Undo** |
 | Tap with three fingers | **Redo** |
 | Hold **Option** (Mac) or **Alt** | Pick from the canvas; release to return to your tool |
@@ -263,7 +265,7 @@ By default every copy repeats the same glyph. To make copies look truly reflecte
 
 Each copy now uses the glyph whose pixels are the reflection of your brush glyph. For example, a lower-right triangle becomes a lower-left triangle in the left/right copy. Glyphs without a reflected partner, such as most letters, stay as they are. The checkbox is dimmed while Symmetry is **Off**, and the setting is saved with the project.
 
-**Commands → Canvas size** holds dimensions and staged resizing. **Commands → Picture** holds the whole-grid commands. The top strip offers the **Fit** button for editor zoom (tap it to choose Fit through 300%; the button then shows the zoom you chose) and **Grid** (center guides) for the middle column and row when working with symmetry. **Commands → Cell lines** shows or hides the outline around every cell; it starts on and stays as you left it on this device. **Commands → Tap endpoints** is a saved setting for Line, Rect and Select; zoom, guides and cell lines affect the editor only, not PNG/SVG/animation exports. Hold **Ctrl** or **⌘** and scroll on the canvas to step zoom. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases. **Colors** keeps swap and screen look only.
+**Commands → Canvas size** holds dimensions and staged resizing. **Commands → Picture** holds the whole-grid commands. The top strip offers the **Fit** button for editor zoom (tap it to choose Fit through 300%; the button then shows the zoom you chose) and **Grid** (center guides) for the middle column and row when working with symmetry. **Commands → Cell lines** shows or hides the outline around every cell; it starts on and stays as you left it on this device. **Commands → Tap endpoints** is a saved setting for Line, Rect and Select; zoom, guides and cell lines affect the editor only, not PNG/SVG/animation exports. **Pinch** with two fingers to zoom smoothly; the button then shows the exact zoom, such as **137%**. Hold **Ctrl** or **⌘** and scroll on the canvas to step zoom. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases. **Colors** keeps swap and screen look only.
 
 ### Resize the canvas
 
