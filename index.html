@@ -195,7 +195,7 @@ const {BONFIRE_COLORS}=await import('./bonfire.js');
 const {SCREEN_LOOKS,shadeScreenImage,shadeRgba,quantizeShaded}=await import('./screen-look.js');
 const {SOLID_EFFECTS}=await import('./solid-motion.js');
 const {applyUiTheme,uiThemeFor}=await import('./ui-themes.js');
-const {convertImageToGrid,imagePlacement,TRACE_FIT,TRACE_FILL}=await import('./reference-overlay.js');
+const {convertImageToGrid,imagePlacement,traceableGlyph,TRACE_FIT,TRACE_FILL}=await import('./reference-overlay.js');
 const {replaceGlyphInGrid,replaceInkInGrid}=await import('./magic-replace.js');
 const prefs=readWorkspacePrefs();
 let workspaceMachine=prefs.machine,workspacePalette=prefs.palette,workspaceCellAspect=prefs.cellAspect;
@@ -1210,7 +1210,7 @@ function updateResizeDraft(){
 }
 function referencePaletteHex(){return activeColorTable().map(([,hex])=>hex)}
 // Every graphics glyph the machine has. Letters and digits stay out, as in the glyph palette.
-function referenceGlyphCandidates(){return Array.from({length:512},(_,id)=>id).filter(id=>graphicsCode(id)&&romGlyphRows(id))}
+function referenceGlyphCandidates(){return Array.from({length:512},(_,id)=>id).filter(id=>graphicsCode(id)&&traceableGlyph(id)&&romGlyphRows(id))}
 function referencePlacement(){return imagePlacement(referenceOverlay.width,referenceOverlay.height,canvas.width,canvas.height,referenceOverlay.fit)}
 function paintReferenceOverlay(){if(!referenceOverlay)return;const at=referencePlacement();ctx.save();ctx.globalAlpha=referenceOverlay.opacity;ctx.drawImage(referenceOverlay.canvas,at.x0*canvas.width,at.y0*canvas.height,(at.x1-at.x0)*canvas.width,(at.y1-at.y0)*canvas.height);ctx.restore()}
 function clearReferenceOverlay(){referenceOverlay=null;$('referenceOverlayBar').hidden=true;$('referenceImageFile').value='';redraw()}
