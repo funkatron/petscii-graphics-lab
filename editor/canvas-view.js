@@ -137,13 +137,18 @@ export function initCanvasView(options) {
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
   }
 
+  function fingersOppose() {
+    const [a, b] = [...panPointers.values()].map((f) => ({ x: f.x - f.fromX, y: f.y - f.fromY }));
+    return Math.hypot(a.x, a.y) >= FINGER_MOVED_PX && Math.hypot(b.x, b.y) >= FINGER_MOVED_PX && a.x * b.x + a.y * b.y < 0;
+  }
+
   function setPinchAnchor() {
     const pair = fingerPair();
     const box = canvas.getBoundingClientRect();
     for (const finger of panPointers.values()) Object.assign(finger, { fromX: finger.x, fromY: finger.y });
     pinchAnchor = {
-      // At Fit one finger may be drawing beside a resting one, so both must move to pinch.
-      bothMustMove: !isEditorZoomed() && !pinching,
+      // At Fit one finger may be drawing while another rests or slides, so only opposite movement is a pinch.
+      mustOppose: !isEditorZoomed() && !pinching,
       gap: pair.gap,
       zoom: getCanvasZoom(),
       direction: 0,
@@ -162,8 +167,7 @@ export function initCanvasView(options) {
   function moveWithFingers() {
     const pair = fingerPair();
     const change = pair.gap - pinchAnchor.gap;
-    const bothMoved = () => [...panPointers.values()].slice(0, 2).every((f) => Math.hypot(f.x - f.fromX, f.y - f.fromY) >= FINGER_MOVED_PX);
-    if (!pinchAnchor.direction && Math.abs(change) >= PINCH_SLOP_PX && (!pinchAnchor.bothMustMove || bothMoved())) {
+    if (!pinchAnchor.direction && Math.abs(change) >= PINCH_SLOP_PX && (!pinchAnchor.mustOppose || fingersOppose())) {
       pinchAnchor.direction = Math.sign(change);
       if (!pinching) onPinchStart();
       pinching = true;
