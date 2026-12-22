@@ -239,3 +239,18 @@ test('a soft shadow on a mid-tone surface is drawn, not flattened away', () => {
   assert.deepEqual(result.cells.slice(18, 24), ['', '', 99, 99, '', '']);
   assert.deepEqual(result.inks.slice(20, 22), [3, 3]);
 });
+
+test('a pale beige object keeps a grey tone instead of washing out to white', () => {
+  // A beige case on a lighter table under lamp light, with a dark screen beside it.
+  const image = picture(64, 48, (x, y) => {
+    if (x >= 48) return [30, 28, 26];
+    return x >= 16 && x < 40 && y >= 16 && y < 40 ? [196, 176, 148] : [236, 222, 204];
+  });
+  const result = convertImageToGrid({
+    ...image, columns: 8, rows: 6, paletteHex: ['#000000', '#ffffff', '#959595', '#444444'], candidateGlyphs: [32, 160, 99, 98],
+    glyphRowsFor, background: 1,
+  });
+  const middleOfCase = 3 * 8 + 3;
+  assert.deepEqual([result.cells[middleOfCase], result.inks[middleOfCase]], [160, 2]);
+  assert.equal(result.cells[5 * 8 + 1], '', 'the table stays plain');
+});

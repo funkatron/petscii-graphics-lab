@@ -211,7 +211,7 @@ const BACKGROUNDS_TRIED = 4;
 const LEVELS_PERCENTILE = 0.03;
 const LEVELS_MAX_GAIN = 1.6;
 /** The most the picture's highlights are brightened, in Lab lightness. */
-const HIGHLIGHT_LIFT = 8;
+const HIGHLIGHT_LIFT = 3;
 /** How much of a warm cast in the picture's light, near-grey areas is taken out. */
 const CAST_REMOVED = 0.6;
 const CAST_MIN_LIGHTNESS = 60;
@@ -279,9 +279,11 @@ const STROKE_AMOUNT = 1;
 /** Brings out soft shading, such as the features of a face, that differs little from its surroundings. */
 const SHADING_RADIUS = 10;
 const SHADING_AMOUNT = 0.5;
+/** Brightening is held back more than darkening, or pale objects wash out to white. */
+const BRIGHTEN_SHARE = 0.3;
 
 /** Moves each pixel's lightness away from the mean of the square around it, in place. */
-function raiseLocalContrast(lab, covered, width, radius, amount) {
+function raiseLocalContrast(lab, covered, width, radius, amount, brightenShare = 1) {
   const height = covered.length / width;
   // Running totals from the top-left corner make every square's mean four lookups, whatever its size.
   const stride = width + 1;
@@ -305,7 +307,9 @@ function raiseLocalContrast(lab, covered, width, radius, amount) {
       const right = Math.min(width, x + radius + 1);
       const square = (totals) => totals[bottom + right] - totals[bottom + left] - totals[top + right] + totals[top + left];
       const mean = square(sums) / square(counts);
-      lab[i * 3] = Math.min(100, Math.max(0, lab[i * 3] + amount * (lab[i * 3] - mean)));
+      const difference = lab[i * 3] - mean;
+      const change = amount * difference * (difference > 0 ? brightenShare : 1);
+      lab[i * 3] = Math.min(100, Math.max(0, lab[i * 3] + change));
     }
   }
 }
@@ -408,7 +412,7 @@ export function convertImageToGrid(opts) {
     lab[i * 3 + 1] *= CHROMA_GAIN;
     lab[i * 3 + 2] *= CHROMA_GAIN;
   }
-  raiseLocalContrast(lab, covered, outWidth, SHADING_RADIUS, SHADING_AMOUNT);
+  raiseLocalContrast(lab, covered, outWidth, SHADING_RADIUS, SHADING_AMOUNT, BRIGHTEN_SHARE);
   raiseLocalContrast(lab, covered, outWidth, STROKE_RADIUS, STROKE_AMOUNT);
   const palette = paletteLabs(paletteHex);
   const shapes = glyphShapes(candidateGlyphs, glyphRowsFor);
