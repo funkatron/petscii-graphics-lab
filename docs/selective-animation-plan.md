@@ -58,6 +58,10 @@ If cells are already selected with **Select**, step 3 uses that selection as the
 
 **Undo.** Each drag, **Clear**, **Copy from** and **Whole** / **Part** change is one step.
 
+- Today, changing an animation setting is not an Undo step, but undoing a drawing step also puts back the animation settings from that moment (`snapshot()` and `restore()`). Areas follow the same path.
+- So undoing a mark can also put back an effect chosen after it. That matches how undoing a pen stroke works now.
+- `remember()` clears the selection, so the **Select** shortcut copies the selection before it calls `remember()`.
+
 ## Data
 
 Two optional fields in the project's `animation` object. A project without them animates as it does today.
