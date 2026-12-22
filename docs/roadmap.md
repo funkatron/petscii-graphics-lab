@@ -459,7 +459,7 @@ Requested by Edward on 19 December 2026.
 
 ## Choose which areas animate (proposed)
 
-Requested by Edward on 19 December 2026.
+Requested by Edward on 19 December 2026. The proposed answers to the questions below are in the [selective animation plan](selective-animation-plan.md), waiting for approval.
 
 **Today.** Movement, the color effect and the backdrop apply to the whole canvas. Parallax can separate layers by ink or glyph, but nothing limits an effect to part of the picture.
 
