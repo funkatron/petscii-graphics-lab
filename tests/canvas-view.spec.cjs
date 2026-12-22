@@ -154,3 +154,42 @@ test('Symmetry opens a popover under its key without moving the top strip',async
   // Escape closes it too.
   await key.click();await expect(pop).toBeVisible();await page.keyboard.press('Escape');await expect(pop).toBeHidden();
 });
+
+// Trackpads: Chrome and Firefox send a pinch as small ctrl+wheel steps, Safari as gesture events.
+const zoomNow=page=>page.locator('#frame').evaluate(f=>Number(f.dataset.zoom));
+for(const source of ['wheel','gesture'])test(`a trackpad pinch (${source} events) zooms smoothly around the pointer`,async({page})=>{
+  await loadProject(page,project([160],40,25));
+  const send=(steps)=>page.locator('#canvas').evaluate((c,{source,steps})=>{
+    const f=document.getElementById('frame').getBoundingClientRect(),clientX=f.left+f.width*.4,clientY=f.top+f.height*.5;
+    const across=()=>{const r=c.getBoundingClientRect();return (clientX-r.left)/r.width};
+    const before=across(),seen=[];
+    const gesture=(type,scale)=>c.dispatchEvent(Object.assign(new Event(type,{bubbles:true,cancelable:true}),{clientX,clientY,scale}));
+    if(source==='gesture')gesture('gesturestart',1);
+    let total=0;
+    for(const delta of steps){
+      total+=delta;
+      if(source==='wheel')c.dispatchEvent(new WheelEvent('wheel',{deltaY:delta,ctrlKey:true,clientX,clientY,bubbles:true,cancelable:true}));
+      else gesture('gesturechange',Math.exp(-total/100));
+      seen.push(Number(document.getElementById('frame').dataset.zoom));
+    }
+    if(source==='gesture')gesture('gestureend',Math.exp(-total/100));
+    return {seen,drift:Math.abs(across()-before)};
+  },{source,steps});
+  // Steps under half a percent still add up.
+  const {seen,drift}=await send(Array(150).fill(-.4));
+  expect(new Set(seen).size).toBeGreaterThan(40);
+  expect(seen.at(-1)).toBeCloseTo(Math.exp(.6),1);expect(drift).toBeLessThan(.01);
+  // When it settles, the picture is drawn sharp at the new size.
+  await expect.poll(()=>page.locator('#canvas').evaluate(c=>Math.abs(c.width-c.clientWidth*Math.min(devicePixelRatio,3)))).toBeLessThan(3);
+  await expect(page.locator('#zoomButton')).toHaveText(Math.round(seen.at(-1)*100)+'%');
+  await send(Array(30).fill(3));
+  await expect(page.locator('#zoomButton')).toHaveText('Fit');expect(await zoomNow(page)).toBe(1);
+});
+
+test('a mouse wheel with Ctrl still steps through the zoom levels',async({page})=>{
+  await loadProject(page,project([160],40,25));
+  const turn=deltaY=>page.locator('#canvas').evaluate((c,deltaY)=>c.dispatchEvent(new WheelEvent('wheel',{deltaY,ctrlKey:true,bubbles:true,cancelable:true})),deltaY);
+  await turn(-120);expect(await zoomNow(page)).toBe(1.25);
+  await turn(-120);expect(await zoomNow(page)).toBe(1.5);
+  await turn(120);expect(await zoomNow(page)).toBe(1.25);
+});
