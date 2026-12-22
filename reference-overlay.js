@@ -203,6 +203,11 @@ const PAPER_TOLERANCE = 4;
 const EDGE_COST = 1.5;
 /** How much closer (summed over the cell) a glyph must be than an empty cell. */
 const MIN_GAIN = 100;
+/** How much a cell's own match may give way, over all four neighbors, for an ink its neighbors use. */
+const COHERENCE_LIMIT = 200;
+/** Cost per unit of color distance between a cell's ink and each neighbor's. */
+const COHERENCE_WEIGHT = 1;
+const COHERENCE_PASSES = 3;
 /** Inks tried per cell. The best few by color cover it, even with the 121 colors of the Plus/4. */
 const INKS_PER_CELL = 8;
 /** Backgrounds tried for the whole picture: its most common colors. */
@@ -213,14 +218,14 @@ const LEVELS_MAX_GAIN = 1.6;
 /** The most the picture's highlights are brightened, in Lab lightness. */
 const HIGHLIGHT_LIFT = 3;
 /** How much of a warm cast in the picture's light, near-grey areas is taken out. */
-const CAST_REMOVED = 0.6;
+const CAST_REMOVED = 0.75;
 const CAST_MIN_LIGHTNESS = 60;
 const CAST_MAX_CHROMA = 25;
 
 /** Charged for each filled cell when backgrounds are compared, so between equals the emptier drawing wins. */
 const FILLED_CELL_COST = 30;
 /** Photos are more muted than the machine palettes; this much more color keeps their hues from landing on grey. */
-const CHROMA_GAIN = 1.25;
+const CHROMA_GAIN = 1.5;
 
 /** Screen code of the checkerboard, the one glyph that reads as an even mix of ink and background. */
 const CHECKER_CODE = 102;
@@ -331,13 +336,14 @@ function checkerMixes(paletteHex, palette, background) {
 }
 
 /**
- * Best (glyph, ink) for one cell, with its error. The glyph is null when the background alone is right.
+ * The (glyph, ink) choices for one cell whose error is within `slack` of its best, nearest first. A null glyph
+ * means the background alone.
  *
  * Every ink is scored with every shape: a pixel costs its color distance to the ink where the shape
  * is set and to the background where it is not. Plain distance, not squared, keeps black type black
  * where anti-aliasing greyed its edges.
  */
-function bestForCell({pixels, background, backgroundIndex, palette, shapes, mixes, checkerGlyph}) {
+function choicesForCell({pixels, background, backgroundIndex, palette, shapes, mixes, checkerGlyph, slack}) {
   const pixelCount = CELL * CELL;
   const paperCost = new Float32Array(pixelCount);
   let emptyError = 0;
@@ -346,7 +352,7 @@ function bestForCell({pixels, background, backgroundIndex, palette, shapes, mixe
     emptyError += paperCost[p];
   }
   const empty = {glyph: null, ink: -1, error: emptyError};
-  if (emptyError < MIN_GAIN) return empty;
+  if (emptyError < MIN_GAIN) return [empty];
 
   // An ink's promise is what it would save if a glyph could follow the picture pixel by pixel.
   // Every other pixel in a checkerboard is enough to rank the inks.
@@ -362,7 +368,14 @@ function bestForCell({pixels, background, backgroundIndex, palette, shapes, mixe
   }
   ranked.sort((left, right) => left.promise - right.promise);
 
-  let best = empty;
+  // The empty cell gets a head start, so grain and anti-aliasing do not become speckle.
+  const choices = [{...empty, error: emptyError - MIN_GAIN}];
+  let bestError = choices[0].error;
+  const offer = (choice) => {
+    if (choice.error > bestError + slack) return;
+    choices.push(choice);
+    bestError = Math.min(bestError, choice.error);
+  };
   const change = new Float32Array(pixelCount);
   for (const {ink} of ranked.slice(0, INKS_PER_CELL)) {
     let promise = 0;
@@ -370,22 +383,62 @@ function bestForCell({pixels, background, backgroundIndex, palette, shapes, mixe
       change[p] = colorDistance(pixels, p * 3, palette, ink * 3) - paperCost[p];
       promise += Math.min(0, change[p]);
     }
-    if (emptyError + promise >= best.error) continue;
+    if (emptyError + promise > bestError + slack) continue;
+    let bestShape = null;
+    let shapeError = Infinity;
     for (const shape of shapes) {
       let error = emptyError + shape.edges * EDGE_COST;
       for (const p of shape.set) error += change[p];
-      if (error < best.error) best = {glyph: shape.id, ink, error};
+      if (error < shapeError) {
+        shapeError = error;
+        bestShape = shape;
+      }
     }
+    if (bestShape) offer({glyph: bestShape.id, ink, error: shapeError});
   }
   for (let ink = 0; checkerGlyph !== null && ink < mixes.length; ink++) {
     if (ink === backgroundIndex) continue;
     const {lab: mix, cost} = mixes[ink];
+    const limit = bestError + slack;
     let error = pixelCount * cost;
-    for (let p = 0; p < pixelCount && error < best.error; p++) error += colorDistance(pixels, p * 3, mix, 0);
-    if (error < best.error) best = {glyph: checkerGlyph, ink, error};
+    for (let p = 0; p < pixelCount && error <= limit; p++) error += colorDistance(pixels, p * 3, mix, 0);
+    offer({glyph: checkerGlyph, ink, error});
   }
-  // A shape must clearly beat leaving the cell bare, or grain and anti-aliasing become speckle.
-  return emptyError - best.error >= MIN_GAIN ? best : empty;
+  return choices.filter((choice) => choice.error <= bestError + slack).sort((left, right) => left.error - right.error);
+}
+
+/**
+ * Settles near-ties by the neighbors: each cell may trade a little of its own match for an ink the
+ * cells around it use, so an even area does not break into patches. Empty neighbors have no say.
+ */
+export function settleWithNeighbors(choices, columns, rows, palette) {
+  const picks = choices.map((list) => list[0]);
+  for (let pass = 0; pass < COHERENCE_PASSES; pass++) {
+    for (let i = 0; i < picks.length; i++) {
+      if (choices[i].length < 2) continue;
+      const x = i % columns;
+      const neighbors = [
+        x > 0 ? picks[i - 1] : null,
+        x + 1 < columns ? picks[i + 1] : null,
+        i >= columns ? picks[i - columns] : null,
+        i + columns < columns * rows ? picks[i + columns] : null,
+      ].filter((pick) => pick && pick.glyph !== null);
+      let bestTotal = Infinity;
+      for (const choice of choices[i]) {
+        let total = choice.error;
+        if (choice.glyph !== null) {
+          for (const {ink} of neighbors) {
+            total += Math.min(COHERENCE_LIMIT / 4, COHERENCE_WEIGHT * colorDistance(palette, choice.ink * 3, palette, ink * 3));
+          }
+        }
+        if (total < bestTotal) {
+          bestTotal = total;
+          picks[i] = choice;
+        }
+      }
+    }
+  }
+  return picks;
 }
 
 /**
@@ -420,19 +473,28 @@ export function convertImageToGrid(opts) {
   const backgrounds = Number.isInteger(opts.background)
     ? [opts.background]
     : commonPaletteIndexes(lab, covered, palette).slice(0, BACKGROUNDS_TRIED);
+  const convertOver = (background, slack) =>
+    convertWithBackground({lab, covered, outWidth, columns, rows, paletteHex, palette, shapes, checkerGlyph, background, slack});
+  // Comparing backgrounds needs only each cell's best match; the near-ties are gathered for the winner alone.
   let best = null;
   for (const background of backgrounds.length ? backgrounds : [0]) {
-    const result = convertWithBackground({lab, covered, outWidth, columns, rows, paletteHex, palette, shapes, checkerGlyph, background});
+    const result = convertOver(background, 0);
     if (!best || result.error < best.error) best = result;
   }
-  return {cells: best.cells, inks: best.inks, background: best.background};
+  const picks = settleWithNeighbors(convertOver(best.background, COHERENCE_LIMIT).choices, columns, rows, palette);
+  const unusedInk = best.background === 1 ? 0 : 1;
+  return {
+    cells: picks.map(({glyph}) => glyph ?? ''),
+    inks: picks.map(({glyph, ink}) => (glyph === null ? unusedInk : ink)),
+    background: best.background,
+  };
 }
 
-function convertWithBackground({lab, covered, outWidth, columns, rows, paletteHex, palette, shapes, checkerGlyph, background}) {
+function convertWithBackground({lab, covered, outWidth, columns, rows, paletteHex, palette, shapes, checkerGlyph, background, slack}) {
   const mixes = checkerMixes(paletteHex, palette, background);
   const backgroundLab = palette.subarray(background * 3, background * 3 + 3);
-  const cells = Array(columns * rows).fill('');
-  const inks = Array(columns * rows).fill(background === 1 ? 0 : 1);
+  const choices = [];
+  const blank = [{glyph: null, ink: -1, error: 0}];
   const pixels = new Float32Array(CELL * CELL * 3);
   let error = 0;
   for (let y = 0; y < rows; y++) {
@@ -450,16 +512,16 @@ function convertWithBackground({lab, covered, outWidth, columns, rows, paletteHe
           }
         }
       }
-      if (coveredCount / (CELL * CELL) < REFERENCE_MIN_COVERAGE) continue;
-      const pick = bestForCell({pixels, background: backgroundLab, backgroundIndex: background, palette, shapes, mixes, checkerGlyph});
-      error += pick.error;
-      if (pick.glyph === null) continue;
-      error += FILLED_CELL_COST;
-      cells[y * columns + x] = pick.glyph;
-      inks[y * columns + x] = pick.ink;
+      if (coveredCount / (CELL * CELL) < REFERENCE_MIN_COVERAGE) {
+        choices.push(blank);
+        continue;
+      }
+      const list = choicesForCell({pixels, background: backgroundLab, backgroundIndex: background, palette, shapes, mixes, checkerGlyph, slack});
+      choices.push(list);
+      error += list[0].error + (list[0].glyph === null ? 0 : FILLED_CELL_COST);
     }
   }
-  return {cells, inks, background, error};
+  return {choices, background, error};
 }
 
 /** Screen codes of punctuation: they read as text, so tracing leaves them out like letters and digits. */

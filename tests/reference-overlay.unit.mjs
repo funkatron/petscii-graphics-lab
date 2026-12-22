@@ -9,6 +9,7 @@ import {
   removeWarmCast,
   resampleToGlyphPixels,
   rgbToLab,
+  settleWithNeighbors,
   stretchLightness,
   traceableGlyph,
   TRACE_FILL,
@@ -253,4 +254,26 @@ test('a pale beige object keeps a grey tone instead of washing out to white', ()
   const middleOfCase = 3 * 8 + 3;
   assert.deepEqual([result.cells[middleOfCase], result.inks[middleOfCase]], [160, 2]);
   assert.equal(result.cells[5 * 8 + 1], '', 'the table stays plain');
+});
+
+test('neighbors settle a near-tie, but never override a clear match', () => {
+  const palette = Float32Array.from([...rgbToLab(0, 0, 255), ...rgbToLab(128, 128, 128)]);
+  const [blue, grey] = [0, 1];
+  const surelyBlue = [{glyph: 160, ink: blue, error: 0}];
+  const middleInk = (blueError) => settleWithNeighbors([
+    surelyBlue,
+    [{glyph: 160, ink: grey, error: 0}, {glyph: 160, ink: blue, error: blueError}],
+    surelyBlue,
+  ], 3, 1, palette)[1].ink;
+  assert.equal(middleInk(1), blue, 'a hair behind: joins its neighbors');
+  assert.equal(middleInk(10000), grey, 'far behind: keeps its own ink');
+});
+
+test('empty neighbors have no say in a cell\'s ink', () => {
+  const palette = Float32Array.from([...rgbToLab(0, 0, 255), ...rgbToLab(128, 128, 128)]);
+  const empty = [{glyph: null, ink: -1, error: 0}];
+  const picks = settleWithNeighbors([
+    empty, [{glyph: 160, ink: 1, error: 0}, {glyph: 160, ink: 0, error: 1}], empty,
+  ], 3, 1, palette);
+  assert.equal(picks[1].ink, 1);
 });
