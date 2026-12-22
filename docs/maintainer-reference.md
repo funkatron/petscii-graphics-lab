@@ -418,7 +418,14 @@ At widths up to 600px, or short viewports up to 1000px wide and 500px high, appl
 
 `imagePlacement(imageW, imageH, canvasW, canvasH, mode)` returns the picture's rectangle as fractions of the canvas (`TRACE_FIT` letterboxes, `TRACE_FILL` covers and crops). `paintReferenceOverlay()` and the import use the same rectangle, so what you see is what is sampled. Pictures larger than 2048 px on their longest side are shrunk when loaded (`REFERENCE_MAX_SIDE`).
 
-`convertImageToGrid()` resamples the placed picture by area to one Lab value per glyph pixel (`resampleToGlyphPixels`, with a `covered` mask for the margins Fit leaves), takes `dominantPaletteIndex` as the background, and picks a glyph and ink for every cell. Cells whose strongest pixel is within `PAPER_DISTANCE_SQUARED` (20²) of the background stay empty. The ink is the palette color nearest a mean weighted toward the pixels furthest from the background (`INK_EMPHASIS`), so antialiased dark type stays dark. The glyph minimizes the sum of |ink share − bit| plus `BLOCK_WEIGHT` times a 2×2 block comparison, and must beat the empty cell by `MIN_GAIN`. Candidates are every graphics glyph with ROM data (`graphicsCode`), deduplicated by bit pattern. The result sets the shared background through `setColors` after `remember()`, so one Undo restores glyphs, inks and background. Covered by `reference-overlay.unit.mjs` and `reference-overlay.spec.cjs`.
+`convertImageToGrid()` works in these steps:
+
+1. `resampleToGlyphPixels` shrinks the placed picture by area to one Lab value per glyph pixel, with a `covered` mask for the margins Fit leaves.
+2. `stretchLightness` widens a flat picture's lightness (`LEVELS_PERCENTILE`, at most `LEVELS_MAX_GAIN`), color is raised by `CHROMA_GAIN`, and `sharpenLightness` restores thin strokes.
+3. The `BACKGROUNDS_TRIED` most common palette colors are each tried as the shared background. The least total error wins, with `FILLED_CELL_COST` per filled cell so that between equals the emptier drawing wins.
+4. For each cell, the `INKS_PER_CELL` most promising inks are scored with every shape together. A pixel costs its color distance to the ink where the shape is set, and to the background where it is not. Lightness counts `LIGHTNESS_WEIGHT` as much as hue, differences under `PAPER_TOLERANCE` are free on the background, and each edge inside a glyph costs `EDGE_COST`. The winner must beat the empty cell by `MIN_GAIN`.
+
+Candidates are graphics glyphs (`graphicsCode`) that pass `traceableGlyph` (no punctuation, card suits or check mark), deduplicated by bit pattern. The constants were tuned by eye against a typographic poster, a photo of a desk with a lit monitor, and a mostly grey photo of a soft toy; check all three kinds before changing one. The result sets the shared background through `setColors` after `remember()`, so one Undo restores glyphs, inks and background. Covered by `reference-overlay.unit.mjs` and `reference-overlay.spec.cjs`.
 
 ### Canvas commands
 

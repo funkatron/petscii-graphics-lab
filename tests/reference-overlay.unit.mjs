@@ -1,13 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  commonPaletteIndexes,
   convertImageToGrid,
-  dominantPaletteIndex,
   glyphPatternBits,
   imagePlacement,
   nearestPaletteIndex,
   resampleToGlyphPixels,
   rgbToLab,
+  stretchLightness,
+  traceableGlyph,
   TRACE_FILL,
   TRACE_FIT,
 } from '../reference-overlay.js';
@@ -89,13 +91,13 @@ test('resampleToGlyphPixels averages area and marks what the picture does not re
   assert.ok(lab[(32 + 7) * 3] > 99, 'right pixels are white');
 });
 
-test('the most common color in the picture becomes the background', () => {
+test('palette colors are ranked by how much of the picture they cover', () => {
   const image = picture(16, 16, (x, y) => (x < 3 && y < 3 ? [0, 0, 0] : [255, 255, 255]));
   const placement = {x0: 0, y0: 0, x1: 1, y1: 1};
   const {lab, covered} = resampleToGlyphPixels({...image, columns: 2, rows: 2, placement});
   const palette = new Float32Array(PAL.length * 3);
   PAL.forEach((hex, i) => palette.set(rgbToLab(...[1, 3, 5].map((o) => parseInt(hex.slice(o, o + 2), 16))), i * 3));
-  assert.equal(dominantPaletteIndex(lab, covered, palette), 1);
+  assert.deepEqual(commonPaletteIndexes(lab, covered, palette).slice(0, 2), [1, 0]);
 });
 
 test('flat paper stays empty and the picture sets the background', () => {
@@ -134,7 +136,8 @@ test('Fit leaves the cells outside the picture empty; Fill reaches every row', (
   // A 2:1 picture on a square canvas: white paper with black bands at its top and bottom edges.
   const image = picture(64, 32, (x, y) => (y < 6 || y >= 26 ? [0, 0, 0] : [255, 255, 255]));
   const fit = convert(image, {placement: imagePlacement(64, 32, 100, 100, TRACE_FIT)});
-  const fill = convert(image, {placement: imagePlacement(64, 32, 100, 100, TRACE_FILL)});
+  // This tiny glyph list matches black on white and white on black equally well, so name the background.
+  const fill = convert(image, {placement: imagePlacement(64, 32, 100, 100, TRACE_FILL), background: 1});
   const rowCells = (result, row) => result.cells.slice(row * 4, row * 4 + 4);
   assert.ok(rowCells(fit, 0).every((c) => c === ''), 'row above the picture is empty');
   assert.ok(rowCells(fit, 3).every((c) => c === ''), 'row below the picture is empty');
@@ -142,7 +145,7 @@ test('Fit leaves the cells outside the picture empty; Fill reaches every row', (
   assert.ok(rowCells(fill, 0).some((c) => c !== ''), 'Fill puts the picture edge in the first row');
 });
 
-test('a bigger palette does not slow the choice of ink into a wrong color', () => {
+test('a 121-color palette still gives a black half cell black ink', () => {
   const big = Array.from({length: 121}, (_, i) => `#${(i * 2).toString(16).padStart(2, '0').repeat(3)}`);
   const image = picture(8, 8, (x) => (x < 4 ? [0, 0, 0] : [255, 255, 255]));
   const result = convertImageToGrid({
@@ -150,4 +153,43 @@ test('a bigger palette does not slow the choice of ink into a wrong color', () =
   });
   assert.equal(result.cells[0], 98);
   assert.equal(result.inks[0], 0);
+});
+
+test('the background is the one that lets the whole picture match best, not just the most common color', () => {
+  // Red is the biggest single area, but every red cell is solid; only white shares cells with two other inks.
+  const image = picture(32, 32, (x, y) => {
+    if (y < 16) return [255, 0, 0];
+    return x % 8 >= 4 ? [255, 255, 255] : (x < 16 ? [0, 0, 0] : [0, 255, 0]);
+  });
+  assert.equal(convert(image).background, 1);
+});
+
+test('a muted blue keeps its hue instead of turning grey', () => {
+  const palette = ['#000000', '#ffffff', '#6c6c6c', '#444444', '#70a4b2', '#352879'];
+  // White fills the picture's other half, so the stretch leaves lightness alone.
+  const image = picture(16, 8, (x) => (x < 8 ? [75, 95, 140] : (x < 12 ? [255, 255, 255] : [0, 0, 0])));
+  const result = convertImageToGrid({
+    ...image, columns: 2, rows: 1, paletteHex: palette, candidateGlyphs: [32, 160, 98], glyphRowsFor, background: 1,
+  });
+  assert.equal(result.cells[0], 160);
+  assert.ok([4, 5].includes(result.inks[0]), `ink ${result.inks[0]} is a blue`);
+});
+
+test('stretchLightness widens a flat picture but limits the gain', () => {
+  const lab = new Float32Array(200 * 3);
+  for (let i = 0; i < 200; i++) lab[i * 3] = i < 100 ? 30 : 60;
+  stretchLightness(lab, new Uint8Array(200).fill(1));
+  const spread = lab[199 * 3] - lab[0];
+  assert.ok(spread > 40 && spread < 60, `spread ${spread}`);
+  assert.ok(lab[0] >= 0 && lab[199 * 3] <= 100);
+});
+
+test('tracing never uses punctuation, card suits or the check mark, in either set or inverse', () => {
+  for (const id of [0, 33, 35, 38, 42, 63, 83, 65]) {
+    assert.equal(traceableGlyph(id), false, `glyph ${id}`);
+    assert.equal(traceableGlyph(id + 128), false, `inverse of ${id}`);
+  }
+  assert.equal(traceableGlyph(378), false);
+  assert.equal(traceableGlyph(506), false);
+  for (const id of [32, 160, 98, 105, 122, 233]) assert.equal(traceableGlyph(id), true, `glyph ${id}`);
 });

@@ -405,8 +405,9 @@ Requested by Edward on 18 December 2026. Done in the trace-image PR.
 
 Requested by Edward on 21 December 2026, tuned against a typographic wallpaper (beige paper, black type, orange accents).
 
-- [x] Read the picture at the glyph's own pixel size, in Lab color, with the most common color as the project background.
-- [x] Choose ink and glyph together: the ink is the palette color nearest the dark core of the cell, and the glyph is the shape closest to the cell's ink share, with a 2×2 block check. A shape must beat an empty cell by a margin, so paper grain stays empty.
+- [x] Read the picture at the glyph's own pixel size, in Lab color, and take the project background from the picture.
+- [x] Leave plain paper empty: a shape must beat an empty cell by a margin.
+- [x] Photos (22 December 2026): ink and shape are scored together, contrast is stretched, hue is kept, several backgrounds are tried, and punctuation and card suits are left out.
 - [ ] Follow-ups: an option to keep the current background; more than one ink per cell is not possible in this format.
 
 

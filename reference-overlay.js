@@ -2,8 +2,9 @@
  * Reference image → grid conversion ("Apply as import").
  *
  * The picture is placed on the canvas (Fit or Fill), shrunk by area averaging to one pixel per
- * glyph pixel, and each cell then gets the ink and glyph whose rendering is closest to the
- * picture there. One background is shared by the whole drawing, so it is found first.
+ * glyph pixel, and its contrast is stretched. Each cell then gets the ink and glyph whose rendering
+ * is closest to the picture there. One background is shared by the whole drawing, so the picture's
+ * most common colors are each tried and the one with the least total error wins.
  * The result is an approximation: a PETSCII cell can show only one ink over the background.
  */
 
@@ -15,10 +16,6 @@ export const TRACE_FIT_MODES = Object.freeze([TRACE_FIT, TRACE_FILL]);
 export const REFERENCE_MIN_COVERAGE = 0.5;
 
 const CELL = 8;
-const BLOCK = 2;
-const BLOCKS_PER_SIDE = CELL / BLOCK;
-/** Weight of the 2 × 2 block comparison against the per-pixel one (blocks stand for four pixels). */
-const BLOCK_WEIGHT = 1;
 
 /**
  * Where the picture sits on the canvas, as fractions of the canvas width and height.
@@ -140,13 +137,6 @@ export function resampleToGlyphPixels({data, width, height, columns, rows, place
   return {lab, covered, outWidth, outHeight};
 }
 
-function labDistance(a, ai, b, bi) {
-  const dl = a[ai] - b[bi];
-  const da = a[ai + 1] - b[bi + 1];
-  const db = a[ai + 2] - b[bi + 2];
-  return dl * dl + da * da + db * db;
-}
-
 function paletteLabs(paletteHex) {
   const labs = new Float32Array(paletteHex.length * 3);
   paletteHex.forEach((hex, i) => {
@@ -156,15 +146,15 @@ function paletteLabs(paletteHex) {
   return labs;
 }
 
-/** The palette color most of the covered picture is nearest to. */
-export function dominantPaletteIndex(lab, covered, palette) {
+/** The palette colors most of the covered picture is nearest to, most common first. */
+export function commonPaletteIndexes(lab, covered, palette) {
   const counts = new Uint32Array(palette.length / 3);
   for (let i = 0; i < covered.length; i++) {
     if (!covered[i]) continue;
     let best = 0;
     let dist = Infinity;
     for (let c = 0; c < counts.length; c++) {
-      const d = labDistance(lab, i * 3, palette, c * 3);
+      const d = colorDistance(lab, i * 3, palette, c * 3);
       if (d < dist) {
         dist = d;
         best = c;
@@ -172,121 +162,166 @@ export function dominantPaletteIndex(lab, covered, palette) {
     }
     counts[best]++;
   }
-  let top = 0;
-  for (let c = 1; c < counts.length; c++) if (counts[c] > counts[top]) top = c;
-  return top;
+  return [...counts.keys()].filter((c) => counts[c]).sort((left, right) => counts[right] - counts[left]);
 }
 
-/** Unique glyph shapes: bit patterns and per-2 × 2 block counts. The first id with a shape wins. */
+/** Unique, non-empty glyph shapes: the set pixels and the number of ink edges inside the cell. */
 function glyphShapes(candidateGlyphs, glyphRowsFor) {
   const seen = new Set();
   const shapes = [];
   for (const id of candidateGlyphs) {
     const rows = glyphRowsFor(id);
     if (!rows) continue;
-    const bits = Uint8Array.from(glyphPatternBits(rows));
+    const bits = glyphPatternBits(rows);
     const key = bits.join('');
     if (seen.has(key)) continue;
     seen.add(key);
-    const blockCounts = new Uint8Array(BLOCKS_PER_SIDE * BLOCKS_PER_SIDE);
+    const set = [];
+    let edges = 0;
     for (let y = 0; y < CELL; y++) {
       for (let x = 0; x < CELL; x++) {
-        if (bits[y * CELL + x]) blockCounts[Math.floor(y / BLOCK) * BLOCKS_PER_SIDE + Math.floor(x / BLOCK)]++;
+        const bit = bits[y * CELL + x];
+        if (bit) set.push(y * CELL + x);
+        if (x + 1 < CELL && bit !== bits[y * CELL + x + 1]) edges++;
+        if (y + 1 < CELL && bit !== bits[(y + 1) * CELL + x]) edges++;
       }
     }
-    shapes.push({id, bits, blockCounts, ones: bits.reduce((sum, bit) => sum + bit, 0)});
+    if (set.length) shapes.push({id, set, edges});
   }
   return shapes;
 }
 
-/** Squared Lab distance from the background below which a pixel counts as plain paper. */
-const PAPER_DISTANCE_SQUARED = 20 * 20;
-/** Pixels far from the background count for more when finding a cell's ink (power of the distance). */
-const INK_EMPHASIS = 2;
-const SHARPEN_LOW = 0.2;
-const SHARPEN_HIGH = 0.8;
-/** How much closer (in share units) a glyph must be than an empty cell. */
-const MIN_GAIN = 4;
+/** Lightness counts for less than hue, so a muted blue stays blue instead of turning grey. */
+const LIGHTNESS_WEIGHT = 0.8;
+/** Differences from the background up to this size are paper grain or uneven light, and cost nothing. */
+const PAPER_TOLERANCE = 4;
+/** Cost of each change between ink and background inside a glyph, so noise never earns a busy shape. */
+const EDGE_COST = 1.5;
+/** How much closer (summed over the cell) a glyph must be than an empty cell. */
+const MIN_GAIN = 100;
+/** Inks tried per cell. The best few by color cover it, even with the 121 colors of the Plus/4. */
+const INKS_PER_CELL = 8;
+/** Backgrounds tried for the whole picture: its most common colors. */
+const BACKGROUNDS_TRIED = 4;
+/** The darkest and lightest few percent of the picture may be stretched to black and white by this much. */
+const LEVELS_PERCENTILE = 0.03;
+const LEVELS_MAX_GAIN = 1.6;
 
-/** Pushes shares toward 0 and 1, so soft edges decide a shape instead of blurring into grey. */
-function sharpen(value) {
-  const t = Math.min(1, Math.max(0, (value - SHARPEN_LOW) / (SHARPEN_HIGH - SHARPEN_LOW)));
-  return t * t * (3 - 2 * t);
+/** Charged for each filled cell when backgrounds are compared, so between equals the emptier drawing wins. */
+const FILLED_CELL_COST = 30;
+/** Photos are more muted than the machine palettes; this much more color keeps their hues from landing on grey. */
+const CHROMA_GAIN = 1.25;
+
+/** Stretches a flat photo's lightness toward the full range, in place. */
+export function stretchLightness(lab, covered) {
+  const histogram = new Uint32Array(101);
+  let total = 0;
+  for (let i = 0; i < covered.length; i++) {
+    if (!covered[i]) continue;
+    histogram[Math.min(100, Math.max(0, Math.round(lab[i * 3])))]++;
+    total++;
+  }
+  const percentile = (share) => {
+    let seen = 0;
+    for (let l = 0; l <= 100; l++) {
+      seen += histogram[l];
+      if (seen > total * share) return l;
+    }
+    return 100;
+  };
+  const low = percentile(LEVELS_PERCENTILE);
+  const high = percentile(1 - LEVELS_PERCENTILE);
+  if (high <= low) return;
+  const gain = Math.min(LEVELS_MAX_GAIN, 100 / (high - low));
+  // Where the gain is capped, the leftover range is shared between the two ends in proportion.
+  const spare = 100 - (high - low) * gain;
+  const offset = spare * (low / (low + 100 - high || 1));
+  for (let i = 0; i < covered.length; i++) {
+    if (covered[i]) lab[i * 3] = Math.min(100, Math.max(0, (lab[i * 3] - low) * gain + offset));
+  }
 }
 
-/** The palette index nearest to a Lab color, skipping `exclude`. */
-function nearestInk(lab, palette, exclude) {
-  let best = -1;
-  let dist = Infinity;
-  for (let c = 0; c < palette.length / 3; c++) {
-    if (c === exclude) continue;
-    const d = labDistance(lab, 0, palette, c * 3);
-    if (d < dist) {
-      dist = d;
-      best = c;
+/** How strongly shrinking's softening of thin dark or light strokes is undone. */
+const SHARPEN_AMOUNT = 1;
+
+/** Moves each pixel's lightness away from its 3 × 3 neighborhood mean, so thin strokes keep their contrast. */
+function sharpenLightness(lab, covered, width) {
+  const source = Float32Array.from(covered, (_, i) => lab[i * 3]);
+  const height = covered.length / width;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (!covered[i]) continue;
+      let sum = 0;
+      let count = 0;
+      for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny++) {
+        for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx++) {
+          if (!covered[ny * width + nx]) continue;
+          sum += source[ny * width + nx];
+          count++;
+        }
+      }
+      lab[i * 3] = Math.min(100, Math.max(0, source[i] + SHARPEN_AMOUNT * (source[i] - sum / count)));
     }
   }
-  return best;
+}
+
+function colorDistance(a, ai, b, bi) {
+  const dl = (a[ai] - b[bi]) * LIGHTNESS_WEIGHT;
+  const da = a[ai + 1] - b[bi + 1];
+  const db = a[ai + 2] - b[bi + 2];
+  return Math.sqrt(dl * dl + da * da + db * db);
 }
 
 /**
- * Best (glyph, ink) for one cell, or null when the paper alone is right.
+ * Best (glyph, ink) for one cell, with its error. The glyph is null when the background alone is right.
  *
- * The ink is the palette color nearest to the cell's strongest marks, so black type stays black
- * where anti-aliasing greyed its edges. Every pixel then becomes a 0–1 share of the way from the
- * background to that ink, and the glyph is the shape whose pixels (and 2 × 2 blocks) follow those
- * shares most closely.
+ * Every ink is scored with every shape: a pixel costs its color distance to the ink where the shape
+ * is set and to the background where it is not. Plain distance, not squared, keeps black type black
+ * where anti-aliasing greyed its edges.
  */
-function bestForCell({pixels, background, palette, shapes, blockWeight, backgroundIndex}) {
+function bestForCell({pixels, background, backgroundIndex, palette, shapes}) {
   const pixelCount = CELL * CELL;
-  const distanceSquared = new Float32Array(pixelCount);
-  let strongest = 0;
-  for (let p = 0; p < pixelCount; p++) {
-    distanceSquared[p] = labDistance(pixels, p * 3, background, 0);
-    if (distanceSquared[p] > strongest) strongest = distanceSquared[p];
-  }
-  if (strongest < PAPER_DISTANCE_SQUARED) return null;
-
-  const core = [0, 0, 0];
-  let weightSum = 0;
-  for (let p = 0; p < pixelCount; p++) {
-    const weight = distanceSquared[p] ** INK_EMPHASIS;
-    core[0] += pixels[p * 3] * weight;
-    core[1] += pixels[p * 3 + 1] * weight;
-    core[2] += pixels[p * 3 + 2] * weight;
-    weightSum += weight;
-  }
-  const ink = nearestInk([core[0] / weightSum, core[1] / weightSum, core[2] / weightSum], palette, backgroundIndex);
-  const axis = [palette[ink * 3] - background[0], palette[ink * 3 + 1] - background[1], palette[ink * 3 + 2] - background[2]];
-  const axisSquared = axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2;
-  if (axisSquared < 1) return null;
-
-  const share = new Float32Array(pixelCount);
-  for (let p = 0; p < pixelCount; p++) {
-    const along = ((pixels[p * 3] - background[0]) * axis[0] + (pixels[p * 3 + 1] - background[1]) * axis[1] + (pixels[p * 3 + 2] - background[2]) * axis[2]) / axisSquared;
-    share[p] = sharpen(Math.min(1, Math.max(0, along)));
-  }
-  const blockShare = new Float32Array(BLOCKS_PER_SIDE * BLOCKS_PER_SIDE);
-  for (let p = 0; p < pixelCount; p++) {
-    blockShare[Math.floor(Math.floor(p / CELL) / BLOCK) * BLOCKS_PER_SIDE + Math.floor((p % CELL) / BLOCK)] += share[p] / (BLOCK * BLOCK);
-  }
-
-  let best = null;
-  let bestError = Infinity;
+  const paperCost = new Float32Array(pixelCount);
   let emptyError = 0;
-  for (let p = 0; p < pixelCount; p++) emptyError += share[p];
-  for (let k = 0; k < blockShare.length; k++) emptyError += blockWeight * blockShare[k];
-  for (const shape of shapes) {
-    let error = 0;
-    for (let p = 0; p < pixelCount; p++) error += Math.abs(share[p] - shape.bits[p]);
-    for (let k = 0; k < blockShare.length; k++) error += blockWeight * Math.abs(blockShare[k] - shape.blockCounts[k] / (BLOCK * BLOCK));
-    if (error < bestError) {
-      bestError = error;
-      best = shape;
+  for (let p = 0; p < pixelCount; p++) {
+    paperCost[p] = Math.max(0, colorDistance(pixels, p * 3, background, 0) - PAPER_TOLERANCE);
+    emptyError += paperCost[p];
+  }
+  const empty = {glyph: null, ink: -1, error: emptyError};
+  if (emptyError < MIN_GAIN) return empty;
+
+  // An ink's promise is what it would save if a glyph could follow the picture pixel by pixel.
+  // Every other pixel in a checkerboard is enough to rank the inks.
+  const ranked = [];
+  for (let ink = 0; ink < palette.length / 3; ink++) {
+    if (ink === backgroundIndex) continue;
+    let promise = 0;
+    for (let p = 0; p < pixelCount; p += 2) {
+      const pixel = p + (Math.floor(p / CELL) % 2);
+      promise += Math.min(0, colorDistance(pixels, pixel * 3, palette, ink * 3) - paperCost[pixel]);
+    }
+    if (promise < 0) ranked.push({ink, promise});
+  }
+  ranked.sort((left, right) => left.promise - right.promise);
+
+  let best = empty;
+  const change = new Float32Array(pixelCount);
+  for (const {ink} of ranked.slice(0, INKS_PER_CELL)) {
+    let promise = 0;
+    for (let p = 0; p < pixelCount; p++) {
+      change[p] = colorDistance(pixels, p * 3, palette, ink * 3) - paperCost[p];
+      promise += Math.min(0, change[p]);
+    }
+    if (emptyError + promise >= best.error) continue;
+    for (const shape of shapes) {
+      let error = emptyError + shape.edges * EDGE_COST;
+      for (const p of shape.set) error += change[p];
+      if (error < best.error) best = {glyph: shape.id, ink, error};
     }
   }
   // A shape must clearly beat leaving the cell bare, or grain and anti-aliasing become speckle.
-  return best && best.ones && emptyError - bestError >= MIN_GAIN ? {glyph: best.id, ink} : null;
+  return emptyError - best.error >= MIN_GAIN ? best : empty;
 }
 
 /**
@@ -307,38 +342,69 @@ export function convertImageToGrid(opts) {
   const {data, width, height, columns, rows, paletteHex, candidateGlyphs, glyphRowsFor} = opts;
   const placement = opts.placement ?? {x0: 0, y0: 0, x1: 1, y1: 1};
   const {lab, covered, outWidth} = resampleToGlyphPixels({data, width, height, columns, rows, placement});
+  stretchLightness(lab, covered);
+  for (let i = 0; i < covered.length; i++) {
+    lab[i * 3 + 1] *= CHROMA_GAIN;
+    lab[i * 3 + 2] *= CHROMA_GAIN;
+  }
+  sharpenLightness(lab, covered, outWidth);
   const palette = paletteLabs(paletteHex);
-  const background = Number.isInteger(opts.background) ? opts.background : dominantPaletteIndex(lab, covered, palette);
-  const backgroundLab = palette.subarray(background * 3, background * 3 + 3);
   const shapes = glyphShapes(candidateGlyphs, glyphRowsFor);
+  const backgrounds = Number.isInteger(opts.background)
+    ? [opts.background]
+    : commonPaletteIndexes(lab, covered, palette).slice(0, BACKGROUNDS_TRIED);
+  let best = null;
+  for (const background of backgrounds.length ? backgrounds : [0]) {
+    const result = convertWithBackground({lab, covered, outWidth, columns, rows, palette, shapes, background});
+    if (!best || result.error < best.error) best = result;
+  }
+  return {cells: best.cells, inks: best.inks, background: best.background};
+}
+
+function convertWithBackground({lab, covered, outWidth, columns, rows, palette, shapes, background}) {
+  const backgroundLab = palette.subarray(background * 3, background * 3 + 3);
   const cells = Array(columns * rows).fill('');
   const inks = Array(columns * rows).fill(background === 1 ? 0 : 1);
   const pixels = new Float32Array(CELL * CELL * 3);
+  let error = 0;
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < columns; x++) {
       let coveredCount = 0;
       for (let py = 0; py < CELL; py++) {
         for (let px = 0; px < CELL; px++) {
-          const source = ((y * CELL + py) * outWidth + x * CELL + px);
+          const source = (y * CELL + py) * outWidth + x * CELL + px;
           const target = (py * CELL + px) * 3;
           if (covered[source]) {
             coveredCount++;
-            pixels[target] = lab[source * 3];
-            pixels[target + 1] = lab[source * 3 + 1];
-            pixels[target + 2] = lab[source * 3 + 2];
+            pixels.set(lab.subarray(source * 3, source * 3 + 3), target);
           } else {
             pixels.set(backgroundLab, target);
           }
         }
       }
       if (coveredCount / (CELL * CELL) < REFERENCE_MIN_COVERAGE) continue;
-      const pick = bestForCell({pixels, background: backgroundLab, palette, shapes, blockWeight: BLOCK_WEIGHT, backgroundIndex: background});
-      if (!pick) continue;
+      const pick = bestForCell({pixels, background: backgroundLab, backgroundIndex: background, palette, shapes});
+      error += pick.error;
+      if (pick.glyph === null) continue;
+      error += FILLED_CELL_COST;
       cells[y * columns + x] = pick.glyph;
       inks[y * columns + x] = pick.ink;
     }
   }
-  return {cells, inks, background};
+  return {cells, inks, background, error};
+}
+
+/** Screen codes of punctuation: they read as text, so tracing leaves them out like letters and digits. */
+const PUNCTUATION_CODES = new Set([0, 27, 28, 29, 30, 31, ...Array.from({length: 15}, (_, i) => 33 + i), 58, 59, 60, 61, 62, 63]);
+
+/** Little pictures (card suits, and the check mark of the lowercase set) look like stray marks in a photo. */
+const SUIT_CODES = new Set([65, 83, 88, 90]);
+const CHECK_MARK_ID = 256 + 122;
+
+/** Whether a graphics glyph may be used when tracing. */
+export function traceableGlyph(id) {
+  const code = id % 128;
+  return !PUNCTUATION_CODES.has(code) && !SUIT_CODES.has(code) && id !== CHECK_MARK_ID && id !== CHECK_MARK_ID + 128;
 }
 
 /** Default graphics-first candidates, used before the glyph ROM is known. */
