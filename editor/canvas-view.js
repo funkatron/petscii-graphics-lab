@@ -69,6 +69,15 @@ export const FINGER_MOVED_PX = 6;
 /** A pinch that ends below this zoom returns to Fit. */
 export const FIT_SNAP_ZOOM = 1.06;
 
+/** A trackpad pinch arrives as many small wheel steps; one click of a mouse wheel is larger than this. */
+export const TRACKPAD_DELTA_PX = 50;
+/** A trackpad pinch has no end event in most browsers, so it ends after this pause. */
+export const TRACKPAD_IDLE_MS = 150;
+
+export function isTrackpadPinch({ deltaMode, deltaY }) {
+  return deltaMode === 0 && Math.abs(deltaY) < TRACKPAD_DELTA_PX;
+}
+
 /** Zoom for a finger gap, in whole percent. The slop is taken off so zooming starts without a jump. */
 export function pinchZoom({ startZoom, startGap, gap, direction, zoomLevels }) {
   const zoom = startZoom * Math.max(1, gap - direction * PINCH_SLOP_PX) / startGap;
@@ -144,7 +153,6 @@ export function initCanvasView(options) {
 
   function setPinchAnchor() {
     const pair = fingerPair();
-    const box = canvas.getBoundingClientRect();
     for (const finger of panPointers.values()) Object.assign(finger, { fromX: finger.x, fromY: finger.y });
     pinchAnchor = {
       // At Fit one finger may be drawing while another rests or slides, so only opposite movement is a pinch.
@@ -152,16 +160,30 @@ export function initCanvasView(options) {
       gap: pair.gap,
       zoom: getCanvasZoom(),
       direction: 0,
-      across: (pair.x - box.left) / box.width,
-      down: (pair.y - box.top) / box.height,
+      ...canvasPoint(pair),
     };
   }
 
-  /** Scrolls so the canvas point that started between the fingers is between them now. */
-  function followFingers({ x, y }) {
+  function canvasPoint({ x, y }) {
     const box = canvas.getBoundingClientRect();
-    frame.scrollLeft += box.left + pinchAnchor.across * box.width - x;
-    frame.scrollTop += box.top + pinchAnchor.down * box.height - y;
+    return { across: (x - box.left) / box.width, down: (y - box.top) / box.height };
+  }
+
+  /** Scrolls so a canvas point sits at a screen position. */
+  function followPoint({ across, down }, { x, y }) {
+    const box = canvas.getBoundingClientRect();
+    frame.scrollLeft += box.left + across * box.width - x;
+    frame.scrollTop += box.top + down * box.height - y;
+  }
+
+  /** Only stretches the picture; settleZoom() draws it sharp again. */
+  function stretchTo(zoom) {
+    if (zoom === getCanvasZoom()) return;
+    setCanvasZoomState(zoom);
+    updateCanvasViewChrome({ center: false });
+    const layout = measureLayout();
+    canvas.style.width = layout.styleW;
+    canvas.style.height = layout.styleH;
   }
 
   function moveWithFingers() {
@@ -173,30 +195,46 @@ export function initCanvasView(options) {
       pinching = true;
     }
     if (pinchAnchor.direction) {
-      const zoom = pinchZoom({
+      stretchTo(pinchZoom({
         startZoom: pinchAnchor.zoom, startGap: pinchAnchor.gap, gap: pair.gap, direction: pinchAnchor.direction, zoomLevels,
-      });
-      if (zoom !== getCanvasZoom()) {
-        setCanvasZoomState(zoom);
-        updateCanvasViewChrome({ center: false });
-        // Only stretch the picture while the fingers move; it is drawn sharp again when they lift.
-        const layout = measureLayout();
-        canvas.style.width = layout.styleW;
-        canvas.style.height = layout.styleH;
-      }
+      }));
     }
-    if (isEditorZoomed()) followFingers(pair);
+    if (isEditorZoomed()) followPoint(pinchAnchor, pair);
   }
 
-  function endPinch() {
+  // Trackpad pinch: `zoom` keeps the exact value, because one step can be smaller than a whole percent.
+  let trackpad = null;
+
+  function moveTrackpad({ clientX, clientY }, zoomFrom) {
+    if (!trackpad) {
+      const zoom = getCanvasZoom();
+      trackpad = { zoom, startZoom: zoom, point: canvasPoint({ x: clientX, y: clientY }), timer: null };
+      pinching = true;
+    }
+    trackpad.zoom = Math.max(zoomLevels[0], Math.min(zoomLevels.at(-1), zoomFrom(trackpad)));
+    stretchTo(Math.round(trackpad.zoom * 100) / 100);
+    followPoint(trackpad.point, { x: clientX, y: clientY });
+  }
+
+  function endTrackpad() {
+    if (!trackpad) return;
+    clearTimeout(trackpad.timer);
+    // A small pinch outward from Fit keeps its zoom; only pinching inward returns to Fit.
+    const snap = trackpad.zoom < trackpad.startZoom;
+    trackpad = null;
+    settleZoom(snap);
+  }
+
+  function settleZoom(snapToFit) {
     pinching = false;
-    if (getCanvasZoom() < FIT_SNAP_ZOOM) setCanvasZoomState(zoomLevels[0]);
+    if (snapToFit && getCanvasZoom() < FIT_SNAP_ZOOM) setCanvasZoomState(zoomLevels[0]);
     if (persistZoom) persistZoom();
     fittedGridKey = '';
     fit({ center: false });
   }
 
   function trackPanPointer(e) {
+    endTrackpad();
     // A primary touch starts a new gesture, so a lost pointerup cannot wedge the next one.
     if (e.isPrimary) {
       panPointers.clear();
@@ -226,7 +264,7 @@ export function initCanvasView(options) {
       return;
     }
     pinchAnchor = null;
-    if (pinching) endPinch();
+    if (pinching) settleZoom(true);
   }
 
   // A pinched zoom is not one of the listed levels; it gets an option of its own so its name can show.
@@ -301,6 +339,7 @@ export function initCanvasView(options) {
   }
 
   function setCanvasZoom(next, opts = { persist: true, scroll: true }) {
+    endTrackpad();
     const value = isCanvasZoom(next) ? Number(next) : 1;
     if (value === getCanvasZoom()) return;
     setCanvasZoomState(value);
@@ -329,6 +368,14 @@ export function initCanvasView(options) {
       (e) => {
         if (getAnimationPreview() || (!e.ctrlKey && !e.metaKey)) return;
         e.preventDefault();
+        if (isTrackpadPinch(e)) {
+          if (panPointers.size) return;
+          moveTrackpad(e, ({ zoom }) => zoom * Math.exp(-e.deltaY / 100));
+          clearTimeout(trackpad.timer);
+          trackpad.timer = setTimeout(endTrackpad, TRACKPAD_IDLE_MS);
+          return;
+        }
+        endTrackpad();
         setCanvasZoom(nextCanvasZoomFromWheel(zoomLevels, getCanvasZoom(), e.deltaY));
       },
       { passive: false },
@@ -407,9 +454,13 @@ export function initCanvasView(options) {
       },
       { passive: false },
     );
-    for (const type of ['gesturestart', 'gesturechange']) {
+    // Safari reports a trackpad pinch as gesture events. A touchscreen sends them too, beside the pointers that already zoom.
+    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
       frame.addEventListener(type, (e) => {
         if (e.cancelable) e.preventDefault();
+        if (panPointers.size || getAnimationPreview()) return;
+        if (type === 'gestureend') endTrackpad();
+        else moveTrackpad(e, ({ startZoom }) => startZoom * e.scale);
       }, { passive: false });
     }
   }
