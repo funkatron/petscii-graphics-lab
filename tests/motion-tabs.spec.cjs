@@ -127,6 +127,29 @@ test('All movements stays open while movements are tried, and its highlight foll
  await expect(tab(page,'Movement')).toContainText('Ripple');
 });
 
+test('All movements shows the chosen movement\'s options beside the list, and they work there',async({page})=>{
+ await page.getByRole('button',{name:'All movements'}).click();
+ const list=page.getByRole('group',{name:'Kinds of movement'}),options=page.getByRole('group',{name:'Scroll direction'});
+ await expect(options).toBeHidden();
+ await list.getByRole('button',{name:'Basics',exact:true}).click();
+ await page.getByRole('group',{name:'Basics',exact:true}).getByRole('button',{name:'Scroll',exact:true}).click();
+ await expect(options).toBeVisible();await expect(page.locator('#movementBrowser')).toBeVisible();
+ const listBox=await page.locator('#movementBrowser').boundingBox(),optionsBox=await options.boundingBox();
+ // Wide trays put the options to the right of the list; narrow ones put them under it.
+ if(wide(page))expect(optionsBox.x).toBeGreaterThanOrEqual(listBox.x+listBox.width);
+ else expect(optionsBox.y).toBeGreaterThanOrEqual(listBox.y+listBox.height);
+ await options.getByRole('button',{name:'Up',exact:true}).click();
+ await expect(page.locator('#movementBrowser')).toBeVisible();
+ await expect(options.getByRole('button',{name:'Up',exact:true})).toHaveAttribute('aria-pressed','true');
+ // Another movement swaps the options without leaving the list.
+ await list.getByRole('button',{name:'Effects',exact:true}).click();
+ await page.getByRole('group',{name:'Effects',exact:true}).getByRole('button',{name:'Game of Life',exact:true}).click();
+ const rule=page.getByRole('group',{name:'Game of Life rule'});
+ await expect(options).toBeHidden();await expect(rule).toBeVisible();
+ await rule.getByRole('button',{name:/^HighLife/}).click();
+ expect(await saved(page)).toMatchObject({effect:'life',lifeRule:'highlife'});
+});
+
 test('All movements lists every movement once, in kinds, and Back or Escape returns',async({page})=>{
  const all=await page.locator('#animationEffect option').evaluateAll(o=>o.map(e=>e.value));
  await page.getByRole('button',{name:'All movements'}).click();
@@ -157,7 +180,11 @@ test('every tab fits the tray without scrolling, with 44 px targets, for every m
  };
  const set=(id,value)=>page.evaluate(([id,value])=>{const select=document.getElementById(id);select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}))},[id,value]);
  for(const value of await page.locator('#animationEffect option').evaluateAll(o=>o.map(e=>e.value))){await set('animationEffect',value);await check('movement '+value)}
- await page.getByRole('button',{name:'All movements'}).click();await check('all movements');
+ await page.getByRole('button',{name:'All movements'}).click();
+ for(const kind of await page.locator('#movementKinds button').all()){
+  await kind.click();
+  for(const movement of await page.locator('#movementKindChoices button').all()){await movement.click();await check('all movements: '+await movement.textContent())}
+ }
  await tab(page,'Color').click();
  for(const value of await page.locator('#animationColor option').evaluateAll(o=>o.map(e=>e.value))){await set('animationColor',value);await check('color '+value)}
  await tab(page,'Backdrop').click();await check('backdrop still');
