@@ -10,7 +10,11 @@ In November 2026, an animation exported from PETSCII Graphics Lab as a Commodore
 
 **Verified path:** Browser editor → C64 PRG export → physical floppy → 1541 → C128 in C64 mode → CRT.
 
-The recorded demonstration shows graphics and animation changing on the CRT. It does **not** independently establish exact frame timing, byte-for-byte readback integrity, or successful execution on a standalone C64.
+In December 2026, a still picture and an animation exported for the **Commodore Plus/4** as D64 disk images were written to floppy and loaded and displayed on a real Plus/4 from a **1541 disk drive**.
+
+**Verified path:** Browser editor → Plus/4 D64 export → physical floppy → 1541 → Plus/4.
+
+The C128 run was recorded, showing graphics and animation changing on the CRT. Neither run independently establishes exact frame timing, byte-for-byte readback integrity, or successful execution on a standalone C64.
 
 A short animated GIF from the hardware recording can be added here when its final version is ready. The original footage should be retained as primary evidence.
 
