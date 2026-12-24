@@ -280,6 +280,23 @@ Resizing keeps the overlapping artwork at the top left. Applying both dimensions
 
 **Commands → Save a copy** offers the saving action supported by your browser. It saves a JSON project file containing the drawing, cell colors, animation settings, and drawing replay. Use **Open project** to resume editing on this or another device.
 
+### Inside a cell
+
+Each square on the canvas is a **cell**. It remembers a shape (the **glyph**) and an ink color. The whole drawing shares one background color.
+
+![An exploded view of the artwork separates the finished picture, glyph IDs, ink colors, and shared background.](docs/images/inside-a-cell.png)
+
+<details>
+<summary>See how the Lab draws cell 870</summary>
+
+In this 40-column example, the Lab counts from zero, starting at the top left. Row 21, column 30 gives cell `21 × 40 + 30 = 870`.
+
+The Lab looks up glyph 226 and ink 1 at that position. The glyph fills the top four rows with white ink. The bottom four rows show the black background. Orange highlights the ink layer in the diagram.
+
+![Cell 870 enlarged to show the eight-by-eight upper-half block and its matching project values.](docs/images/inside-a-cell-02.png)
+
+</details>
+
 Only one **Save a copy** appears: it opens the share sheet when native file sharing is supported, and downloads the file otherwise. Both produce editable JSON files.
 
 **Commands → New project** starts a blank 40 × 25 drawing (the full screen) with default colors and animation settings. If you have artwork, replay or unplaced text, confirm before replacing the automatic draft. Save an editable project first to keep a separate copy. **Undo** restores the previous drawing and settings; names stay outside drawing history.
