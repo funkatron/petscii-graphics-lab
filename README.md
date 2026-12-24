@@ -280,6 +280,14 @@ Resizing keeps the overlapping artwork at the top left. Applying both dimensions
 
 **Commands → Save a copy** offers the saving action supported by your browser. It saves a JSON project file containing the drawing, cell colors, animation settings, and drawing replay. Use **Open project** to resume editing on this or another device.
 
+**Inside a cell**
+
+Each square on the canvas is a **cell**. It stores a shape (the **glyph**) and an ink color. The whole drawing shares one background color.
+
+In the example below, counting from zero gives cell `21 × 40 + 30 = 870`. Glyph 226 fills its top half with white ink. The bottom half shows the black background. Orange highlights the ink layer in the diagram.
+
+![Cell 870 in a 40-column drawing, with the glyph grid, ink colors, shared background, and enlarged 8×8 glyph.](docs/images/inside-a-cell-02.png)
+
 Only one **Save a copy** appears: it opens the share sheet when native file sharing is supported, and downloads the file otherwise. Both produce editable JSON files.
 
 **Commands → New project** starts a blank 40 × 25 drawing (the full screen) with default colors and animation settings. If you have artwork, replay or unplaced text, confirm before replacing the automatic draft. Save an editable project first to keep a separate copy. **Undo** restores the previous drawing and settings; names stay outside drawing history.
