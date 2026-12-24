@@ -195,10 +195,10 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .motion-panel .direction-pad .motion-choice:disabled{color:var(--line-strong);opacity:1}
 .direction-pad-hub{display:grid;place-items:center}
 .direction-pad-hub::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-strong)}
-/* All movements: the full list in kinds, in place of the Movement tab's two columns. */
+/* All movements: the full list in kinds, in place of Recent movements; the movement's options stay beside it. */
 .motion-panel #allMovements,.motion-panel #movementBrowserBack{height:44px;padding:0 var(--space-3);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;background:var(--bg-control);border-radius:var(--radius-lg)}
 .motion-panel #allMovements[aria-expanded=true]{background:var(--bg-control-on);color:var(--text-on)}
-.motion-tabpanel.browsing>:not(.movement-browser){display:none}
+.motion-tabpanel.browsing>.motion-col{display:none}
 .movement-browser{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:var(--space-3)}
 .movement-browser[hidden]{display:none}
 .movement-browser-bar{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
