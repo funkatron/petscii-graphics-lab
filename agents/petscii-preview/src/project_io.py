@@ -194,14 +194,16 @@ def update_project(
         for key in ANIMATION_AREA_KEYS:
             if animation.get(key):
                 animation[key] = _resize_area(animation[key], new_w, new_h)
-        if animation.get("motionExtras"):
-            # A further movement always has an area; the editor drops one whose marks are all cropped away.
-            resized = [{**extra, "area": _resize_area(extra["area"], new_w, new_h)} for extra in animation["motionExtras"]]
+        for key in ("motionExtras", "colorExtras"):
+            if not animation.get(key):
+                continue
+            # A further effect always has an area; the editor drops one whose marks are all cropped away.
+            resized = [{**extra, "area": _resize_area(extra["area"], new_w, new_h)} for extra in animation[key]]
             kept = [extra for extra in resized if any("#" in row for row in extra["area"]["rows"])]
             if kept:
-                animation["motionExtras"] = kept
+                animation[key] = kept
             else:
-                del animation["motionExtras"]
+                del animation[key]
 
     if "grid" in patch or "cellColors" in patch or new_w != old_w or new_h != old_h:
         # The editor resets the drawing replay after resize or import; without the field,
