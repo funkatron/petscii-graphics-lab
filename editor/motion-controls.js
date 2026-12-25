@@ -5,6 +5,7 @@
  * select's value and dispatches `change`, so animationSettings(), snapshots and project validation
  * run unchanged. Code that replaces a select's options or sets its value directly calls sync().
  */
+import { t } from '../i18n/catalog.js';
 
 /** Waveform pictures for choice buttons (SVG path data in a 20 × 14 box). */
 export const WAVEFORM_ICONS = Object.freeze({
@@ -18,10 +19,9 @@ export const WAVEFORM_ICONS = Object.freeze({
 const STRINGS = Object.freeze({
   lower: 'lower',
   higher: 'higher',
-  directions: Object.freeze({
-    'up-left': 'Up left', up: 'Up', 'up-right': 'Up right', left: 'Left', right: 'Right',
-    'down-left': 'Down left', down: 'Down', 'down-right': 'Down right',
-  }),
+  directions: Object.freeze(Object.fromEntries(
+    ['up-left', 'up', 'up-right', 'left', 'right', 'down-left', 'down', 'down-right'].map((value) => [value, t('ui', 'pad.' + value)]),
+  )),
 });
 
 /** Pad cells in reading order, with each arrow's rotation; null is the centre. */
@@ -80,7 +80,7 @@ export function initStepper(select, container, { wrap = false } = {}) {
     // Some settings are renamed per movement (Height, Stagger, Travel); the select's own name leads.
     const name = select.getAttribute('aria-label') || fallbackName;
     container.setAttribute('aria-label', name);
-    for (const button of [lower, higher]) button.setAttribute('aria-label', name + ': ' + button.dataset.word);
+    for (const button of [lower, higher]) button.setAttribute('aria-label', t('ui', 'stepper.' + button.dataset.word, { name }));
     // A fixed width, from the longest value, keeps the buttons still while the value changes.
     output.style.minWidth = Math.max(...options.map((option) => option.textContent.length), 3) + 1 + 'ch';
     output.textContent = select.selectedOptions[0]?.textContent ?? '';

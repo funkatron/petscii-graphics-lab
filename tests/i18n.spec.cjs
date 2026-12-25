@@ -82,6 +82,12 @@ test('in German, the rail, the canvas hint and the status line are German',async
  await expect(page.getByRole('button',{name:'Zoom der Zeichenfläche: Einpassen'})).toBeVisible();
  await rail.getByRole('button',{name:'Füllen',exact:true}).click();
  await expect(page.locator('#stageHint')).toHaveText('Füllen · Zeichen und Farbe · Hellblau · Tippe auf eine zusammenhängende Fläche');
+ // Keys that scripts name: the ink keys in the dock, and the glyph tray's families.
+ await expect(page.getByRole('button',{name:'Farbe: Hellblau',exact:true}).first()).toBeVisible();
+ await expect(page.getByRole('button',{name:'Hintergrundfarbe wählen: Blau'})).toBeVisible();
+ await page.getByRole('button',{name:'Alle Zeichen'}).click();
+ await expect(page.getByRole('tab',{name:'Blöcke'}).or(page.getByRole('button',{name:'Blöcke'})).first()).toBeVisible();
+ await page.keyboard.press('Escape');
  // The status line keeps its key in every language; its German words are checked in tests/i18n.unit.mjs.
  await page.getByRole('button',{name:'Befehle',exact:true}).click();
  await page.getByRole('dialog',{name:'Befehle'}).getByRole('checkbox',{name:'Layout für Linkshänder'}).check();

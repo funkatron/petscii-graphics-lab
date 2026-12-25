@@ -1,14 +1,15 @@
 /** Animation download progress: the dialog and stage bars, and their status lines (boot-script slice 6). */
 import { saveFile } from '../platform/save-file.js';
+import { t } from '../i18n/catalog.js';
 
 /** Words for each animation download kind, used inside progress messages. */
 export const EXPORT_PROGRESS_LABELS = Object.freeze({ gif: 'GIF', video: 'video', zip: 'PNG frames' });
 const FALLBACK_LABEL = 'animation';
 
 const MESSAGES = Object.freeze({
-  working: 'Working…',
-  preparing: (label) => `Preparing ${label}…`,
-  rendering: (label, current, total) => `Rendering ${label}: ${current} / ${total}`,
+  working: t('ui', 'export.working'),
+  preparing: (kind) => t('ui', 'export.progressPreparing', { kind }),
+  rendering: (kind, current, total) => t('ui', 'export.progressRendering', { kind, current, total }),
 });
 
 /** The word for a download kind, or "animation" for any other kind. */
@@ -66,10 +67,10 @@ export function initExportProgress({ $ }) {
     begin(kind) {
       $('exportBadge').textContent = MESSAGES.working;
       show(true);
-      report(MESSAGES.preparing(exportProgressLabel(kind)), 0, 0, true);
+      report(MESSAGES.preparing(kind), 0, 0, true);
     },
     frame(kind, current, total) {
-      report(MESSAGES.rendering(exportProgressLabel(kind), current, total), current, total, false);
+      report(MESSAGES.rendering(kind, current, total), current, total, false);
     },
     phase(message, indeterminate = true) {
       report(message, 0, 0, indeterminate);
