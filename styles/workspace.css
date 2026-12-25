@@ -101,6 +101,8 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 #toolRail .tool-keys{flex-direction:column;flex:none;gap:var(--space-2)}
 #toolRail .recovery-group{flex-direction:column;flex:none;margin:auto 0 0}
 #toolRail .recovery-group>button{width:68px;min-width:68px;height:var(--control-h);min-height:var(--control-h);padding:0 2px!important;font-size:12px;font-weight:500;border-radius:0}
+/* Rückgängig and Wiederholen are as wide as the key at 12px. */
+#toolRail .recovery-group>button:lang(de){font-size:11px}
 #toolRail .recovery-group>button:first-child{border-start-start-radius:var(--radius-lg);border-start-end-radius:var(--radius-lg)}
 #toolRail .recovery-group>button:last-child{border-end-start-radius:var(--radius-lg);border-end-end-radius:var(--radius-lg)}
 /* Short windows: smaller rail keys keep every tool, Undo and Redo on screen with the 8 px gap. */

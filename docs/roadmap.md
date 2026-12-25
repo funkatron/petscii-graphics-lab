@@ -641,6 +641,7 @@ German first, then Dutch. See [interface languages](localization.md).
 | Text scripts write, part 3: help popovers and Help topics, movement notes, machine notes, the readiness panel, project questions | Done (draft, not reviewed) |
 | Text scripts write, part 4: reasons from the exporters, project checking and the animation timing check | Done (draft, not reviewed) |
 | Fit of the longer German text at iPad and desktop sizes (1024 × 768, 1180 × 820 and both portraits measured; phones not checked) | Done |
+| Fit on landscape phones: "Rückgängig" and "Wiederholen" are wider than their 50 px keys | Open; needs shorter words from the reviewer |
 | **Language** row in **Commands → Settings and help** | Done |
 | German chosen from the browser's settings | Planned |
 | Review by a German speaker | Needs a reviewer |

@@ -148,9 +148,14 @@ test('in German, the words on the strip, rail and dock keys fit inside their key
   const wide=[];
   for(const key of document.querySelectorAll('header button, #toolRail button, #brushDock button')){
    if(!key.checkVisibility({visibilityProperty:true})||!key.textContent.trim())continue;
-   const text=document.createRange();text.selectNodeContents(key);
-   const words=text.getBoundingClientRect(),box=key.getBoundingClientRect();
-   if(words.left<box.left-.5||words.right>box.right+.5)wide.push(key.textContent.trim());
+   const box=key.getBoundingClientRect(),nodes=document.createTreeWalker(key,NodeFilter.SHOW_TEXT);
+   while(nodes.nextNode()){
+    if(!nodes.currentNode.data.trim()||!nodes.currentNode.parentElement.checkVisibility())continue;
+    const text=document.createRange();text.selectNodeContents(nodes.currentNode);
+    const words=text.getBoundingClientRect();
+    // Two pixels to spare at each side: the same font is drawn slightly wider on some systems.
+    if(words.left<box.left+2||words.right>box.right-2)wide.push(nodes.currentNode.data.trim());
+   }
   }
   return wide;
  });
