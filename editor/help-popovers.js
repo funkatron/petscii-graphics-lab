@@ -1,4 +1,5 @@
 /** Help popovers (modularization slice 5). Help copy stays in index.html. */
+import { t } from '../i18n/catalog.js';
 
 /**
  * Where a help button is attached.
@@ -51,7 +52,8 @@ export function initHelpPopovers({$, frame}) {
   help.setAttribute('popover', 'manual');
   help.setAttribute('role', 'dialog');
   help.setAttribute('aria-labelledby', 'contextHelpTitle');
-  help.innerHTML = '<button id="closeHelp" aria-label="Close help">✕</button><h3 id="contextHelpTitle"></h3><div id="contextHelpBody"></div>';
+  help.innerHTML = '<button id="closeHelp">✕</button><h3 id="contextHelpTitle"></h3><div id="contextHelpBody"></div>';
+  help.querySelector('#closeHelp').setAttribute('aria-label', t('ui', 'help.close'));
   document.body.append(help);
   let helpButton;
   // Every help title and its words, so Commands → Help topics can list them; extras run after a topic shows.
@@ -106,7 +108,7 @@ export function initHelpPopovers({$, frame}) {
     } else {
       button.className = 'help-trigger';
       button.textContent = '?';
-      button.setAttribute('aria-label', 'Help about ' + title.toLowerCase());
+      button.setAttribute('aria-label', t('ui', 'help.about', { title: t('ui', 'help.lowercaseTitle') === 'yes' ? title.toLowerCase() : title }));
     }
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', 'contextHelp');

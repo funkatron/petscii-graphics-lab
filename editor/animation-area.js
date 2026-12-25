@@ -9,19 +9,22 @@ import {
   AREA_KEYS, activeArea, areaHasCells, decodeArea, encodeArea, rectangleArea, resizeArea,
 } from '../animation-areas.js';
 import { normalizeSelectionRect } from './drawing-tools.js';
+import { t } from '../i18n/catalog.js';
 
-// All words of this feature, kept together for later translation.
-const KIND_NAMES = Object.freeze({ movement: 'Movement', color: 'Color' });
+// All words of this feature, from the language catalogs (i18n/en/ui.js, keys starting with "area.").
+const area = (key, values) => t('ui', 'area.' + key, values);
+const both = (key) => ({ movement: area(key + '.movement'), color: area(key + '.color') });
+const KIND_NAMES = Object.freeze(both('kind'));
 export const AREA_TEXT = Object.freeze({
-  part: 'part',
-  barTitle: { movement: 'Movement area', color: 'Color area' },
-  copyFrom: { movement: 'Copy from Color', color: 'Copy from Movement' },
+  part: area('part'),
+  barTitle: both('barTitle'),
+  copyFrom: both('copyFrom'),
   // The words after "Copy"; narrow screens leave them out.
-  copySource: { movement: 'from Color', color: 'from Movement' },
-  cell: (column, row) => `Column ${column}, row ${row}`,
+  copySource: both('copySource'),
+  cell: (column, row) => area('cell', { column, row }),
   hint: {
-    box: { add: 'Drag a box to add cells', remove: 'Drag a box to remove cells' },
-    brush: { add: 'Paint cells to add them', remove: 'Paint cells to remove them' },
+    box: { add: area('hint.box.add'), remove: area('hint.box.remove') },
+    brush: { add: area('hint.brush.add'), remove: area('hint.brush.remove') },
   },
 });
 

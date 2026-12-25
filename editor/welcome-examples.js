@@ -1,11 +1,13 @@
 // The welcome sheet and Commands → Open an example share one list of example projects.
 // Example files live in assets/examples/ (made by scripts/make-welcome-examples.mjs), so the
 // website and both app shells serve them with the rest of the editor's assets.
+import { t } from '../i18n/catalog.js';
 
 /** Words shown by the welcome sheet and the example list, kept together for later translation. */
 export const WELCOME_TEXT = Object.freeze({
-  openExample: (title) => `Open the ${title} example`,
-  loading: 'Opening…',
+  openExample: (title) => t('ui', 'welcome.openExample', { title }),
+  loading: t('ui', 'welcome.loading'),
+  open: t('ui', 'welcome.open'),
 });
 
 /** Device-local switch: 'off' once the person ticks “Don’t show this when the app starts”. */
@@ -14,26 +16,26 @@ export const WELCOME_KEY = 'petscii-welcome-at-start';
 export const EXAMPLES = Object.freeze([
   {
     id: 'game-title-screen',
-    title: 'Game title screen',
-    blurb: 'A loader screen with a wave rolling through it.',
+    title: t('ui', 'example.game-title-screen.title'),
+    blurb: t('ui', 'example.game-title-screen.blurb'),
     tag: 'C64 · WAVE',
   },
   {
     id: 'bonfire',
-    title: 'Bonfire',
-    blurb: 'Glyphs rise and flicker as flames.',
+    title: t('ui', 'example.bonfire.title'),
+    blurb: t('ui', 'example.bonfire.blurb'),
     tag: 'C64 · BONFIRE',
   },
   {
     id: 'gentle-fern',
-    title: 'Checkerboard wipe',
-    blurb: 'A C128 screen wipes in while the backdrop glows.',
+    title: t('ui', 'example.gentle-fern.title'),
+    blurb: t('ui', 'example.gentle-fern.blurb'),
     tag: 'C128 · WIPE',
   },
   {
     id: 'chipmaker',
-    title: 'Chipmaker',
-    blurb: 'Ripples roll through the Plus/4’s brighter colors.',
+    title: t('ui', 'example.chipmaker.title'),
+    blurb: t('ui', 'example.chipmaker.blurb'),
     tag: 'PLUS/4 · RIPPLE',
   },
 ]);
@@ -66,9 +68,9 @@ export function writeWelcomeAtStart(storage, show) {
 
 /** Fetch an example's project JSON. Throws with a readable reason when it cannot be read. */
 export async function fetchExample(id, fetchImpl = fetch) {
-  if (!exampleById(id)) throw Error(`Unknown example ${id}`);
+  if (!exampleById(id)) throw Error(t('ui', 'error.exampleUnknown', { id }));
   const response = await fetchImpl(exampleUrl(id, 'json'));
-  if (!response.ok) throw Error(`The example file could not be read (${response.status})`);
+  if (!response.ok) throw Error(t('ui', 'error.exampleRead', { status: response.status }));
   return response.json();
 }
 
@@ -107,7 +109,7 @@ export function renderExampleButtons(container, { compact = false, onOpen }) {
     button.append(thumbnail(example), element('span', 'example-title', example.title));
     if (!compact) {
       button.append(element('span', 'example-blurb', example.blurb), element('span', 'example-tag', example.tag));
-      const bar = element('span', 'example-open', 'Open');
+      const bar = element('span', 'example-open', WELCOME_TEXT.open);
       bar.setAttribute('aria-hidden', 'true');
       bar.insertAdjacentHTML('beforeend', OPEN_ARROW);
       button.append(bar);

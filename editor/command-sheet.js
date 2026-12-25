@@ -5,6 +5,7 @@
  * tests already use. This module reads them as one list, filters it, and owns the sheet's
  * opening, closing, inline forms and choice lists. It never runs a command's logic itself.
  */
+import { t } from '../i18n/catalog.js';
 
 /** Lower-case words of a query; empty for blank input. */
 export function queryTerms(query) {
@@ -88,7 +89,8 @@ export function initChoiceRows(select, container, groupLabel, { optionDisabled =
     row.dataset.choiceFor = select.id;
     row.dataset.value = option.value;
     row.dataset.keywords = groupLabel;
-    row.innerHTML = '<span class="command-label"></span><span class="command-state" aria-hidden="true">On</span>';
+    row.innerHTML = '<span class="command-label"></span><span class="command-state" aria-hidden="true"></span>';
+    row.querySelector('.command-state').textContent = t('ui', 'commands.on');
     row.querySelector('.command-label').textContent = option.textContent;
     row.addEventListener('click', () => {
       if (select.value === option.value) return;

@@ -148,6 +148,9 @@
 const i18n=await import('./i18n/catalog.js');
 i18n.translatePage(document);
 const ui=(key,values)=>i18n.t('ui',key,values);
+// Catalog text placed into markup that a script writes as a string.
+const HTML_ESCAPES={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
+const uiHtml=(key,values)=>ui(key,values).replace(/[&<>"]/g,character=>HTML_ESCAPES[character]);
 const colorNames=await import('./editor/color-names.js');
 const {APP_VERSION}=await import('./app-version.js');
 const {BUILD_INFO}=await import('./build-info.js');
@@ -228,23 +231,23 @@ const inkFill=(ink,colorPalette='pepto-pal')=>{
 };
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d'),frame=$('frame'),palette=$('palette'),out=$('output');
-const versionLabel='Version '+APP_VERSION;
+const versionLabel=ui('about.version',{version:APP_VERSION});
 $('appVersion').textContent=versionLabel;$('buildStamp').textContent=buildStampLabel(BUILD_INFO);
 // Redesign phase 5: one Commands sheet holds every occasional command. Each row keeps the id its handler uses.
 // Start typing to search: the person's choice, or null. Unchosen, it is on with a mouse or trackpad and off on a touch screen, so a tap never raises the on-screen keyboard.
 let commandSearchFocusChoice=prefs.commandSearchFocus;
 const commandSearchFocusOn=()=>commandSearchFocusChoice??!matchMedia('(pointer: coarse)').matches;
 const commandSheet=commandSheetModule.initCommandSheet({$,onOpen:syncCommandValues,focusFilterOnOpen:commandSearchFocusOn});
-commandSheet.addChoices($('workspaceMachine'),$('workspaceMachineChoices'),'machine computer host');
-commandSheet.addChoices($('workspacePalette'),$('workspacePaletteChoices'),'display palette colors');
-commandSheet.addChoices($('workspaceCellAspect'),$('workspaceCellAspectChoices'),'cell shape aspect');
+commandSheet.addChoices($('workspaceMachine'),$('workspaceMachineChoices'),ui('keywords.machine'));
+commandSheet.addChoices($('workspacePalette'),$('workspacePaletteChoices'),ui('keywords.palette'));
+commandSheet.addChoices($('workspaceCellAspect'),$('workspaceCellAspectChoices'),ui('keywords.cellShape'));
 // The looks need the Show a screen look switch; None is the switch itself, so it has no row.
-commandSheet.addChoices($('screenLook'),$('screenLookChoices'),'screen look scanlines phosphor',{optionDisabled:value=>value!=='none'&&$('screenLook').value==='none'});
+commandSheet.addChoices($('screenLook'),$('screenLookChoices'),ui('keywords.screenLook'),{optionDisabled:value=>value!=='none'&&$('screenLook').value==='none'});
 $('screenLook-choice-none').hidden=true;$('screenLook-choice-none').dataset.unavailable='';
-commandSheet.addChoices($('interfaceTheme'),$('interfaceThemeChoices'),'interface theme appearance');
+commandSheet.addChoices($('interfaceTheme'),$('interfaceThemeChoices'),ui('keywords.theme'));
 addCommandIcons($('commandSheet'));
 // Show the shortcut beside Find a command, written the way this device writes it.
-{const shortcut=commandSheetModule.commandShortcutLabel(navigator);$('commandShortcutHint').textContent=shortcut;$('commandShortcutHint').title='Press '+shortcut+' anywhere to open Commands and search';$('commandsButton').title='Commands ('+shortcut+')';$('commandsButton').setAttribute('aria-keyshortcuts','Meta+K Control+K')}
+{const shortcut=commandSheetModule.commandShortcutLabel(navigator);$('commandShortcutHint').textContent=shortcut;$('commandShortcutHint').title=ui('commands.shortcutHint',{shortcut});$('commandsButton').title=ui('commands.buttonTitle',{shortcut});$('commandsButton').setAttribute('aria-keyshortcuts','Meta+K Control+K')}
 $('commandSearchFocus').checked=commandSearchFocusOn();
 $('commandSearchFocus').onchange=()=>{commandSearchFocusChoice=$('commandSearchFocus').checked;writeWorkspacePrefs(prefsPayload())};
 $('commandsButton').onclick=()=>commandSheet.open();
@@ -288,9 +291,9 @@ const MOTION_TRAY_KEY='petscii-motion-tray';
 const MOTION_STRINGS={still:ui('motion.still'),movementCount:(count,kinds)=>ui('motion.movementCount',{count,kinds}),frames:(seconds,count)=>ui('motion.frames',{seconds:Number(seconds),count}),secondsOnly:seconds=>ui('motion.secondsOnly',{seconds:Number(seconds)})};
 const DEFAULT_RECENT_MOVEMENTS=['none','replay','scroll','parallax','wave','starfield','sine-scroll','rotating-cube'];
 // Kinds for All movements. Every option of #animationEffect appears in exactly one kind.
-const MOVEMENT_KINDS=[['Basics',['none','replay','scroll','parallax']],['Waves',['wave','diagonal-wave','column-wave','fld-blinds','sine-scroll','ripple']],['Effects',['screen-melt','kaleidoscope','reassemble','life','page-flip','wipe','bonfire','logo-bounce','logo-stretch']],['3D',['starfield','space-warp','perspective-floor','curved-road','tunnel-flight','rotating-cube','spinning-globe','rolling-drum']]];
-const SHORT_MOVEMENT_LABELS={'column-wave':'Column wave','fld-blinds':'Row blinds'};
-const SHORT_COLOR_LABELS={none:MOTION_STRINGS.still,bonfire:'Bonfire','plus4-bonfire':'Plus/4 bonfire'};
+const MOVEMENT_KINDS=[[ui('movementKind.basics'),['none','replay','scroll','parallax']],[ui('movementKind.waves'),['wave','diagonal-wave','column-wave','fld-blinds','sine-scroll','ripple']],[ui('movementKind.effects'),['screen-melt','kaleidoscope','reassemble','life','page-flip','wipe','bonfire','logo-bounce','logo-stretch']],[ui('movementKind.threeD'),['starfield','space-warp','perspective-floor','curved-road','tunnel-flight','rotating-cube','spinning-globe','rolling-drum']]];
+const SHORT_MOVEMENT_LABELS={'column-wave':ui('motion.short.columnWave'),'fld-blinds':ui('motion.short.rowBlinds')};
+const SHORT_COLOR_LABELS={none:MOTION_STRINGS.still,bonfire:ui('motion.short.bonfire'),'plus4-bonfire':ui('motion.short.plus4Bonfire')};
 // Areas (docs/selective-animation-plan.md). Set up before the drawing tools, so marking sees the canvas first.
 let areaMarkingStartedPlay=false;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -339,13 +342,13 @@ const motionChoiceRows=[
  choices('animationSeconds',{pictures:{'0.5':'½ s','1':'1 s','2':'2 s','4':'4 s','8':'8 s','12':'12 s'}}),
  choices('animationEffect',{values:()=>recentMovements.slots(),labels:SHORT_MOVEMENT_LABELS}),
  choices('animationColor',{labels:SHORT_COLOR_LABELS}),
- motionControls.initBackdropChoices({effectSelect:$('backdropEffect'),rampSelect:$('fieldRamp'),container:$('backdropEffectChoices'),onValue:()=>backdropEffectValue(),stillLabel:MOTION_STRINGS.still,labels:{bonfire:'Bonfire'}}),
+ motionControls.initBackdropChoices({effectSelect:$('backdropEffect'),rampSelect:$('fieldRamp'),container:$('backdropEffectChoices'),onValue:()=>backdropEffectValue(),stillLabel:MOTION_STRINGS.still,labels:{bonfire:ui('motion.short.bonfire')}}),
  ...['animationCycles','animationColorCycles','animationBackgroundCycles','cameraElevation','waveLength','waveAmplitude','colorWaveLength','colorWaveAmplitude','fieldWaveLength','fieldWaveAmplitude','fieldBrightness','fieldLead','parallaxSpread','floorHorizon'].map(id=>stepper(id)),
  stepper('cameraOrbit',{wrap:true}),
  ...['scrollDirection','waveDirection','colorWaveDirection','fieldWaveDirection'].map(directionPad),
  ...['waveShape','colorWaveShape','fieldWaveShape','depthWaveShape'].map(waveformChoices),
- choices('cameraDistance'),choices('cameraMotion',{labels:{1:'Orbit',2:'Zoom',3:'Orbit + zoom'}}),
- choices('depthTravel',{labels:{toward:'Toward',away:'Away'}}),choices('lifeRule',{labels:{conway:'Conway',highlife:'HighLife',maze:'Maze'}}),
+ choices('cameraDistance'),choices('cameraMotion',{labels:{1:ui('motion.short.orbit'),2:ui('motion.short.zoom'),3:ui('motion.short.orbitZoom')}}),
+ choices('depthTravel',{labels:{toward:ui('motion.short.toward'),away:ui('motion.short.away')}}),choices('lifeRule',{labels:{conway:'Conway',highlife:'HighLife',maze:ui('motion.short.maze')}}),
  ...['parallaxGroup','parallaxTravel','wipePattern','kaleidoLayout','flipAxis','flipBack','reassembleStyle','meltPattern','fieldDirection'].map(id=>choices(id)),
 ];
 let motionTabsReady=false;
@@ -489,15 +492,15 @@ $('editAnimation').onclick=()=>openAnimationSettings();
 function validVideoRepeats(n){return Number.isInteger(n)&&n>=1&&n<=100}
 function updateVideoDuration(){
  const count=Number($('videoRepeats').value),seconds=Number($('animationSeconds').value);
- $('videoDuration').textContent=validVideoRepeats(count)?count+' '+(count===1?'loop':'loops')+' × '+seconds+' s = '+Number((count*seconds).toFixed(2))+' s total. 1 plays once.':'Enter a whole number from 1 to 100.';
+ $('videoDuration').textContent=validVideoRepeats(count)?ui('video.duration',{count,seconds,total:Number((count*seconds).toFixed(2))}):ui('video.repeatsInvalid');
  $('videoRepeats').setAttribute('aria-invalid',String(!validVideoRepeats(count)));updateDownloadPreview();
 }
 $('videoRepeats').oninput=()=>{const count=Number($('videoRepeats').value);if(validVideoRepeats(count)){videoRepeats=count;autosave()}updateVideoDuration()};
-function animationName(){const motion=$('animationEffect').value==='scroll'?'Scroll '+$('scrollDirection').value:$('animationEffect').selectedOptions[0].textContent,color=$('animationColor').value==='none'?null:$('animationColor').selectedOptions[0].textContent,backdrop=backdropEffectActive()?$('backdropEffect').selectedOptions[0].textContent:null,parts=[];if($('animationEffect').value!=='none')parts.push(motion);if(backdrop)parts.push(backdrop);if(color)parts.push(color);if(!parts.length)return 'Still drawing';return parts.join(' + ')}
+function animationName(){const motion=$('animationEffect').value==='scroll'?ui('motion.scrollNamed',{direction:$('scrollDirection').value}):$('animationEffect').selectedOptions[0].textContent,color=$('animationColor').value==='none'?null:$('animationColor').selectedOptions[0].textContent,backdrop=backdropEffectActive()?$('backdropEffect').selectedOptions[0].textContent:null,parts=[];if($('animationEffect').value!=='none')parts.push(motion);if(backdrop)parts.push(backdrop);if(color)parts.push(color);if(!parts.length)return i18n.t('page','animationEffect.none');return parts.join(' + ')}
 function updateMotionSummary(){
  syncMotionChoices();
  const sec=Number($('animationSeconds').value);
- $('motionSummary').textContent=animationName()+' · '+sec+' s / loop';
+ $('motionSummary').textContent=ui('motion.summary',{name:animationName(),seconds:sec});
  $('c64MotionSummary').textContent=$('motionSummary').textContent;
  const derived=$('animationDerivedSummary');
  const movement=$('animationEffect').value,color=$('animationColor').value,backdrop=backdropEffectActive();
@@ -507,7 +510,7 @@ function updateMotionSummary(){
   const count=animationCount(animationSource());
   const avgMs=count>0?Math.round(sec*1000/count):sec*1000;
   derived.hidden=false;
-  derived.textContent=count+' derived frames per loop · about '+avgMs+' ms per frame. Effects generate these automatically — not a cel-by-cel strip.';
+  derived.textContent=ui('motion.derivedFrames',{count,ms:avgMs});
  }
  updateVideoDuration();updateExportScrollerCopy();
 }
@@ -522,6 +525,8 @@ const COLOR_CYCLES={
 };
 let colors={ink:getMachine(workspaceMachine).defaultInk,background:getMachine(workspaceMachine).defaultBackground};
 const colorHex=key=>inkFill(colors[key]);
+// The color table with names in the interface language, for everything the interface shows.
+function namedColorTable(){return activeColorTable().map(([name,hex])=>[colorNames.colorName(name),hex])}
 function inkLabel(index){const name=activeColorTable()[index]?.[0];return name===undefined?colorNames.numberedColorName(index):colorNames.colorName(name)}
 function contrastOn(hex){const rgb=colorRGB(hex);return rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>125?'#000':'#fff'}
 // Short TED swatch text: K for black, then the luma digit; the full name stays in title and aria-label.
@@ -534,13 +539,13 @@ function makeSwatchButton(index,name,hex,{label,ariaLabel,pressed,onChoose}){
  return button;
 }
 function rebuildInkPalettes(){
- const table=activeColorTable(),ted=isTedMachine(workspaceMachine),vdc=isVdcMachine(workspaceMachine);
+ const table=namedColorTable(),ted=isTedMachine(workspaceMachine),vdc=isVdcMachine(workspaceMachine);
  $('colorPalette').classList.toggle('ted-grid',ted);$('quickInkPalette').classList.toggle('ted-dock',ted);
- const paletteLabel=ted?'Plus/4 TED color palette':vdc?'C128 VDC RGBI palette':getMachine(workspaceMachine).shortLabel+' color palette';
+ const paletteLabel=ted?ui('palette.ted'):vdc?ui('palette.vdc'):ui('palette.machine',{machine:getMachine(workspaceMachine).shortLabel});
  $('colorPalette').setAttribute('aria-label',paletteLabel);
  $('colorPalette').replaceChildren(...table.map(([name,hex],index)=>makeSwatchButton(index,name,hex,{
   label:ted?tedSwatchLabel(index):index.toString(16).toUpperCase(),
-  ariaLabel:(ted?'TED color '+index+': ':vdc?'VDC color '+index+': ':'C64 color '+index+': ')+name,
+  ariaLabel:ui(ted?'palette.colorTed':vdc?'palette.colorVdc':'palette.colorC64',{index,name}),
   pressed:colors.background===index,
   onChoose:(i,n)=>{if(colors.background===i)return;remember();setColors({...colors,background:i});drawPalette();redraw();setStatus('backgroundSelected',{ink:n});$('backgroundPopover').hidePopover();$('backgroundKey').focus({preventScroll:true})}
  })));
@@ -552,7 +557,7 @@ function rebuildInkPalettes(){
    const button=makeSwatchButton(index,name,hex,{
     // Dock swatches are small: show the color number (TED: K for black, else the hue number). The full name is in the title and label.
     label:ted?(index===0?'K':String(Math.floor((index-1)/TED_LUMA_LEVELS)+1)):index.toString(16).toUpperCase(),
-    ariaLabel:'Ink: '+name,
+    ariaLabel:ui('ink.label',{name}),
     pressed:colors.ink===index,
     onChoose:(i,n)=>{brushInkOn=true;if(colors.ink!==i){remember();setColors({...colors,ink:i});drawPalette();redraw();setStatus('brushInkSelected',{ink:n})}refresh()}
    });
@@ -571,7 +576,7 @@ function syncTedLuma(){
  if(!ted){for(const button of $('quickInkPalette').children)button.hidden=false;return}
  // Follow the brush when its ink changes; otherwise keep the row the person chose.
  if(colors.ink!==tedLumaInk){tedLumaInk=colors.ink;const inkLuma=tedLumaOf(colors.ink);if(inkLuma!==null)tedLuma=inkLuma}
- if(row.children.length!==TED_LUMA_LEVELS)row.replaceChildren(...Array.from({length:TED_LUMA_LEVELS},(_,level)=>{const button=document.createElement('button');button.type='button';button.dataset.luma=String(level);button.textContent=String(level);button.setAttribute('aria-label','Show inks at brightness '+level);button.onclick=()=>setTedLuma(level);return button}));
+ if(row.children.length!==TED_LUMA_LEVELS)row.replaceChildren(...Array.from({length:TED_LUMA_LEVELS},(_,level)=>{const button=document.createElement('button');button.type='button';button.dataset.luma=String(level);button.textContent=String(level);button.setAttribute('aria-label',ui('ink.brightness',{level}));button.onclick=()=>setTedLuma(level);return button}));
  for(const button of row.children)button.setAttribute('aria-pressed',String(Number(button.dataset.luma)===tedLuma));
  for(const button of $('quickInkPalette').children){const luma=tedLumaOf(Number(button.dataset.ink));button.hidden=luma!==null&&luma!==tedLuma}
 }
@@ -580,8 +585,8 @@ function setTedLuma(level){tedLuma=level;syncTedLuma()}
 function updateColorUI(){
  const name=inkLabel(colors.ink),backgroundName=inkLabel(colors.background);
  $('inkChip').style.background=colorHex('ink');$('backgroundChip').style.background=colorHex('background');
- $('recolorInkSwatch').style.background=colorHex('ink');$('recolorDrawing').title='Brush ink: '+name;
- $('backgroundKey').title='Background: '+backgroundName;$('backgroundKeyName').textContent=backgroundName;$('backgroundKeyName').style.color=contrastOn(colorHex('background'));$('backgroundKey').setAttribute('aria-label','Choose background color: '+backgroundName);
+ $('recolorInkSwatch').style.background=colorHex('ink');$('recolorDrawing').title=ui('ink.brush',{name});
+ $('backgroundKey').title=ui('background.title',{name:backgroundName});$('backgroundKeyName').textContent=backgroundName;$('backgroundKeyName').style.color=contrastOn(colorHex('background'));$('backgroundKey').setAttribute('aria-label',ui('background.choose',{name:backgroundName}));
  document.documentElement.style.setProperty('--art-ink',colorHex('ink'));document.documentElement.style.setProperty('--art-bg',colorHex('background'));
  $('backgroundName').textContent=inkLabel(colors.background);
  rebuildInkPalettes();
@@ -599,7 +604,7 @@ let replaceInkFrom=1,replaceInkTo=2,replaceInkFromChosen=false,replaceInkToChose
 // Capture before remember(), which clears the selection.
 function canvasScope(){const s=selection;if(!s)return ()=>true;return i=>{const x=i%W,y=Math.floor(i/W);return x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h}}
 function inCanvasScope(i){return canvasScope()(i)}
-function syncCanvasScopeLabels(){const sel=!!selection;$('recolorDrawing').querySelector('.command-label').textContent=sel?'Recolor selection with brush ink':'Recolor picture with brush ink';$('applyReplaceInk').textContent=sel?'Replace ink in selection':'Replace ink';$('applyReplaceGlyph').textContent=sel?'Replace glyph in selection':'Replace glyph';const t=activeColorTable();$('replaceInkSummary').textContent=(t[replaceInkFrom]?.[0]??'')+' → '+(t[replaceInkTo]?.[0]??'')}
+function syncCanvasScopeLabels(){const sel=!!selection;$('recolorDrawing').querySelector('.command-label').textContent=sel?ui('scope.recolorSelection'):i18n.t('page','recolorDrawing.recolorPictureWithBrushInk');$('applyReplaceInk').textContent=sel?ui('scope.replaceInkSelection'):i18n.t('page','applyReplaceInk');$('applyReplaceGlyph').textContent=sel?ui('scope.replaceGlyphSelection'):i18n.t('page','applyReplaceGlyph');const t=namedColorTable();$('replaceInkSummary').textContent=(t[replaceInkFrom]?.[0]??'')+' → '+(t[replaceInkTo]?.[0]??'')}
 // Replace one ink lists, as From, only the inks you can see in the scope: painted cells other than spaces
 // (screen code 32 in either bank shows only the background). Counts give the most-used ink.
 function visibleScopeInks(){const counts=new Map();for(let i=0;i<grid.length;i++){const g=grid[i];if(g===''||g%256===32||!inCanvasScope(i))continue;counts.set(cellColors[i],(counts.get(cellColors[i])||0)+1)}return counts}
@@ -614,7 +619,7 @@ function defaultReplaceInks(){
 function syncReplaceInkFromChoices(){const counts=visibleScopeInks();for(const button of $('replaceInkFromPalette').children)button.hidden=!counts.has(Number(button.dataset.ink));$('replaceInkFromEmpty').hidden=counts.size>0;$('applyReplaceInk').disabled=animationPreview||!rom||counts.size===0}
 function syncReplaceInkPalettesPressed(){for(const [id,chosen] of [['replaceInkFromPalette',replaceInkFrom],['replaceInkToPalette',replaceInkTo]])for(const button of $(id).children)button.setAttribute('aria-pressed',String(Number(button.dataset.ink)===chosen));syncReplaceInkFromChoices()}
 function syncReplaceInkPalettes(){
- const table=activeColorTable(),ted=isTedMachine(workspaceMachine),vdc=isVdcMachine(workspaceMachine),paletteKey=ted?'ted':vdc?'vdc':workspacePalette,lock=animationPreview||!rom;
+ const table=namedColorTable(),ted=isTedMachine(workspaceMachine),vdc=isVdcMachine(workspaceMachine),paletteKey=ted?'ted':vdc?'vdc':workspacePalette,lock=animationPreview||!rom;
  for(const [elId,slot,chosen] of [['replaceInkFromPalette','from',replaceInkFrom],['replaceInkToPalette','to',replaceInkTo]]){
   const el=$(elId);
   el.classList.toggle('ted-grid',ted&&slot==='to');
@@ -623,7 +628,7 @@ function syncReplaceInkPalettes(){
    el.dataset.key=slotKey;
    el.replaceChildren(...table.map(([name,hex],index)=>makeSwatchButton(index,name,hex,{
     label:ted?tedSwatchLabel(index):index.toString(16).toUpperCase(),
-    ariaLabel:(slot==='from'?'Replace from: ':'Replace to: ')+name,
+    ariaLabel:ui(slot==='from'?'replace.from':'replace.to',{name}),
     pressed:chosen===index,
     onChoose:i=>{if(slot==='from'){replaceInkFrom=i;replaceInkFromChosen=true}else{replaceInkTo=i;replaceInkToChosen=true}syncReplaceInkPalettesPressed();syncCanvasScopeLabels();setStatus('replaceInkSlotChosen',{ink:name,slot:slot==='from'?'from':'to'})}
    })));
@@ -633,7 +638,7 @@ function syncReplaceInkPalettes(){
  syncReplaceInkFromChoices();
 }
 function drawReplaceGlyphPreview(canvas,code,emptyLabel){const ctx=canvas.getContext('2d');ctx.clearRect(0,0,24,24);if(typeof code!=='number'){ctx.font='14px sans-serif';ctx.fillText(emptyLabel,4,18);return}if(rom)romCanvasGlyph(ctx,code,0,0,24);else{ctx.font='12px monospace';ctx.fillText('#'+code,0,16)}}
-function updateReplaceGlyphUI(){drawReplaceGlyphPreview($('replaceGlyphFromPreview'),replaceGlyphFrom,'…');drawReplaceGlyphPreview($('replaceGlyphToPreview'),replaceGlyphTo,'…');$('replaceGlyphFromLabel').textContent=typeof replaceGlyphFrom==='number'?'#'+replaceGlyphFrom:'Glyphs…';$('replaceGlyphToLabel').textContent=typeof replaceGlyphTo==='number'?'#'+replaceGlyphTo:'Glyphs…'}
+function updateReplaceGlyphUI(){drawReplaceGlyphPreview($('replaceGlyphFromPreview'),replaceGlyphFrom,'…');drawReplaceGlyphPreview($('replaceGlyphToPreview'),replaceGlyphTo,'…');$('replaceGlyphFromLabel').textContent=typeof replaceGlyphFrom==='number'?'#'+replaceGlyphFrom:i18n.t('page','replaceGlyphFromLabel');$('replaceGlyphToLabel').textContent=typeof replaceGlyphTo==='number'?'#'+replaceGlyphTo:i18n.t('page','replaceGlyphToLabel')}
 function updateWholeDrawingActions(){const lock=animationPreview||!rom;for(const id of ['recolorDrawing','replaceInkCommand','applyReplaceInk','replaceGlyphCommand','applyReplaceGlyph','replaceGlyphFromPick','replaceGlyphToPick','border','checker','clear'])$(id).disabled=lock;if(lock&&$('commandSheet').open)commandSheet.openForm(null,false);syncReplaceInkPalettes()}
 $('recolorDrawing').onclick=()=>{if(animationPreview||!rom)return;const inScope=canvasScope(),sel=!!selection;if(!grid.some((g,i)=>g!==''&&inScope(i)&&cellColors[i]!==colors.ink))return;remember();for(let i=0;i<grid.length;i++)if(grid[i]!==''&&inScope(i)&&cellColors[i]!==colors.ink){cellColors[i]=colors.ink;recordCell(i)}redraw();setStatus('recolored',{scope:sel?'selection':'drawing'})};
 $('applyReplaceInk').onclick=()=>{if(animationPreview||!rom)return;const from=replaceInkFrom,to=replaceInkTo;if(from===to){setStatus('replaceInkSame');return}const inScope=canvasScope();if(!grid.some((g,i)=>g!==''&&inScope(i)&&cellColors[i]===from)){setStatus('replaceInkUnused',{inSelection:Boolean(selection)});return}remember();const n=replaceInkInGrid(grid,cellColors,from,to,recordCell,inScope);redraw();setStatus('inkReplaced',{count:n})};
@@ -642,11 +647,12 @@ function pickReplaceGlyph(slot){if(animationPreview||!rom)return;commandSheet.cl
 $('replaceGlyphFromPick').onclick=()=>pickReplaceGlyph('from');
 $('replaceGlyphToPick').onclick=()=>pickReplaceGlyph('to');
 
-const VIC_COLOR_EFFECTS=[['none','Original colors'],['color-cycle','Color cycle'],['color-wave','Rainbow wave'],['color-glow','Warm glow'],['raster-bars','Raster-style bars'],['plasma','Plasma field'],['bonfire','Bonfire colors'],['inverse','Inverse pulse']];
-const TED_COLOR_EFFECTS=[['none','Original colors'],['plus4-cycle','Plus/4 color cycle'],['plus4-wave','Plus/4 rainbow wave'],['plus4-glow','Plus/4 warm glow'],['plus4-raster','Plus/4 raster bars'],['plus4-plasma','Plus/4 plasma'],['plus4-bonfire','Plus/4 bonfire colors'],['inverse','Inverse pulse']];
+const colorEffectName=value=>i18n.t('page','animationColor.'+value);
+const VIC_COLOR_EFFECTS=[...['none','color-cycle','color-wave','color-glow','raster-bars','plasma','bonfire'].map(value=>[value,colorEffectName(value)]),['inverse',ui('colorEffect.inverse')]];
+const TED_COLOR_EFFECTS=[['none',colorEffectName('none')],['plus4-cycle',ui('colorEffect.plus4Cycle')],['plus4-wave',ui('colorEffect.plus4Wave')],['plus4-glow',ui('colorEffect.plus4Glow')],['plus4-raster',ui('colorEffect.plus4Raster')],['plus4-plasma',ui('colorEffect.plus4Plasma')],['plus4-bonfire',ui('colorEffect.plus4Bonfire')],['inverse',ui('colorEffect.inverse')]];
 function backdropEffectValue(){return isTedMachine(workspaceMachine)?'plus4-field':'field'}
 function backdropEffectActive(){return $('backdropEffect').value!=='none'}
-function syncBackdropEffectSelect(backgroundEffect){const select=$('backdropEffect'),onValue=backdropEffectValue(),label=isTedMachine(workspaceMachine)?'Plus/4 backdrop':'Backdrop',active=backgroundEffect==='field'||backgroundEffect==='plus4-field'||backgroundEffect===true||backgroundEffect===onValue;select.replaceChildren(new Option('None','none'),new Option(label,onValue));select.value=active?onValue:'none'}
+function syncBackdropEffectSelect(backgroundEffect){const select=$('backdropEffect'),onValue=backdropEffectValue(),label=isTedMachine(workspaceMachine)?ui('backdrop.plus4'):i18n.t('page','backdropEffect.field'),active=backgroundEffect==='field'||backgroundEffect==='plus4-field'||backgroundEffect===true||backgroundEffect===onValue;select.replaceChildren(new Option(i18n.t('page','backdropEffect.none'),'none'),new Option(label,onValue));select.value=active?onValue:'none'}
  // Machine owns appearance: data-machine (+ palette) and the mapped data-ui-theme that editor.css paints.
 function applyMachineAppearance(){
  applyMachineChrome(workspaceMachine,workspacePalette);
@@ -659,7 +665,7 @@ function applyMachineAppearance(){
 // Older VIC projects may still name a plus4-* effect (the former Pepto-twin bridge); keep it selectable so loading never drops it.
 function updateAnimationColorOptions(desired=$('animationColor').value){
  const select=$('animationColor'),ted=isTedMachine(workspaceMachine),options=[...(ted?TED_COLOR_EFFECTS:VIC_COLOR_EFFECTS)];
- if(!ted&&isPlus4ColorEffect(desired)){const legacy=TED_COLOR_EFFECTS.find(([value])=>value===desired);if(legacy)options.push([legacy[0],legacy[1]+' (legacy TED look)'])}
+ if(!ted&&isPlus4ColorEffect(desired)){const legacy=TED_COLOR_EFFECTS.find(([value])=>value===desired);if(legacy)options.push([legacy[0],ui('colorEffect.legacy',{name:legacy[1]})])}
  select.replaceChildren(...options.map(([value,label])=>new Option(label,value)));
  select.value=options.some(([value])=>value===desired)?desired:'none';
 }
@@ -965,8 +971,8 @@ $('showGlyphCodes').onchange=()=>{showGlyphCodes=$('showGlyphCodes').checked;pal
 
 function chooseGlyph(code){if(replaceGlyphPickSlot){if(replaceGlyphPickSlot==='from')replaceGlyphFrom=code;else replaceGlyphTo=code;replaceGlyphPickSlot=null;updateReplaceGlyphUI();if(!pickerPinned)setGlyphPicker(false);commandSheet.open({form:'replaceGlyphForm'});return}glyph=code;brushGlyphOn=true;if(erasing)drawingTool='paint';erasing=false;recentGlyphs=[[0,code],...recentGlyphs.filter(g=>g[0]!==0||g[1]!==code)].slice(0,16);saveGlyphBrowser();drawPalette();selectedGlyph()}
 // Family tabs: one tablist, automatic activation, arrow keys move between tabs (ARIA Authoring Practices).
-const GLYPH_SHAPE_FAMILIES=[['blocks','Blocks'],['lines','Lines'],['corners','Corners'],['diagonals','Diagonals'],['symbols','Symbols']];
-const GLYPH_FAMILY_TABS=[['similar','All shapes'],['recent','Recent'],['favorites','Favorites'],...GLYPH_SHAPE_FAMILIES];
+const GLYPH_SHAPE_FAMILIES=['blocks','lines','corners','diagonals','symbols'].map(family=>[family,ui('glyphFamily.'+family)]);
+const GLYPH_FAMILY_TABS=[...['similar','recent','favorites'].map(family=>[family,ui('glyphFamily.'+family)]),...GLYPH_SHAPE_FAMILIES];
 let activeGlyphFamily='similar';
 function activeFamilyTab(){return $('glyphFamilyTabs').querySelector('[aria-selected=true]')}
 function selectGlyphFamily(family,focus=false){
@@ -1008,7 +1014,7 @@ function drawRecentStrip(){
    const tile=document.createElement('canvas');tile.width=32;tile.height=32;tile.setAttribute('aria-hidden','true');button.append(tile);
    // An empty slot keeps its place but is nothing to operate or announce.
    if(code===undefined){button.disabled=true;button.setAttribute('aria-hidden','true');return button}
-   button.dataset.g=String(code);button.title='C64 glyph ID '+code;button.setAttribute('aria-label','Recent glyph ID '+code);
+   button.dataset.g=String(code);button.title=ui('glyph.id',{code});button.setAttribute('aria-label',ui('glyph.recentId',{code}));
    romCanvasGlyph(tile.getContext('2d'),code,0,0,32,glyphTileInk());
    button.onclick=()=>chooseRecentGlyph(code);
    return button;
@@ -1025,14 +1031,14 @@ function drawPalette(){
   if(activeGlyphFamily==='similar'){
    const seen=new Set(),pairedCodes=glyphCatalog();
    for(const [family,name] of GLYPH_SHAPE_FAMILIES){const codes=familyCodes(family).filter(code=>!seen.has(code));codes.forEach(code=>seen.add(code));if(codes.length)groups.push({family,name,codes})}
-   const codes=pairedCodes.filter(code=>!seen.has(code)&&graphicsCode(code));if(codes.length)groups.push({family:'other',name:'Other symbols',codes});
-   if($('showAlphanumerics').checked)groups.push({family:'alphanumerics',name:'Letters & numbers',codes:[...Array.from({length:26},(_,i)=>[i+1,i+129,i+257,i+385]).flat(),...Array.from({length:10},(_,i)=>[i+48,i+176]).flat()]});
+   const codes=pairedCodes.filter(code=>!seen.has(code)&&graphicsCode(code));if(codes.length)groups.push({family:'other',name:ui('glyphFamily.other'),codes});
+   if($('showAlphanumerics').checked)groups.push({family:'alphanumerics',name:i18n.t('page','glyphPicker.lettersNumbers'),codes:[...Array.from({length:26},(_,i)=>[i+1,i+129,i+257,i+385]).flat(),...Array.from({length:10},(_,i)=>[i+48,i+176]).flat()]});
   }else groups.push({family:activeGlyphFamily,codes:familyCodes(activeGlyphFamily)??[]});
   for(const group of groups){
    if(group.name){const heading=document.createElement('h3');heading.className='glyph-family';heading.textContent=group.name;palette.appendChild(heading)}
    for(const code of group.codes){
    if(!visibleGlyph(code))continue;
-   const btn=document.createElement('button');btn.className='glyph';btn.dataset.g=String(code);btn.dataset.family=group.family;btn.title='C64 glyph ID '+code;btn.setAttribute('aria-label',btn.title);
+   const btn=document.createElement('button');btn.className='glyph';btn.dataset.g=String(code);btn.dataset.family=group.family;btn.title=ui('glyph.id',{code});btn.setAttribute('aria-label',btn.title);
    const tile=document.createElement('canvas');tile.width=32;tile.height=32;tile.style.cssText='width:28px;height:28px;image-rendering:pixelated;background:#000';
    romCanvasGlyph(tile.getContext('2d'),code,0,0,32,glyphTileInk());btn.appendChild(tile);const label=document.createElement('small');label.textContent=code.toString(16).padStart(2,'0').toUpperCase();btn.appendChild(label);
    btn.onclick=()=>chooseGlyph(code);palette.appendChild(btn);
@@ -1047,23 +1053,23 @@ function updateSourceInfo(){
  const ted=isTedMachine(workspaceMachine);
  const label=ted?'Plus/4 TED':'C64';
  $('romInfo').textContent=rom
-  ?'Built-in '+label+' SVG glyphs active. Both character sets and inverse slots included.'
-  :label+' glyphs unavailable; reload glyphs to use the authentic set.';
- $('retryGlyphs').hidden=!!rom;$('paint').disabled=!rom;$('sourceBadge').textContent=rom?label:'Unavailable';if(!rom){$('glyphOptions').open=true;setGlyphPicker(true)}
+  ?ui('glyphs.active',{machine:label})
+  :ui('glyphs.unavailable',{machine:label});
+ $('retryGlyphs').hidden=!!rom;$('paint').disabled=!rom;$('sourceBadge').textContent=rom?label:ui('glyphs.badgeUnavailable');if(!rom){$('glyphOptions').open=true;setGlyphPicker(true)}
 }
 async function loadGlyphSheet(url,prefix){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);let response;
  try{response=await fetch(url,{signal:controller.signal})}finally{clearTimeout(timeout)}
- if(!response.ok)throw Error('Could not load '+prefix+' glyphs');
+ if(!response.ok)throw Error(ui('error.glyphsLoad',{sheet:prefix}));
  const doc=new DOMParser().parseFromString(await response.text(),'image/svg+xml');
- if(doc.querySelector('parsererror')||doc.querySelectorAll('symbol').length!==512)throw Error('Invalid '+prefix+' glyph sheet');
+ if(doc.querySelector('parsererror')||doc.querySelectorAll('symbol').length!==512)throw Error(ui('error.glyphSheet',{sheet:prefix}));
  const bytes=new Uint8Array(4096);
  for(let bank=0;bank<2;bank++)for(let code=0;code<256;code++){
-  const symbol=doc.getElementById(prefix+'-'+bank+'-'+code);if(!symbol)throw Error('Missing '+prefix+' glyph');
+  const symbol=doc.getElementById(prefix+'-'+bank+'-'+code);if(!symbol)throw Error(ui('error.glyphMissing',{sheet:prefix}));
   for(const rect of symbol.children){
-   if(rect.localName!=='rect')throw Error('Unsupported glyph geometry');
+   if(rect.localName!=='rect')throw Error(ui('error.glyphGeometryUnsupported'));
    const [x,y,w,h]=['x','y','width','height'].map(a=>Number(rect.getAttribute(a)));
-   if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<1||h<1||x+w>8||y+h>8)throw Error('Invalid glyph geometry');
+   if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<1||h<1||x+w>8||y+h>8)throw Error(ui('error.glyphGeometryInvalid'));
    for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)bytes[bank*2048+code*8+yy]|=128>>xx;
   }
  }
@@ -1202,19 +1208,14 @@ function updateDownloadPreview(){
  const thumb=exportCellSize(workspaceMachine,workspaceCellAspect,1);
  artworkPreview($('downloadPreview'),previewCells,previewInks,previewColumns,previewRows,bg,picture.colorPalette||'pepto-pal',thumb.cellW,thumb.cellH,!data,previewMatte);
  const loops=motion&&$('animationFormat').value==='video'?Number($('videoRepeats').value):1;
- $('downloadDimensions').textContent=(moving?'Animation':'Drawing')+' · '+previewColumns*previewCell.cellW+' × '+previewRows*previewCell.cellH+' pixels'+(centered?' · '+W+' × '+H+' cells centered':'')+(moving?' · '+Number((source.seconds*loops).toFixed(2))+' seconds · '+animationCount(source)*loops+' frames':data?'':($('stillFormat').value==='svg'?' · SVG vector scales freely':' PNG'));
- let description=moving?'Use Play preview to watch the selected animation here.':data?'Still drawing as the native program shows it'+(centered?', centered on the '+screenCols+' × 25 screen.':'.'):'Original drawing, without editing grid lines.';
+ $('downloadDimensions').textContent=ui('preview.dimensions',{kind:moving?'animation':'drawing',width:previewColumns*previewCell.cellW,height:previewRows*previewCell.cellH,centered:Boolean(centered),columns:W,rows:H,detail:moving?'moving':data?'none':$('stillFormat').value==='svg'?'svg':'png',seconds:Number((source.seconds*loops).toFixed(2)),frames:moving?animationCount(source)*loops:0});
+ let description=moving?ui('preview.moving'):data?ui('preview.native',{centered:Boolean(centered),columns:screenCols}):ui('preview.still');
  if(moving&&(source.backgroundEffect==='field'||source.backgroundEffect==='plus4-field')){
   const lead=source.fieldLead??1;
-  if(isVdcMachine(workspaceMachine)||lead===0)description+=' Border matches the background.';
-  else if(lead===1)description+=' Border is 1 step ahead.';
-  else description+=' Border is '+lead+' steps ahead.';
+  description+=' '+ui('preview.border',{lead:isVdcMachine(workspaceMachine)?0:lead});
  }
- if(!data&&$('screenLook').value==='monitor')description+=' Monitor screen: thin scanlines, a little phosphor, and a slight color edge.';
- if(!data&&$('screenLook').value==='tv')description+=' Television screen: softer glow and a little more color bleed.';
- if(!data&&$('screenLook').value==='green')description+=' Green monitor: one phosphor. Bright inks stay bright, and the original hues are gone.';
- if(!data&&$('screenLook').value==='amber')description+=' Amber monitor: one phosphor. Bright inks stay bright, and the original hues are gone.';
- if(!data&&$('screenLook').value!=='none'&&!moving&&$('stillFormat').value==='svg')description+=' SVG stays the clean drawing.';
+ if(!data&&$('screenLook').value!=='none')description+=' '+ui('preview.look',{look:$('screenLook').value});
+ if(!data&&$('screenLook').value!=='none'&&!moving&&$('stillFormat').value==='svg')description+=' '+ui('preview.svgClean');
  $('downloadDescription').textContent=description;
  updateExportFilenameNote();
 }
@@ -1258,7 +1259,7 @@ function updateResizeDraft(){
  const nw=Number($('columns').value),nh=Number($('rows').value),changed=nw!==W||nh!==H;$('resizeDraft').hidden=!changed;if(!changed)return;
  const cells=Array(nw*nh).fill(''),inks=Array(nw*nh).fill(colors.ink);let cropped=0;
  grid.forEach((g,i)=>{const x=i%W,y=Math.floor(i/W);if(x<nw&&y<nh){cells[y*nw+x]=g;inks[y*nw+x]=cellColors[i]}else if(g!=='')cropped++});
- $('resizeSummary').textContent=nw+' × '+nh+' cells · '+(cropped?cropped+' painted cells will be cropped. Undo restores them.':'Existing artwork stays in the top-left corner.');
+ $('resizeSummary').textContent=ui('resize.summary',{columns:nw,rows:nh,cropped:cropped||0});
  artworkPreview($('resizePreview'),cells,inks,nw,nh,colorHex('background'));
 }
 function referencePaletteHex(){return activeColorTable().map(([,hex])=>hex)}
@@ -1317,19 +1318,19 @@ function updateAnimationOptions(){
  $('waveOptions').hidden=!['wave','diagonal-wave','sine-scroll','ripple','logo-bounce','logo-stretch','column-wave','fld-blinds','screen-melt','reassemble','life','page-flip',...DEPTH_EFFECTS].includes(effect);
  for(const id of ['waveDirection','waveShape'])$(id).closest('.field').hidden=id==='waveDirection'?!(effect==='wave'||effect==='diagonal-wave'):!waveShapeEffects.includes(effect);
  $('waveLength').closest('.field').hidden=!['wave','diagonal-wave','sine-scroll','ripple','column-wave','fld-blinds',...DEPTH_EFFECTS].includes(effect);
- const amountName=effect==='logo-bounce'?'Travel':effect==='logo-stretch'?'Squeeze':effect==='fld-blinds'?'Gap depth':effect==='screen-melt'||effect==='reassemble'||effect==='page-flip'?'Stagger':effect==='life'?'Generations':'Height';
+ const amountName=effect==='logo-bounce'?ui('amount.travel'):effect==='logo-stretch'?ui('amount.squeeze'):effect==='fld-blinds'?ui('amount.gapDepth'):effect==='screen-melt'||effect==='reassemble'||effect==='page-flip'?ui('amount.stagger'):effect==='life'?ui('amount.generations'):i18n.t('page','waveAmplitudeLabel');
  document.querySelector('label[for=waveAmplitude]').textContent=amountName;
- $('waveAmplitude').setAttribute('aria-label',effect==='logo-bounce'?'Bounce travel':effect==='logo-stretch'?'Logo squeeze':effect==='fld-blinds'?'Row gap depth':effect==='screen-melt'?'Melt stagger':effect==='reassemble'?'Reassemble stagger':effect==='life'?'Life generations':effect==='page-flip'?'Page flip stagger':'Wave height');
+ $('waveAmplitude').setAttribute('aria-label',effect==='logo-bounce'?ui('amountLabel.bounce'):effect==='logo-stretch'?ui('amountLabel.logoSqueeze'):effect==='fld-blinds'?ui('amountLabel.rowGap'):effect==='screen-melt'?ui('amountLabel.meltStagger'):effect==='reassemble'?ui('amountLabel.reassembleStagger'):effect==='life'?ui('amountLabel.lifeGenerations'):effect==='page-flip'?ui('amountLabel.pageFlipStagger'):i18n.t('page','waveAmplitude.label'));
  $('wipeOptions').hidden=effect!=='wipe';
  $('meltOptions').hidden=effect!=='screen-melt';
  $('reassembleOptions').hidden=effect!=='reassemble';
  $('lifeOptions').hidden=effect!=='life';
  $('pageFlipOptions').hidden=effect!=='page-flip';
  $('kaleidoOptions').hidden=effect!=='kaleidoscope';
- let directionLabel='Scroll direction';
- if(effect==='wipe')directionLabel='Wipe direction';
- else if(effect==='parallax')directionLabel='Direction';
- else if(effect==='screen-melt')directionLabel='Melt direction';
+ let directionLabel=i18n.t('page','scrollDirectionLabel');
+ if(effect==='wipe')directionLabel=ui('direction.wipe');
+ else if(effect==='parallax')directionLabel=i18n.t('page','waveDirectionLabel');
+ else if(effect==='screen-melt')directionLabel=ui('direction.melt');
  $('scrollDirectionLabel').textContent=directionLabel;
  const depthHelp=' Height sets perspective strength; Wavelength sets spatial depth/texture spacing. Neither changes loop duration or cycles. Sawtooth travels steadily; Sine and Triangle return; Reverse sawtooth reverses travel; Square pulses between two positions.';
  const help={'diagonal-wave':'Slide each cell along a diagonal. Direction offers Up left, Up right, Down left, and Down right. Waveform, Wavelength, and Height shape the bands. Glyphs and their inks move together. C64 programs play the same frames as the GIF.','column-wave':'Scroll horizontally while bending each column vertically (DYCP-style on this grid). Use left or right scroll only. Combine with Color animation like other movements. C64 procedural PRGs use movement-only settings (Original colors, no backdrop); add color waves or backdrops to use the sampled-frame player instead.','fld-blinds':'Stretch rows apart with blank gaps that open and close (stylized blinds, not hardware badlines). Height sets maximum gap depth; wavelength staggers gaps down the canvas. Combine with Color animation. C64 procedural PRGs need movement-only settings; color or backdrop layers use the sampled-frame player.','parallax':'Move each ink, or each glyph, as its own layer. Spread holds the lowest group and lets later groups travel farther. Opposite reverses every other layer. Two line glyphs make a moiré. A two-ink checker makes a chessboard. Empty cells stay put.','bonfire':'Build rising, tapering flames from the glyphs and inks in your drawing. Try a few blocks or diagonal shapes; even one painted cell supplies a flame texture. Empty drawings stay empty. Add Bonfire colors for yellow-white cores and red-orange tips. Movement and color cycles remain independent.','rotating-cube':'Wrap your drawing around six faces of a tumbling cube. Use a colorful pattern or bordered picture.','spinning-globe':'Wrap your drawing around a tilted spinning globe. Texture details compress near its edge.','rolling-drum':'Roll your drawing around a tipped cylinder with textured end caps.','perspective-floor':'Your drawing repeats across a floor. Still horizon keeps a fraction of the picture height as you drew it, and the moving floor starts under that line. Leave those rows empty for open sky. Whole glyphs create a coarse perspective texture.','curved-road':'Your drawing textures a widening road with repeating bends. Outside the road stays empty.','tunnel-flight':'Your drawing wraps around a tunnel. Travel shifts its texture through depth; the center stays empty.','space-warp':'Use sparse artwork. Whole glyphs approach or recede through depth; near glyphs cover distant ones. Objects may pop when wrapping depth.','ripple':'Waves radiate from the canvas center. Height sets displacement; Wavelength sets ring spacing. Edges can move out of view.','logo-bounce':'Leave empty space around the drawing for it to bounce. Travel sets how far it moves.','logo-stretch':'Squeeze the drawn area horizontally and vertically, using whole glyphs.','starfield':'Use a sparse drawing: each glyph becomes a star in one of three moving depth layers. Nearer stars cover farther ones.','wipe':'Reveal, hold, then hide the drawing in a repeating pattern.','kaleidoscope':'The drawing scrolls inside one segment of the canvas and the other segments show its mirror images, meeting at the center. Mirrors sets the segments. Directional glyphs such as arcs, corners and triangles are flipped to their mirrored partners; letters keep their shape. C64 programs play the same frames as the GIF.','page-flip':'Rows or columns turn over like cards in a wave, show their back face, then turn back. While a strip is edge-on it shows as a line. Back: Inverse shows reverse video (gaps become solid); Mirror shows the drawing reflected across the flip direction. Stagger spreads the wave; at 0% every strip turns together. Plays on a stock C64.','life':'The drawing erodes under Game of Life rules, then plays the same generations backwards and regrows, so the loop always ends on your drawing. Every cell with a glyph is alive; a newborn cell copies the most common glyph and ink around it. Life rule: Conway erodes, HighLife adds replicators, Maze grows corridors. Generations sets how far it runs (10% = 4, 100% = 32). C64 programs play the same frames as the GIF; full-screen pictures may need Expanded memory.','reassemble':'Every glyph leaves its place, rests apart, then flies home and settles. Scatter style: Scatter sends glyphs to random spots on the canvas, Explode throws them out past the edges, Gather pulls them into the center. Stagger sets how far apart they leave and land. Glyphs keep their inks; when two meet, the one nearer home shows. C64 programs play the same frames as the GIF; full-screen pictures may need Expanded memory.','screen-melt':'Columns slide out of the picture one after another, speeding up as they go, then fall back into place from the other edge. Drip pattern sets which columns go first; Stagger sets how far apart they start. Glyphs keep their inks. C64 programs play the same frames as the GIF.'};$('introMotionHelp').hidden=!help[effect];$('introMotionHelp').textContent=(help[effect]??'')+(DEPTH_EFFECTS.includes(effect)?depthHelp:'');$('colorWaveOptions').hidden=!['color-wave','raster-bars','plasma','plus4-wave','plus4-raster','plus4-plasma'].includes($('animationColor').value);
@@ -1383,7 +1384,7 @@ function animationButtons(){
  const monitorPlaying=animationPlaying&&previewTarget==='monitor';
  updateMotionSummary();
  $('motionMonitor').hidden=!monitorOn;
- $('motionMonitorButton').setAttribute('aria-label','Animation monitor: '+animationName()+(monitorOn&&!animationPlaying?' (paused)':'')+'. Hold to see it full size');
+ $('motionMonitorButton').setAttribute('aria-label',ui('motion.monitorName',{name:animationName(),paused:Boolean(monitorOn&&!animationPlaying)}));
  $('motionPause').setAttribute('aria-pressed',String(monitorOn&&!animationPlaying));
  // A setting that cannot play keeps the monitor open with the reason under it (plan step 9).
  $('motionWarning').hidden=!monitorWarning;$('motionWarning').textContent=monitorWarning;$('motionMonitor').classList.toggle('blocked',!!monitorWarning);
@@ -1391,7 +1392,7 @@ function animationButtons(){
  $('areaPlay').innerHTML=monitorPlaying?PAUSE_KEY_SVG:PLAY_KEY_SVG;$('areaPlay').setAttribute('aria-label',monitorPlaying?STRIP_TEXT.pause:STRIP_TEXT.play);$('areaPlay').disabled=$('quickPlay').disabled;
  $('quickPlay').setAttribute('aria-pressed',String(monitorPlaying));$('quickPlay').setAttribute('aria-label',monitorPlaying?STRIP_TEXT.pause:STRIP_TEXT.play);
  const dialogPreview=animationPreview&&previewTarget==='dialog';
- for(const id of ['motionPreview','c64Preview']){$(id).textContent=dialogPreview?'■ Stop preview':'▶ Play preview';$(id).setAttribute('aria-pressed',String(dialogPreview))}
+ for(const id of ['motionPreview','c64Preview']){$(id).textContent=dialogPreview?ui('preview.stop'):i18n.t('page','motionPreview');$(id).setAttribute('aria-pressed',String(dialogPreview))}
  $('erase').disabled=animationPreview||animationAreas.isMarking();
  updateDrawingHint();updateSymmetryChrome();updateToolPalette();
 }
@@ -1476,7 +1477,7 @@ function animationExportSnapshot(){
  const numeric=s.grid.some(g=>typeof g==='number')||(s.effect==='replay'&&(s.base.some(g=>typeof g==='number')||s.events.some(e=>typeof e[1]==='number')));
  const warning=animationPlan(s).warning;if(warning)throw Error(warning);
  if(!rom&&numeric)throw statusError('animationNeedsGlyphs');
- if(s.grid.every(g=>g==='')&&!s.events.length)throw Error('Draw something first, then export an animation');
+ if(s.grid.every(g=>g==='')&&!s.events.length)throw Error(ui('error.animationNeedsDrawing'));
  return {s,bits:rom?.slice(),project:projectData(),name:projectStem(),cellAspect:workspaceCellAspect};
 }
 function animationExportFrames(s){
@@ -1544,22 +1545,22 @@ const animationDownloadButtons={gif:'exportGif',video:'exportVideo',zip:'exportF
 const exportProgress=initExportProgress({$});
 const {begin:beginExportProgress,frame:setExportFrameProgress,phase:setExportPhase,end:endExportProgress}=exportProgress;
 
-$('cancelAnimationExport').onclick=()=>{if(animationExportTask){animationExportTask.cancelled=true;$('cancelAnimationExport').disabled=true;Promise.resolve(animationExportTask.stop?.()).catch(()=>{});setExportPhase('Canceling animation export…')}};
+$('cancelAnimationExport').onclick=()=>{if(animationExportTask){animationExportTask.cancelled=true;$('cancelAnimationExport').disabled=true;Promise.resolve(animationExportTask.stop?.()).catch(()=>{});setExportPhase(ui('export.canceling'))}};
 async function exportAnimation(kind){
  if(animationExportTask)return;
  const finished=outcome=>announce(EXPORT_EVENTS.finished,{format:kind,outcome});
  if(kind==='video'&&!validVideoRepeats(Number($('videoRepeats').value))){setStatus('videoRepeatsInvalid');$('videoRepeats').focus();finished(EXPORT_OUTCOME.failed);return}
  let snapshot;try{snapshot=animationExportSnapshot()}catch(e){setStatusFromError(e,'exportNotStarted');finished(EXPORT_OUTCOME.failed);return}
  const key=JSON.stringify({project:snapshot.project,name:snapshot.name,cellAspect:snapshot.cellAspect}),cached=animationDownloads[kind];
- if(cached?.key===key){downloadReadyFile(cached);$('exportBadge').textContent=(kind==='gif'?'GIF':kind==='video'?'Video':'ZIP')+' ready';setStatus('animationDownloadRequested',{button:animationDownloadLabels[kind]});finished(EXPORT_OUTCOME.done);return}
+ if(cached?.key===key){downloadReadyFile(cached);$('exportBadge').textContent=ui('export.badgeReady',{label:kind==='gif'?'GIF':kind==='video'?'Video':'ZIP'});setStatus('animationDownloadRequested',{button:animationDownloadLabels[kind]});finished(EXPORT_OUTCOME.done);return}
  const button=$(animationDownloadButtons[kind]);
  const task={cancelled:false};animationExportTask=task;
- button.textContent='Preparing '+(kind==='gif'?'GIF':kind==='video'?'video':'frame ZIP')+'…';
+ button.textContent=ui('export.preparing',{kind});
  for(const id of ['exportGif','exportFrames','exportVideo','exportC64'])$(id).disabled=true;
  $('cancelAnimationExport').hidden=false;$('cancelSheetDownload').hidden=false;beginExportProgress(kind);
  let zip,video,videoReleased=false,outcome=EXPORT_OUTCOME.failed;
  const label=kind==='gif'?'GIF':kind==='video'?'Video':'ZIP';
- const checkpoint=()=>{if(task.cancelled)throw Error('Export canceled')};
+ const checkpoint=()=>{if(task.cancelled)throw Error(ui('error.exportCanceled'))};
  try{
   const {s}=snapshot,frames=animationExportFrames(s),repetitions=kind==='video'?s.videoRepeats:1,totalFrames=frames.length*repetitions,raster=animationRaster(snapshot),{width,height,colors,ted,vdc}=raster;
   let gif,addFile,zipChunks=[],pngCanvas,pngContext;
@@ -1593,7 +1594,7 @@ async function exportAnimation(kind){
     pngContext.putImageData(image,0,0);
     if(kind==='video'){await video.add({...frame,startMs:repetition*s.seconds*1000+frame.startMs});checkpoint()}
     else{
-    const png=await new Promise((resolve,reject)=>pngCanvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG encoding failed')),'image/png'));
+    const png=await new Promise((resolve,reject)=>pngCanvas.toBlob(blob=>blob?resolve(blob):reject(Error(ui('error.pngEncoding'))),'image/png'));
     checkpoint();const bytes=new Uint8Array(await png.arrayBuffer());checkpoint();
     frame.file='frames/frame-'+String(frame.index+1).padStart(4,'0')+'.png';addFile(frame.file,bytes);
     }
@@ -1603,7 +1604,7 @@ async function exportAnimation(kind){
   }
   checkpoint();let blob;
   if(kind==='gif'){gif.finish();blob=new Blob([gif.bytes()],{type:'image/gif'})}
-  else if(kind==='video'){setExportPhase('Finalizing video…');blob=await video.finish();videoReleased=true}
+  else if(kind==='video'){setExportPhase(ui('export.finalizingVideo'));blob=await video.finish();videoReleased=true}
   else{
    let colorPalette='pepto-pal';
    if(ted)colorPalette='ted-pal';
@@ -1620,7 +1621,7 @@ async function exportAnimation(kind){
   if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);
   button.dataset.downloadUrl=url;button.dataset.downloadName=name;downloadReadyFile(file);
   $('exportBadge').textContent=label+' ready';setStatus('animationExportReady',{label,frames:totalFrames,width,height,...(kind==='video'?{loops:repetitions,seconds:Number((s.seconds*repetitions).toFixed(2))}:{}),button:animationDownloadLabels[kind]});outcome=EXPORT_OUTCOME.done;
- }catch(e){$('exportBadge').textContent=task.cancelled?'Canceled':'Failed';outcome=task.cancelled?EXPORT_OUTCOME.canceled:EXPORT_OUTCOME.failed;if(task.cancelled)setStatus('animationExportCanceled');else setStatus('animationExportFailed',{label:kind==='zip'?'Frame ZIP':label,reason:e.message})}
+ }catch(e){$('exportBadge').textContent=task.cancelled?ui('export.badgeCanceled'):ui('export.badgeFailed');outcome=task.cancelled?EXPORT_OUTCOME.canceled:EXPORT_OUTCOME.failed;if(task.cancelled)setStatus('animationExportCanceled');else setStatus('animationExportFailed',{label:kind==='zip'?ui('export.frameZip'):label,reason:e.message})}
  finally{endExportProgress();if(video&&!videoReleased){try{await video.cancel()}catch{}}zip?.terminate();animationExportTask=null;button.textContent=animationDownloadLabels[kind];for(const id of ['exportGif','exportFrames','exportVideo','exportC64'])$(id).disabled=false;updateNativeExportAvailability();$('cancelAnimationExport').hidden=true;$('cancelSheetDownload').hidden=true;$('cancelAnimationExport').disabled=false;finished(outcome)}
 }
 $('exportGif').onclick=()=>exportAnimation('gif');
@@ -1645,7 +1646,7 @@ let tapPoints=false,textOrigin=null;
 // Tap endpoints (Commands → Settings) is saved; tapPoints is what the current tool uses right now.
 let tapEndpointsPref=prefs.tapEndpoints===true;
 const toolNames={picker:toolIcons.TOOL_WORDS.picker,fill:toolIcons.TOOL_WORDS.fill,line:toolIcons.TOOL_WORDS.line,rectangle:toolIcons.TOOL_WORDS.rectangle,select:toolIcons.TOOL_WORDS.select,text:toolIcons.TOOL_WORDS.text};
-const toolBar=document.createElement('div');toolBar.setAttribute('role','group');toolBar.setAttribute('aria-label','Drawing tools');toolBar.className='tool-keys';$('erase').after(toolBar);
+const toolBar=document.createElement('div');toolBar.setAttribute('role','group');toolBar.setAttribute('aria-label',ui('rail.toolsGroup'));toolBar.className='tool-keys';$('erase').after(toolBar);
 function setBrushKeys(next){brushGlyphOn=next.glyphOn;brushInkOn=next.inkOn;writeWorkspacePrefs(prefsPayload());refresh();setStatus('brushMode',{mode:currentBrushMode()})}
 const brushKeysUi=brushKeys.initBrushKeys({glyphKey:$('brushGlyphKey'),inkKey:$('brushInkKey'),getState:()=>({glyphOn:brushGlyphOn,inkOn:brushInkOn}),getValues:()=>({glyph:typeof glyph==='number'?'ID '+glyph:'',ink:inkLabel(colors.ink)}),setState:setBrushKeys});
 // Tool keys (redesign phase 2): every tool is a picture and a word, in one group. No tool has a menu.
@@ -1653,7 +1654,7 @@ toolIcons.makeToolKey($('paint'),'paint').onclick=()=>setDrawingTool('paint');to
 for(const name of Object.keys(toolNames)){const b=document.createElement('button');b.id='tool-'+name;b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>setDrawingTool(name);toolBar.append(toolIcons.makeToolKey(b,name))}
 // Rect style (owner decision D9): a visible two-way switch in a fixed dock slot. It stays in place and is dimmed unless Rect is selected.
 let rectFilled=prefs.rectFilled===true;
-$('toolOptions').innerHTML='<span id="rectStyle" class="rect-style segmented vertical" role="group" aria-label="Rectangle style"><button id="rectOutline" type="button">'+toolIcons.keyIconSvg('rectOutline')+'<span>Outline</span></button><button id="rectFilled" type="button">'+toolIcons.keyIconSvg('rectFilled')+'<span>Filled</span></button></span>';
+$('toolOptions').innerHTML='<span id="rectStyle" class="rect-style segmented vertical" role="group" aria-label="'+uiHtml('rect.style')+'"><button id="rectOutline" type="button">'+toolIcons.keyIconSvg('rectOutline')+'<span>'+uiHtml('hint.outline')+'</span></button><button id="rectFilled" type="button">'+toolIcons.keyIconSvg('rectFilled')+'<span>'+uiHtml('hint.filled')+'</span></button></span>';
 function setRectFilled(filled){rectFilled=filled;writeWorkspacePrefs(prefsPayload());refresh();setStatus(filled?'rectFilled':'rectOutline')}
 $('rectOutline').onclick=()=>setRectFilled(false);$('rectFilled').onclick=()=>setRectFilled(true);
 function floodFillAt(index,mode){
@@ -1675,16 +1676,16 @@ function pickFromCanvas(index,{keepTool=false}={}){
  else if(takeGlyph&&takeInk)setStatus('pickedGlyphAndInk',{ink:inkLabel(cellInk)});else if(takeGlyph)setStatus('pickedGlyph');else setStatus('pickedInk',{ink:inkLabel(cellInk)});
  updateColorUI();drawPalette();refresh();
 }
-const selectionBar=document.createElement('div');selectionBar.className='drawing-strip';selectionBar.hidden=true;selectionBar.innerHTML='<span id="selectionInfo"></span><button id="moveSelection">Move</button><button id="duplicateSelection">Duplicate</button><button id="deleteSelection">Delete</button><button id="deselect">Deselect</button>';
+const selectionBar=document.createElement('div');selectionBar.className='drawing-strip';selectionBar.hidden=true;selectionBar.innerHTML='<span id="selectionInfo"></span><button id="moveSelection">'+uiHtml('tool.move')+'</button><button id="duplicateSelection">'+uiHtml('tool.duplicate')+'</button><button id="deleteSelection">'+uiHtml('selection.delete')+'</button><button id="deselect">'+uiHtml('selection.deselect')+'</button>';
 document.querySelector('.stage').append(selectionBar);
-const textDock=document.createElement('section');textDock.className='text-entry';textDock.hidden=true;textDock.setAttribute('aria-label','Type C64 text');
-textDock.innerHTML='<label for="typedText">Text to place</label><textarea id="typedText" rows="2" maxlength="3200" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="textEntryHint" placeholder="Tap a cell, then type"></textarea><div class="row"><span id="textEntryHint" class="note" role="status"></span><button id="applyText">Apply text</button><button id="cancelText">Cancel text</button></div>';
+const textDock=document.createElement('section');textDock.className='text-entry';textDock.hidden=true;textDock.setAttribute('aria-label',ui('text.region'));
+textDock.innerHTML='<label for="typedText">'+uiHtml('text.label')+'</label><textarea id="typedText" rows="2" maxlength="3200" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="textEntryHint" placeholder="'+uiHtml('text.placeholder')+'"></textarea><div class="row"><span id="textEntryHint" class="note" role="status"></span><button id="applyText">'+uiHtml('text.apply')+'</button><button id="cancelText">'+uiHtml('text.cancel')+'</button></div>';
 // Text entry covers the view controls in the top strip while Text is active, so it never covers the picture or the on-screen keyboard's side of the screen.
 document.querySelector('.strip-view').append(textDock);
-function textPlan(){return textOrigin?planTypedText($('typedText').value,textOrigin,W,H,grid,cellColors,colors.ink):{error:'Tap a starting cell on the canvas.'}}
+function textPlan(){return textOrigin?planTypedText($('typedText').value,textOrigin,W,H,grid,cellColors,colors.ink):{error:ui('text.needsStart')}}
 function updateTextUI(){
  textDock.hidden=drawingTool!=='text'||animationPreview;const plan=textPlan();$('typedText').disabled=!textOrigin||animationPreview||!rom;$('applyText').disabled=!!plan.error||!plan.count||animationPreview||!rom;
- $('textEntryHint').textContent=plan.error??('Column '+(textOrigin[0]+1)+', row '+(textOrigin[1]+1)+' · '+plan.count+' characters · '+inkLabel(colors.ink)+' ink');
+ $('textEntryHint').textContent=plan.error??ui('text.position',{column:textOrigin[0]+1,row:textOrigin[1]+1,count:plan.count,ink:inkLabel(colors.ink)});
  $('typedText').setAttribute('aria-invalid',String(!!textOrigin&&!!plan.error));
 }
 function renderTypedText(){if(drawingTool!=='text'||animationPreview||!textOrigin)return;const plan=textPlan();if(!plan.error)renderGrid(plan.cells,plan.inks);toolOutline({x:textOrigin[0],y:textOrigin[1],w:1,h:1})}
@@ -1819,7 +1820,7 @@ function updateDrawingHint(){
  updateToolPalette();
  $('stageHint').textContent=stageHint.buildDrawingHintText(drawingHintState());
 }
-function refresh(){updateDrawingHint();updateSymmetryChrome();updateWholeDrawingActions();updateReplaceGlyphUI();$('hiddenGlyph').hidden=typeof glyph!=='number'||!!palette.querySelector('button[data-g="'+glyph+'"]');const preview=$('glyphPreview').getContext('2d');preview.clearRect(0,0,BRUSH_PREVIEW_PX,BRUSH_PREVIEW_PX);preview.fillStyle=colorHex('ink');if(erasing){preview.font='32px sans-serif';preview.fillText('⌫',2,32)}else if(typeof glyph==='number')romCanvasGlyph(preview,glyph,0,0,BRUSH_PREVIEW_PX);for(const b of palette.querySelectorAll('button')){const active=b.dataset.g===String(glyph)&&!erasing;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))}$('erase').classList.toggle('active',erasing);$('erase').setAttribute('aria-pressed',String(erasing));$('paint').setAttribute('aria-pressed',String(drawingTool==='paint'));const favorite=typeof glyph==='number'&&favoriteGlyphs.some(g=>g[0]===0&&g[1]===glyph);$('favoriteGlyph').setAttribute('aria-pressed',String(favorite));$('favoriteGlyph').textContent=favorite?'★':'☆';$('favoriteGlyph').setAttribute('aria-label',favorite?'Remove selected glyph from favorites':'Add selected glyph to favorites');$('quickglyph').textContent=erasing?'⌫':typeof glyph==='number'?'#'+glyph:glyph;drawRecentStrip();clearTimeout(saveTimer);saveTimer=setTimeout(autosave,250);}
+function refresh(){updateDrawingHint();updateSymmetryChrome();updateWholeDrawingActions();updateReplaceGlyphUI();$('hiddenGlyph').hidden=typeof glyph!=='number'||!!palette.querySelector('button[data-g="'+glyph+'"]');const preview=$('glyphPreview').getContext('2d');preview.clearRect(0,0,BRUSH_PREVIEW_PX,BRUSH_PREVIEW_PX);preview.fillStyle=colorHex('ink');if(erasing){preview.font='32px sans-serif';preview.fillText('⌫',2,32)}else if(typeof glyph==='number')romCanvasGlyph(preview,glyph,0,0,BRUSH_PREVIEW_PX);for(const b of palette.querySelectorAll('button')){const active=b.dataset.g===String(glyph)&&!erasing;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))}$('erase').classList.toggle('active',erasing);$('erase').setAttribute('aria-pressed',String(erasing));$('paint').setAttribute('aria-pressed',String(drawingTool==='paint'));const favorite=typeof glyph==='number'&&favoriteGlyphs.some(g=>g[0]===0&&g[1]===glyph);$('favoriteGlyph').setAttribute('aria-pressed',String(favorite));$('favoriteGlyph').textContent=favorite?'★':'☆';$('favoriteGlyph').setAttribute('aria-label',favorite?ui('favorite.remove'):ui('favorite.add'));$('quickglyph').textContent=erasing?'⌫':typeof glyph==='number'?'#'+glyph:glyph;drawRecentStrip();clearTimeout(saveTimer);saveTimer=setTimeout(autosave,250);}
 $('sym').onchange=()=>{$('symmetryPopover').hidePopover();refresh();autosave()};
 $('symMirror').onchange=()=>{refresh();autosave()};
 $('erase').onclick=()=>setDrawingTool('erase');
@@ -1878,7 +1879,7 @@ $('png').onclick=async()=>{
   const look=$('screenLook').value;
   if(look!=='none')shadeScreenImage(pixels,look,cellW/8,cellH/8);
   c.putImageData(pixels,0,0);
-  const pngBlob=await new Promise((resolve,reject)=>bmp.toBlob(b=>b?resolve(b):reject(new Error('PNG encoding failed')),'image/png'));
+  const pngBlob=await new Promise((resolve,reject)=>bmp.toBlob(b=>b?resolve(b):reject(new Error(ui('error.pngEncoding'))),'image/png'));
   await saveFile({name:stillPngFilename(name,bmp.width,bmp.height),blob:pngBlob});
   setStatus('pngExported',{width:bmp.width,height:bmp.height});outcome=EXPORT_OUTCOME.done;
  }catch(e){setStatus('pngExportFailed',{reason:e.message})}
@@ -1906,33 +1907,33 @@ $('exportC64').onclick=async()=>{
  if(cached?.key===key){downloadReadyFile(cached);setStatus('nativeDownloadRequested',{output:outputLabel});finished(EXPORT_OUTCOME.done);return}
  const task={cancelled:false};animationExportTask=task;let outcome=EXPORT_OUTCOME.failed;
  for(const id of Object.values(animationDownloadButtons))$(id).disabled=true;
- $('cancelAnimationExport').hidden=false;$('cancelSheetDownload').hidden=false;$('exportC64').textContent='Preparing '+outputLabel+'…';setStatus('nativePreparing',{output:outputLabel});
+ $('cancelAnimationExport').hidden=false;$('cancelSheetDownload').hidden=false;$('exportC64').textContent=ui('native.preparing',{output:outputLabel});setStatus('nativePreparing',{output:outputLabel});
  try{
   if(moving&&animationPlan(s).warning)throw Error(animationPlan(s).warning);
   if(memory==='plus4-hannes'){
-   const mod=await import('./plus4-extra-export.js');if(task.cancelled)throw Error('Export canceled');
+   const mod=await import('./plus4-extra-export.js');if(task.cancelled)throw Error(ui('error.exportCanceled'));
    // Full frame rate first; 30 then 20 frames a second only if the animation cannot play otherwise.
    const build=source=>({ok:true,out:mod.createPlus4ExtraDisk(plus4ExtraInput(s,buildNativeExportFrames(source,moving),repetitions))});
    const {out,framesPerSecond}=moving?firstFrameRateThatFits(s,build):{...build(s),framesPerSecond:null},d=out.diagnostics;
    const file={key,url:URL.createObjectURL(new Blob([out.disk],{type:'application/octet-stream'})),name:nativeProgramFilename(name,machine+EXPANDED_MEMORY_SUFFIX[memory],s,{moving,columns:s.W,rows:s.H,extension:'d64'})},old=animationDownloads.c64;
-   animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=host+' expansion disk ready';
+   animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=ui('native.badgeExpansion',{host});
    setStatus('nativeExpansionReady',{host,frames:d.frames,framesPerSecond,frameBytes:d.frameBytes,diskBlocks:d.diskBlocks});outcome=EXPORT_OUTCOME.done;
    return;
   }
   if(memory!=='none'){
-   const mod=await import('./c64-reu-export.js');if(task.cancelled)throw Error('Export canceled');
+   const mod=await import('./c64-reu-export.js');if(task.cancelled)throw Error(ui('error.exportCanceled'));
    const reu=memory==='reu';
    // Full frame rate first; 30 then 20 frames a second only if the animation cannot be built otherwise.
    const build=source=>{const input={columns:s.W,rows:s.H,background:s.colors.background,frames:buildNativeExportFrames(source,moving),repetitions};return {ok:true,out:reu?mod.createC64ReuDisk(input):machine===MACHINE.C128_80?mod.createC128VdcExtraDisk({...input,ink:s.colors.ink}):mod.createC128Bank1Disk(input)}};
-   const {out,framesPerSecond}=moving?firstFrameRateThatFits(s,build):{...build(s),framesPerSecond:null},d=out.diagnostics,kind=reu?'REU':'extra RAM';
+   const {out,framesPerSecond}=moving?firstFrameRateThatFits(s,build):{...build(s),framesPerSecond:null},d=out.diagnostics;
    const file={key,url:URL.createObjectURL(new Blob([out.disk],{type:'application/octet-stream'})),name:nativeProgramFilename(name,machine+EXPANDED_MEMORY_SUFFIX[memory],s,{moving,columns:s.W,rows:s.H,extension:'d64'})},old=animationDownloads.c64;
-   animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=host+' '+kind+' disk ready';
+   animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=ui('native.badgeExtra',{host,memory:reu?'reu':'extra'});
    if(reu)setStatus('nativeReuReady',{host,frames:d.frames,framesPerSecond,smallerFrames:d.renderer==='reu-layouts',reuBytes:d.reuBytes,reuSize:reuSizeLabel(d.reuSize),diskBlocks:d.diskBlocks});
    else setStatus('nativeExtraRamReady',{host,frames:d.frames,framesPerSecond,smallerFrames:d.renderer==='c128-bank1-layouts',bankBytes:d.bank1Bytes,bankLimit:d.bank1Limit,diskBlocks:d.diskBlocks,...(d.copyTooSlow?{copyMs:d.copyMs}:{})});outcome=EXPORT_OUTCOME.done;
    return;
   }
   const modulesByMachine={[MACHINE.PLUS4]:'./plus4-export.js',[MACHINE.C128_80]:'./c128-vdc-export.js'};
-  const loaded=await import(modulesByMachine[machine]||'./c64-export.js');if(task.cancelled)throw Error('Export canceled');
+  const loaded=await import(modulesByMachine[machine]||'./c64-export.js');if(task.cancelled)throw Error(ui('error.exportCanceled'));
   // Full frame rate first; 30 then 20 frames a second only if the animation cannot be built otherwise.
   const build=source=>{
    const frames=buildNativeExportFrames(source,moving);
@@ -1958,7 +1959,7 @@ $('exportC64').onclick=async()=>{
   const {result,createD64Disk,framesPerSecond}=moving?firstFrameRateThatFits(s,build):{...build(s),framesPerSecond:null};
   const bytes=format==='d64'?createD64Disk(result.bytes,moving?'ANIMATION':'PICTURE'):result.bytes;
   const file={key,url:URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),name:nativeProgramFilename(name,machine,s,{moving,columns:s.W,rows:s.H,extension:format})},old=animationDownloads.c64;
-  animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=format==='d64'?host+' disk ready':host+' program ready';setStatus('nativeReady',{host,format,frames:result.frameCount,framesPerSecond,bytes:bytes.length,timingOverridden:Boolean(allowTimingOverrun)});outcome=EXPORT_OUTCOME.done;
+  animationDownloads.c64=file;$('exportC64').dataset.downloadUrl=file.url;$('exportC64').dataset.downloadName=file.name;if(old)setTimeout(()=>URL.revokeObjectURL(old.url),60000);downloadReadyFile(file);$('exportBadge').textContent=ui('native.badgeReady',{host,format});setStatus('nativeReady',{host,format,frames:result.frameCount,framesPerSecond,bytes:bytes.length,timingOverridden:Boolean(allowTimingOverrun)});outcome=EXPORT_OUTCOME.done;
  }catch(e){outcome=task.cancelled?EXPORT_OUTCOME.canceled:EXPORT_OUTCOME.failed;if(task.cancelled)setStatus('nativeExportCanceled');else setStatus('nativeExportFailed',{host,reason:e.message})}
  finally{animationExportTask=null;for(const id of Object.values(animationDownloadButtons))$(id).disabled=false;updateNativeExportAvailability();$('exportC64').textContent=animationDownloadLabels.c64;$('cancelAnimationExport').hidden=true;$('cancelAnimationExport').disabled=false;$('cancelSheetDownload').hidden=true;finished(outcome)}
 };
@@ -1985,7 +1986,7 @@ function importTextGrid(text){
 $('import').onclick=()=>{try{importTextGrid(out.value);announce(TEXT_GRID_EVENTS.imported,{source:'paste',columns:W,rows:H})}catch(e){setStatus('textImportFailed',{reason:e.message});announce(TEXT_GRID_EVENTS.importFailed,{source:'paste',message:e.message})}};
 $('openTextGrid').onclick=()=>$('textGridFile').click();
 $('openReferenceImage').onclick=()=>{if(animationPreview)return;$('referenceImageFile').click()};
-$('referenceImageFile').onchange=async()=>{const file=$('referenceImageFile').files?.[0];if(!file)return;if(animationPreview){$('referenceImageFile').value='';return}const url=URL.createObjectURL(file);try{const img=new Image();await new Promise((res,rej)=>{img.onload=()=>res();img.onerror=()=>rej(new Error('Could not load image'));img.src=url});// Large pictures are shrunk once, so tracing stays quick; the import averages them down anyway.
+$('referenceImageFile').onchange=async()=>{const file=$('referenceImageFile').files?.[0];if(!file)return;if(animationPreview){$('referenceImageFile').value='';return}const url=URL.createObjectURL(file);try{const img=new Image();await new Promise((res,rej)=>{img.onload=()=>res();img.onerror=()=>rej(new Error(ui('error.imageLoad')));img.src=url});// Large pictures are shrunk once, so tracing stays quick; the import averages them down anyway.
 const shrink=Math.min(1,REFERENCE_MAX_SIDE/Math.max(img.naturalWidth,img.naturalHeight));const scratch=document.createElement('canvas');scratch.width=Math.max(1,Math.round(img.naturalWidth*shrink));scratch.height=Math.max(1,Math.round(img.naturalHeight*shrink));const scratchContext=scratch.getContext('2d');scratchContext.imageSmoothingQuality='high';scratchContext.drawImage(img,0,0,scratch.width,scratch.height);referenceOverlay={canvas:scratch,data:scratchContext.getImageData(0,0,scratch.width,scratch.height).data,width:scratch.width,height:scratch.height,opacity:Number($('referenceOpacity').value)/100,fit:referenceFit};syncReferenceFit();$('referenceOverlayBar').hidden=false;redraw();setStatus('referenceReady');announce(REFERENCE_EVENTS.ready,{width:img.naturalWidth,height:img.naturalHeight})}catch(e){setStatus('referenceFailed',{reason:e.message});announce(REFERENCE_EVENTS.failed,{message:e.message})}finally{URL.revokeObjectURL(url)}};
 function syncReferenceFit(){$('referenceFit').setAttribute('aria-pressed',String(referenceFit===TRACE_FIT));$('referenceFill').setAttribute('aria-pressed',String(referenceFit===TRACE_FILL))}
 function chooseReferenceFit(mode){referenceFit=mode;syncReferenceFit();if(!referenceOverlay)return;referenceOverlay.fit=mode;redraw()}
@@ -1997,7 +1998,7 @@ $('referenceApply').onclick=()=>{if(animationPreview||!referenceOverlay||!rom){i
 $('textGridFile').onchange=async e=>{
  const input=e.target,file=input.files?.[0];if(!file)return;
  try{
-  if(file.size>TEXT_GRID_MAX_BYTES)throw Error('Text grids must be 64 KiB or smaller');
+  if(file.size>TEXT_GRID_MAX_BYTES)throw Error(ui('error.textGridTooLarge'));
   importTextGrid(await file.text());setStatus('textFileImported');announce(TEXT_GRID_EVENTS.imported,{source:'file',columns:W,rows:H});
  }catch(err){setStatus('textImportFailed',{reason:err.message});announce(TEXT_GRID_EVENTS.importFailed,{source:'file',message:err.message})}
  finally{input.value=''}
