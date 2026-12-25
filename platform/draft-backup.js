@@ -5,6 +5,7 @@
 // storage has nothing.
 import {BUILD_INFO} from '../build-info.js';
 import {capacitorPlugins} from './save-file.js';
+import {reason} from '../i18n/catalog.js';
 
 /** Where the copy lives, inside Capacitor's LIBRARY directory. */
 export const DRAFT_PATH = 'draft/petscii-graphics-project-v3.json';
@@ -14,7 +15,7 @@ const IPAD_CHANNEL = 'ipad';
 const MISSING_FILE = /not exist|no such file/i;
 
 function filesystem(plugins) {
-  if (!plugins?.Filesystem) throw new Error('The app cannot reach its file features');
+  if (!plugins?.Filesystem) throw new Error(reason('appFiles'));
   return plugins.Filesystem;
 }
 

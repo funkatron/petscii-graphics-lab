@@ -18,7 +18,8 @@ You can also choose it in the editor: open **Commands**, find **Language** under
 | Tool names in the rail, the canvas hint, messages in the top strip (status line), the zoom and Symmetry keys, the animation tray's tab summaries, and color names in the hint and messages | German draft |
 | Ink keys and palettes, the glyph tray's families, On marks in **Commands**, animation choices and their summaries, the area-marking bar, text entry, selection actions, the Project key, the welcome examples, and the lines under the Download preview | German draft |
 | Long help text a script writes: help popovers and **Help topics**, the notes under each movement, the machine and expanded-memory notes, the readiness panel in **Download artwork**, and the questions before replacing a drawing | German draft |
-| Reasons given by the exporters when a download fails, by project checking when a file is rejected, and by the timing check when an animation is too fast | Still English (next step) |
+| Reasons given by the exporters when a download fails, by project checking when a file is rejected, and by the timing check when an animation is too fast (`i18n/*/reason.js`) | German draft |
+| Errors that only a bug in the editor can cause, such as a broken player program | English only |
 | The user guide and other documents | English only |
 | Downloaded files, format headers such as `PETSCII-GLYPHS`, generated project names, and text shown by programs on the Commodore | Never translated |
 
@@ -32,7 +33,7 @@ Nobody fluent has reviewed the German text yet. Treat every German message as a 
 
 ## How it works
 
-- Each language has three catalogs with the same keys: `page.js` for text in the page markup, `status.js` for the status line, and `ui.js` for other text scripts write (tool names, the canvas hint, color names).
+- Each language has four catalogs with the same keys: `page.js` for text in the page markup, `status.js` for the status line, `reason.js` for why something could not be done, and `ui.js` for other text scripts write (tool names, the canvas hint, color names).
 - A script gets its text with `t(group, key, values)` from `i18n/catalog.js`, for example `t('ui', 'tool.fill')`. An unknown key or a missing value is an error, so a mistake is not shown as blank text.
 - English stays in `index.html`. Each element that holds text names its message:
   - `data-i18n="key"` for an element's own text.
@@ -77,7 +78,6 @@ Product, machine and format names stay as they are: PETSCII Graphics Lab, C64, P
 
 ## Planned next
 
-1. Move the reasons given by the exporters, project checking and the timing check into catalogs.
-2. Check that the longer German text fits at every supported screen size.
-3. Choose German from the browser's settings (the **Language** row in **Commands → Settings and help** is done).
-4. Ask a German speaker to review the text. Then Dutch.
+1. Check that the longer German text fits at every supported screen size.
+2. Choose German from the browser's settings (the **Language** row in **Commands → Settings and help** is done).
+3. Ask a German speaker to review the text. Then Dutch.

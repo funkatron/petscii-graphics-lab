@@ -1,6 +1,6 @@
 // Interface languages (i18n/): the markup's text is keyed, English is unchanged, and ?lang=de
 // shows the German draft and remembers it.
-const {test,expect,gotoApp,openCommands,expectStatus}=require('./helpers.cjs');
+const {test,expect,gotoApp,openCommands,expectStatus,openTextGrid}=require('./helpers.cjs');
 
 const ready=page=>page.locator('.app[data-ready=true]').waitFor();
 const language=page=>page.evaluate(()=>document.documentElement.lang);
@@ -136,6 +136,11 @@ test('in German, the readiness panel checks a program in German',async({page})=>
  const panel=page.getByRole('region',{name:'Bereitschaft für den C64-Export'});
  await expect(panel).toContainText('Bereit – Export-Prüfung bestanden');
  await expect(panel).toContainText('Programmspeicher');
+});
+test('in German, a rejected text grid says why in German',async({page})=>{
+ await page.goto('/?lang=de');await ready(page);
+ await openTextGrid(page,'# PETSCII-GLYPHS 1 1 2\n0A0:F');
+ await expectStatus(page,'textImportFailed',{reason:'Falsche Anzahl an Zeilen'});
 });
 test('German search words find a command',async({page})=>{
  await page.goto('/?lang=de');await ready(page);

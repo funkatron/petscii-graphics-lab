@@ -25,6 +25,7 @@ import {
 } from './plus4-colors.js';
 import {VDC_COLORS, vdcInkToVic, vicInkToVdc} from './vdc-colors.js';
 import {backdropInkBrightness, paletteColors} from './c64-colors.js';
+import {reason} from './i18n/catalog.js';
 
 const COLOR_CYCLES = {
   bonfire: BONFIRE_COLORS,
@@ -381,7 +382,7 @@ export function animationPlan(source) {
   const divisible = Math.floor(Math.min(wanted, frameBudget) / subdivision) * subdivision;
   const count = Math.max(subdivision, divisible);
   const warning = count < minimum
-    ? 'Too many cycles for this loop duration. Increase Loop duration or reduce cycles per loop.'
+    ? reason('tooManyCycles')
     : '';
   return {count: Math.max(count, minimum), warning};
 }

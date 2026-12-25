@@ -4,6 +4,7 @@
 // iPad app: the file is written into the app's cache folder in pieces, then handed to the
 // system share sheet, where people choose Save to Files or Save Image.
 import {BUILD_INFO} from '../build-info.js';
+import {reason} from '../i18n/catalog.js';
 
 /** How long a link's own object URL stays alive after the click. */
 export const REVOKE_DELAY_MS = 60000;
@@ -37,7 +38,7 @@ export function capacitorPlugins(capacitor = globalThis.Capacitor) {
 }
 
 function filePlugins(plugins) {
-  if (!plugins?.Filesystem || !plugins?.Share) throw new Error('The app cannot reach its file and share features');
+  if (!plugins?.Filesystem || !plugins?.Share) throw new Error(reason('appShare'));
   return plugins;
 }
 

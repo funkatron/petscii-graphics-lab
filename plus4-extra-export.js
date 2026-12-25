@@ -14,6 +14,7 @@ import {assemble, basicSysStub} from './c64-player-asm.js';
 import {createD64Files} from './c64-export.js';
 import {encodePlus4Frames, plus4UpdateRatio} from './plus4-export.js';
 import {tedToAttr} from './plus4-colors.js';
+import {reason} from './i18n/catalog.js';
 
 const ORIGIN = 0x1001;
 export const PLUS4_BANK_START = 0x4000;
@@ -70,7 +71,7 @@ function petscii(text) {
 export function createPlus4ExtraProgram(input) {
   const {columns, rows, background, ink, frames, repetitions = 0, glyphBits} = input;
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
-    throw Error('Plus/4 repetitions must be a whole number from 0 to 100 (0 loops continuously)');
+    throw Error(reason('repetitions', {host: 'Plus/4'}));
   }
   const encoded = encodePlus4Frames({columns, rows, background, ink, frames, glyphBits, charsetAddress: CHARSET_LOW});
   // Play order: every frame, then the block that turns the last frame back into the first.
@@ -141,13 +142,12 @@ export function createPlus4ExtraProgram(input) {
     worstUpdateRatio,
     streamBytes: encoded.streamBytes,
   };
-  const bytesText = (value) => value.toLocaleString('en-US');
   const problem = !fits
-    ? `This animation needs ${bytesText(frameBytes)} bytes of frames; the Plus/4 memory expansion player holds ${bytesText(PLUS4_EXTRA_BYTES)}. Use a shorter loop or a smaller canvas.`
+    ? reason('expansionFrames', {bytes: frameBytes, limit: PLUS4_EXTRA_BYTES})
     : diskBlocks > DISK_BLOCKS
-      ? `This animation needs ${bytesText(diskBlocks)} disk blocks; one disk holds ${DISK_BLOCKS}. Use a shorter loop or a smaller canvas.`
+      ? reason('expansionDisk', {blocks: diskBlocks, limit: DISK_BLOCKS})
       : worstUpdateRatio > 1
-        ? 'This animation changes too much for this Plus/4 playback speed. Choose a longer loop or simplify the drawing.'
+        ? reason('tooFast', {host: 'Plus/4'})
         : null;
   diagnostics.problem = problem;
   return {
