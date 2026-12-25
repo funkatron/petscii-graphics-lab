@@ -692,6 +692,7 @@ Playwright tests desktop Chromium and Chromium at iPad landscape and portrait si
 
 - [C64 output guide](docs/c64-output.md): raw binary files and runnable still/animation programs.
 - [Maintainer reference](docs/maintainer-reference.md): implementation contracts and source references.
+- [Interface languages](docs/localization.md): how to see the German draft and how translations are stored.
 - [Set up the tests](docs/test-setup.md): what to install and which command runs each check.
 - [Architecture overview](docs/architecture.md): module map and data flow.
 - [Physical device checklist](docs/physical-device-checklist.md): manual phone/iPad verification steps.

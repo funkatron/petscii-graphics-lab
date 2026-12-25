@@ -1,0 +1,99 @@
+// Interface languages (i18n/): the markup's text is keyed, English is unchanged, and ?lang=de
+// shows the German draft and remembers it.
+const {test,expect,gotoApp,openCommands}=require('./helpers.cjs');
+
+const ready=page=>page.locator('.app[data-ready=true]').waitFor();
+const language=page=>page.evaluate(()=>document.documentElement.lang);
+
+test('every piece of text in the page markup has a message, and English is what the markup says',async({page})=>{
+ await gotoApp(page);
+ const problems=await page.evaluate(async()=>{
+  const {catalogFor}=await import('./i18n/catalog.js');
+  const messages=catalogFor('en').page;
+  const doc=new DOMParser().parseFromString(await (await fetch('index.html')).text(),'text/html');
+  // The tagging rule: text with two letters in a row is language; symbols and numbers are not.
+  const isLanguage=text=>/[A-Za-z]{2}/.test(text);
+  const squash=text=>text.replace(/\s+/g,' ').trim();
+  const attributes=['aria-label','title','placeholder','data-keywords','alt'];
+  const found=[];
+  const used=new Set();
+  const expectMessage=(key,text,where)=>{
+   used.add(key);
+   if(messages[key]!==text)found.push(`${where}: "${key}" is ${JSON.stringify(messages[key])}, markup says ${JSON.stringify(text)}`);
+  };
+  for(const element of doc.body.querySelectorAll('*')){
+   if(element.closest('script,style,svg'))continue;
+   const where=element.id?'#'+element.id:element.tagName.toLowerCase();
+   const keyed=Object.fromEntries((element.getAttribute('data-i18n-attr')??'').split(';').filter(Boolean).map(pair=>pair.split(':')));
+   for(const attribute of attributes){
+    const value=element.getAttribute(attribute);
+    if(!value||!isLanguage(value))continue;
+    if(!keyed[attribute])found.push(`${where}: ${attribute} "${value}" has no message`);
+    else expectMessage(keyed[attribute],value,where);
+   }
+   const own=[...element.childNodes].filter(node=>node.nodeType===3&&isLanguage(node.data));
+   if(element.hasAttribute('data-i18n-rich')){
+    const children=[...element.children];
+    const text=squash([...element.childNodes].map(node=>node.nodeType===3?node.data:'{'+children.indexOf(node)+'}').join(''));
+    expectMessage(element.getAttribute('data-i18n-rich'),text,where);
+   }else if(own.length>1)found.push(`${where}: text is split around elements; mark it data-i18n-rich`);
+   else if(own.length===1){
+    if(!element.hasAttribute('data-i18n'))found.push(`${where}: "${squash(own[0].data)}" has no message`);
+    else expectMessage(element.getAttribute('data-i18n'),squash(own[0].data),where);
+   }
+  }
+  for(const key of Object.keys(messages))if(!used.has(key))found.push(`"${key}" is in the catalog but not in the markup`);
+  return found;
+ });
+ expect(problems).toEqual([]);
+ expect(await language(page)).toBe('en');
+});
+
+test('?lang=de shows the German draft, remembers it, and ?lang=en goes back',async({page})=>{
+ await page.goto('/?lang=de');await ready(page);
+ expect(await language(page)).toBe('de');
+ await expect(page.getByRole('button',{name:'Befehle',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Commands',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Befehle',exact:true}).click();
+ const sheet=page.getByRole('dialog',{name:'Befehle'});
+ await expect(sheet.getByRole('button',{name:'Neues Projekt'})).toBeVisible();
+ await expect(sheet.getByPlaceholder('Befehl suchen')).toBeVisible();
+ // A sentence with a control name inside it keeps that element.
+ const note=sheet.locator('[data-i18n-rich="projectOpenNote"]');
+ await expect(note).toContainText('Textraster ersetzen die Zeichnung');
+ await expect(note.locator('strong,b,em,span,button').first()).toHaveText('Bild herunterladen → Rohdaten & Text');
+
+ await page.goto('/');await ready(page);
+ expect(await language(page)).toBe('de');
+ await expect(page.getByRole('button',{name:'Befehle',exact:true})).toBeVisible();
+
+ await page.goto('/?lang=en');await ready(page);
+ expect(await language(page)).toBe('en');
+ await expect(page.getByRole('button',{name:'Commands',exact:true})).toBeVisible();
+ await page.goto('/');await ready(page);
+ expect(await language(page)).toBe('en');
+});
+
+test('German search words find a command',async({page})=>{
+ await page.goto('/?lang=de');await ready(page);
+ await page.getByRole('button',{name:'Befehle',exact:true}).click();
+ const sheet=page.getByRole('dialog',{name:'Befehle'});
+ await sheet.getByPlaceholder('Befehl suchen').fill('diskette');
+ await expect(sheet.getByRole('button',{name:'Disk-Image'})).toBeVisible();
+ await expect(sheet.getByRole('button',{name:'Neues Projekt'})).toBeHidden();
+});
+
+test('an unknown language in the address leaves the editor in English',async({page})=>{
+ await page.goto('/?lang=xx');await ready(page);
+ expect(await language(page)).toBe('en');
+ await openCommands(page);
+});
+
+test.describe('a browser set to German',()=>{
+ test.use({locale:'de-DE'});
+ test('still starts in English while German is a draft',async({page})=>{
+  await gotoApp(page);
+  expect(await language(page)).toBe('en');
+  await expect(page.getByRole('button',{name:'Commands',exact:true})).toBeVisible();
+ });
+});
