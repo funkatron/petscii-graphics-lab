@@ -1,6 +1,6 @@
 # Different effects in different areas: plan
 
-Status: **proposed on 25 December 2026. Not built.** It follows the [selective animation plan](selective-animation-plan.md), which is built.
+Status: **approved by Edward on 25 December 2026. Movement is being built; color follows.** It follows the [selective animation plan](selective-animation-plan.md), which is built.
 
 ## Goal
 

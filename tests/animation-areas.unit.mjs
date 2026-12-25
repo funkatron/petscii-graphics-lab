@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   activeArea, areaHasCells, decodeArea, encodeArea, rectangleArea, resizeArea, splitAreas,
 } from '../animation-areas.js';
-import {animationCells, animationCount} from '../animation-frames.js';
+import {animationCells, animationCount, animationDelay, animationPlan} from '../animation-frames.js';
 import {c64PlaybackExtras} from '../c64-playback.js';
 import {proceduralVicEligible} from '../c64-procedural-vic.js';
 import {buildMirrorTables} from '../glyph-mirror.js';
@@ -164,4 +164,124 @@ test('a project keeps well-formed areas and rejects broken ones', () => {
       assert.throws(() => validateProject(project({[key]: bad})), /Invalid animation area/, JSON.stringify(bad));
     }
   }
+});
+
+// Several movements, each in its own area (docs/area-effects-plan.md).
+const TOP = area('##########', '##########', '..........', '..........', '..........', '..........');
+const BOTTOM = area('..........', '..........', '..........', '..........', '######....', '######....');
+const twoMovements = (extra = {}) => source({
+  effect: 'scroll-x', scrollDirection: 'left', motionArea: TOP,
+  motionExtras: [{effect: 'scroll-y', scrollDirection: 'up', area: BOTTOM}], ...extra,
+});
+const cellsIn = (rows, cells) => cells.filter((_, i) => maskOf(rows)[i]);
+
+test('two movements each play in their own area, and the rest keeps the drawing', () => {
+  const both = twoMovements();
+  const frames = allFrames(both);
+  const count = frames.length;
+  // The same effects alone, sampled at the same moments of the loop.
+  const alone = (settings) => {
+    const one = source(settings);
+    const own = animationCount(one);
+    return (frame) => animationCells(Math.floor(frame * own / count), one).cells;
+  };
+  const first = alone({effect: 'scroll-x', scrollDirection: 'left', motionArea: TOP});
+  const second = alone({effect: 'scroll-y', scrollDirection: 'up', motionArea: BOTTOM});
+  let firstMoved = false;
+  let secondMoved = false;
+  frames.forEach(({cells}, frame) => {
+    assert.deepEqual(cellsIn(TOP.rows, cells), cellsIn(TOP.rows, first(frame)), `first, frame ${frame}`);
+    assert.deepEqual(cellsIn(BOTTOM.rows, cells), cellsIn(BOTTOM.rows, second(frame)), `second, frame ${frame}`);
+    for (const y of [2, 3]) assert.deepEqual(rowOf(cells, y), rowOf(both.grid, y));
+    firstMoved ||= cells[0] !== both.grid[0];
+    secondMoved ||= cells[4 * W] !== both.grid[4 * W];
+  });
+  assert.ok(firstMoved && secondMoved);
+  assert.deepEqual(frames[0].cells, both.grid, 'the loop starts, and so ends, on the drawing');
+});
+
+test('where two movements share a cell, the later one shows, and it moves the drawing, not the first result', () => {
+  const overlap = area('..........', '####......', '..........', '..........', '..........', '..........');
+  const both = source({effect: 'scroll-y', scrollDirection: 'up', motionExtras: [{effect: 'scroll-x', scrollDirection: 'left', area: overlap}]});
+  const count = animationCount(both);
+  const onTop = source({effect: 'scroll-x', scrollDirection: 'left', motionArea: overlap});
+  const own = animationCount(onTop);
+  for (let frame = 0; frame < count; frame++) {
+    const {cells} = animationCells(frame, both);
+    assert.deepEqual(cellsIn(overlap.rows, cells), cellsIn(overlap.rows, animationCells(Math.floor(frame * own / count), onTop).cells));
+  }
+});
+
+test('each movement keeps its own cycles inside the shared loop', () => {
+  const both = twoMovements({seconds: 8, motionCycles: 2, motionExtras: [{effect: 'scroll-y', scrollDirection: 'up', motionCycles: 1, area: BOTTOM}]});
+  const frames = allFrames(both);
+  const half = frames.length / 2;
+  assert.deepEqual(cellsIn(TOP.rows, frames[half].cells), cellsIn(TOP.rows, both.grid), 'two cycles: back at the start halfway');
+  assert.notDeepEqual(cellsIn(BOTTOM.rows, frames[half].cells), cellsIn(BOTTOM.rows, both.grid), 'one cycle: halfway round');
+});
+
+test('the loop has enough frames for its busiest movement', () => {
+  const slow = source({effect: 'scroll-x', motionArea: BOTTOM, seconds: 4});
+  const busy = source({effect: 'wave', motionArea: TOP, seconds: 4});
+  const both = source({effect: 'scroll-x', motionArea: BOTTOM, seconds: 4, motionExtras: [{effect: 'wave', area: TOP}]});
+  assert.ok(animationCount(busy) > animationCount(slow));
+  assert.equal(animationCount(both), animationCount(busy));
+  assert.equal(animationPlan(both).warning, '');
+});
+
+test('Replay with a further movement loops evenly instead of holding its last frame', () => {
+  const both = source({effect: 'replay', seconds: 4, motionExtras: [{effect: 'scroll-x', area: TOP}]});
+  const frames = allFrames(both);
+  const last = frames.length - 1;
+  assert.equal(animationDelay(last, both), animationDelay(0, both));
+  assert.notEqual(animationDelay(last, source({effect: 'replay', seconds: 4})), animationDelay(0, source({effect: 'replay', seconds: 4})));
+  assert.ok(frames.some(({cells}) => cells[0] !== frames[0].cells[0]), 'the area moves');
+});
+
+test('every movement except Replay plays as a further movement without touching cells outside', () => {
+  for (const effect of MOTION_EFFECTS.filter((name) => !['none', 'replay', 'inverse'].includes(name))) {
+    const both = source({effect: 'scroll-x', motionArea: TOP, motionExtras: [{effect, area: BOTTOM}]});
+    for (const {cells} of allFrames(both)) {
+      for (const y of [2, 3]) assert.deepEqual(rowOf(cells, y), rowOf(both.grid, y), effect);
+      assert.deepEqual(cells.slice(4 * W + 6, 5 * W), both.grid.slice(4 * W + 6, 5 * W), effect);
+    }
+  }
+});
+
+test('players that move the whole screen step aside when there are further movements', () => {
+  const extras = [{effect: 'wave', area: TOP}];
+  assert.ok(c64PlaybackExtras(source({effect: 'scroll-x'}), {moving: true}).fineScroll);
+  assert.equal(c64PlaybackExtras(source({effect: 'scroll-x', motionExtras: extras}), {moving: true}).fineScroll, undefined);
+  assert.ok(proceduralVicEligible(source({effect: 'column-wave'})));
+  assert.ok(!proceduralVicEligible(source({effect: 'column-wave', motionExtras: extras})));
+});
+
+test('a project keeps well-formed further movements and rejects broken ones', () => {
+  const project = (animation) => ({
+    format: 'petscii-stencil-lab', version: 3, columns: W, rows: H, grid: Array(W * H).fill(''),
+    selectedGlyph: 0, symmetry: 'none', animation: {effect: 'scroll-x', seconds: 2, scale: 2, background: 'dark', ...animation},
+  });
+  const good = {effect: 'wave', waveLength: 25, motionCycles: 2, area: TOP};
+  assert.doesNotThrow(() => validateProject(project({motionExtras: [good, {effect: 'scroll-diagonal', scrollDirection: 'up-left', area: BOTTOM}]})));
+  assert.doesNotThrow(() => validateProject(project({scrollDirection: 'left', motionExtras: [{effect: 'scroll-diagonal', scrollDirection: 'up-left', area: BOTTOM}]})));
+  const broken = {
+    'not a list': {good},
+    'too many': [good, good, good, good],
+    'not an object': ['wave'],
+    'no effect': [{area: TOP}],
+    'nothing to play': [{...good, effect: 'none'}],
+    Replay: [{...good, effect: 'replay'}],
+    'unknown effect': [{...good, effect: 'spin'}],
+    'a color setting': [{...good, colorEffect: 'plasma'}],
+    'a bad value': [{...good, waveLength: 33}],
+    'a direction the effect does not have': [{effect: 'wave', waveDirection: 'up-left-ish', area: TOP}],
+    'no area': [{effect: 'wave'}],
+    'an empty area': [{effect: 'wave', area: area(...Array(H).fill('.'.repeat(W)))}],
+    'an area that is off': [{effect: 'wave', area: {...TOP, on: false}}],
+    'an area of the wrong size': [{effect: 'wave', area: area('##')}],
+  };
+  for (const [name, motionExtras] of Object.entries(broken)) {
+    assert.throws(() => validateProject(project({motionExtras})), name);
+  }
+  assert.throws(() => validateProject(project({effect: 'none', motionExtras: [good]})), 'no first movement');
 });

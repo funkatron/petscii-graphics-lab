@@ -183,7 +183,7 @@ const motionControls=await import('./editor/motion-controls.js');
 const motionTabsModule=await import('./editor/motion-tabs.js');
 const zoomChoicesModule=await import('./editor/zoom-choices.js');
 const touchGestures=await import('./editor/touch-gestures.js');
-const {activeArea}=await import('./animation-areas.js');
+const {movesWholePicture}=await import('./animation-areas.js');
 const {initAnimationAreas,AREA_TEXT}=await import('./editor/animation-area.js');
 const {animationPlan,firstFrameRateThatFits,NATIVE_FRAME_RATES,animationCount,animationDelay,cyclePhase,effectCycles,waveValue,scrollDirection,animationCells}=await import('./animation-frames.js');
 const {backdropExportActive,prepareNativeBackdropFrames}=await import('./native-backdrop-export.js');
@@ -1348,7 +1348,7 @@ function resolveMotionEffect(){
 }
 function motionSourceForExport(s){
  const effect=resolveMotionEffect();
- if((effect!=='column-wave'&&effect!=='fld-blinds')||s.colorEffect!=='none'||(s.backgroundEffect??'none')!=='none'||activeArea(s.motionArea,s.W,s.H))return null;
+ if((effect!=='column-wave'&&effect!=='fld-blinds')||s.colorEffect!=='none'||(s.backgroundEffect??'none')!=='none'||!movesWholePicture(s))return null;
  return {W:s.W,H:s.H,grid:s.grid,inks:s.inks,colors:s.colors,effect,scrollDirection:s.scrollDirection,waveShape:s.waveShape,waveAmplitude:s.waveAmplitude,waveLength:s.waveLength,seconds:s.seconds,motionCycles:s.motionCycles??1,colorEffect:'none',backgroundEffect:'none'};
 }
 function setAnimationSettings(a={effect:'replay',seconds:2,scale:2,background:'dark'}){a=normalizeAnimation({...a});animationAreas.load(a);for(const [key,values] of Object.entries(SOLID_CAMERA_VALUES))$(key).value=String(a[key]??values[0]);$('depthTravel').value=a.depthTravel??'toward';$('depthWaveShape').value=a.depthWaveShape??'sawtooth';$('floorHorizon').value=String(a.floorHorizon??0);

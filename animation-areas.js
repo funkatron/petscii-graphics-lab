@@ -103,6 +103,11 @@ export function splitAreas(mask, W, H) {
   return windows;
 }
 
+/** Whether one movement plays over the whole picture: no movement area and no further movements. */
+export function movesWholePicture(source) {
+  return !activeArea(source.motionArea, source.W, source.H) && !source.motionExtras?.length;
+}
+
 // Playback asks for the same area on every frame, so each area is worked out once.
 const parsedAreas = new WeakMap();
 
