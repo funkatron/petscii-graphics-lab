@@ -4,6 +4,8 @@ Draw with Commodore 64 character graphics using a finger or mouse.
 
 **[Open the editor](https://funkatron.github.io/petscii-graphics-lab/)** — it runs in your browser. No installation or extra glyph download is needed.
 
+**Explore the illustrated field guide** in **Commands → Settings and help → Help topics → Field guide**. Choose **Inside a cell** to inspect your current drawing. The other chapters use examples. Select **Original plate** for the full illustration or **Back to help** to return without changing your work.
+
 ## Verified on real Commodore hardware
 
 In November 2026, an animation exported from PETSCII Graphics Lab as a Commodore 64 PRG was written to a physical floppy disk and successfully loaded and displayed on a **Commodore 128 in C64 compatibility mode**, using a **Commodore 1541 disk drive** and a **Magnavox CRT monitor**.
