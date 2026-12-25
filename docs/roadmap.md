@@ -621,6 +621,7 @@ German first, then Dutch. See [interface languages](localization.md).
 | Text scripts write, part 2: ink keys, glyph families, animation choices, area marking, text entry, welcome examples, Download preview lines | Done (draft, not reviewed) |
 | Text scripts write, part 3: help popovers and Help topics, movement notes, machine notes, the readiness panel, exporter reasons | Planned |
 | Fit of the longer German text at every screen size | Planned |
-| **Language** row in **Commands**, and German chosen from the browser's settings | Planned |
+| **Language** row in **Commands → Settings and help** | Done |
+| German chosen from the browser's settings | Planned |
 | Review by a German speaker | Needs a reviewer |
 | Dutch | After German |

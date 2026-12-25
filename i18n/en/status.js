@@ -119,4 +119,6 @@ export const STATUS_EN = Object.freeze({
   nativeReady: '{host} {format, select, d64 {disk} other {program}}: {frames, plural, one {# frame} other {# frames}}{rate, select, known { at {framesPerSecond} frames a second} other {}}, {bytes} bytes. RUN/STOP exits.{timingOverridden, select, true { Timing warning overridden.} other {}}',
   nativeExportCanceled: 'Export canceled',
   nativeExportFailed: '{host} export failed: {reason}',
+  languageChanged: 'Language: {language}',
+  languageNotStored: 'The language could not be changed because this browser blocks storage',
 });

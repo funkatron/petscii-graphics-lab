@@ -446,6 +446,10 @@ header{position:relative}
 .command-choice[aria-pressed=true]:where(:hover:not(:disabled)){background:var(--bg-selected)}
 /* A choice that cannot be taken yet keeps its place with dimmed words and no fill (beats the dialog-wide disabled fill). */
 #commandSheet .command-choices .command-choice:disabled{background:transparent;cursor:default}
+/* Languages sit side by side: their names are short, and the Settings column has no room for a row each. */
+#commandSheet #languageChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1,4px)}
+/* No room for the On mark here; the chosen language keeps its bar, fill and bold name. */
+#commandSheet #languageChoices .command-state{display:none}
 .command-choice .command-state{flex:none;font-size:.7rem;font-weight:700;color:var(--accent-text);visibility:hidden}
 .command-choice[aria-pressed=true] .command-state{visibility:visible}
 .command-toggle{color:var(--text)}

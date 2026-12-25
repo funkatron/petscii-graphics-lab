@@ -132,3 +132,9 @@ for (const locale of SUPPORTED_LOCALES.filter((value) => value !== 'en')) {
     }
   });
 }
+
+test('a reload after choosing a language drops the language from the address', async () => {
+  const { addressWithoutLocale } = await import('../i18n/locale.js');
+  assert.equal(addressWithoutLocale('https://example.test/lab/?lang=de&x=1#top'), 'https://example.test/lab/?x=1#top');
+  assert.equal(addressWithoutLocale('https://example.test/lab/'), 'https://example.test/lab/');
+});

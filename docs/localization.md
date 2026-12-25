@@ -8,7 +8,7 @@ The editor's interface can be shown in more than one language. English is comple
 2. The editor remembers the choice on this device.
 3. To go back, open the editor with `?lang=en`.
 
-There is no Language row in **Commands** yet. It is added when the German text is complete.
+You can also choose it in the editor: open **Commands**, find **Language** under **Settings and help**, and tap **Deutsch**. The page loads again in German and comes back to **Commands**. Your drawing is kept; the Undo history is not.
 
 ## What is German now
 
@@ -78,5 +78,5 @@ Product, machine and format names stay as they are: PETSCII Graphics Lab, C64, P
 
 1. Move the long help text and exporter reasons into catalogs.
 2. Check that the longer German text fits at every supported screen size.
-3. Add a **Language** row to **Commands → Settings and help**, and choose German from the browser's settings.
+3. Choose German from the browser's settings (the **Language** row in **Commands → Settings and help** is done).
 4. Ask a German speaker to review the text. Then Dutch.

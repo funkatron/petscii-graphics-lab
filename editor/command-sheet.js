@@ -88,6 +88,8 @@ export function initChoiceRows(select, container, groupLabel, { optionDisabled =
     row.dataset.command = '';
     row.dataset.choiceFor = select.id;
     row.dataset.value = option.value;
+    // A choice named in another language (Commands → Language) says so, for screen readers.
+    if (option.lang) row.lang = option.lang;
     row.dataset.keywords = groupLabel;
     row.innerHTML = '<span class="command-label"></span><span class="command-state" aria-hidden="true"></span>';
     row.querySelector('.command-state').textContent = t('ui', 'commands.on');

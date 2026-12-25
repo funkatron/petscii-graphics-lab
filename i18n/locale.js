@@ -57,6 +57,13 @@ function requestedLocale() {
   return isLocale(value) ? value : null;
 }
 
+/** `href` without the language parameter, so a reload follows the stored choice instead of the address. */
+export function addressWithoutLocale(href) {
+  const url = new URL(href);
+  url.searchParams.delete(LOCALE_PARAMETER);
+  return url.href;
+}
+
 function preferredTags() {
   // Outside a page (Node tests and tools) the machine's own language must not change the text.
   const nav = globalThis.navigator;

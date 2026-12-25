@@ -94,6 +94,32 @@ test('in German, the rail, the canvas hint and the status line are German',async
  await expectStatus(page,'toolsOnRight');
 });
 
+test('Commands → Language changes the interface and comes back to Commands',async({page})=>{
+ await page.goto('/');await ready(page);
+ await page.getByRole('button',{name:'Commands',exact:true}).click();
+ const sheet=page.getByRole('dialog',{name:'Commands'});
+ await sheet.getByRole('searchbox').fill('deutsch');
+ await expect(sheet.getByRole('button',{name:'English'})).toHaveAttribute('aria-pressed','true');
+ await sheet.getByRole('button',{name:'Deutsch'}).click();
+ // The page loads again in German with Commands open on the language just chosen.
+ const german=page.getByRole('dialog',{name:'Befehle'});
+ await expect(german.getByRole('button',{name:'Deutsch'})).toBeFocused();
+ await expect(german.getByRole('button',{name:'Deutsch'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('html')).toHaveAttribute('lang','de');
+ await expectStatus(page,'languageChanged');
+ expect(new URL(page.url()).searchParams.has('lang')).toBe(false);
+ // The choice is remembered, and English is one tap away.
+ await german.getByRole('button',{name:'English'}).click();
+ await expect(page.getByRole('dialog',{name:'Commands'}).getByRole('button',{name:'English'})).toBeFocused();
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+});
+test('a language asked for in the address does not undo a choice made in Commands',async({page})=>{
+ await page.goto('/?lang=de');await ready(page);
+ await page.getByRole('button',{name:'Befehle',exact:true}).click();
+ await page.getByRole('dialog',{name:'Befehle'}).getByRole('button',{name:'English'}).click();
+ await expect(page.getByRole('dialog',{name:'Commands'})).toBeVisible();
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+});
 test('German search words find a command',async({page})=>{
  await page.goto('/?lang=de');await ready(page);
  await page.getByRole('button',{name:'Befehle',exact:true}).click();

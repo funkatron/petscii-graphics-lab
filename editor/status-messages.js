@@ -53,6 +53,8 @@ export const STATUS_MESSAGES = Object.freeze({
   cellShapeSquare: routine(),
   machineBlockedByExport: problem(),
   toolsOnRight: routine(),
+  languageChanged: routine(),
+  languageNotStored: problem(),
   toolsOnLeft: routine(),
   autosaveUnavailable: problem(),
   autosaveRestored: routine(),
