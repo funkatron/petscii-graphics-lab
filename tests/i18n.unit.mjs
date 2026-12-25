@@ -138,3 +138,11 @@ test('a reload after choosing a language drops the language from the address', a
   assert.equal(addressWithoutLocale('https://example.test/lab/?lang=de&x=1#top'), 'https://example.test/lab/?x=1#top');
   assert.equal(addressWithoutLocale('https://example.test/lab/'), 'https://example.test/lab/');
 });
+
+test('help text holds no markup, because it is placed into markup', () => {
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const [key, message] of Object.entries(catalogFor(locale).ui)) {
+      if (key.startsWith('help.')) assert.doesNotMatch(message, /</, `${locale}: ${key}`);
+    }
+  }
+});

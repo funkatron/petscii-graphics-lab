@@ -688,11 +688,7 @@ function nativeVicHost(){return workspaceMachine===MACHINE.C128?'C128':'C64'}
 function scrollerStyleMovement(){const e=$('animationEffect').value;return e==='scroll'||e==='sine-scroll'||e==='column-wave'}
 function scrollerExportHint(){
  if(!scrollerStyleMovement())return '';
- const effect=$('animationEffect').value;
- if(effect==='scroll')return ' Selected Scroll movement exports as a scroller-style program on '+nativeVicHost()+' when you choose Selected animation and download PRG or disk.';
- if(effect==='sine-scroll')return ' Sine scroller combines travel with a column bend—similar in spirit to classic C64 scrollers; native export matches the GIF timeline when limits allow.';
- if(effect==='column-wave')return ' Column wave (DYCP-style) moves columns with a vertical bend; native export uses the procedural or sampled player depending on color/backdrop settings.';
- return '';
+ return ui('native.scroller.'+$('animationEffect').value,{host:nativeVicHost()});
 }
 function updateExportScrollerCopy(){
  const note=$('exportScrollerNote');
@@ -700,33 +696,30 @@ function updateExportScrollerCopy(){
  if(!scrollerStyleMovement()){note.hidden=true;note.textContent='';return}
  note.hidden=false;
  const native=$('c64Mode').value==='animation';
- if(native&&$('animationEffect').value==='scroll'&&animationAreas.isPart('movement')){note.textContent='Scroll plays in a marked area, so the program moves it one character at a time, as in the preview. Smooth scrolling needs the whole picture.';return}
- note.textContent=native
-  ?'Scroller-style movement: Native program (PRG) and disk images use the same loop as GIF and frame ZIP when export succeeds.'
-  :'Scroller-style movement is configured. Open Native program (PRG) and choose Selected animation to download a runnable scroller.';
+ if(native&&$('animationEffect').value==='scroll'&&animationAreas.isPart('movement')){note.textContent=ui('native.scrollerNote.area');return}
+ note.textContent=ui(native?'native.scrollerNote.chosen':'native.scrollerNote.available');
 }
 // Expanded memory: REU uses the C64-mode player; C128 extra RAM (value c128-bank1) is the native C128 player using banks 1 and 0 (40-col VIC copy, or 80-col VDC copy on C128 80-col).
-function reuSizeLabel(bytes){return bytes?'at least a '+(bytes>=1048576?bytes/1048576+' MB':bytes/1024+' KB')+' REU':'more than 16 MB'}
+function reuSizeLabel(bytes){return ui('readiness.reuSize',!bytes?{unit:'none',size:''}:bytes>=1048576?{unit:'mb',size:bytes/1048576}:{unit:'kb',size:bytes/1024})}
 // Readiness facts for the whole-picture and smaller-frames players (c64-reu-export.js picks between them).
-const plural=(count,word)=>count+' '+word+(count===1?'':'s');
 function meterFact(label,value,limit,unit){
- const text=value.toLocaleString()+' of '+limit.toLocaleString()+' '+unit+' ('+percentOf(value,limit)+'%)';
+ const text=ui('readiness.meter',{value,limit,unit,percent:percentOf(value,limit)});
  return {label,value:text,meter:{value,max:limit,text}};
 }
 function timeShareFact(label,ratio){
- const text=Math.round(ratio*100)+'% of the estimated time budget';
+ const text=ui('readiness.timeShare',{percent:Math.round(ratio*100)});
  return {label,value:text,meter:{value:ratio,max:1,text}};
 }
 function storedAsFact(d){
- if(!d.renderer.endsWith('-layouts'))return {label:'Stored as',value:plural(d.pictures,'unique picture')+(d.maxPictures?' (up to '+d.maxPictures+')':'')};
- return {label:'Stored as',value:plural(d.glyphLayouts,'glyph layout')+' and '+plural(d.colorLayouts,'color layout')+' stored whole, plus '+d.changeBytes.toLocaleString()+' bytes of changes'};
+ const label=ui('readiness.storedAs');
+ if(!d.renderer.endsWith('-layouts'))return {label,value:ui(d.maxPictures?'readiness.storedPicturesLimit':'readiness.storedPictures',{pictures:d.pictures,limit:d.maxPictures})};
+ return {label,value:ui('readiness.storedLayouts',{glyphs:d.glyphLayouts,colors:d.colorLayouts,bytes:d.changeBytes})};
 }
-const diskFacts=d=>[meterFact('Disk',d.diskBlocks,d.diskLimit,'blocks'),{label:'Player program',value:d.programBytes.toLocaleString()+' bytes'},{label:'Data files',value:String(d.chunks)}];
+const framesFact=d=>({label:ui('readiness.frames'),value:String(d.frames)});
+const machineFacts=(host,s,memory)=>[{label:ui('readiness.machine'),value:ui('readiness.machineValue',{host,memory})},{label:ui('readiness.canvas'),value:ui('readiness.cells',{columns:s.W,rows:s.H})}];
+const diskFacts=d=>[meterFact(ui('readiness.disk'),d.diskBlocks,d.diskLimit,'blocks'),{label:ui('readiness.playerProgram'),value:ui('readiness.bytes',{bytes:d.programBytes})},{label:ui('readiness.dataFiles'),value:String(d.chunks)}];
 // Shown only when the frame-rate rule had to lower the rate so the animation plays on the machine at all.
-const LOWER_FRAME_RATE_REASON={reu:'does not fit on one disk','c128-bank1':'does not fit in the C128’s extra RAM','plus4-hannes':'does not fit in the expansion, or changes more than the Plus/4 can draw in time',standard:'does not fit in the program’s memory, or changes more than the machine can draw in time'};
-function lowerFrameRateText(framesPerSecond,memory){
- return 'Frame rate: '+framesPerSecond+' frames a second, lower than in the editor. At the editor’s timing this animation '+LOWER_FRAME_RATE_REASON[memory]+'. A shorter loop or a smaller canvas keeps the editor’s timing.';
-}
+function lowerFrameRateText(framesPerSecond,memory){return ui('readiness.lowerFrameRate',{rate:framesPerSecond,memory})}
 // Plus/4 memory expansion (plus4-extra-export.js): one input for the readiness check and the download.
 function plus4ExtraInput(s,frames,repetitions){
  return {columns:s.W,rows:s.H,background:s.colors.background,ink:s.colors.ink,frames,repetitions,...(frames.some(f=>f.cells.some(g=>g>255))?{glyphBits:rom?.slice()}:{})};
@@ -734,72 +727,64 @@ function plus4ExtraInput(s,frames,repetitions){
 function plus4ExtraModel(d){
  const banks=d.banksUsed.filter(bank=>bank<3).length;
  return {
-  facts:[{label:'Frames',value:String(d.frames)},meterFact('Frame data',d.frameBytes,d.frameLimit,'bytes'),timeShareFact('Slowest frame',d.worstUpdateRatio),...diskFacts(d)],
-  player:{name:'Smaller frames.',description:'Stores only what changes between frames, in '+plural(banks,'expansion bank')+(d.banksUsed.includes(3)?' and the built-in memory':'')+', and draws straight from there.'+(d.customCharset?' Mixed character sets use a character set in memory.':'')},
-  limits:['Checked in the VICE emulator only (xplus4, Hannes 256 KB).','The expansion is a rare hobbyist board. The 1 MB and 4 MB versions should also work; the Csory board does not.']
+  facts:[framesFact(d),meterFact(ui('readiness.frameData'),d.frameBytes,d.frameLimit,'bytes'),timeShareFact(ui('readiness.slowestFrame'),d.worstUpdateRatio),...diskFacts(d)],
+  player:{name:ui('player.smaller'),description:[ui('player.plus4Smaller',{banks,builtIn:d.banksUsed.includes(3)?'yes':'no'}),...(d.customCharset?[ui('player.mixedCharset')]:[])].join(' ')},
+  limits:[ui('player.plus4Checked'),ui('player.plus4Boards')]
  };
 }
 // The C64 Kaleidoscope player (c64-kaleidoscope-player.js) is named, since it is why a full-screen Kaleidoscope fits.
-const KALEIDOSCOPE_PLAYER={name:'Kaleidoscope.',description:'Stores the drawing once, with its mirrored copies, and draws each frame by copying shifted rows of it, so every frame does not need to be stored.'};
+const KALEIDOSCOPE_PLAYER={name:ui('player.kaleidoscope'),description:ui('player.kaleidoscopeWhy')};
 // Likewise the C64 Screen melt player (c64-melt-player.js).
-const MELT_PLAYER={name:'Screen melt.',description:'Stores each column of the drawing once and draws each frame by copying every column at its own height, so every frame does not need to be stored.'};
+const MELT_PLAYER={name:ui('player.melt'),description:ui('player.meltWhy')};
 const STANDARD_NAMED_PLAYERS={'c64-kaleidoscope':KALEIDOSCOPE_PLAYER,'c64-melt':MELT_PLAYER};
 function c128PlayerInfo(d){
  return d.renderer==='c128-bank1-layouts'
-  ?{name:'Smaller frames.',description:'Stores only what changes between frames and redraws only those cells, so a frame with few changes appears sooner than a whole picture would.'}
-  :{name:'Whole pictures.',description:'Storing only the changes would not make this animation smaller, or would draw it more slowly.'};
+  ?{name:ui('player.smaller'),description:ui('player.c128SmallerWhy')}
+  :{name:ui('player.whole'),description:ui('player.c128WholeWhy')};
 }
 function reuPlayerInfo(d){
  return d.renderer==='reu-layouts'
-  ?{name:'Smaller frames.',description:'Stores only what changes between frames and prepares each frame while the one before is on screen, so playback keeps the editor’s timing.',limit:'RUN/STOP can take up to one frame to respond.'}
-  :{name:'Whole pictures.',description:'Storing only the changes would not make this animation smaller.'};
+  ?{name:ui('player.smaller'),description:ui('player.reuSmallerWhy'),limit:ui('player.reuStop')}
+  :{name:ui('player.whole'),description:ui('player.reuWholeWhy')};
 }
 function reuModel(d){
  const player=reuPlayerInfo(d);
- return {facts:[{label:'Frames',value:String(d.frames)},storedAsFact(d),{label:'REU memory',value:d.reuBytes.toLocaleString()+' bytes · needs '+reuSizeLabel(d.reuSize)},...diskFacts(d)],player,limits:player.limit?[player.limit]:[]};
+ return {facts:[framesFact(d),storedAsFact(d),{label:ui('readiness.reuMemory'),value:ui('readiness.reuNeeds',{bytes:d.reuBytes,reuSize:reuSizeLabel(d.reuSize)})},...diskFacts(d)],player,limits:player.limit?[player.limit]:[]};
 }
 function c128Model(d,eighty){
  const layouts=d.renderer==='c128-bank1-layouts';
- return {facts:[{label:'Frames',value:String(d.frames)},storedAsFact(d),meterFact('Extra RAM',d.bank1Bytes,d.bank1Limit,'bytes'),{label:layouts?'Slowest frame draws in':'Copy time per frame',value:'about '+d.copyMs+' ms'},...diskFacts(d)],player:eighty?null:c128PlayerInfo(d),limits:[]};
+ return {facts:[framesFact(d),storedAsFact(d),meterFact(ui('readiness.extraRam'),d.bank1Bytes,d.bank1Limit,'bytes'),{label:ui(layouts?'readiness.slowestDraw':'readiness.copyTime'),value:ui('readiness.aboutMs',{ms:d.copyMs})},...diskFacts(d)],player:eighty?null:c128PlayerInfo(d),limits:[]};
 }
 function expandedMemoryTarget(){const value=$('c64Memory').value;return value==='reu'&&workspaceMachine===MACHINE.C64?'reu':value==='c128-bank1'&&(workspaceMachine===MACHINE.C128||workspaceMachine===MACHINE.C128_80)?'c128-bank1':value==='plus4-hannes'&&workspaceMachine===MACHINE.PLUS4?'plus4-hannes':'none'}
 const EXPANDED_MEMORY_SUFFIX={reu:'-reu','c128-bank1':'-ram','plus4-hannes':'-256k'};
 function syncExpandedMemory(){
  const select=$('c64Memory'),c64=workspaceMachine===MACHINE.C64,vdc=workspaceMachine===MACHINE.C128_80,c128=workspaceMachine===MACHINE.C128||vdc,plus4=workspaceMachine===MACHINE.PLUS4,vic=c64||c128||plus4,reuOption=select.querySelector('option[value="reu"]'),bankOption=select.querySelector('option[value="c128-bank1"]'),hannesOption=select.querySelector('option[value="plus4-hannes"]');
- select.disabled=!vic;select.title=vic?'':'Expanded memory is for C64, C128 and Plus/4';
- reuOption.disabled=!c64;reuOption.title=c64?'':'The REU player runs in C64 mode; switch Machine to C64 to use an REU';
- bankOption.disabled=!c128;bankOption.title=c128?'':'C128 extra RAM needs Machine C128 40-col or C128 80-col';
- hannesOption.disabled=!plus4;hannesOption.title=plus4?'':'The 256 KB expansion needs Machine Plus/4';
+ select.disabled=!vic;select.title=vic?'':ui('memory.machines');
+ reuOption.disabled=!c64;reuOption.title=c64?'':ui('memory.reuMachine');
+ bankOption.disabled=!c128;bankOption.title=c128?'':ui('memory.extraMachine');
+ hannesOption.disabled=!plus4;hannesOption.title=plus4?'':ui('memory.expansionMachine');
  if(select.value!=='none'&&(!vic||select.selectedOptions[0]?.disabled))select.value='none';
  const target=expandedMemoryTarget(),format=$('c64Format');
  if(target!=='none')format.value='d64';
- format.disabled=target!=='none';format.title=target!=='none'?'Expanded-memory animations load their frames from disk':'';
- $('c64MemoryHelp').textContent=!vic?'Expanded memory is available for C64, C128 and Plus/4.':target==='plus4-hannes'?'Needs a Hannes 256 KB memory expansion inside the Plus/4: a rare hobbyist board, also emulated by VICE. Frames go to the expansion and to the built-in memory; one disk holds about 165 KB of them. The disk holds ANIMATION and frame files F00, F01, …; LOAD "ANIMATION",8 and RUN.':plus4?'None uses the standard player. Plus/4 256 KB expansion stores the frames in a Hannes memory expansion and always downloads a disk.':target==='c128-bank1'&&vdc?'Uses the C128’s own 128 KB, no expansion needed: frames go to bank 1 and to bank 0 above the player (about 96 KB, 24 different 80 × 25 pictures), and changed rows are copied to the 80-column screen at 2 MHz. The disk holds ANIMATION and frame files; DLOAD "ANIMATION" and RUN. ROM characters only.':target==='reu'?'Needs a RAM Expansion Unit (1700/1764/1750, Ultimate or VICE -reu). The disk holds ANIMATION and frame files F00, F01, …; LOAD "ANIMATION",8 and RUN. One character set only.':target==='c128-bank1'?'Uses the C128’s own 128 KB, no expansion needed: frames go to bank 1 and to bank 0 above the player (about 96 KB, 48 different full-screen pictures). The disk holds ANIMATION and frame files; LOAD "ANIMATION",8 or DLOAD "ANIMATION", then RUN. One character set only.':c64?'None uses the standard player. REU stores every frame in a RAM Expansion Unit and always downloads a disk.':'None uses the standard player. C128 extra RAM stores every frame in banks 0 and 1 and always downloads a disk. For an REU, switch Machine to C64.';
+ format.disabled=target!=='none';format.title=target!=='none'?ui('memory.diskOnly'):'';
+ $('c64MemoryHelp').textContent=ui('memory.help.'+(!vic?'unavailable':target==='plus4-hannes'||target==='reu'?target:plus4?'plus4':target==='c128-bank1'?(vdc?'c128-80-extra':'c128-extra'):c64?'c64':'c128'));
 }
 function updateNativeExportLabels(){
  syncExpandedMemory();
  const host=nativeHostLabel(),disk=$('c64Format').value==='d64',help=$('c64ExportHelp');
  const docsHref=help.querySelector('a')?.getAttribute('href')||'https://github.com/funkatron/petscii-graphics-lab/blob/main/docs/c64-output.md';
- $('export-tab-data').textContent='Native program (PRG)';
- $('c64ModeLabel').textContent=host+' program';
- $('c64FormatLabel').textContent=host+' file format';
- $('c64RepeatsLabel').textContent=host+' repetitions (0 = continuous)';
- animationDownloadLabels.c64=expandedMemoryTarget()==='plus4-hannes'?'Download '+host+' expansion disk (.d64)':expandedMemoryTarget()==='reu'?'Download '+host+' REU disk (.d64)':expandedMemoryTarget()==='c128-bank1'?'Download '+host+' extra RAM disk (.d64)':disk?'Download '+host+' disk (.d64)':'Download '+host+' program (.prg)';
+ $('export-tab-data').textContent=i18n.t('page','export-tab-data');
+ $('c64ModeLabel').textContent=ui('native.modeLabel',{host});
+ $('c64FormatLabel').textContent=ui('native.formatLabel',{host});
+ $('c64RepeatsLabel').textContent=ui('native.repeatsLabel',{host});
+ const DOWNLOAD_KIND={'plus4-hannes':'expansion',reu:'reu','c128-bank1':'extra'};
+ animationDownloadLabels.c64=ui('native.download',{host,kind:DOWNLOAD_KIND[expandedMemoryTarget()]??(disk?'d64':'prg')});
  if(!animationExportTask)$('exportC64').textContent=animationDownloadLabels.c64;
- $('c64DiskHelp').textContent='Virtual 1541 disk containing PICTURE or ANIMATION for '+host+'. Attach as device 8, then LOAD "*",8,1 and RUN. The disk contains the same player as the PRG download.';
- const backdropNote='With Backdrop on, empty cells export as solid blocks with animated backdrop colors so spatial backdrop waves play on real hardware. ';
- if(host==='Plus/4'){
-  help.textContent='Runs on a Commodore Plus/4 or emulator (BASIC at $1001). TED character ROM with hardware reverse; mixed banks include a RAM charset. Up to 40 × 25 cells, centered. Canvas background also drives the border. '+backdropNote+'Press RUN/STOP to exit. ';
- }else if(host==='C128 80-col'){
-  help.textContent='Runs on a Commodore 128 in 80-column VDC mode (BASIC at $1C01). Forces 80-col for playback and restores your prior 40/80 mode on RUN/STOP. RGBI attributes; up to 80 × 25 cells, centered. Press RUN/STOP to exit. ';
- }else if(host==='C128'){
-  help.textContent='Runs in Commodore 128 native 40-column mode (BASIC at $1C01). Use a 40-col display. Up to 40 × 25 cells, centered. Canvas background also drives the border. '+backdropNote+'Mixed glyphs include a RAM character set (up to 256 patterns). Press RUN/STOP to exit. ';
- }else{
-  help.textContent='Runs on a standard C64 or emulator. Up to 40 × 25 cells, centered on screen. Uses the canvas background (also drives the border). '+backdropNote+'Mixed glyphs include a RAM character set (up to 256 different patterns across the animation). Press RUN/STOP to exit. ';
- }
- const docs=document.createElement('a');docs.href=docsHref;docs.target='_blank';docs.rel='noopener';docs.textContent='Loading instructions & limits';
+ $('c64DiskHelp').textContent=ui('native.diskHelp',{host});
+ const NATIVE_HELP={'Plus/4':'plus4','C128 80-col':'c128-80',C128:'c128'};
+ const docs=document.createElement('a');docs.href=docsHref;docs.target='_blank';docs.rel='noopener';docs.textContent=i18n.t('page','c64ExportHelp.loadingInstructionsLimits');
  const scroller=$('c64Mode').value==='animation'&&scrollerStyleMovement()?scrollerExportHint():'';
- help.textContent=help.textContent.replace(/\s*$/,'')+scroller+' ';
+ help.textContent=[ui('native.help.'+(NATIVE_HELP[host]??'c64')),scroller].filter(Boolean).join(' ')+' ';
  help.append(docs);
  updateExportScrollerCopy();
 }
@@ -807,7 +792,7 @@ function updateNativeExportAvailability(){
  // Color RAM .bin stays VIC-only. Color text is available on every machine; Plus/4 writes version 3.
  const busy=!!animationExportTask,vic=isVicMachine(workspaceMachine);
  $('exportC64').disabled=busy;$('exportC64').title='';
- $('colorRam').disabled=!vic;$('colorRam').title=vic?'':'Unavailable outside VIC machines';
+ $('colorRam').disabled=!vic;$('colorRam').title=vic?'':ui('native.colorRamUnavailable');
  const colorsCheck=$('textColors');colorsCheck.disabled=false;colorsCheck.title='';
  updateNativeExportLabels();
 }
@@ -817,8 +802,8 @@ function refreshColumnOptions(){
  for(let n=1;n<=maxCols;n++){const o=document.createElement('option');o.value=o.textContent=n;cols.appendChild(o)}
  cols.value=String(Math.min(Number(prev)||W,maxCols));
  const preset=$('c64CanvasPreset');
- if(isVdcMachine(workspaceMachine)){preset.textContent='VDC screen · 80 × 25';preset.onclick=()=>{$('columns').value='80';$('rows').value='25';updateResizeDraft()}}
- else{preset.textContent='Full screen · 40 × 25';preset.onclick=()=>{$('columns').value='40';$('rows').value='25';updateResizeDraft()}}
+ if(isVdcMachine(workspaceMachine)){preset.textContent=ui('machine.vdcPreset');preset.onclick=()=>{$('columns').value='80';$('rows').value='25';updateResizeDraft()}}
+ else{preset.textContent=i18n.t('page','c64CanvasPreset');preset.onclick=()=>{$('columns').value='40';$('rows').value='25';updateResizeDraft()}}
 }
 function cropCanvasToMachineLimits(){
  const maxCols=maxColumnsForMachine(workspaceMachine);
@@ -833,17 +818,9 @@ function syncMachineControls(){
  $('workspaceMachine').value=workspaceMachine;$('workspacePalette').value=workspacePalette;$('workspaceCellAspect').value=workspaceCellAspect;
  $('displayPaletteField').hidden=ted||vdc;$('displayPaletteField').toggleAttribute('data-unavailable',ted||vdc);
  $('machineSummary').textContent=machineSummary(workspaceMachine,workspacePalette,workspaceCellAspect);$('machineShort').textContent=getMachine(workspaceMachine).shortLabel;syncProjectIdentity();commandSheet.syncChoices();
- const cellShapeNote=' Cell shape (Square or CRT) applies to the editor and to PNG, SVG, GIF, and video. Native programs stay hardware-true.';
- if(ted){
-  $('machineHelp').textContent='System host: Plus/4 uses the TED character set and full TED drawing palette (121 colors). Native Plus/4 program/disk download is available; C64 color RAM export is not.'+cellShapeNote;
-  $('colorsHelp').textContent='Ink sets the brush color (per-cell foreground on TED). Each cell keeps its own ink; the background is shared. Plus/4 uses all 121 TED colors (chroma × luma). Display palette is hidden in this mode.';
- }else if(vdc){
-  $('machineHelp').textContent='System host: C128 80-col uses VDC RGBI drawing colors (not Pepto) and the C64 glyph atlas. Canvas width up to 80. Native 80-col PRG/D64 download is available. Backdrop preview and raster exports paint animated paper behind glyphs; native 80-col programs do not use block-paper backdrop.'+cellShapeNote;
-  $('colorsHelp').textContent='Ink sets the brush color (VDC foreground). Each cell keeps its own ink; the background is shared. C128 80-col uses 16 VDC RGBI colors. Display palette is under Machine on VIC hosts only.';
- }else{
-  $('machineHelp').textContent='System host: Display palette changes how the same VIC color indices look. Switching machines remaps inks (and glyphs when crossing Plus/4) and can be undone.'+cellShapeNote;
-  $('colorsHelp').textContent='Ink sets the brush color (character color / color RAM on C64). Each cell keeps its own ink; the background is shared. VIC RGB look (Pepto / Colodore / VICE / RGB / Black and white) is chosen under Machine → Display palette — not here.';
- }
+ const helpKind=ted?'plus4':vdc?'c128-80':'vic';
+ $('machineHelp').textContent=ui('machine.help.'+helpKind);
+ $('colorsHelp').textContent=ui('machine.colors.'+helpKind);
  syncRasterScaleLabels();
  refreshColumnOptions();
  applyMachineAppearance();updateAnimationColorOptions($('animationColor').value);syncBackdropEffectSelect(backdropEffectActive()?backdropEffectValue():'none');updateNativeExportAvailability();
@@ -866,7 +843,7 @@ function setWorkspaceMachine(next,{recordHistory=true}={}){
  if(!MACHINES[next]||next===workspaceMachine){syncMachineControls();return}
  if(animationExportTask){setStatus('machineBlockedByExport');syncMachineControls();return}
  const from=workspaceMachine,to=next;
- const confirmMsg='Switch to '+getMachine(to).label+'? Color indices remap between VIC, TED, and VDC spaces as needed. Glyphs map by character identity when crossing Plus/4. Width may crop to the new machine limit. You can Undo to restore.';
+ const confirmMsg=ui('machine.confirmSwitch',{machine:getMachine(to).label});
  if(crossesIndexSpace(from,to)&&hasArtwork()&&!confirm(confirmMsg)){syncMachineControls();return}
  if(recordHistory)remember();
  workspaceMachine=to;
@@ -1338,8 +1315,7 @@ function updateAnimationOptions(){
  else if(effect==='parallax')directionLabel=i18n.t('page','waveDirectionLabel');
  else if(effect==='screen-melt')directionLabel=ui('direction.melt');
  $('scrollDirectionLabel').textContent=directionLabel;
- const depthHelp=' Height sets perspective strength; Wavelength sets spatial depth/texture spacing. Neither changes loop duration or cycles. Sawtooth travels steadily; Sine and Triangle return; Reverse sawtooth reverses travel; Square pulses between two positions.';
- const help={'diagonal-wave':'Slide each cell along a diagonal. Direction offers Up left, Up right, Down left, and Down right. Waveform, Wavelength, and Height shape the bands. Glyphs and their inks move together. C64 programs play the same frames as the GIF.','column-wave':'Scroll horizontally while bending each column vertically (DYCP-style on this grid). Use left or right scroll only. Combine with Color animation like other movements. C64 procedural PRGs use movement-only settings (Original colors, no backdrop); add color waves or backdrops to use the sampled-frame player instead.','fld-blinds':'Stretch rows apart with blank gaps that open and close (stylized blinds, not hardware badlines). Height sets maximum gap depth; wavelength staggers gaps down the canvas. Combine with Color animation. C64 procedural PRGs need movement-only settings; color or backdrop layers use the sampled-frame player.','parallax':'Move each ink, or each glyph, as its own layer. Spread holds the lowest group and lets later groups travel farther. Opposite reverses every other layer. Two line glyphs make a moiré. A two-ink checker makes a chessboard. Empty cells stay put.','bonfire':'Build rising, tapering flames from the glyphs and inks in your drawing. Try a few blocks or diagonal shapes; even one painted cell supplies a flame texture. Empty drawings stay empty. Add Bonfire colors for yellow-white cores and red-orange tips. Movement and color cycles remain independent.','rotating-cube':'Wrap your drawing around six faces of a tumbling cube. Use a colorful pattern or bordered picture.','spinning-globe':'Wrap your drawing around a tilted spinning globe. Texture details compress near its edge.','rolling-drum':'Roll your drawing around a tipped cylinder with textured end caps.','perspective-floor':'Your drawing repeats across a floor. Still horizon keeps a fraction of the picture height as you drew it, and the moving floor starts under that line. Leave those rows empty for open sky. Whole glyphs create a coarse perspective texture.','curved-road':'Your drawing textures a widening road with repeating bends. Outside the road stays empty.','tunnel-flight':'Your drawing wraps around a tunnel. Travel shifts its texture through depth; the center stays empty.','space-warp':'Use sparse artwork. Whole glyphs approach or recede through depth; near glyphs cover distant ones. Objects may pop when wrapping depth.','ripple':'Waves radiate from the canvas center. Height sets displacement; Wavelength sets ring spacing. Edges can move out of view.','logo-bounce':'Leave empty space around the drawing for it to bounce. Travel sets how far it moves.','logo-stretch':'Squeeze the drawn area horizontally and vertically, using whole glyphs.','starfield':'Use a sparse drawing: each glyph becomes a star in one of three moving depth layers. Nearer stars cover farther ones.','wipe':'Reveal, hold, then hide the drawing in a repeating pattern.','kaleidoscope':'The drawing scrolls inside one segment of the canvas and the other segments show its mirror images, meeting at the center. Mirrors sets the segments. Directional glyphs such as arcs, corners and triangles are flipped to their mirrored partners; letters keep their shape. C64 programs play the same frames as the GIF.','page-flip':'Rows or columns turn over like cards in a wave, show their back face, then turn back. While a strip is edge-on it shows as a line. Back: Inverse shows reverse video (gaps become solid); Mirror shows the drawing reflected across the flip direction. Stagger spreads the wave; at 0% every strip turns together. Plays on a stock C64.','life':'The drawing erodes under Game of Life rules, then plays the same generations backwards and regrows, so the loop always ends on your drawing. Every cell with a glyph is alive; a newborn cell copies the most common glyph and ink around it. Life rule: Conway erodes, HighLife adds replicators, Maze grows corridors. Generations sets how far it runs (10% = 4, 100% = 32). C64 programs play the same frames as the GIF; full-screen pictures may need Expanded memory.','reassemble':'Every glyph leaves its place, rests apart, then flies home and settles. Scatter style: Scatter sends glyphs to random spots on the canvas, Explode throws them out past the edges, Gather pulls them into the center. Stagger sets how far apart they leave and land. Glyphs keep their inks; when two meet, the one nearer home shows. C64 programs play the same frames as the GIF; full-screen pictures may need Expanded memory.','screen-melt':'Columns slide out of the picture one after another, speeding up as they go, then fall back into place from the other edge. Drip pattern sets which columns go first; Stagger sets how far apart they start. Glyphs keep their inks. C64 programs play the same frames as the GIF.'};$('introMotionHelp').hidden=!help[effect];$('introMotionHelp').textContent=(help[effect]??'')+(DEPTH_EFFECTS.includes(effect)?depthHelp:'');$('colorWaveOptions').hidden=!['color-wave','raster-bars','plasma','plus4-wave','plus4-raster','plus4-plasma'].includes($('animationColor').value);
+ const movementNote=i18n.hasMessage('ui','movementNote.'+effect)?[ui('movementNote.'+effect),...(DEPTH_EFFECTS.includes(effect)?[ui('movementNote.depth')]:[])].join(' '):'';$('introMotionHelp').hidden=!movementNote;$('introMotionHelp').textContent=movementNote;$('colorWaveOptions').hidden=!['color-wave','raster-bars','plasma','plus4-wave','plus4-raster','plus4-plasma'].includes($('animationColor').value);
  $('fieldOptions').hidden=!backdropEffectActive();
  $('fieldWaveOptions').hidden=!backdropEffectActive();
  $('fieldLeadField').hidden=isVdcMachine(workspaceMachine);
@@ -2062,13 +2038,13 @@ $('regenerateProjectName').onclick=()=>{regenerateProjectName();setStatus('proje
 $('projectFilename').oninput=()=>{$('projectFilename').removeAttribute('aria-invalid');persistProjectStem();syncProjectIdentity();$('projectNameValue').textContent=$('projectFilename').value;autosave();if($('downloadDialog').open)updateExportFilenameNote()};
 function projectStem(){
  const name=sanitizeProjectStem($('projectFilename').value);
- if(!name){if($('downloadDialog').open)$('downloadDialog').close();commandSheet.open({form:'renameForm'});$('projectFilename').setAttribute('aria-invalid','true');$('projectFilename').focus();throw Error('Enter a project file name')}
+ if(!name){if($('downloadDialog').open)$('downloadDialog').close();commandSheet.open({form:'renameForm'});$('projectFilename').setAttribute('aria-invalid','true');$('projectFilename').focus();throw Error(ui('error.projectNameMissing'))}
  $('projectFilename').removeAttribute('aria-invalid');writeStoredProjectStem(name);return name;
 }
 function projectFilename(){return projectStem()+'.json'}
 $('newProject').onclick=()=>{
  if(animationExportTask){setStatus('newProjectBlockedByExport');return}
- if(hasWork()&&!confirm('Start a new project? This replaces the automatic draft on this device. Save an editable project first if you need a separate copy. You can Undo to recover the drawing.'))return;
+ if(hasWork()&&!confirm(ui('project.confirmNew')))return;
  remember();
  const machine=getMachine(workspaceMachine);
  applyProject({machine:workspaceMachine,palette:workspacePalette,columns:DEFAULT_COLUMNS,rows:DEFAULT_ROWS,grid:Array(DEFAULT_CELLS).fill(''),colors:{ink:machine.defaultInk,background:machine.defaultBackground}});
@@ -2086,7 +2062,7 @@ $('saveProject').onclick=()=>{try{downloadProject();setStatus('projectDownloadRe
 const IPAD_APP=BUILD_INFO.channel==='ipad';
 try{$('shareProject').hidden=!(IPAD_APP||navigator.share&&navigator.canShare?.({files:[new File(['{}'],'petscii-project.json',{type:'application/json'})]}))}catch{$('shareProject').hidden=true}
 $('saveProject').hidden=!$('shareProject').hidden;for(const id of ['saveProject','shareProject'])$(id).toggleAttribute('data-unavailable',$(id).hidden);
-$('projectSaveHint').textContent=$('shareProject').hidden?'Download an editable JSON file. Check Downloads or Files to confirm it was saved.':'Choose Save to Files in the share sheet on iPad.';
+$('projectSaveHint').textContent=$('shareProject').hidden?ui('project.saveHintDownload'):ui('project.saveHintShare');
 $('shareProject').onclick=async()=>{
  const button=$('shareProject');button.disabled=true;
  try{const file=projectFile();if(IPAD_APP){setStatus(await saveFile({name:file.name,blob:file})===SAVE_RESULT.canceled?'projectShareCanceled':'projectShared');return}await navigator.share({files:[file]});setStatus('projectShared')}catch(e){if(e.name==='AbortError')setStatus('projectShareCanceled');else setStatus('projectShareFailed',{reason:e.message})}finally{button.disabled=false}
@@ -2099,7 +2075,7 @@ async function openExample(id){
  if(exampleOpening)return;
  if(animationExportTask){setStatus('exampleBlockedByExport');return}
  const example=welcomeExamples.exampleById(id);if(!example)return;
- if(hasWork()&&!confirm('Open the '+example.title+' example? It replaces the automatic draft on this device. You can Undo to get your drawing back.'))return;
+ if(hasWork()&&!confirm(ui('welcome.confirmExample',{title:example.title})))return;
  exampleOpening=true;$('welcomeExampleStatus').textContent=welcomeExamples.WELCOME_TEXT.loading;
  try{
   const data=await welcomeExamples.fetchExample(id);
@@ -2152,10 +2128,10 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
 /* Compact workspace chrome helpers (styles live in styles/shell.css). */
 (()=>{
  for(const name of ['undo','redo'])toolIcons.makeToolKey($(name),name);
- const recovery=document.createElement('div');recovery.className='recovery-group';recovery.setAttribute('role','group');recovery.setAttribute('aria-label','Undo and redo');$('undo').before(recovery);recovery.append($('undo'),$('redo'));
+ const recovery=document.createElement('div');recovery.className='recovery-group';recovery.setAttribute('role','group');recovery.setAttribute('aria-label',ui('rail.history'));$('undo').before(recovery);recovery.append($('undo'),$('redo'));
  // Redesign phase 3: selection actions float beside the selection, so they never change the canvas size.
  const stage=document.querySelector('.stage');
- const selectionDock=document.createElement('div');selectionDock.className='selection-dock';selectionDock.setAttribute('role','group');selectionDock.setAttribute('aria-label','Selection actions');
+ const selectionDock=document.createElement('div');selectionDock.className='selection-dock';selectionDock.setAttribute('role','group');selectionDock.setAttribute('aria-label',ui('selection.actions'));
  stage.append(selectionDock);selectionDock.append(selectionBar);selectionBar.classList.add('selection-actions');
  const SELECTION_BAR_GAP=6;
  // Sit just above the selection; below it when there is no room above; inside the stage at all times.
@@ -2169,118 +2145,63 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
   selectionDock.style.left=Math.max(0,Math.min(left,stageBox.width-barW))+'px';selectionDock.style.top=y+'px';
  };
  frame.addEventListener('scroll',placeSelectionBar,{passive:true});new ResizeObserver(placeSelectionBar).observe(canvas);
- const cancel=document.createElement('button');cancel.id='cancelTool';cancel.textContent='Cancel';cancel.onclick=()=>{cancelToolDrag();if(['move','duplicate'].includes(drawingTool))drawingTool='select';refresh();redraw();canvas.focus()};selectionBar.append(cancel);
+ const cancel=document.createElement('button');cancel.id='cancelTool';cancel.textContent=i18n.t('page','cancelResize');cancel.onclick=()=>{cancelToolDrag();if(['move','duplicate'].includes(drawingTool))drawingTool='select';refresh();redraw();canvas.focus()};selectionBar.append(cancel);
  $('tapPoints').checked=tapEndpointsPref;
  $('tapPoints').onchange=()=>{tapEndpointsPref=$('tapPoints').checked;tapPoints=stageHint.effectiveTapPoints(drawingTool,tapEndpointsPref,false);writeWorkspacePrefs(prefsPayload());cancelToolDrag();redraw()};
  const originalPalette=updateToolPalette;updateToolPalette=function(){originalPalette();selectionBar.hidden=animationPreview||(!selection&&!toolDrag);for(const id of ['moveSelection','duplicateSelection','deleteSelection','deselect'])$(id).hidden=!selection;cancel.hidden=!toolDrag;placeSelectionBar();tapPoints=stageHint.effectiveTapPoints(drawingTool,tapEndpointsPref,tapPoints)};
  const originalPreview=toolPreview;toolPreview=function(p){originalPreview(p);updateToolPalette()};
  const helpPopovers=initHelpPopovers({$,frame}),{helpFor,closeHelp,help}=helpPopovers;
+ // Help copy is in i18n/<language>/ui.js. {glyphs}, {draw} and the like are filled with the controls' own names.
  const control=(label)=>'<span class="help-control">'+label+'</span>';
  const key=(label)=>'<kbd class="help-key">'+label+'</kbd>';
+ const KEYS={ctrl:key(uiHtml('key.ctrl')),cmd:key('⌘'),shift:key(uiHtml('key.shift'))};
+ const HELP_VALUES={...KEYS,glyphs:control(i18n.t('page','glyphToggle.allGlyphs')),grid:control(i18n.t('page','stageCanvasView.grid')),commands:control(i18n.t('page','commandsButton.commands')),tapEndpoints:control(i18n.t('page','commandSheet.tapEndpoints')),draw:control(ui('tool.paint')),erase:control(ui('tool.erase')),rect:control(ui('tool.rectangle')),move:control(ui('tool.move')),duplicate:control(ui('tool.duplicate')),outline:control(ui('hint.outline')),filled:control(ui('hint.filled')),applyText:control(ui('text.apply'))};
  const bullet=(label,description)=>'<li><strong>'+label+':</strong> '+description+'</li>';
  const helpList=(intro,items,extra='')=>'<p class="help-intro">'+intro+'</p><ul class="help-points">'+items.join('')+'</ul>'+extra;
- const drawingHelp=helpList('Choose a character from the recent glyphs in the dock or with '+control('All glyphs')+', tap an ink color, and draw directly on the canvas.',[
- bullet('Brush keys','The Glyph key and the Ink key in the dock say what the brush changes, for Draw, Fill, Pick, Line and Rect. Tap a key to turn it On or Off. Both on: glyph and ink. Glyph off: cells keep their glyph and only change color. Ink off: cells keep their color and only change glyph. Paint, Fill and Pick all follow the keys.'),
- bullet('Pick','Tap a cell to copy its glyph, its ink, or both into the brush, following the brush keys. With '+control('Draw')+' or '+control('Erase')+', hold one finger still on a cell to pick without changing tool.'),
- bullet('Fill','Tap a connected region to fill it with the brush, following the brush keys.'),
- bullet('Line &amp; Rect','Drag from end to end for a line, or corner to corner for a rectangle. With '+control('Rect')+' selected, '+control('Outline')+' / '+control('Filled')+' in the dock chooses the rectangle style. Enable '+control('Tap endpoints')+' to mark two corners without dragging.'),
- bullet('Select','Drag a rectangle, or use '+control('Tap endpoints')+' for two corners.'),
- bullet('Move &amp; Duplicate','Drag an existing selection, or choose '+control('Move')+' or '+control('Duplicate')+' and tap its destination.'),
- bullet('Text','Tap a starting cell, enter your text, then press '+control('Apply text')+'.'),
- bullet('Symmetry','In the top strip (with zoom and Grid). Available with '+control('Draw')+' and '+control('Erase')+'. Mirrors freehand strokes across the canvas.'),
- bullet('Grid','Toggle '+control('Grid')+' in the top strip for dashed center lines when aligning symmetry. Editor only; exports stay clean.'),
- bullet('Picture commands','Whole-grid commands live under '+control('Commands')+' → Picture: recolor with brush ink, replace ink or glyph, border, checkerboard, and clear. One undo per action.'),
- bullet('Zoom','Pinch with two fingers, choose zoom in the top strip, or use '+key('Ctrl')+' / '+key('⌘')+' + scroll on the canvas. When zoomed in, two-finger drag on the canvas pans; one finger still draws.')
- ],'<h4>Touch and keyboard shortcuts</h4><ul class="help-points">'+[
- bullet('Two-finger tap','Undo the last edit.'),
- bullet('Three-finger tap','Redo.'),
- bullet(key('← ↑ ↓ →'),'Move the cursor.'),
- bullet(key('Enter ↵'),'Mark an endpoint or focus text entry.'),
- bullet(key('Esc')+' / '+control('Cancel'),'Abandon a pending operation.'),
- bullet(key('Ctrl')+' / '+key('⌘')+' '+key('Z'),'Undo the last edit.'),
- bullet(key('Ctrl')+' / '+key('⌘')+' '+key('Shift')+' '+key('Z'),'Redo.')
- ].join('')+'</ul>');
- helpFor(document.querySelector('.strip-view'),'Drawing tools',drawingHelp);
- const canvasHelp=helpList('Commands → Picture. These act on the whole picture, or on the selection when there is one. Each is one undo step.',[
- bullet('Recolor picture with brush ink','Sets every painted cell to the brush ink color, or only the selection when there is one. Empty cells stay empty.'),
- bullet('Replace ink','Changes one ink to another on painted cells. Glyph shapes stay the same.'),
- bullet('Replace glyph','Swaps one glyph for another wherever it appears. Cell inks stay the same.'),
- bullet('Border','Fills the outer edge with the current brush glyph and ink.'),
- bullet('Checkerboard','Fills alternating cells with the current brush glyph and ink.'),
- bullet('Clear picture','Removes all glyphs. Painted cells reset to brush ink.'),
- bullet('Swap ink and background','Exchanges the brush ink and the background color.'),
- bullet('Screen look','Adds scanlines and phosphor to the canvas and raster downloads. SVG and native programs stay clean.')
- ]);
- helpFor($('commandHeadingPicture'),'Picture commands',canvasHelp);
- const helpSections=[
- ['commandHeadingProject','Projects',helpList('Keep editable artwork and animation settings together.',[
- bullet('Project files','Preserve editable artwork and replay.'),
- bullet('Project name','Saved inside editable JSON project files and in this browser’s autosave draft. Exports use the current name in the field.'),
- bullet('Device autosave','Drawing changes autosave in this browser only. Download a project file before switching devices or clearing site data.'),
- bullet('Text grids & reference','Open text grid replaces the drawing (undoable). Trace a reference image adds a temporary import overlay, not a saved layer. Paste grids under Download artwork → Raw bytes &amp; text.'),
- bullet('Moving devices','Download your project file before switching devices.')
- ])],
- ['animationDetails','Animation timing',helpList('Control how your animation moves, changes color, and repeats.',[
- bullet('Timeline','Sets the total duration of one animation loop.'),
- bullet('Movement','Choose an effect, direction, waveform, height, and number of cycles.'),
- bullet('Color','Configure color effects independently of movement.'),
- bullet('Whole picture / Part of it','Choose where Movement or Color plays. Each has its own area.'),
- bullet('Marking an area','Tap Part of it, drag over the cells, then tap Done. Use Brush to paint cells and Remove to take them away.'),
- bullet('Edges','Movement wraps inside its area. Marked places that do not touch move separately. Backdrop always covers the whole screen.'),
- bullet('Wave height','Controls movement distance. At 100%, the range is twice the earlier implementation.'),
- bullet('Color wave height','Limits how much of the color sequence is used.'),
- bullet('Cycles','Determines how often each effect repeats within the loop.'),
- bullet('Low heights','May produce no visible change because of rounding.'),
- bullet('Preview','Never changes your original artwork.')
- ],'<div class="help-example"><strong>Example: An 8-second animation</strong><p>Loop duration: <strong>8 seconds</strong></p><p>Movement cycles: <strong>4</strong></p><p>Movement repeats every <strong>2 seconds</strong>.</p></div>')],
- ['helpTopicList','Colors',helpList('Choose colors for new strokes in the dock. Whole-picture recolor and replace live under '+control('Commands')+' → Picture.',[
- bullet('Ink','Changes the color of future strokes without recoloring existing artwork.'),
- bullet('Background','Sets the shared canvas background.'),
- bullet('Swap ink and background','Exchanges brush ink and background; existing cell inks stay put.')
- ])],
- ['export-data','C64 exports',helpList('Check whether your artwork fits the Commodore 64 player limits.',[
- bullet('Readiness checks','Evaluate geometry, distinct character patterns, memory usage, and estimated update time.'),
- bullet('PRG &amp; D64','Both formats share the same player limitations.'),
- bullet('Ready status','Means export checks passed. It does not guarantee smooth playback on physical Commodore 64 hardware.')
- ])]
- ];
- for(const [id,title,body] of helpSections)if(id==='helpTopicList')helpPopovers.addTopic(title,body);else if(id==='commandHeadingProject')helpFor($(id),title,body);else if(id==='animationDetails')helpFor($('animationHelpAnchor'),title,body);else helpPopovers.attachSection($(id),title,body);
+ const helpTitle=topic=>ui('help.'+topic+'.title');
+ const helpText=key=>ui('help.'+key,HELP_VALUES);
+ const helpBody=(topic,items,extra)=>helpList(helpText(topic+'.intro'),items.map(item=>bullet(helpText(topic+'.'+item+'.label'),helpText(topic+'.'+item+'.text'))),extra);
+ const undoKeys=KEYS.ctrl+' / '+KEYS.cmd;
+ const shortcuts='<h4>'+helpTitle('shortcuts')+'</h4><ul class="help-points">'+[
+  bullet(helpText('shortcuts.twoFinger'),helpText('shortcuts.undo')),
+  bullet(helpText('shortcuts.threeFinger'),helpText('shortcuts.redo')),
+  bullet(key('← ↑ ↓ →'),helpText('shortcuts.cursor')),
+  bullet(key(ui('key.enter')),helpText('shortcuts.endpoint')),
+  bullet(key('Esc')+' / '+control(i18n.t('page','cancelResize')),helpText('shortcuts.abandon')),
+  bullet(undoKeys+' '+key('Z'),helpText('shortcuts.undo')),
+  bullet(undoKeys+' '+KEYS.shift+' '+key('Z'),helpText('shortcuts.redo'))
+ ].join('')+'</ul>';
+ helpFor(document.querySelector('.strip-view'),helpTitle('drawing'),helpBody('drawing',['brushKeys','pick','fill','lineRect','select','move','text','symmetry','grid','pictureCommands','zoom'],shortcuts));
+ helpFor($('commandHeadingPicture'),helpTitle('picture'),helpBody('picture',['recolor','replaceInk','replaceGlyph','border','checkerboard','clear','swap','screenLook']));
+ helpFor($('commandHeadingProject'),helpTitle('projects'),helpBody('projects',['files','name','autosave','textGrids','moving']));
+ const strong=text=>'<strong>'+text+'</strong>',exampleSeconds=seconds=>strong(ui('help.example.seconds',{seconds}));
+ const timingExample='<div class="help-example">'+strong(helpText('example.title'))+'<p>'+ui('help.example.loop',{duration:exampleSeconds(8)})+'</p><p>'+ui('help.example.cycles',{cycles:strong(4)})+'</p><p>'+ui('help.example.result',{interval:exampleSeconds(2)})+'</p></div>';
+ helpFor($('animationHelpAnchor'),helpTitle('animation'),helpBody('animation',['timeline','movement','color','where','marking','edges','waveHeight','colorHeight','cycles','lowHeights','preview'],timingExample));
+ helpPopovers.addTopic(helpTitle('colors'),helpBody('colors',['ink','background','swap']));
+ helpPopovers.attachSection($('export-data'),helpTitle('exports'),helpBody('exports',['checks','formats','ready']));
  $('animationInfo').parentElement.hidden=true;
- helpFor($('machineHelpAnchor'),'Machine and display',helpList('Host computer, editor chrome, and color index spaces.',[
-  bullet('Machine','C64 and C128 (40-col) share VIC color indices and the C64 glyph sheet. Plus/4 uses TED colors and glyphs. C128 80-col adds VDC RGBI drawing colors and a wider canvas.'),
-  bullet('Display palette','Changes VIC RGB look only (Pepto, Colodore, VICE, RGB, or Black and white for a black-and-white monitor). Hidden on Plus/4 and 80-col.'),
-  bullet('Cell shape','Square or CRT proportion for the editor and raster exports. Native programs stay hardware-true.')
- ]));
- helpPopovers.onShow('Machine and display',()=>{const copy=$('machineHelp').cloneNode(true);copy.hidden=false;copy.removeAttribute('id');$('contextHelpBody').append(copy)});
+ helpFor($('machineHelpAnchor'),helpTitle('machine'),helpBody('machine',['machine','palette','cellShape']));
+ helpPopovers.onShow(helpTitle('machine'),()=>{const copy=$('machineHelp').cloneNode(true);copy.hidden=false;copy.removeAttribute('id');$('contextHelpBody').append(copy)});
  // The help button sits beside the Screen look heading, outside it, so the group keeps its plain name.
- const screenNote=$('screenLookNote'),screenHeading=document.createElement('div');screenHeading.className='command-group-heading';$('screenLookHeading').before(screenHeading);screenHeading.append($('screenLookHeading'));helpFor(screenHeading,'Screen look',helpList(screenNote.textContent,[]));
- const glyphOpts=$('glyphOptions'),glyphAtlasNote=glyphOpts.querySelector('p.note:not(#romInfo)'),glyphHelpAnchor=document.createElement('div');glyphHelpAnchor.className='field-help-anchor';glyphOpts.insertBefore(glyphHelpAnchor,glyphAtlasNote);helpFor(glyphHelpAnchor,'Glyph artwork',helpList(glyphAtlasNote.innerHTML,[]));
+ const screenNote=$('screenLookNote'),screenHeading=document.createElement('div');screenHeading.className='command-group-heading';$('screenLookHeading').before(screenHeading);screenHeading.append($('screenLookHeading'));helpFor(screenHeading,helpTitle('screenLook'),helpList(screenNote.textContent,[]));
+ const glyphOpts=$('glyphOptions'),glyphAtlasNote=glyphOpts.querySelector('p.note:not(#romInfo)'),glyphHelpAnchor=document.createElement('div');glyphHelpAnchor.className='field-help-anchor';glyphOpts.insertBefore(glyphHelpAnchor,glyphAtlasNote);helpFor(glyphHelpAnchor,helpTitle('glyphArtwork'),helpList(glyphAtlasNote.innerHTML,[]));
  const downloadHeading=$('downloadTitle'),downloadHeadingWrap=document.createElement('div');downloadHeadingWrap.className='dialog-heading-lead';downloadHeading.parentElement.insertBefore(downloadHeadingWrap,downloadHeading);downloadHeadingWrap.append(downloadHeading);
- helpFor(downloadHeading.parentElement,'Download artwork',helpList('Preview on the right matches still and animation exports.',[
-  bullet('PNG / SVG','Grid-free artwork with each cell’s ink color. Background applies to PNG and SVG.'),
-  bullet('GIF','Loops automatically. Supports transparency.'),
-  bullet('Video','Silent video with the chosen loop count. MP4 where supported; WebM otherwise.'),
-  bullet('Frame ZIP','Numbered PNGs, frame timings, and an editable project.')
- ]));
+ helpFor(downloadHeading.parentElement,helpTitle('download'),helpBody('download',['png','gif','video','frames']));
  const c64Explanation=document.querySelector('#exportC64 + p.note');c64Explanation.hidden=true;
- helpPopovers.onShow('C64 exports',()=>{const appendNote=n=>{const copy=n.cloneNode(true);copy.hidden=false;copy.removeAttribute('id');$('contextHelpBody').append(copy)};appendNote(c64Explanation);appendNote($('c64DiskHelp'));appendNote($('c64TimingOverrideHelp'))});
- helpPopovers.onShow('Colors',()=>{const colors=$('colorsHelp').cloneNode(true);colors.hidden=false;$('contextHelpBody').append(colors);const vic=$('vicRegistersNote').cloneNode(true);vic.hidden=false;$('contextHelpBody').append(vic);const screen=screenNote.cloneNode(true);screen.hidden=false;$('contextHelpBody').append(screen)});
- helpPopovers.onShow('Animation timing',()=>{const append=n=>{const copy=n.cloneNode(true);copy.hidden=false;copy.removeAttribute?.('id');$('contextHelpBody').append(copy)};append($('vdcBackdropNote'));const glossary=$('animationGlossary');if(glossary){const block=document.createElement('div');block.className='help-glossary';block.innerHTML=glossary.innerHTML;$('contextHelpBody').append(block)}const replay=$('animationInfo');if(replay){append(replay)}});
- helpFor($('saveStatusWrap'),'Device save',helpList('Editable drafts stay on this device between visits.',[
-  bullet('Autosave','Updates after each edit in this browser’s storage.'),
-  bullet('Backup','Use Commands → Save a copy before switching devices or clearing site data.'),
-  bullet('Failure','When autosave fails, download a project file; your current canvas is still in memory.')
- ]));
+ helpPopovers.onShow(helpTitle('exports'),()=>{const appendNote=n=>{const copy=n.cloneNode(true);copy.hidden=false;copy.removeAttribute('id');$('contextHelpBody').append(copy)};appendNote(c64Explanation);appendNote($('c64DiskHelp'));appendNote($('c64TimingOverrideHelp'))});
+ helpPopovers.onShow(helpTitle('colors'),()=>{const colors=$('colorsHelp').cloneNode(true);colors.hidden=false;$('contextHelpBody').append(colors);const vic=$('vicRegistersNote').cloneNode(true);vic.hidden=false;$('contextHelpBody').append(vic);const screen=screenNote.cloneNode(true);screen.hidden=false;$('contextHelpBody').append(screen)});
+ helpPopovers.onShow(helpTitle('animation'),()=>{const append=n=>{const copy=n.cloneNode(true);copy.hidden=false;copy.removeAttribute?.('id');$('contextHelpBody').append(copy)};append($('vdcBackdropNote'));const glossary=$('animationGlossary');if(glossary){const block=document.createElement('div');block.className='help-glossary';block.innerHTML=glossary.innerHTML;$('contextHelpBody').append(block)}const replay=$('animationInfo');if(replay){append(replay)}});
+ helpFor($('saveStatusWrap'),helpTitle('save'),helpBody('save',['autosave','backup','failure']));
  for(const selector of ['#projectOpenNote','#animationInfo','#downloadDescription','#machineHelp','#export-still > .note','[data-motion-format="gif"] > .note','[data-motion-format="video"] > .note:not(#videoDuration)','[data-motion-format="frames"] > .note','#glyphOptions > .note:not(#romInfo)','#c64DiskHelp','#c64TimingOverrideHelp','#vdcBackdropNote','#vicRegistersNote','#rawDataDetails > .note','#animationGlossary','#export-data details.help-disclosure:not(#rawDataDetails)'])document.querySelectorAll(selector).forEach(e=>e.hidden=true);
- helpPopovers.onShow('Download artwork',()=>{const formats=document.querySelector('#export-data details.help-disclosure:not(#rawDataDetails) p.note');if(formats){const copy=formats.cloneNode(true);copy.hidden=false;copy.removeAttribute('id');$('contextHelpBody').append(copy)}const importNote=document.querySelector('#rawDataDetails > .note');if(importNote){const copy=importNote.cloneNode(true);copy.hidden=false;copy.removeAttribute('id');$('contextHelpBody').append(copy)}});
+ helpPopovers.onShow(helpTitle('download'),()=>{const formats=document.querySelector('#export-data details.help-disclosure:not(#rawDataDetails) p.note');if(formats){const copy=formats.cloneNode(true);copy.hidden=false;copy.removeAttribute('id');$('contextHelpBody').append(copy)}const importNote=document.querySelector('#rawDataDetails > .note');if(importNote){const copy=importNote.cloneNode(true);copy.hidden=false;copy.removeAttribute('id');$('contextHelpBody').append(copy)}});
  // Commands → Help topics lists every topic in words.
- helpPopovers.topicButtons($('helpTopicList'),['Drawing tools','Picture commands','Colors','Projects','Machine and display','Animation timing','Device save','Download artwork']);
+ helpPopovers.topicButtons($('helpTopicList'),['drawing','picture','colors','projects','machine','animation','save','download'].map(helpTitle));
  canvas.addEventListener('pointerdown',e=>{if(help.matches(':popover-open')){e.stopImmediatePropagation();e.preventDefault();closeHelp()}},true);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&help.matches(':popover-open')){e.stopImmediatePropagation();closeHelp()}},true);
- canvas.tabIndex=0;let cursor=[0,0];canvas.setAttribute('aria-label','Drawing canvas. Arrow keys move; Enter draws, marks endpoints or opens text entry; Escape cancels.');
- canvas.addEventListener('keydown',e=>{if(animationPreview)return;if(drawingTool==='text'&&textOrigin)cursor=textOrigin.slice();const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};if(dirs[e.key]){e.preventDefault();cursor=[Math.max(0,Math.min(W-1,cursor[0]+dirs[e.key][0])),Math.max(0,Math.min(H-1,cursor[1]+dirs[e.key][1]))];if(drawingTool==='text'){textOrigin=cursor.slice();updateTextUI()}redraw();toolOutline({x:cursor[0],y:cursor[1],w:1,h:1});canvas.setAttribute('aria-description','Column '+(cursor[0]+1)+', row '+(cursor[1]+1));return}if(drawingTool==='text'){if(e.key==='Enter'){e.preventDefault();textOrigin??=[Math.min(W-1,cursor[0]),Math.min(H-1,cursor[1])];updateTextUI();redraw();$('typedText').focus({preventScroll:true})}return}if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();const r=canvas.getBoundingClientRect(),options={pointerId:1,pointerType:'pen',isPrimary:true,bubbles:true,cancelable:true,clientX:r.left+(cursor[0]+.5)*r.width/W,clientY:r.top+(cursor[1]+.5)*r.height/H};tapPoints=true;canvas.dispatchEvent(new PointerEvent('pointerdown',options));canvas.dispatchEvent(new PointerEvent('pointerup',options))});
+ canvas.tabIndex=0;let cursor=[0,0];canvas.setAttribute('aria-label',ui('canvas.keyboardLabel'));
+ canvas.addEventListener('keydown',e=>{if(animationPreview)return;if(drawingTool==='text'&&textOrigin)cursor=textOrigin.slice();const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};if(dirs[e.key]){e.preventDefault();cursor=[Math.max(0,Math.min(W-1,cursor[0]+dirs[e.key][0])),Math.max(0,Math.min(H-1,cursor[1]+dirs[e.key][1]))];if(drawingTool==='text'){textOrigin=cursor.slice();updateTextUI()}redraw();toolOutline({x:cursor[0],y:cursor[1],w:1,h:1});canvas.setAttribute('aria-description',ui('area.cell',{column:cursor[0]+1,row:cursor[1]+1}));return}if(drawingTool==='text'){if(e.key==='Enter'){e.preventDefault();textOrigin??=[Math.min(W-1,cursor[0]),Math.min(H-1,cursor[1])];updateTextUI();redraw();$('typedText').focus({preventScroll:true})}return}if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();const r=canvas.getBoundingClientRect(),options={pointerId:1,pointerType:'pen',isPrimary:true,bubbles:true,cancelable:true,clientX:r.left+(cursor[0]+.5)*r.width/W,clientY:r.top+(cursor[1]+.5)*r.height/H};tapPoints=true;canvas.dispatchEvent(new PointerEvent('pointerdown',options));canvas.dispatchEvent(new PointerEvent('pointerup',options))});
  for(const name of ['move','duplicate'])$(name+'Selection').onclick=()=>{drawingTool=name;tapPoints=true;toolDrag={kind:name,data:selectionData(),offset:[0,0],start:[selection.x,selection.y],id:1,anchor:true};updateToolPalette();setStatus('tapDestination',{action:name})};
- const panel=document.createElement('section');panel.id='c64Readiness';panel.setAttribute('aria-label','C64 export readiness');$('c64Side').append(panel);let revision=0,timer;
+ const panel=document.createElement('section');panel.id='c64Readiness';panel.setAttribute('aria-label',ui('readiness.region'));$('c64Side').append(panel);let revision=0,timer;
  function argsFor(s,frames){
   const mixed=frames.some(f=>f.cells.some(g=>g>255));
   const motionSource=mixed?null:motionSourceForExport(s);
@@ -2300,9 +2221,9 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
   if(workspaceMachine===MACHINE.C128_80){const {createC128VdcAdaptiveProgram}=await import('./c128-vdc-export.js');return createC128VdcAdaptiveProgram(args)}
   const {createC64AdaptiveProgram}=await import('./c64-export.js');return createC64AdaptiveProgram(args);
  }
- async function check(){if(!$('downloadDialog').open||$('export-data').hidden)return;const mine=++revision;const override=$('c64TimingOverride'),overrideWrap=$('c64TimingOverrideWrap');if(c64TimingConsentKey!==c64TimingKey()){override.checked=false;c64TimingConsentKey=null}panel.textContent='Checking…';try{if(!rom)throw Error('Reload glyphs to check character patterns and export.');const host=nativeHostLabel(),maxCols=maxColumnsForMachine(workspaceMachine),s={...animationSource(),c64Repetitions:$('c64Mode').value==='animation'?Number($('c64Repeats').value):1},moving=$('c64Mode').value==='animation',warning=moving&&animationPlan(s).warning;if(warning){overrideWrap.hidden=true;panel.textContent='Needs adjustment: '+warning;return}if(expandedMemoryTarget()==='plus4-hannes'){const mod=await import('./plus4-extra-export.js');const analyze=source=>{let d=null,issue='';try{const program=mod.createPlus4ExtraProgram(plus4ExtraInput(s,buildNativeExportFrames(source,moving),s.c64Repetitions));d=program.diagnostics;issue=program.problem||''}catch(e){issue=e.message}return {ok:!issue,d,issue}};const {d,issue,framesPerSecond}=moving?firstFrameRateThatFits(s,analyze):{...analyze(s),framesPerSecond:null};if(mine!==revision)return;overrideWrap.hidden=true;override.checked=false;c64TimingConsentKey=null;const model=d?plus4ExtraModel(d):{facts:[],limits:[]};renderReadiness(panel,{status:issue?'blocked':'ready',heading:issue?'Needs adjustment':'Ready — Plus/4 expansion exporter checks passed',facts:[{label:'Machine',value:host+' + 256 KB expansion'},{label:'Canvas',value:s.W+' × '+s.H+' cells'},...model.facts],player:model.player,limits:model.limits,notices:framesPerSecond?[lowerFrameRateText(framesPerSecond,'plus4-hannes')]:[],issues:issue?[issue]:[]});return}if(expandedMemoryTarget()!=='none'){const memory=expandedMemoryTarget(),reu=memory==='reu',mod=await import('./c64-reu-export.js');const analyze=source=>{const frames=buildNativeExportFrames(source,moving);let d=null,issue='',warning='';try{d=(reu?mod.createC64ReuProgram:workspaceMachine===MACHINE.C128_80?mod.createC128VdcExtraProgram:mod.createC128Bank1Program)({columns:s.W,rows:s.H,background:s.colors.background,ink:s.colors.ink,frames,repetitions:s.c64Repetitions,analyze:true}).diagnostics;if(!reu&&d.problem)issue=d.problem;else if(!reu&&d.bank1Bytes>d.bank1Limit)issue='Pictures need '+d.bank1Bytes.toLocaleString()+' bytes; C128 extra RAM holds '+d.bank1Limit.toLocaleString()+' ('+d.maxPictures+' different '+s.W+' × '+s.H+' pictures). Use a shorter loop or a smaller canvas.';else if(!reu&&d.programEnd>0x4000)issue='Too many frames for the extra RAM player tables. Use a shorter loop.';else if(d.diskBlocks>d.diskLimit)issue='Frames need '+d.diskBlocks+' disk blocks; one D64 holds '+d.diskLimit+'. Use a shorter loop or a smaller canvas.';if(!reu&&d.copyTooSlow)warning=(d.renderer==='c128-bank1-layouts'?'Drawing the slowest frame':'Copying one picture')+' takes about '+d.copyMs+' ms; shorter frames play late. A longer loop or a smaller canvas keeps editor timing.'}catch(e){issue=e.message}return {ok:!issue,d,issue,warning}};const {d,issue,warning,framesPerSecond}=moving?firstFrameRateThatFits(s,analyze):{...analyze(s),framesPerSecond:null};if(mine!==revision)return;overrideWrap.hidden=true;override.checked=false;c64TimingConsentKey=null;const model=!d?{facts:[],limits:[]}:reu?reuModel(d):c128Model(d,workspaceMachine===MACHINE.C128_80);renderReadiness(panel,{status:issue?'blocked':warning?'warning':'ready',heading:issue?'Needs adjustment':reu?'Ready — REU exporter checks passed':'Ready — C128 extra RAM exporter checks passed',facts:[{label:'Machine',value:host+(reu?' + REU':' extra RAM')},{label:'Canvas',value:s.W+' × '+s.H+' cells'},...model.facts],player:model.player,limits:model.limits,notices:[...(framesPerSecond?[lowerFrameRateText(framesPerSecond,memory)]:[]),...(warning?[warning]:[])],issues:issue?[issue]:[]});return}const analyzeStandard=async source=>{const frames=buildNativeExportFrames(source,moving),patterns=new Set(['0,0,0,0,0,0,0,0']);for(const f of frames)for(const g of f.cells)if(g!==''&&rom)patterns.add(rom.subarray(g*8,g*8+8).join(','));const issues=[];if(source.W>maxCols||source.H>25)issues.push('Canvas must fit within '+maxCols+' × 25 cells. Resize with crop preview.');const mixed=frames.some(f=>f.cells.some(g=>g>255));if(mixed&&patterns.size>256)issues.push('Use fewer different glyph patterns: '+patterns.size+' required, 256 available including blank.');let result;if(!issues.length){result=await analyzeExport(argsFor(source,frames));const d=result.diagnostics;if(d.programBytes>d.memoryLimit)issues.push('Program memory exceeded. Reduce canvas size or simplify the movement/color effects; slowing alone may not help.');if(d.worstUpdateRatio>1)issues.push('Updates exceed the estimated playback budget. Increase loop duration or reduce the animated area.')}return {ok:!issues.length,issues,result,patterns,mixed,frames}};
+ async function check(){if(!$('downloadDialog').open||$('export-data').hidden)return;const mine=++revision;const override=$('c64TimingOverride'),overrideWrap=$('c64TimingOverrideWrap');if(c64TimingConsentKey!==c64TimingKey()){override.checked=false;c64TimingConsentKey=null}panel.textContent=ui('readiness.checking');try{if(!rom)throw Error(ui('readiness.reloadGlyphs'));const host=nativeHostLabel(),maxCols=maxColumnsForMachine(workspaceMachine),s={...animationSource(),c64Repetitions:$('c64Mode').value==='animation'?Number($('c64Repeats').value):1},moving=$('c64Mode').value==='animation',warning=moving&&animationPlan(s).warning;if(warning){overrideWrap.hidden=true;panel.textContent=ui('readiness.needsReason',{reason:warning});return}if(expandedMemoryTarget()==='plus4-hannes'){const mod=await import('./plus4-extra-export.js');const analyze=source=>{let d=null,issue='';try{const program=mod.createPlus4ExtraProgram(plus4ExtraInput(s,buildNativeExportFrames(source,moving),s.c64Repetitions));d=program.diagnostics;issue=program.problem||''}catch(e){issue=e.message}return {ok:!issue,d,issue}};const {d,issue,framesPerSecond}=moving?firstFrameRateThatFits(s,analyze):{...analyze(s),framesPerSecond:null};if(mine!==revision)return;overrideWrap.hidden=true;override.checked=false;c64TimingConsentKey=null;const model=d?plus4ExtraModel(d):{facts:[],limits:[]};renderReadiness(panel,{status:issue?'blocked':'ready',heading:issue?ui('readiness.needs'):ui('readiness.ready',{memory:'plus4-hannes'}),facts:[...machineFacts(host,s,'plus4-hannes'),...model.facts],player:model.player,limits:model.limits,notices:framesPerSecond?[lowerFrameRateText(framesPerSecond,'plus4-hannes')]:[],issues:issue?[issue]:[]});return}if(expandedMemoryTarget()!=='none'){const memory=expandedMemoryTarget(),reu=memory==='reu',mod=await import('./c64-reu-export.js');const analyze=source=>{const frames=buildNativeExportFrames(source,moving);let d=null,issue='',warning='';try{d=(reu?mod.createC64ReuProgram:workspaceMachine===MACHINE.C128_80?mod.createC128VdcExtraProgram:mod.createC128Bank1Program)({columns:s.W,rows:s.H,background:s.colors.background,ink:s.colors.ink,frames,repetitions:s.c64Repetitions,analyze:true}).diagnostics;if(!reu&&d.problem)issue=d.problem;else if(!reu&&d.bank1Bytes>d.bank1Limit)issue=ui('issue.extraRam',{bytes:d.bank1Bytes,limit:d.bank1Limit,pictures:d.maxPictures,columns:s.W,rows:s.H});else if(!reu&&d.programEnd>0x4000)issue=ui('issue.extraTables');else if(d.diskBlocks>d.diskLimit)issue=ui('issue.disk',{blocks:d.diskBlocks,limit:d.diskLimit});if(!reu&&d.copyTooSlow)warning=ui('issue.copyTooSlow',{stored:d.renderer==='c128-bank1-layouts'?'layouts':'pictures',ms:d.copyMs})}catch(e){issue=e.message}return {ok:!issue,d,issue,warning}};const {d,issue,warning,framesPerSecond}=moving?firstFrameRateThatFits(s,analyze):{...analyze(s),framesPerSecond:null};if(mine!==revision)return;overrideWrap.hidden=true;override.checked=false;c64TimingConsentKey=null;const model=!d?{facts:[],limits:[]}:reu?reuModel(d):c128Model(d,workspaceMachine===MACHINE.C128_80);renderReadiness(panel,{status:issue?'blocked':warning?'warning':'ready',heading:issue?ui('readiness.needs'):ui('readiness.ready',{memory}),facts:[...machineFacts(host,s,memory),...model.facts],player:model.player,limits:model.limits,notices:[...(framesPerSecond?[lowerFrameRateText(framesPerSecond,memory)]:[]),...(warning?[warning]:[])],issues:issue?[issue]:[]});return}const analyzeStandard=async source=>{const frames=buildNativeExportFrames(source,moving),patterns=new Set(['0,0,0,0,0,0,0,0']);for(const f of frames)for(const g of f.cells)if(g!==''&&rom)patterns.add(rom.subarray(g*8,g*8+8).join(','));const issues=[];if(source.W>maxCols||source.H>25)issues.push(ui('issue.canvasSize',{columns:maxCols}));const mixed=frames.some(f=>f.cells.some(g=>g>255));if(mixed&&patterns.size>256)issues.push(ui('issue.patterns',{count:patterns.size}));let result;if(!issues.length){result=await analyzeExport(argsFor(source,frames));const d=result.diagnostics;if(d.programBytes>d.memoryLimit)issues.push(ui('issue.programMemory'));if(d.worstUpdateRatio>1)issues.push(ui('issue.updates'))}return {ok:!issues.length,issues,result,patterns,mixed,frames}};
 // Full frame rate first; 30 then 20 frames a second only if the animation cannot play otherwise. (The rule is synchronous; the analysis is not, so try each rate in turn here.)
-let standard=await analyzeStandard(s),standardRate=null;if(moving&&!standard.ok){let count=animationPlan(s).count;for(const rate of NATIVE_FRAME_RATES.slice(1)){const candidate={...s,minFrameMs:rate.minFrameMs},plan=animationPlan(candidate);if(plan.warning||plan.count>=count)continue;count=plan.count;const lower=await analyzeStandard(candidate);if(lower.ok){standard=lower;standardRate=rate.framesPerSecond;break}}}const {issues,result,patterns,mixed}=standard;if(mine!==revision)return;const canOverride=result&&result.diagnostics.worstUpdateRatio>1&&result.diagnostics.programBytes<=result.diagnostics.memoryLimit;overrideWrap.hidden=!canOverride;if(!canOverride){override.checked=false;c64TimingConsentKey=null}const d=result?.diagnostics,allowed=canOverride&&override.checked;renderReadiness(panel,{status:issues.length?(allowed?'warning':'blocked'):'ready',heading:issues.length?(allowed?'Timing warning — download allowed':'Needs adjustment'):'Ready — exporter checks passed',facts:[{label:'Machine',value:host},{label:'Canvas',value:s.W+' × '+s.H+' cells'},{label:'Glyph patterns',value:patterns.size+(mixed?' of 256, including blank':' (ROM-backed)'),...(mixed?{meter:{value:patterns.size,max:256,text:patterns.size+' of 256'}}:{})},...(d?[meterFact('Program memory',d.programBytes,d.memoryLimit,'bytes'),timeShareFact('Worst update',d.worstUpdateRatio)]:[])],player:STANDARD_NAMED_PLAYERS[d?.renderer]??null,limits:d?['Update time is an estimate that includes the loop transition. It was checked in the VICE emulator, not on physical hardware.']:[],notices:standardRate?[lowerFrameRateText(standardRate,'standard')]:[],issues});if(result&&(result.diagnostics.worstUpdateRatio>1||standardRate)){for(const seconds of [1,2,4,8,12].filter(v=>v>s.seconds)){const next={...s,seconds},ff=buildNativeExportFrames(next,true);try{await tryExport(argsFor(next,ff));const b=document.createElement('button');b.textContent='Apply tested '+seconds+'-second loop';b.onclick=()=>{remember();$('animationSeconds').value=String(seconds);updateAnimationOptions();redraw();schedule()};panel.append(b);break}catch{}}}}catch(e){if(mine===revision){overrideWrap.hidden=true;panel.textContent='Unable to check: '+e.message}}}
+let standard=await analyzeStandard(s),standardRate=null;if(moving&&!standard.ok){let count=animationPlan(s).count;for(const rate of NATIVE_FRAME_RATES.slice(1)){const candidate={...s,minFrameMs:rate.minFrameMs},plan=animationPlan(candidate);if(plan.warning||plan.count>=count)continue;count=plan.count;const lower=await analyzeStandard(candidate);if(lower.ok){standard=lower;standardRate=rate.framesPerSecond;break}}}const {issues,result,patterns,mixed}=standard;if(mine!==revision)return;const canOverride=result&&result.diagnostics.worstUpdateRatio>1&&result.diagnostics.programBytes<=result.diagnostics.memoryLimit;overrideWrap.hidden=!canOverride;if(!canOverride){override.checked=false;c64TimingConsentKey=null}const d=result?.diagnostics,allowed=canOverride&&override.checked;renderReadiness(panel,{status:issues.length?(allowed?'warning':'blocked'):'ready',heading:issues.length?ui(allowed?'readiness.timingAllowed':'readiness.needs'):ui('readiness.ready',{memory:'none'}),facts:[...machineFacts(host,s,'none'),{label:ui('readiness.patterns'),value:ui(mixed?'readiness.patternsMixed':'readiness.patternsRom',{count:patterns.size}),...(mixed?{meter:{value:patterns.size,max:256,text:ui('readiness.patternsMeter',{count:patterns.size})}}:{})},...(d?[meterFact(ui('readiness.programMemory'),d.programBytes,d.memoryLimit,'bytes'),timeShareFact(ui('readiness.worstUpdate'),d.worstUpdateRatio)]:[])],player:STANDARD_NAMED_PLAYERS[d?.renderer]??null,limits:d?[ui('readiness.estimate')]:[],notices:standardRate?[lowerFrameRateText(standardRate,'standard')]:[],issues});if(result&&(result.diagnostics.worstUpdateRatio>1||standardRate)){for(const seconds of [1,2,4,8,12].filter(v=>v>s.seconds)){const next={...s,seconds},ff=buildNativeExportFrames(next,true);try{await tryExport(argsFor(next,ff));const b=document.createElement('button');b.textContent=ui('readiness.applyLoop',{seconds});b.onclick=()=>{remember();$('animationSeconds').value=String(seconds);updateAnimationOptions();redraw();schedule()};panel.append(b);break}catch{}}}}catch(e){if(mine===revision){overrideWrap.hidden=true;panel.textContent=ui('readiness.unable',{reason:e.message})}}}
  // Debounce only. Do not rewrite the panel here: Clearing to "Checking…" on every
  // pulse recenters the modal on WebKit and makes dialog controls never settle.
  // Do not hook redraw either — ResizeObserver/fit redraw storms had the same effect.
