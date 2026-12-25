@@ -293,3 +293,90 @@ test('a project with a broken further movement is refused and the open one stays
  await expectStatus(page,'projectLoadFailed');
  expect((await saved(page)).animation).toEqual(before.animation);
 });
+
+// Several color effects: the same four keys on the Color tab.
+const colorKey=(page,number)=>page.getByRole('group',{name:'Which color effect'}).getByRole('button',{name:new RegExp('^Color '+number+':')});
+const colored={effect:'none',colorEffect:'color-wave',seconds:1,scale:1,background:'dark'};
+const twoMoreColors={...colored,colorArea:ROW(0),colorExtras:[{colorEffect:'inverse',area:ROW(2)},{colorEffect:'plasma',area:ROW(3)}]};
+
+test('a second color effect gets its own key, settings and area, apart from the movements',async({page})=>{
+ await loadProject(page,picture({...moving,colorEffect:'color-wave'}));await openTab(page,'Color');
+ await expect(colorKey(page,1)).toHaveAccessibleName('Color 1: Rainbow wave');
+ await expect(colorKey(page,3)).toBeDisabled();
+ await colorKey(page,2).click();
+ await expect(colorKey(page,2)).toHaveAttribute('aria-pressed','true');
+ await expect(whole(page)).toBeDisabled();
+ await ui(page,'#animationColor','selectOption','inverse');
+ await expect(bar(page)).toBeVisible();
+ await drag(page,[1,2],[4,3]);await barKey(page,'Done').click();
+ await expect(colorKey(page,2)).toHaveAccessibleName('Color 2: Inverse pulse');
+ await expect(colorKey(page,3)).toBeEnabled();await expect(colorKey(page,4)).toBeDisabled();
+ await expect(page.getByRole('tab',{name:/^Color/})).toContainText('1 more');
+ const animation=(await saved(page)).animation;
+ expect(animation.colorEffect).toBe('color-wave');expect(animation.colorArea).toBeUndefined();
+ expect(animation.colorExtras).toEqual([expect.objectContaining({colorEffect:'inverse',area:{on:true,rows:['........','........','.####...','.####...']}})]);
+ expect(animation.effect).toBe('scroll-x');expect(animation.motionExtras).toBeUndefined();
+ await openTab(page,'Movement');
+ await expect(movementKey(page,1)).toHaveAttribute('aria-pressed','true');
+ await expect(movementKey(page,3)).toBeDisabled();
+ await openTab(page,'Color');
+ await expect(colorKey(page,2)).toHaveAttribute('aria-pressed','true');
+});
+
+test('choosing no color effect removes it, the later ones move down, and Undo brings it back',async({page})=>{
+ await loadProject(page,picture(twoMoreColors));await openTab(page,'Color');
+ await colorKey(page,2).click();
+ await ui(page,'#animationColor','selectOption','none');
+ await expectStatus(page,'colorRemoved',{moved:1});
+ await expect(colorKey(page,2)).toHaveAccessibleName('Color 2: Plasma field');
+ const animation=(await saved(page)).animation;
+ expect(animation.colorEffect).toBe('color-wave');expect(animation.colorArea).toEqual(ROW(0));
+ expect(animation.colorExtras).toEqual([expect.objectContaining({colorEffect:'plasma',area:ROW(3)})]);
+ await page.locator('#undo').click();
+ expect((await saved(page)).animation.colorExtras).toEqual(twoMoreColors.colorExtras.map(extra=>expect.objectContaining(extra)));
+});
+
+test('a further color effect with nothing marked is not kept',async({page})=>{
+ await loadProject(page,picture(colored));await openTab(page,'Color');
+ await colorKey(page,2).click();
+ await ui(page,'#animationColor','selectOption','inverse');
+ await barKey(page,'Done').click();
+ await expectStatus(page,'areaEmpty');
+ await expect(colorKey(page,2)).toHaveAccessibleName('Color 2: none yet');
+ expect((await saved(page)).animation.colorExtras).toBeUndefined();
+});
+
+test('resizing removes a further color effect whose area is cropped away, and Undo brings it back',async({page})=>{
+ await loadProject(page,picture(twoMoreColors));
+ await ui(page,'#rows','selectOption','3');
+ expect((await saved(page)).animation.colorExtras).toEqual([expect.objectContaining({colorEffect:'inverse',area:{on:true,rows:['........','........','########']}})]);
+ await page.locator('#undo').click();
+ expect((await saved(page)).animation.colorExtras).toEqual(twoMoreColors.colorExtras.map(extra=>expect.objectContaining(extra)));
+});
+
+test('a GIF with two color effects changes only inside their rows',async({page})=>{
+ await loadProject(page,picture({...colored,colorArea:ROW(0),colorExtras:[{colorEffect:'inverse',area:ROW(2)}]}));
+ const gif=new GifReader(await download(page,'#exportGif')),row=gif.height/H,changed=new Set();
+ const frame=f=>{const pixels=new Uint8Array(gif.width*gif.height*4);gif.decodeAndBlitFrameRGBA(f,pixels);return pixels};
+ const first=frame(0);
+ for(let f=1;f<gif.numFrames();f++)frame(f).forEach((value,p)=>{if(value!==first[p])changed.add(Math.floor(p/4/gif.width/row))});
+ expect([...changed].sort()).toEqual([0,2]);
+});
+
+test('a project with a broken further color effect is refused and the open one stays',async({page})=>{
+ await loadProject(page,picture(twoMoreColors));
+ const before=await saved(page);
+ await loadProject(page,picture({...colored,colorExtras:[{colorEffect:'none',area:ROW(1)}]}));
+ await expectStatus(page,'projectLoadFailed');
+ expect((await saved(page)).animation).toEqual(before.animation);
+});
+
+test('changing to a machine without a further color effect removes it',async({page})=>{
+ await loadProject(page,picture({...colored,colorExtras:[{colorEffect:'plasma',area:ROW(2)}]}));
+ page.once('dialog',dialog=>dialog.accept());
+ await ui(page,'#workspaceMachine','selectOption','plus4');
+ const changed=await saved(page);
+ expect(changed.machine).toBe('plus4');expect(changed.animation.colorExtras).toBeUndefined();
+ await page.locator('#undo').click();
+ expect((await saved(page)).animation.colorExtras).toEqual([expect.objectContaining({colorEffect:'plasma',area:ROW(2)})]);
+});

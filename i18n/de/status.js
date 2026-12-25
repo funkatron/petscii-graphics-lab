@@ -124,4 +124,6 @@ export const STATUS_DE = Object.freeze({
   languageNotStored: 'Die Sprache konnte nicht geändert werden, weil dieser Browser das Speichern blockiert',
   // A movement was set to None. {moved} is how many later movements took a lower number.
   movementRemoved: 'Bewegung entfernt. {moved, plural, one {Die nächste ist} other {Die nächsten # sind}} eine Nummer nach unten gerückt.',
+  // A color effect was set to None. {moved} is how many later color effects took a lower number.
+  colorRemoved: 'Farbeffekt entfernt. {moved, plural, one {Der nächste ist} other {Die nächsten # sind}} eine Nummer nach unten gerückt.',
 });

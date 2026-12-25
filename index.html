@@ -158,7 +158,7 @@ const {buildStampLabel}=await import('./build-stamp.js');
 const {c64PlaybackExtras}=await import('./c64-playback.js');
 const {initHelpPopovers}=await import('./editor/help-popovers.js');
 const {renderReadiness,percentOf}=await import('./editor/readiness-panel.js');
-const {validateProject,normalizeAnimation,withoutMovement,ANIMATION_CYCLES,FIELD_RAMPS,FIELD_RAMP_LABELS,DEPTH_EFFECTS,INTRO_MOTIONS,WIPE_PATTERNS,WAVE_AMPLITUDES,WAVE_LENGTHS,WAVE_SHAPES,WAVE_DIRECTIONS,DIAGONAL_DIRECTIONS,COLOR_WAVE_DIRECTIONS,SOLID_CAMERA_VALUES}=await import('./project-validation.js');
+const {validateProject,normalizeAnimation,withoutMovement,withoutColor,ANIMATION_CYCLES,FIELD_RAMPS,FIELD_RAMP_LABELS,DEPTH_EFFECTS,INTRO_MOTIONS,WIPE_PATTERNS,WAVE_AMPLITUDES,WAVE_LENGTHS,WAVE_SHAPES,WAVE_DIRECTIONS,DIAGONAL_DIRECTIONS,COLOR_WAVE_DIRECTIONS,SOLID_CAMERA_VALUES}=await import('./project-validation.js');
 const {randomProjectFilename,regenerateProjectFilename,readStoredProjectStem,writeStoredProjectStem,sanitizeProjectStem}=await import('./project-naming.js');
 const {animationRasterFilename,nativeProgramFilename,stillPngFilename,preferredVideoExtension}=await import('./export-filename.js');
 const canvasView=await import('./editor/canvas-view.js');
@@ -276,7 +276,7 @@ function syncProjectIdentity(){
 const DOWNLOAD_FORMAT_SELECTS={still:'stillFormat',motion:'animationFormat',data:'c64Format'};
 // The strip's Download key is a second door to the same dialog as the Commands row.
 // The Download dialog describes the animation from the controls, so they go back to the first movement.
-$('downloadOpen').addEventListener('click',()=>animationAreas.openFirstMovement());
+$('downloadOpen').addEventListener('click',()=>animationAreas.openFirst());
 $('stripDownload').onclick=()=>$('downloadOpen').click();
 for(const row of document.querySelectorAll('[data-download]'))row.onclick=()=>{
  const [tab,format]=row.dataset.download.split(':'),select=$(DOWNLOAD_FORMAT_SELECTS[tab]);
@@ -318,10 +318,10 @@ const animationAreas=initAnimationAreas({
  onStart:startAreaMarking,
  onFinish:finishAreaMarking,
  redraw:()=>renderStage(),
- readMovement:()=>controlSettings(),
- writeMovement:fields=>setAnimationSettings({...withoutMovement(controlSettings()),...fields},{controlsOnly:true}),
- movementName:fields=>movementLabel(fields.effect),
- onMovementRemoved:moved=>setStatus('movementRemoved',{moved}),
+ readControls:()=>controlSettings(),
+ writeEffect:(kind,fields)=>setAnimationSettings({...(kind==='movement'?withoutMovement:withoutColor)(controlSettings()),...fields},{controlsOnly:true}),
+ effectName:(kind,fields)=>kind==='movement'?movementLabel(fields.effect):colorLabel(fields.colorEffect),
+ onEffectRemoved:(kind,moved)=>setStatus(kind==='movement'?'movementRemoved':'colorRemoved',{moved}),
 });
 // Marking hides an unpinned tray so the whole picture shows; everything but the bar, the canvas, Undo and Redo waits.
 function setAreaMarkingChrome(on){
@@ -384,6 +384,7 @@ function renderMovementBrowser(){
  $('movementKindChoices').replaceChildren(...values.map(value=>options.find(o=>o.value===value)).filter(Boolean).map(option=>{const button=document.createElement('button');button.type='button';button.className='motion-choice';button.dataset.choiceFor=select.id;button.dataset.value=option.value;button.textContent=SHORT_MOVEMENT_LABELS[option.value]??option.textContent;if(SHORT_MOVEMENT_LABELS[option.value])button.title=option.textContent;button.setAttribute('aria-pressed',String(option.value===select.value));button.onclick=()=>{if(select.value!==option.value){select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}))}};return button}));
 }
 // The open list follows the setting (a choice, Undo, a loaded project) without redrawing, so focus stays put.
+const colorLabel=effect=>{const option=[...$('animationColor').options].find(o=>o.value===effect);return SHORT_COLOR_LABELS[effect]??option?.textContent??effect};
 const movementLabel=effect=>{const value=['scroll-x','scroll-y','scroll-diagonal'].includes(effect)?'scroll':effect,option=[...$('animationEffect').options].find(o=>o.value===value);return SHORT_MOVEMENT_LABELS[value]??option?.textContent??value};
 function syncMovementBrowser(){for(const button of $('movementKindChoices').children){button.setAttribute('aria-pressed',String(button.dataset.value===$('animationEffect').value));button.disabled=[...$('animationEffect').options].some(o=>o.value===button.dataset.value&&o.disabled)}}
 $('allMovements').onclick=()=>setMovementBrowser(!movementBrowserOpen(),{focus:true});
@@ -397,9 +398,10 @@ function syncMotionChoices(){
  const still=movement?.value==='none'&&color.value==='none'&&!backdropEffectActive();
  $('motionTabTimingValue').textContent=still?MOTION_STRINGS.secondsOnly(seconds):MOTION_STRINGS.frames(seconds,animationCount(animationSource()));
  const withPart=(text,kind,active)=>active&&animationAreas.isPart(kind)?text+' · '+AREA_TEXT.part:text;
- const more=animationAreas.movementCount()-1,movementText=movement?withPart(SHORT_MOVEMENT_LABELS[movement.value]??movement.textContent,'movement',movement.value!=='none'):'';
+ const more=animationAreas.count('movement')-1,movementText=movement?withPart(SHORT_MOVEMENT_LABELS[movement.value]??movement.textContent,'movement',movement.value!=='none'):'';
  $('motionTabMovementValue').textContent=more>0?ui('motion.andMore',{name:movementText,more}):movementText;
- $('motionTabColorValue').textContent=withPart(color.value==='none'?MOTION_STRINGS.still:color.selectedOptions[0].textContent,'color',color.value!=='none');
+ const moreColors=animationAreas.count('color')-1,colorText=withPart(color.value==='none'?MOTION_STRINGS.still:color.selectedOptions[0].textContent,'color',color.value!=='none');
+ $('motionTabColorValue').textContent=moreColors>0?ui('motion.andMore',{name:colorText,more:moreColors}):colorText;
  animationAreas.sync();
  $('motionTabBackdropValue').textContent=backdropEffectActive()?$('fieldRamp').selectedOptions[0]?.textContent??'':MOTION_STRINGS.still;
 }
@@ -867,8 +869,11 @@ function setWorkspaceMachine(next,{recordHistory=true}={}){
  }
  cropCanvasToMachineLimits();
  // The current color effect may not exist in the new machine; drop it as part of the same undoable step.
+ // Further color effects are judged the same way; then the first is the one in the controls.
+ if(crossesIndexSpace(from,to))animationAreas.keepFurther('color',fields=>isPlus4ColorEffect(fields.colorEffect)===isTedMachine(to));
  const effectIsTed=isPlus4ColorEffect($('animationColor').value);
  if(crossesIndexSpace(from,to)&&$('animationColor').value!=='none'&&effectIsTed!==isTedMachine(to))$('animationColor').value='none';
+ if(crossesIndexSpace(from,to))animationAreas.effectChanged('color');
  writeWorkspacePrefs(prefsPayload());
  selectActiveRom();syncMachineControls();tileCache.clear();updateColorUI();updateAnimationOptions();updateSourceInfo();drawPalette();fit();redraw();autosave();
  updateDrawingHint();
@@ -1359,7 +1364,7 @@ function motionSourceForExport(s){
  if((effect!=='column-wave'&&effect!=='fld-blinds')||s.colorEffect!=='none'||(s.backgroundEffect??'none')!=='none'||!movesWholePicture(s))return null;
  return {W:s.W,H:s.H,grid:s.grid,inks:s.inks,colors:s.colors,effect,scrollDirection:s.scrollDirection,waveShape:s.waveShape,waveAmplitude:s.waveAmplitude,waveLength:s.waveLength,seconds:s.seconds,motionCycles:s.motionCycles??1,colorEffect:'none',backgroundEffect:'none'};
 }
-function setAnimationSettings(a={effect:'replay',seconds:2,scale:2,background:'dark'},{keepMovement=false,controlsOnly=false}={}){a=normalizeAnimation({...a});if(!controlsOnly)a=animationAreas.load(a,{keepMovement});for(const [key,values] of Object.entries(SOLID_CAMERA_VALUES))$(key).value=String(a[key]??values[0]);$('depthTravel').value=a.depthTravel??'toward';$('depthWaveShape').value=a.depthWaveShape??'sawtooth';$('floorHorizon').value=String(a.floorHorizon??0);
+function setAnimationSettings(a={effect:'replay',seconds:2,scale:2,background:'dark'},{keepOpen=false,controlsOnly=false}={}){a=normalizeAnimation({...a});if(!controlsOnly)a=animationAreas.load(a,{keepOpen});for(const [key,values] of Object.entries(SOLID_CAMERA_VALUES))$(key).value=String(a[key]??values[0]);$('depthTravel').value=a.depthTravel??'toward';$('depthWaveShape').value=a.depthWaveShape??'sawtooth';$('floorHorizon').value=String(a.floorHorizon??0);
  const menuPick=['scroll-x','scroll-y','scroll-diagonal'].includes(a.effect)?'scroll':a.effect;
  researchMotionEffect=animationEffectMenuValues().has(menuPick)?null:a.effect;
  $('animationEffect').value=animationEffectMenuValues().has(menuPick)?menuPick:'none';
@@ -1459,7 +1464,7 @@ $('motionStop').onclick=()=>{stopAnimation();setStatus('animationStopped');$('qu
  button.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release()}});
  button.addEventListener('blur',release);
 }
-for(const id of [...Object.keys(SOLID_CAMERA_VALUES),'depthWaveShape','depthTravel','floorHorizon','animationEffect','animationColor','backdropEffect','animationSeconds','animationCycles','animationColorCycles','animationBackgroundCycles','scrollDirection','waveDirection','waveShape','waveAmplitude','colorWaveDirection','colorWaveShape','colorWaveAmplitude','waveLength','colorWaveLength','fieldWaveDirection','fieldWaveShape','fieldWaveAmplitude','fieldWaveLength','wipePattern','meltPattern','reassembleStyle','lifeRule','flipAxis','flipBack','kaleidoLayout','parallaxGroup','parallaxSpread','parallaxTravel','fieldRamp','fieldDirection','fieldLead','fieldBrightness'])$(id).onchange=()=>{if(id==='animationEffect'){researchMotionEffect=null;animationAreas.movementChanged()}if(id==='animationColor'&&['raster-bars','plus4-raster'].includes($('animationColor').value))$('colorWaveDirection').value='up';if(id==='animationColor'&&['plasma','plus4-plasma'].includes($('animationColor').value)){$('colorWaveDirection').value='up-left';$('colorWaveShape').value='sine'};if(id==='fieldRamp'&&['raster-bars'].includes($('fieldRamp').value))$('fieldWaveDirection').value='up';if(id==='fieldRamp'&&['plasma'].includes($('fieldRamp').value)){$('fieldWaveDirection').value='up-left';$('fieldWaveShape').value='sine'};updateAnimationOptions();const wasPlaying=animationPlaying||!!monitorWarning,wasTarget=previewTarget;stopAnimation();autosave();if(wasPlaying)toggleAnimation(wasTarget)};
+for(const id of [...Object.keys(SOLID_CAMERA_VALUES),'depthWaveShape','depthTravel','floorHorizon','animationEffect','animationColor','backdropEffect','animationSeconds','animationCycles','animationColorCycles','animationBackgroundCycles','scrollDirection','waveDirection','waveShape','waveAmplitude','colorWaveDirection','colorWaveShape','colorWaveAmplitude','waveLength','colorWaveLength','fieldWaveDirection','fieldWaveShape','fieldWaveAmplitude','fieldWaveLength','wipePattern','meltPattern','reassembleStyle','lifeRule','flipAxis','flipBack','kaleidoLayout','parallaxGroup','parallaxSpread','parallaxTravel','fieldRamp','fieldDirection','fieldLead','fieldBrightness'])$(id).onchange=()=>{if(id==='animationEffect'){researchMotionEffect=null;animationAreas.effectChanged('movement')}if(id==='animationColor')animationAreas.effectChanged('color');if(id==='animationColor'&&['raster-bars','plus4-raster'].includes($('animationColor').value))$('colorWaveDirection').value='up';if(id==='animationColor'&&['plasma','plus4-plasma'].includes($('animationColor').value)){$('colorWaveDirection').value='up-left';$('colorWaveShape').value='sine'};if(id==='fieldRamp'&&['raster-bars'].includes($('fieldRamp').value))$('fieldWaveDirection').value='up';if(id==='fieldRamp'&&['plasma'].includes($('fieldRamp').value)){$('fieldWaveDirection').value='up-left';$('fieldWaveShape').value='sine'};updateAnimationOptions();const wasPlaying=animationPlaying||!!monitorWarning,wasTarget=previewTarget;stopAnimation();autosave();if(wasPlaying)toggleAnimation(wasTarget)};
 for(const id of ['gifScale','gifBackground'])$(id).onchange=autosave;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAnimation()});
 // GIF and PNG sequences share source snapshots, exact pixels, and encoded frame durations.
@@ -1622,7 +1627,7 @@ const undoStack=[],redoStack=[];
 function snapshot(){return {W,H,grid:[...grid],cellColors:cellColors.slice(),glyph,erasing,colors:{...colors},machine:workspaceMachine,palette:workspacePalette,symmetry:$('sym').value,mirrorGlyphs:$('symMirror').checked,animation:animationSettings(),replayBase:[...replayBase],replayEvents:replayEvents.slice(),replayBaseColors:replayBaseColors.slice(),replayEventColors:replayEventColors.slice()};}
 function remember(){if(animationPreview)stopAnimation();selection=null;cancelToolDrag();updateToolPalette();undoStack.push(snapshot());if(undoStack.length>60)undoStack.shift();redoStack.length=0;historyButtons();}
 function historyButtons(){$('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;}
-function restore(state){const activeTool=['move','duplicate'].includes(drawingTool)?'select':drawingTool;cancelToolDrag();selection=null;if(animationPreview)stopAnimation();workspaceMachine=MACHINES[state.machine]?state.machine:workspaceMachine;workspacePalette=isDisplayPaletteId(state.palette)?state.palette:workspacePalette;writeWorkspacePrefs(prefsPayload());selectActiveRom();syncMachineControls();updateSourceInfo();setColors(state.colors);setAnimationSettings(state.animation,{keepMovement:true});replayBase=[...state.replayBase];replayEvents=state.replayEvents.slice();W=state.W;H=state.H;grid=[...state.grid];cellColors=state.cellColors.slice();replayBaseColors=state.replayBaseColors.slice();replayEventColors=state.replayEventColors.slice();glyph=state.glyph;erasing=state.erasing;drawingTool=activeTool;erasing=drawingTool==='erase';$('sym').value=state.symmetry;$('symMirror').checked=!!state.mirrorGlyphs;drawPalette();$('columns').value=String(W);$('rows').value=String(H);fit();redraw();historyButtons();}
+function restore(state){const activeTool=['move','duplicate'].includes(drawingTool)?'select':drawingTool;cancelToolDrag();selection=null;if(animationPreview)stopAnimation();workspaceMachine=MACHINES[state.machine]?state.machine:workspaceMachine;workspacePalette=isDisplayPaletteId(state.palette)?state.palette:workspacePalette;writeWorkspacePrefs(prefsPayload());selectActiveRom();syncMachineControls();updateSourceInfo();setColors(state.colors);setAnimationSettings(state.animation,{keepOpen:true});replayBase=[...state.replayBase];replayEvents=state.replayEvents.slice();W=state.W;H=state.H;grid=[...state.grid];cellColors=state.cellColors.slice();replayBaseColors=state.replayBaseColors.slice();replayEventColors=state.replayEventColors.slice();glyph=state.glyph;erasing=state.erasing;drawingTool=activeTool;erasing=drawingTool==='erase';$('sym').value=state.symmetry;$('symMirror').checked=!!state.mirrorGlyphs;drawPalette();$('columns').value=String(W);$('rows').value=String(H);fit();redraw();historyButtons();}
 $('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop());setStatus('undid');};
 $('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(snapshot());restore(redoStack.pop());setStatus('redid');};
 const brushKeyPrefs=brushKeys.normalizeBrushKeys(prefs);let brushGlyphOn=brushKeyPrefs.glyphOn,brushInkOn=brushKeyPrefs.inkOn;
