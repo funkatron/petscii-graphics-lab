@@ -7,7 +7,7 @@ const SAMPLE_VALUES = {
   // Every value a message names must be given: a missing one is an error, not the word "undefined".
   reason: 'sample reason', name: 'Ribbon Fox', title: 'Bonfire', language: 'Deutsch', theme: 'Commodore 128', look: 'tv', palette: 'pepto',
   code: 65, machine: 'C64', ink: 'Green', slot: 'from', scope: 'Drawing', inSelection: true, count: 2,
-  mode: 'both', action: 'move', warning: 'Increase Loop duration',
+  mode: 'both', action: 'move', warning: 'Increase Loop duration', moved: 2,
   width: 320, height: 200, label: 'GIF', frames: 30, loops: 3, seconds: 1.5, button: 'Download GIF',
   host: 'C64', output: 'C64 program', format: 'prg', framesPerSecond: 30, bytes: 1234, frameBytes: 40000,
   diskBlocks: 160, reuBytes: 65536, reuSize: '128 KB', bankBytes: 30000, bankLimit: 60000,

@@ -104,6 +104,7 @@ export const STATUS_MESSAGES = Object.freeze({
   animationPaused: routine(),
   areaMarked: routine(),
   areaEmpty: routine(),
+  movementRemoved: routine(),
   animationStopped: routine(),
   previewStopped: routine(),
   animationNeedsDrawing: problem(),

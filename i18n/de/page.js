@@ -683,4 +683,5 @@ export const PAGE_DE = Object.freeze({
   languageHeading: 'Sprache (Language)',
   'language.en': 'English',
   'language.de': 'Deutsch',
+  'movementKeys.label': 'Welche Bewegung',
 });

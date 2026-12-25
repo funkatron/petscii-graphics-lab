@@ -15,7 +15,7 @@ const load = (name) => import(pathToFileURL(join(ROOT, name)).href);
 
 const { validateProject, normalizeAnimation } = await load('project-validation.js');
 const { animationCells, animationCount, animationPlan, animationDelay, firstFrameRateThatFits } = await load('animation-frames.js');
-const { activeArea } = await load('animation-areas.js');
+const { movesWholePicture } = await load('animation-areas.js');
 const { paletteColors, isDisplayPaletteId } = await load('c64-colors.js');
 const { PLUS4_COLORS, isPlus4ColorEffect } = await load('plus4-colors.js');
 const { VDC_COLORS } = await load('vdc-colors.js');
@@ -332,7 +332,7 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
 /** index.html motionSourceForExport(): procedural VIC playback for column-wave / FLD blinds. */
 function motionSourceForExport(s) {
   const effect = s.effect;
-  if ((effect !== 'column-wave' && effect !== 'fld-blinds') || s.colorEffect !== 'none' || (s.backgroundEffect ?? 'none') !== 'none' || activeArea(s.motionArea, s.W, s.H)) {
+  if ((effect !== 'column-wave' && effect !== 'fld-blinds') || s.colorEffect !== 'none' || (s.backgroundEffect ?? 'none') !== 'none' || !movesWholePicture(s)) {
     return null;
   }
   return {

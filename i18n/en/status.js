@@ -121,4 +121,6 @@ export const STATUS_EN = Object.freeze({
   nativeExportFailed: '{host} export failed: {reason}',
   languageChanged: 'Language: {language}',
   languageNotStored: 'The language could not be changed because this browser blocks storage',
+  // A movement was set to None. {moved} is how many later movements took a lower number.
+  movementRemoved: 'Movement removed. {moved, plural, one {The next one moved} other {The next # moved}} down a number.',
 });

@@ -1,6 +1,6 @@
 /** Which C64/C128 player extras the editor and the MCP preview should request together. */
 
-import {activeArea} from './animation-areas.js';
+import {movesWholePicture} from './animation-areas.js';
 import {scrollDirection} from './animation-frames.js';
 import {backdropBandTable} from './c64-backdrop-bands.js';
 import {KALEIDOSCOPE_EFFECT} from './kaleidoscope.js';
@@ -23,7 +23,7 @@ export function c64PlaybackExtras(source, {moving = false} = {}) {
   const extras = {};
   const color = source.colorEffect ?? 'none';
   const backdrop = source.backgroundEffect ?? 'none';
-  const wholePicture = !activeArea(source.motionArea, source.W, source.H);
+  const wholePicture = movesWholePicture(source);
   if (wholePicture && SCROLL_EFFECTS.has(source.effect) && color === 'none' && backdrop === 'none') {
     extras.fineScroll = {effect: source.effect, direction: scrollDirection(source)};
   }

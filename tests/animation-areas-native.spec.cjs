@@ -25,3 +25,21 @@ test(`${machine} program: ${effect} changes only the marked cells`,async({page})
  expect(changed.size).toBeGreaterThan(0);
  expect([...changed].filter(i=>!marked[i])).toEqual([]);
 });
+
+test('c64 program: two movements each change only their own marked cells',async({page})=>{
+ const first=['########','........','........','........'],second=['........','........','.######.','........'];
+ const inArea=rows=>rows.join('').split('').map(c=>c==='#');
+ await loadProject(page,project(GRID,W,H,{machine:'c64',cellColors:INKS,animation:{effect:'scroll-x',seconds:1,scale:1,background:'dark',scrollDirection:'left',motionArea:{on:true,rows:first},motionExtras:[{effect:'scroll-x',scrollDirection:'right',area:{on:true,rows:second}}]}}));
+ await ui(page,'#c64Mode','selectOption','animation');
+ const program=await download(page,'#exportC64');
+ const run=spawnSync('python3',['tests/c64-emulate.py'],{input:JSON.stringify({prg:[...program],stopAfterTicks:70}),encoding:'utf8',maxBuffer:1e8});
+ expect(run.status,run.stderr).toBe(0);
+ const {snapshots}=JSON.parse(run.stdout),corner=Math.floor((25-H)/2)*40+Math.floor((40-W)/2);
+ const changed=new Set();
+ for(const shot of snapshots)GRID.forEach((id,i)=>{
+  if(shot.screen[corner+Math.floor(i/W)*40+i%W]!==id)changed.add(i);
+ });
+ const moved=rows=>[...changed].some(i=>inArea(rows)[i]);
+ expect(moved(first)).toBe(true);expect(moved(second)).toBe(true);
+ expect([...changed].filter(i=>!inArea(first)[i]&&!inArea(second)[i])).toEqual([]);
+});

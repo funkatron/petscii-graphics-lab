@@ -16,6 +16,7 @@ import {
   DIAGONAL_DIRECTIONS,
   DIAGONAL_WAVE_EFFECT,
   normalizeAnimation,
+  withoutMovement,
 } from './project-validation.js';
 import {
   PLUS4_COLOR_CYCLES,
@@ -230,6 +231,24 @@ function backgroundStepsFor(source) {
   return fieldSequence(source).length;
 }
 
+/**
+ * Every movement to play, in order: the first from the source's own settings, then one for each entry in
+ * `motionExtras`. A further movement has its own settings and area, and shares everything else.
+ */
+export function movementParts(source) {
+  const extras = source.motionExtras ?? [];
+  if (!extras.length) {
+    return [source];
+  }
+  const shared = withoutMovement(source);
+  return [source, ...extras.map(({area, ...fields}) => ({...shared, ...fields, motionArea: area}))];
+}
+
+const partCycles = (part) => (part.effect === 'none' ? 1 : (part.motionCycles ?? 1));
+
+/** Replay alone holds its last frame. With further movements it loops evenly, so they never stand still. */
+const hasFurtherMovements = (source) => (source.motionExtras?.length ?? 0) > 0;
+
 /** Movement inside an area plays in its windows; the largest one sets how many frames the loop needs. */
 function samplesPerMotionCycle(source) {
   const area = source.effect === 'replay' ? null : activeArea(source.motionArea, source.W, source.H);
@@ -357,16 +376,18 @@ export function animationPlan(source) {
   source = normalizeAnimation(source);
   const cellColorSteps = colorStepsFor(source);
   const backSteps = backgroundStepsFor(source);
-  const {motion, color, background} = effectCycles(source);
+  const {color, background} = effectCycles(source);
+  const parts = movementParts(source);
+  const motion = Math.max(...parts.map(partCycles));
   const frameBudget = Math.floor(source.seconds * 1000 / shortestFrameMs(source) + 1e-9);
 
-  if (source.effect === 'replay' && cellColorSteps === 1 && backSteps === 1 && motion === 1) {
+  if (source.effect === 'replay' && cellColorSteps === 1 && backSteps === 1 && motion === 1 && !hasFurtherMovements(source)) {
     const fromDuration = Math.floor(source.seconds * 750 / shortestFrameMs(source) + 1e-9) + 1;
     const count = Math.max(2, Math.min(48, fromDuration, source.events.length + 1));
     return {count, warning: ''};
   }
 
-  const stepsPerCycle = samplesPerMotionCycle(source);
+  const stepsPerCycle = Math.max(...parts.map(samplesPerMotionCycle));
   if (motion === 1 && color === 1 && background === 1) {
     const replayCap = source.effect === 'replay' ? 48 : Infinity;
     const count = Math.max(
@@ -377,8 +398,11 @@ export function animationPlan(source) {
   }
 
   const subdivision = Math.max(motion, color, background);
-  const wanted = Math.max(stepsPerCycle * motion, cellColorSteps * color, backSteps * background);
-  const minimum = minimumFrameCount(source, motion, cellColorSteps, color, backSteps, background);
+  const motionSamples = Math.max(...parts.map((part) => samplesPerMotionCycle(part) * partCycles(part)));
+  const wanted = Math.max(motionSamples, cellColorSteps * color, backSteps * background);
+  const minimum = Math.max(...parts.map(
+    (part) => minimumFrameCount(part, partCycles(part), cellColorSteps, color, backSteps, background),
+  ));
   const divisible = Math.floor(Math.min(wanted, frameBudget) / subdivision) * subdivision;
   const count = Math.max(subdivision, divisible);
   const warning = count < minimum
@@ -429,7 +453,8 @@ export function animationDelay(frameIndex, source) {
     source.effect === 'replay'
     && source.colorEffect === 'none'
     && !backgroundActive(source)
-    && (source.motionCycles ?? 1) === 1;
+    && (source.motionCycles ?? 1) === 1
+    && !hasFurtherMovements(source);
   if (motionOnlyReplay) {
     if (frameIndex === frameCount - 1) {
       return source.seconds * 250;
@@ -1047,17 +1072,28 @@ function applyColorPass(colorPhase, source, cells, inks, colorMask) {
   }
 }
 
+/** Movement for one frame, before color: each movement in turn, a later one over an earlier one. */
+function movementPicture(frame, frameCount, source) {
+  let picture = null;
+  for (const part of movementParts(source)) {
+    const cycles = {motion: partCycles(part)};
+    picture = partMovement(frame, frameCount, cyclePhase(frame, frameCount, cycles.motion), cycles, part, picture);
+  }
+  return picture;
+}
+
 /**
- * Movement for one frame, before color. With an area, each window plays as a small picture of its own and
- * every cell outside keeps the drawing. Replay is the exception: its strokes belong to the whole picture.
+ * One movement. With an area, each window plays as a small picture of its own, cut from the drawing, and
+ * every cell outside keeps what is `under` it (the drawing, for the first movement). Replay is the
+ * exception: its strokes belong to the whole picture.
  */
-function movementPicture(frame, frameCount, phase, cycles, source) {
+function partMovement(frame, frameCount, phase, cycles, source, under) {
   const area = source.effect === 'none' ? null : activeArea(source.motionArea, source.W, source.H);
   if (!area) {
-    return pictureMovement(frame, frameCount, phase, cycles, source);
+    return under ?? pictureMovement(frame, frameCount, phase, cycles, source);
   }
-  const cells = source.grid.slice();
-  const inks = source.inks.slice();
+  const cells = under?.cells ?? source.grid.slice();
+  const inks = under?.inks ?? source.inks.slice();
   if (source.effect === 'replay') {
     const replay = pictureMovement(frame, frameCount, phase, cycles, source);
     area.mask.forEach((marked, index) => {
@@ -1088,7 +1124,7 @@ function pictureMovement(frame, frameCount, phase, cycles, normalized) {
     : normalized.inks.slice();
 
   if (normalized.effect === 'replay') {
-    const motionOnly = normalized.colorEffect === 'none' && cycles.motion === 1;
+    const motionOnly = normalized.colorEffect === 'none' && cycles.motion === 1 && !hasFurtherMovements(normalized);
     const progress = motionOnly ? frame / (frameCount - 1) : Math.min(1, phase / 0.75);
     const eventsToShow = Math.floor(progress * normalized.events.length);
     for (let j = 0; j < eventsToShow; j++) {
@@ -1148,11 +1184,10 @@ export function animationCells(frame, source) {
   const normalized = normalizeAnimation(source);
   const frameCount = animationCount(normalized);
   const cycles = effectCycles(normalized);
-  const phase = cyclePhase(frame, frameCount, cycles.motion);
   const colorPhase = cyclePhase(frame, frameCount, cycles.color);
   const backgroundPhase = cyclePhase(frame, frameCount, cycles.background);
 
-  const {cells, inks} = movementPicture(frame, frameCount, phase, cycles, normalized);
+  const {cells, inks} = movementPicture(frame, frameCount, normalized);
   const colorMask = activeArea(normalized.colorArea, normalized.W, normalized.H)?.mask;
   applyInversePass(colorPhase, normalized, cells, colorMask);
   applyColorPass(colorPhase, normalized, cells, inks, colorMask);

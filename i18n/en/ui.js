@@ -560,4 +560,10 @@ export const UI_EN = Object.freeze({
   'welcome.confirmExample': 'Open the {title} example? It replaces the automatic draft on this device. You can Undo to get your drawing back.',
   'rail.history': 'Undo and redo',
   'selection.actions': 'Selection actions',
+  // Several movements (docs/area-effects-plan.md). {kind} is Movement or Color; {number} is 1 to 4.
+  'area.kindNumbered': '{kind} {number}',
+  'area.movementKey.used': 'Movement {number}: {name}',
+  'area.movementKey.empty': 'Movement {number}: none yet',
+  // The Movement tab's value line when more than one movement plays. {name} is the open movement.
+  'motion.andMore': '{name} + {more} more',
 });

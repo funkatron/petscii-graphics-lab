@@ -675,4 +675,5 @@ export const PAGE_EN = Object.freeze({
   languageHeading: 'Language',
   'language.en': 'English',
   'language.de': 'Deutsch',
+  'movementKeys.label': 'Which movement',
 });

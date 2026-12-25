@@ -561,4 +561,10 @@ export const UI_DE = Object.freeze({
   'welcome.confirmExample': 'Beispiel {title} öffnen? Es ersetzt den automatisch gespeicherten Entwurf auf diesem Gerät. Mit Rückgängig bekommst du deine Zeichnung zurück.',
   'rail.history': 'Rückgängig und Wiederholen',
   'selection.actions': 'Aktionen für die Auswahl',
+  // Several movements (docs/area-effects-plan.md). {kind} is Movement or Color; {number} is 1 to 4.
+  'area.kindNumbered': '{kind} {number}',
+  'area.movementKey.used': 'Bewegung {number}: {name}',
+  'area.movementKey.empty': 'Bewegung {number}: noch keine',
+  // The Movement tab's value line when more than one movement plays. {name} is the open movement.
+  'motion.andMore': '{name} + {more} weitere',
 });

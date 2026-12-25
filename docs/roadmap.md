@@ -480,7 +480,7 @@ Requested by Edward on 19 December 2026; built as described in the [selective an
 - [x] Movement wraps inside each marked place; areas are saved in the project, follow a resize, and use Undo.
 - [x] Show the areas while editing without changing the artwork or any download.
 - [x] Play areas in PRG and D64 programs. Checked in CPU emulators only, not in VICE or on hardware.
-- [ ] Give different areas different effects.
+- [ ] Give different areas different effects, following the [area effects plan](area-effects-plan.md). Movement is built: keys **1** to **4** in the **Movement** tab. Color is next.
 - [ ] Glide **Scroll** one pixel at a time inside an area on the C64.
 
 ## Sidebar follow-up — in progress

@@ -405,10 +405,25 @@ If you already have a selection from **Select**, step 2 uses it as the area stra
 
 - **Edges.** Movement wraps inside its area. Marked places that do not touch each move on their own. A color effect runs across the whole picture and shows only in the marked cells.
 - **Outlines.** While the tray is open, a solid line shows the movement area and a dashed line shows the color area. They are never part of your artwork or downloads.
-- **One effect each.** There is one movement and one color effect, in any number of places. **Backdrop** always covers the whole screen.
+- **Color and Backdrop.** There is one color effect, in any number of places. **Backdrop** always covers the whole screen.
 - **Undo.** Each mark is one step.
 - **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Escape cancels a drag, then closes the bar.
 - **C64 programs.** **Scroll** in an area moves one character at a time, as in the preview. Smooth scrolling needs the whole picture.
+
+### Use different movements in different areas
+
+A picture can hold up to four movements. For example, wave the logo, scroll the credits line, and leave the rest still.
+
+1. Tap **Animation**, then the **Movement** tab. Choose the first movement as usual.
+2. Tap key **2**, beside **Whole picture**. The tray now shows Movement 2, which starts as **Still drawing**.
+3. Choose a movement. The marking bar opens. Drag a box over the cells for it, then tap **Done**.
+4. Tap key **3** or **4** to add more. A dot marks each key that holds a movement.
+
+- **Each movement keeps its own settings.** Tap a key to see and change that movement. **Change area** marks its cells again.
+- **Where areas overlap,** the movement with the higher number shows.
+- **Movements 2 to 4 always play in an area.** Only Movement 1 can play on the **Whole picture**, and only Movement 1 offers **Replay drawing**.
+- **To remove a movement,** tap its key and choose **Still drawing**. Later movements move down one number.
+- **Programs for a real computer.** With more than one movement, **Scroll** moves one character at a time, as in the preview.
 
 ### Try the intro effects
 

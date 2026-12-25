@@ -126,6 +126,23 @@ def main() -> int:
         assert area_prg["ok"], area_prg
         area_gif = pgl_export.render_animation_gif(str(area_path), None, 1, str(folder / "mcp-c64-areas.gif"), "square")
         local["c64-areas"] = {"prg": Path(area_prg["saved_to"]), "gif": Path(area_gif["saved_to"])}
+        # Several movements, each in its own area (docs/area-effects-plan.md); GIF and animated PRG.
+        extras_data = json.loads(build(folder, "c64", None).read_text())
+        extras_data["animation"].update({
+            "backgroundEffect": "none",
+            "motionArea": {"on": True, "rows": ["############", "............", "............", "............"]},
+            "motionExtras": [
+                {"effect": "wave", "area": {"on": True, "rows": ["............", ".#####......", ".#####......", "............"]}},
+                {"effect": "scroll-x", "scrollDirection": "right", "area": {"on": True, "rows": ["............", "............", "....####....", "############"]}},
+            ],
+        })
+        extras_path = folder / "c64-movements.json"
+        extras_path.write_text(json.dumps(extras_data))
+        extras_prg = pgl_export.export_native(str(extras_path), mode="animation", repetitions=0, save_path=str(folder / "mcp-c64-movements.prg"))
+        assert extras_prg["ok"], extras_prg
+        extras_gif = pgl_export.render_animation_gif(str(extras_path), None, 1, str(folder / "mcp-c64-movements.gif"), "square")
+        local["c64-movements"] = {"prg": Path(extras_prg["saved_to"]), "gif": Path(extras_gif["saved_to"])}
+        cases.append({"name": "c64-movements", "project": extras_data, "cellAspect": "square", "outputs": ["gif", "prg"], "nativeMode": "animation"})
         cases.append({"name": "c64-areas", "project": area_data, "cellAspect": "square", "outputs": ["gif", "prg"], "nativeMode": "animation"})
         # Expanded memory → REU (C64 only, one character set): bank-0 strokes, animated, D64.
         reu_project = build(folder, "c64", None)

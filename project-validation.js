@@ -1,4 +1,4 @@
-import {AREA_KEYS, validateArea} from './animation-areas.js';
+import {AREA_KEYS, areaHasCells, validateArea} from './animation-areas.js';
 import {isDisplayPaletteId} from './c64-colors.js';
 import {MACHINE, isMachineId, isValidInkForMachine, maxColumnsForMachine} from './machine-modes.js';
 import {sanitizeProjectStem} from './project-naming.js';
@@ -49,6 +49,18 @@ export const SOLID_CAMERA_VALUES = {
   cameraElevation: [0, -60, -30, 30, 60],
   cameraMotion: [0, 1, 2, 3],
 };
+/** Movements 2 to 4 are saved in `animation.motionExtras` (docs/area-effects-plan.md). */
+export const MAX_EXTRA_EFFECTS = 3;
+/** The settings that belong to one movement. Each `motionExtras` entry holds these and its `area`. */
+export const MOVEMENT_FIELDS = Object.freeze([
+  'effect', 'motionCycles', 'waveLength', 'waveAmplitude', 'waveShape', 'waveDirection', 'scrollDirection',
+  'wipePattern', 'meltPattern', 'kaleidoLayout', 'reassembleStyle', 'lifeRule', 'flipAxis', 'flipBack',
+  'parallaxGroup', 'parallaxSpread', 'parallaxTravel', 'depthTravel', 'depthWaveShape', 'floorHorizon',
+  ...Object.keys(SOLID_CAMERA_VALUES),
+]);
+/** Effects a further movement cannot use: nothing to play, or strokes that belong to the whole picture. */
+const NOT_AN_EXTRA_MOVEMENT = ['none', 'replay', 'inverse'];
+
 /** Research spike only — not exposed in the Movement menu until native export is designed. */
 export const COLUMN_WAVE_EFFECT = 'column-wave';
 export const FLD_BLINDS_EFFECT = 'fld-blinds';
@@ -287,7 +299,47 @@ function validateAnimationField(data) {
     throw Error(reason('invalidAnimation'));
   }
   const animation = normalizeAnimation(data.animation);
+  validateAnimationValues(animation, data);
+  validateMotionExtras(animation, data);
+}
 
+/** A project's further movements: each is checked as if it were the only movement. */
+function validateMotionExtras(animation, data) {
+  const extras = animation.motionExtras;
+  if (extras === undefined) {
+    return;
+  }
+  if (!Array.isArray(extras) || extras.length > MAX_EXTRA_EFFECTS || animation.effect === 'none') {
+    throw Error(reason('invalidAnimation'));
+  }
+  const shared = withoutMovement(animation);
+  for (const entry of extras) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw Error(reason('invalidAnimation'));
+    }
+    const {area, ...fields} = entry;
+    const known = Object.keys(fields).every((key) => MOVEMENT_FIELDS.includes(key));
+    if (!known || typeof fields.effect !== 'string' || NOT_AN_EXTRA_MOVEMENT.includes(fields.effect)) {
+      throw Error(reason('invalidAnimation'));
+    }
+    validateArea(area, data.columns, data.rows);
+    if (!area?.on || !areaHasCells(area)) {
+      throw Error(reason('invalidArea'));
+    }
+    validateAnimationValues({...shared, ...fields}, data);
+  }
+}
+
+/** Animation settings with the first movement's own settings and the further movements taken out. */
+export function withoutMovement(animation) {
+  const shared = {...animation};
+  for (const key of [...MOVEMENT_FIELDS, 'motionArea', 'motionExtras']) {
+    delete shared[key];
+  }
+  return shared;
+}
+
+function validateAnimationValues(animation, data) {
   for (const [key, allowed] of Object.entries(SOLID_CAMERA_VALUES)) {
     if (animation[key] !== undefined && !allowed.includes(animation[key])) {
       throw Error(reason('invalidAnimation'));

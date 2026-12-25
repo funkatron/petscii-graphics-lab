@@ -88,7 +88,8 @@ export function initMotionChoices(select, container, { values = null, pictures =
     }
     for (const button of container.children) {
       button.setAttribute('aria-pressed', String(button.dataset.value === select.value));
-      button.disabled = select.disabled;
+      // An option can be unavailable on its own, as Replay is for a further movement.
+      button.disabled = select.disabled || options.some((option) => option.value === button.dataset.value && option.disabled);
     }
   }
 

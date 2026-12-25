@@ -4,10 +4,15 @@
  * The animation tray's Where group turns an area on or off for the open tab. Marking takes over the
  * canvas and covers the top strip with its own bar, so nothing changes size. Areas are immutable
  * (animation-areas.js): every edit replaces one, which keeps Undo snapshots cheap and correct.
+ *
+ * Movement can have up to four movements, each with its own settings and area
+ * (docs/area-effects-plan.md). The tray's controls show one of them, the open one; this module keeps
+ * the settings of the others and swaps them in when a number key is chosen.
  */
 import {
   AREA_KEYS, activeArea, areaHasCells, decodeArea, encodeArea, rectangleArea, resizeArea,
 } from '../animation-areas.js';
+import { MAX_EXTRA_EFFECTS, MOVEMENT_FIELDS, withoutMovement } from '../project-validation.js';
 import { normalizeSelectionRect } from './drawing-tools.js';
 import { t } from '../i18n/catalog.js';
 
@@ -29,6 +34,9 @@ export const AREA_TEXT = Object.freeze({
 });
 
 const OTHER_KIND = Object.freeze({ movement: 'color', color: 'movement' });
+const MOVEMENT_KEYS = Object.freeze(Array.from({ length: MAX_EXTRA_EFFECTS + 1 }, (_, index) => 'movementKey' + (index + 1)));
+const NO_MOVEMENT = Object.freeze({ effect: 'none' });
+const movementFields = (settings) => Object.fromEntries(MOVEMENT_FIELDS.filter((key) => settings[key] !== undefined).map((key) => [key, settings[key]]));
 const DIM_AROUND_AREA = 'rgba(11,18,40,.62)';
 const DIM_WITHOUT_AREA = 'rgba(11,18,40,.3)';
 const OUTLINE_DARK = '#0b1228';
@@ -61,11 +69,68 @@ export function markRun(mask, from, to, W, value) {
  * @param {(kind: string) => void} options.onStart  Marking began.
  * @param {(empty: boolean) => void} options.onFinish  Marking ended; `empty` when nothing is marked.
  * @param {() => void} options.redraw
+ * @param {() => object} options.readMovement  The movement settings in the tray's controls.
+ * @param {(fields: object) => void} options.writeMovement  Puts movement settings into the tray's controls.
+ * @param {(fields: object) => string} options.movementName  A movement's name, for the number keys.
+ * @param {(moved: number) => void} options.onMovementRemoved  A movement was removed; `moved` later ones took lower numbers.
  */
 export function initAnimationAreas({
   $, canvas, getSize, getSelection, cellFromEvent, isPanning, getTab, isTrayOpen, remember, onChange, onStart, onFinish, redraw,
+  readMovement, writeMovement, movementName, onMovementRemoved,
 }) {
-  const areas = { movement: null, color: null };
+  // Movements 1 to 4. `fields` is null for the open one: its settings are in the tray's controls.
+  // Only the last movement may be empty (effect None): the one a person is about to set up.
+  let movements = [{ fields: null, area: null }];
+  let openMovement = 0;
+  const areas = {
+    get movement() { return movements[openMovement].area; },
+    set movement(next) { movements[openMovement] = { ...movements[openMovement], area: next }; },
+    color: null,
+  };
+  const fieldsOf = (index) => movements[index].fields ?? movementFields(readMovement());
+  const playsSomething = (index) => fieldsOf(index).effect !== 'none';
+  const movementCount = () => movements.filter((_, index) => playsSomething(index)).length;
+
+  /** Shows another movement in the controls. An empty one left behind is forgotten. */
+  function openMovementAt(index) {
+    movements[openMovement] = { ...movements[openMovement], fields: fieldsOf(openMovement) };
+    if (openMovement > 0 && !playsSomething(openMovement)) {
+      movements.splice(openMovement, 1);
+      if (index > openMovement) index -= 1;
+    }
+    if (index === movements.length) movements.push({ fields: NO_MOVEMENT, area: null });
+    showMovement(index);
+  }
+  /** Replay draws the whole picture's strokes, so only the first movement offers it. */
+  function offerReplay() {
+    const replay = $('animationEffect').querySelector('option[value=replay]');
+    if (replay) replay.disabled = openMovement > 0;
+  }
+  function showMovement(index) {
+    openMovement = index;
+    offerReplay();
+    writeMovement(movements[index].fields);
+    movements[index] = { ...movements[index], fields: null };
+  }
+  let lastPlayed = null; // {index, fields}: the open movement as last read while it played something.
+  /** Takes the open movement out; later ones take lower numbers. The first movement keeps its key. */
+  function removeOpenMovement() {
+    const moved = movements.length - 1 - openMovement;
+    if (movements.length === 1) {
+      movements = [{ fields: null, area: null }];
+      return;
+    }
+    // The controls already say None. Put the movement back for a moment so Undo can return it.
+    if (lastPlayed?.index === openMovement) {
+      writeMovement(lastPlayed.fields);
+      remember();
+    }
+    lastPlayed = null;
+    movements.splice(openMovement, 1);
+    if (openMovement === movements.length) movements.push({ fields: NO_MOVEMENT, area: null });
+    showMovement(openMovement);
+    if (moved) onMovementRemoved(moved);
+  }
   const fitted = { movement: null, color: null };
   let marking = null; // The kind being marked, or null.
   let shape = 'box';
@@ -154,6 +219,11 @@ export function initAnimationAreas({
     if (!marking) return;
     cancelDrag();
     const empty = !areaHasCells(areaOf(marking));
+    // A further movement cannot play over the whole picture, so without an area it goes back to None.
+    if (empty && marking === 'movement' && openMovement > 0) {
+      writeMovement(NO_MOVEMENT);
+      removeOpenMovement();
+    }
     marking = null;
     onFinish(empty);
     sync();
@@ -194,6 +264,20 @@ export function initAnimationAreas({
     press('areaWhole', !part);
     press('areaPart', part);
     $('areaChange').disabled = !part;
+    // Only the first movement can cover the whole picture.
+    const further = kind === 'movement' && openMovement > 0;
+    $('areaWhole').disabled = further;
+    $('areaPart').disabled = further && !playsSomething(openMovement);
+    const count = movementCount();
+    MOVEMENT_KEYS.forEach((id, index) => {
+      const key = $(id);
+      const used = index < movements.length && playsSomething(index);
+      key.disabled = kind !== 'movement' || index > count;
+      key.setAttribute('aria-pressed', String(kind === 'movement' && index === openMovement));
+      key.classList.toggle('used', used);
+      key.setAttribute('aria-label', area(used ? 'movementKey.used' : 'movementKey.empty', { number: index + 1, name: used ? movementName(fieldsOf(index)) : '' }));
+    });
+
     drawMap(kind);
 
     $('areaBar').hidden = !marking;
@@ -285,9 +369,17 @@ export function initAnimationAreas({
       ctx.restore();
     }
     const style = (kind, taken) => ({ dashed: kind === 'color', color: kind === main ? OUTLINE_MARKED : OUTLINE_OTHER, taken });
-    const taken = mask ? outline(ctx, mask, KIND_NAMES[main], style(main, null)) : null;
+    const several = movements.length > 1;
+    const movementLabel = (index) => (several ? area('kindNumbered', { kind: KIND_NAMES.movement, number: index + 1 }) : KIND_NAMES.movement);
+    const label = (kind) => (kind === 'movement' ? movementLabel(openMovement) : KIND_NAMES[kind]);
+    let taken = mask ? outline(ctx, mask, label(main), style(main, null)) : null;
     const otherMask = limits(other)?.mask;
-    if (otherMask) outline(ctx, otherMask, KIND_NAMES[other], style(other, taken));
+    if (otherMask) taken = outline(ctx, otherMask, label(other), style(other, taken)) ?? taken;
+    movements.forEach((movement, index) => {
+      if (index === openMovement) return;
+      const parsed = activeArea(resizeArea(movement.area, W, H), W, H);
+      if (parsed) taken = outline(ctx, parsed.mask, movementLabel(index), { dashed: false, color: OUTLINE_OTHER, taken }) ?? taken;
+    });
     if (marking && cursor) {
       const [x, y] = cursor;
       ctx.save();
@@ -377,22 +469,88 @@ export function initAnimationAreas({
   };
   $('areaPart').onclick = () => usePart(getTab());
   $('areaChange').onclick = () => start(getTab());
+  MOVEMENT_KEYS.forEach((id, index) => {
+    $(id).onclick = () => {
+      if (marking || index === openMovement) return;
+      openMovementAt(index);
+      onChange();
+      $(MOVEMENT_KEYS[openMovement]).focus({ preventScroll: true });
+    };
+  });
 
   return {
-    /** The saved fields, for animation settings, snapshots and projects. */
-    settings: () => Object.fromEntries(Object.entries(AREA_KEYS).filter(([kind]) => areaOf(kind)).map(([kind, key]) => [key, areaOf(kind)])),
-    /** Takes areas from project or snapshot settings; missing ones mean the whole picture. */
-    load(animation) {
+    /**
+     * The settings to save, play and download, from the settings in the tray's controls: the first
+     * movement at the top, the further ones in `motionExtras`, and both areas.
+     */
+    arrange(controls) {
+      const all = movements.map((movement, index) => ({ fields: fieldsOf(index), area: index === openMovement ? areaOf('movement') : movement.area }));
+      if (all[openMovement].fields.effect !== 'none') lastPlayed = { index: openMovement, fields: all[openMovement].fields };
+      const extras = all.slice(1)
+        .filter(({ fields, area: marked }) => fields.effect !== 'none' && areaHasCells(marked))
+        .map(({ fields, area: marked }) => ({ ...fields, area: { ...marked, on: true } }));
+      const colorArea = areaOf('color');
+      return {
+        ...withoutMovement(controls),
+        ...all[0].fields,
+        ...(all[0].area ? { motionArea: all[0].area } : {}),
+        ...(colorArea ? { colorArea } : {}),
+        ...(extras.length ? { motionExtras: extras } : {}),
+      };
+    },
+    /**
+     * Takes areas and movements from project or snapshot settings; missing areas mean the whole picture.
+     * Returns the settings to put in the controls: those of the movement that is open afterwards.
+     * `keepMovement` stays on the open movement when it still exists, as Undo does.
+     */
+    load(animation, { keepMovement = false } = {}) {
       drag = null;
-      for (const [kind, key] of Object.entries(AREA_KEYS)) areas[kind] = animation[key] ?? null;
+      areas.color = animation.colorArea ?? null;
+      movements = [
+        { fields: movementFields(animation), area: animation.motionArea ?? null },
+        ...(animation.motionExtras ?? []).map(({ area: marked, ...fields }) => ({ fields, area: marked })),
+      ];
+      openMovement = keepMovement && openMovement < movements.length ? openMovement : 0;
+      offerReplay();
+      const shown = movements[openMovement].fields;
+      movements[openMovement] = { ...movements[openMovement], fields: null };
+      return { ...withoutMovement(animation), effect: 'none', ...shown };
     },
     /** Commits the crop that goes with a picture resize, so growing again does not bring marks back. */
     resize(W, H) {
-      for (const kind of Object.keys(areas)) {
-        const next = resizeArea(areaOf(kind), W, H);
-        areas[kind] = areaHasCells(next) ? next : null;
+      const colorArea = resizeArea(areaOf('color'), W, H);
+      areas.color = areaHasCells(colorArea) ? colorArea : null;
+      const kept = movements.map((movement, index) => {
+        const next = resizeArea(index === openMovement ? areaOf('movement') : movement.area, W, H);
+        return { ...movement, area: areaHasCells(next) ? next : null };
+      });
+      // A further movement whose area was cropped away has nowhere to play.
+      const open = kept[openMovement];
+      movements = kept.filter((movement, index) => index === 0 || movement.area || movement === open);
+      openMovement = movements.indexOf(open);
+      if (openMovement > 0 && !open.area && playsSomething(openMovement)) {
+        writeMovement(NO_MOVEMENT);
+        removeOpenMovement();
       }
     },
+    /** The open movement's effect changed in the controls. */
+    movementChanged() {
+      if (!playsSomething(openMovement)) {
+        if (movements.length > 1) removeOpenMovement();
+      } else if (openMovement > 0 && !areaHasCells(areaOf('movement'))) {
+        usePart('movement');
+      }
+    },
+    /** Shows the first movement, for views that describe the animation from the controls. */
+    openFirstMovement() {
+      if (openMovement !== 0 && !marking) {
+        openMovementAt(0);
+        onChange();
+      }
+    },
+    /** How many movements play, for summaries. */
+    movementCount,
+    openMovement: () => openMovement,
     isPart: (kind) => !!limits(kind),
     isMarking: () => !!marking,
     /** While marking, the marked cells play on the canvas and hold still during a drag. */
