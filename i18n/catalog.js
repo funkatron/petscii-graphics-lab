@@ -9,10 +9,12 @@ import { STATUS_EN } from './en/status.js';
 import { STATUS_DE } from './de/status.js';
 import { UI_EN } from './en/ui.js';
 import { UI_DE } from './de/ui.js';
+import { REASON_EN } from './en/reason.js';
+import { REASON_DE } from './de/reason.js';
 
 const CATALOGS = Object.freeze({
-  en: Object.freeze({ page: PAGE_EN, status: STATUS_EN, ui: UI_EN }),
-  de: Object.freeze({ page: PAGE_DE, status: STATUS_DE, ui: UI_DE }),
+  en: Object.freeze({ page: PAGE_EN, status: STATUS_EN, ui: UI_EN, reason: REASON_EN }),
+  de: Object.freeze({ page: PAGE_DE, status: STATUS_DE, ui: UI_DE, reason: REASON_DE }),
 });
 /** A preview translation is a draft nobody fluent has reviewed yet. */
 export const PREVIEW_LOCALES = Object.freeze(['de']);
@@ -49,6 +51,9 @@ function setRichText(element, message) {
   const pieces = message.split(/\{(\d+)\}/);
   element.replaceChildren(...pieces.map((piece, index) => (index % 2 ? children[Number(piece)] : piece)).filter((piece) => piece !== ''));
 }
+
+/** Why something could not be done, in the interface language. In Node (tests and tools) it is English. */
+export const reason = (key, values) => t('reason', key, values);
 
 /**
  * Put the markup's text in the interface language. English is what the markup already says, so

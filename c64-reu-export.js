@@ -22,6 +22,7 @@
 import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from './c64-player-asm.js';
 import {createD64Files} from './c64-export.js';
 import {prepareVdcFrames} from './c128-vdc-export.js';
+import {reason} from './i18n/catalog.js';
 
 const ORIGIN = 0x0801;
 const BUFFER_END = 0xa000;
@@ -88,9 +89,9 @@ export const REU_LOAD_ERROR_TEXT = 'LOAD ERROR';
 /** Checks the canvas and frames, and returns the one character set (0 or 1) the frames use. */
 function reuCharset({columns, rows, frames}) {
   if (!Number.isInteger(columns) || columns < 1 || columns > 40 || !Number.isInteger(rows) || rows < 1 || rows > 25) {
-    throw Error('REU programs support up to 40 columns × 25 rows. Resize the canvas first.');
+    throw Error(reason('canvasTooLarge', {host: 'REU', columns: 40, rows: 25}));
   }
-  if (!Array.isArray(frames) || !frames.length) throw Error('No REU frames to export');
+  if (!Array.isArray(frames) || !frames.length) throw Error(reason('noFrames', {host: 'REU'}));
   let charset = null;
   for (const frame of frames) {
     for (const glyph of frame.cells) {
@@ -99,7 +100,7 @@ function reuCharset({columns, rows, frames}) {
       const bank = glyph >> 8;
       if (charset === null) charset = bank;
       else if (charset !== bank) {
-        throw Error('REU export does not support mixing the two character sets yet. Use glyphs from one set; the standard program supports mixed sets.');
+        throw Error(reason('reuCharsets'));
       }
     }
   }
@@ -334,7 +335,7 @@ function placeLayouts(encoded, ticks) {
 export function createC64ReuProgram(input) {
   const program = input.layouts === undefined ? smallestReuProgram(input) : buildC64ReuProgram(input, Boolean(input.layouts));
   if (!input.analyze && program.diagnostics.diskBlocks > program.diagnostics.diskLimit) {
-    throw Error('This animation does not fit on one D64 disk. Use a shorter loop or a smaller canvas.');
+    throw Error(reason('oneDisk'));
   }
   return program;
 }
@@ -365,7 +366,7 @@ function buildC64ReuProgram(input, useLayouts) {
   const {columns, rows, background, frames, repetitions = 0} = input;
   if (!Number.isInteger(background) || background < 0 || background > 15) throw Error('Invalid REU display settings');
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
-    throw Error('REU repetitions must be a whole number from 0 to 100 (0 loops continuously)');
+    throw Error(reason('repetitions', {host: 'REU'}));
   }
   const ticks = cumulativeJiffies(frames, 'REU');
   const cellCount = columns * rows;
@@ -375,7 +376,7 @@ function buildC64ReuProgram(input, useLayouts) {
   encoded.pictures.forEach((picture, slot) => data.set(picture, slot * encoded.pictureBytes));
   // The prepared frame is stashed after the data, so the REU needs room for one more picture.
   const reuBytes = data.length + (layouts ? cellCount * 2 : 0);
-  if (reuBytes > 0xffffff) throw Error('This animation needs more than 16 MB of REU memory.');
+  if (reuBytes > 0xffffff) throw Error(reason('reuTooLarge'));
   const screenOffset = centeredScreenOffset(columns, rows);
   const frameCount = frames.length;
 
@@ -404,7 +405,7 @@ function buildC64ReuProgram(input, useLayouts) {
     }
     bufferStart = needed;
   }
-  if (bufferStart + Math.max(256, layouts ? LAYOUT_WORK_PICTURES * cellCount * 2 : 0) > BUFFER_END) throw Error('This animation has too many frames for the REU player tables.');
+  if (bufferStart + Math.max(256, layouts ? LAYOUT_WORK_PICTURES * cellCount * 2 : 0) > BUFFER_END) throw Error(reason('reuTables'));
   const prg = new Uint8Array([ORIGIN & 255, ORIGIN >> 8, ...program.stub.stub, ...program.bytes]);
   const files = [{name: 'ANIMATION', bytes: prg}, ...chunks.map((chunk, index) => {
     const bytes = new Uint8Array(chunk.length + 2);
@@ -413,7 +414,7 @@ function buildC64ReuProgram(input, useLayouts) {
     bytes.set(data.subarray(chunk.offset, chunk.offset + chunk.length), 2);
     return {name: chunkName(index), bytes};
   })];
-  if (files.length > 8) throw Error('This animation needs more data files than one REU disk directory holds.');
+  if (files.length > 8) throw Error(reason('reuDirectory'));
   const diskBlocks = files.reduce((sum, file) => sum + Math.ceil(file.bytes.length / 254), 0);
   const diagnostics = {
     renderer: layouts ? 'reu-layouts' : 'reu',
@@ -1303,7 +1304,7 @@ export function createC128Bank1Program(input) {
   const {background, repetitions = 0} = input;
   if (!Number.isInteger(background) || background < 0 || background > 15) throw Error('Invalid C128 extra RAM display settings');
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
-    throw Error('C128 extra RAM repetitions must be a whole number from 0 to 100 (0 loops continuously)');
+    throw Error(reason('repetitions', {host: reason('extraName')}));
   }
   const built = input.layouts === undefined ? bestBank1Program(input) : input.layouts ? buildC128Bank1Layouts(input) : buildC128Bank1Pictures(input);
   const {problem, ...program} = built;
@@ -1356,7 +1357,7 @@ function bank1Chunks(regions) {
 function buildC128Bank1Layouts(input) {
   const {columns, rows, background, frames, repetitions = 0} = input;
   reuCharset({columns, rows, frames});
-  const ticks = cumulativeJiffies(frames, 'C128 extra RAM');
+  const ticks = cumulativeJiffies(frames, reason('extraName'));
   const offset = centeredScreenOffset(columns, rows);
   const left = offset % SCREEN_COLUMNS;
   const cells = rows * SCREEN_COLUMNS;
@@ -1436,8 +1437,8 @@ function buildC128Bank1Layouts(input) {
     copyTooSlow: frameCycles.some((cycles, index) => cycles > ticks[index] * PAL_CYCLES_PER_TICK),
   };
   const problem = !fits
-    ? `This animation needs ${bank1Bytes.toLocaleString('en-US')} bytes of frames; C128 extra RAM holds ${BANK1_BYTES.toLocaleString('en-US')}. Use a shorter loop or a smaller canvas.`
-    : end > recordBuffer ? 'This animation has too many frames for the C128 extra RAM player tables. Use a shorter loop.' : null;
+    ? reason('extraFrames', {bytes: bank1Bytes, limit: BANK1_BYTES})
+    : end > recordBuffer ? reason('extraTables') : null;
   diagnostics.problem = problem;
   return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels), problem};
 }
@@ -1446,10 +1447,10 @@ function buildC128Bank1Pictures(input) {
   const {columns, rows, background, frames, repetitions = 0} = input;
   if (!Number.isInteger(background) || background < 0 || background > 15) throw Error('Invalid C128 extra RAM display settings');
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
-    throw Error('C128 extra RAM repetitions must be a whole number from 0 to 100 (0 loops continuously)');
+    throw Error(reason('repetitions', {host: reason('extraName')}));
   }
   const encoded = encodeReuPictures({columns, rows, frames});
-  const ticks = cumulativeJiffies(frames, 'C128 extra RAM');
+  const ticks = cumulativeJiffies(frames, reason('extraName'));
   const size = encoded.pictureBytes;
   const perRegion = Math.floor(REGION_BYTES / size);
   const maxPictures = perRegion * C128_REGIONS.length;
@@ -1511,8 +1512,8 @@ function buildC128Bank1Pictures(input) {
     copyTooSlow: copyCycles > shortestTicks * PAL_CYCLES_PER_TICK,
   };
   const problem = !fits
-    ? `This animation needs ${bank1Bytes.toLocaleString('en-US')} bytes of pictures; C128 extra RAM holds ${diagnostics.bank1Limit.toLocaleString('en-US')} (${maxPictures} different ${columns} × ${rows} pictures). Use a shorter loop or a smaller canvas.`
-    : end > BANK1_START ? 'This animation has too many frames for the C128 extra RAM player tables. Use a shorter loop.' : null;
+    ? reason('extraPictures', {bytes: bank1Bytes, limit: diagnostics.bank1Limit, pictures: maxPictures, columns, rows})
+    : end > BANK1_START ? reason('extraTables') : null;
   diagnostics.problem = problem;
   return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels), problem};
 }
@@ -1569,15 +1570,15 @@ export function vdcCopyMs(columns, touched, screenRows, attrRows, rows) {
 export function createC128VdcExtraProgram(input) {
   const {columns, rows, background, ink = 15, frames, repetitions = 0} = input;
   if (!Number.isInteger(columns) || columns < 1 || columns > 80 || !Number.isInteger(rows) || rows < 1 || rows > 25) {
-    throw Error('C128 80-column programs support up to 80 columns × 25 rows. Resize the canvas first.');
+    throw Error(reason('canvasTooLarge', {host: reason('vdcHost'), columns: 80, rows: 25}));
   }
   if (![background, ink].every((c) => Number.isInteger(c) && c >= 0 && c <= 15)) {
     throw Error('Invalid C128 80-column display colors');
   }
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
-    throw Error('C128 extra RAM repetitions must be a whole number from 0 to 100 (0 loops continuously)');
+    throw Error(reason('repetitions', {host: reason('extraName')}));
   }
-  if (!Array.isArray(frames) || !frames.length) throw Error('No C128 80-column frames to export');
+  if (!Array.isArray(frames) || !frames.length) throw Error(reason('noFrames', {host: reason('vdcHost')}));
   for (const frame of frames) {
     if (!Array.isArray(frame.cells) || !Array.isArray(frame.inks) || frame.cells.length !== columns * rows || frame.inks.length !== columns * rows) {
       throw Error('Invalid C128 80-column frame dimensions');
@@ -1585,7 +1586,7 @@ export function createC128VdcExtraProgram(input) {
     if (frame.inks.some((c) => !Number.isInteger(c) || c < 0 || c > 15)) throw Error('Invalid C128 80-column cell colors');
   }
   const prepared = prepareVdcFrames(frames, undefined, ink);
-  const ticks = cumulativeJiffies(frames, 'C128 extra RAM');
+  const ticks = cumulativeJiffies(frames, reason('extraName'));
   const cellCount = columns * rows;
   const size = cellCount * 2;
   const pictureOf = (frame) => Uint8Array.from([...frame.screens, ...frame.attrs]);
@@ -1669,9 +1670,9 @@ export function createC128VdcExtraProgram(input) {
   };
   if (!input.analyze) {
     if (!fits) {
-      throw Error(`This animation needs ${diagnostics.bank1Bytes.toLocaleString('en-US')} bytes of pictures; C128 extra RAM holds ${diagnostics.bank1Limit.toLocaleString('en-US')} (${layout.maxPictures} different ${columns} × ${rows} pictures at 80 columns). Use a shorter loop or a smaller canvas.`);
+      throw Error(reason('extraPicturesVdc', {bytes: diagnostics.bank1Bytes, limit: diagnostics.bank1Limit, pictures: layout.maxPictures, columns, rows}));
     }
-    if (end > BANK1_START) throw Error('This animation has too many frames for the C128 extra RAM player tables. Use a shorter loop.');
+    if (end > BANK1_START) throw Error(reason('extraTables'));
   }
   return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels)};
 }

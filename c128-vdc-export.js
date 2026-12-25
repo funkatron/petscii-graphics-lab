@@ -21,6 +21,7 @@
 import {basicSysStub, createD64Disk, nativeMemoryLimit} from './c64-export.js';
 import {MACHINE} from './machine-modes.js';
 import {atlasIdToVdcCell, vdcAttr} from './vdc-colors.js';
+import {reason} from './i18n/catalog.js';
 
 export {createD64Disk};
 // Shared with the C128 80-column extra-RAM player (c64-reu-export.js) so both encode cells identically.
@@ -87,7 +88,7 @@ function prepareFrames(frames, glyphBits, defaultInk) {
         if (slot === undefined) {
           slot = patterns.size;
           if (slot >= 256) {
-            throw Error('C128 80-column export supports 256 distinct patterns across the animation, including blank space. Use fewer different glyphs; image and video exports remain available.');
+            throw Error(reason('tooManyPatterns', {host: reason('vdcHost')}));
           }
           patterns.set(key, slot);
           // 16-byte VDC glyph: 8 pattern bytes, then 8 zero pad bytes (already zero).
@@ -115,7 +116,7 @@ function prepareFrames(frames, glyphBits, defaultInk) {
       if (bank === null) {
         bank = next;
       } else if (bank !== next) {
-        throw Error('C128 80-column ROM export needs one character set at a time. Mixed uppercase and lowercase glyphs require the unified glyph data path.');
+        throw Error(reason('oneCharset', {host: reason('vdcHost')}));
       }
     }
   }
@@ -153,16 +154,16 @@ function compileC128VdcProgram({
   allowTimingOverrun = false,
 }) {
   if (!Number.isInteger(columns) || columns < 1 || columns > VDC_COLUMNS || !Number.isInteger(rows) || rows < 1 || rows > VDC_ROWS) {
-    throw Error('C128 80-column programs support up to 80 columns × 25 rows. Resize the canvas first.');
+    throw Error(reason('canvasTooLarge', {host: reason('vdcHost'), columns: 80, rows: 25}));
   }
   if (![background, ink].every((c) => Number.isInteger(c) && c >= 0 && c <= 15)) {
     throw Error('Invalid C128 80-column display colors');
   }
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
-    throw Error('C128 80-column repetitions must be a whole number from 0 to 100 (0 loops continuously)');
+    throw Error(reason('repetitions', {host: reason('vdcHost')}));
   }
   if (!Array.isArray(frames) || !frames.length) {
-    throw Error('No C128 80-column frames to export');
+    throw Error(reason('noFrames', {host: reason('vdcHost')}));
   }
   for (const frame of frames) {
     if (!Array.isArray(frame.cells) || !Array.isArray(frame.inks) || frame.cells.length !== columns * rows || frame.inks.length !== columns * rows) {
@@ -266,7 +267,7 @@ function compileC128VdcProgram({
     const ticks = endTick - previousTick;
     previousTick = endTick;
     if (ticks < 1 || ticks > 65534) {
-      throw Error('C128 80-column frame duration is outside the supported range');
+      throw Error(reason('frameDuration', {host: reason('vdcHost')}));
     }
     stream.push(ticks & 255, ticks >> 8);
     const screen = Array(VDC_CELLS).fill(blankScreen);
@@ -622,10 +623,10 @@ function compileC128VdcProgram({
 
   if (!analyze) {
     if (worstUpdateRatio > 1 && !allowTimingOverrun) {
-      throw Error('This animation changes too much for this C128 80-column playback speed. Choose a longer loop or simplify the drawing.');
+      throw Error(reason('tooFast', {host: reason('vdcHost')}));
     }
     if (programBytes > MEMORY_LIMIT) {
-      throw Error('This animation exceeds the C128 80-column player’s memory budget. Use a smaller canvas, a simpler drawing, or a shorter loop.');
+      throw Error(reason('memoryBudget', {host: reason('vdcHost')}));
     }
   }
 

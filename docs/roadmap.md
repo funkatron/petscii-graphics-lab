@@ -456,6 +456,8 @@ Requested by Edward on 19 December 2026.
 - [ ] Use art made in the Lab (for example the cover in `docs/media/itch-cover/`), not screenshots of other editors or the Commodore logo.
 - [ ] Keep it fast and accessible (WCAG 2.2 AA), readable on phones, and free of a backend, like the editor.
 - [ ] Decide how download links follow releases from `apps.yml`, so the site never points at an old version.
+- [ ] Say which languages the editor speaks (suggested by Edward on 25 December 2026): name each language in its own language, show how to change it (**Commands → Settings and help → Language**), and link to the editor in that language, for example `?lang=de`. List a language only after a fluent speaker has reviewed it.
+- [ ] Decide whether the site itself is translated, starting with German, and keep its language list in step with [Interface languages](#interface-languages--in-progress).
 
 ## Choose which areas animate
 
@@ -620,9 +622,10 @@ German first, then Dutch. See [interface languages](localization.md).
 | Text scripts write, part 1: status messages, tool names, the canvas hint, strip keys, color names in messages | Done (draft, not reviewed) |
 | Text scripts write, part 2: ink keys, glyph families, animation choices, area marking, text entry, welcome examples, Download preview lines | Done (draft, not reviewed) |
 | Text scripts write, part 3: help popovers and Help topics, movement notes, machine notes, the readiness panel, project questions | Done (draft, not reviewed) |
-| Text scripts write, part 4: reasons from the exporters, project checking and the animation timing check | Planned |
+| Text scripts write, part 4: reasons from the exporters, project checking and the animation timing check | Done (draft, not reviewed) |
 | Fit of the longer German text at every screen size | Planned |
 | **Language** row in **Commands → Settings and help** | Done |
 | German chosen from the browser's settings | Planned |
 | Review by a German speaker | Needs a reviewer |
+| Name the available languages on the [website](#a-website-for-the-app-proposed) | Planned, with the website |
 | Dutch | After German |

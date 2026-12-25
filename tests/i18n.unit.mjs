@@ -2,6 +2,7 @@
 // has the same messages as English.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { formatMessage, parse, SUPPORTED_LOCALES } from '../i18n/format.js';
 import { localeForTag, browserLocale, AUTOMATIC_LOCALES } from '../i18n/locale.js';
 import { catalogFor, PREVIEW_LOCALES, t } from '../i18n/catalog.js';
@@ -145,4 +146,27 @@ test('help text holds no markup, because it is placed into markup', () => {
       if (key.startsWith('help.')) assert.doesNotMatch(message, /</, `${locale}: ${key}`);
     }
   }
+});
+
+test('every message a script names is in the catalogs', () => {
+  const root = new URL('../', import.meta.url);
+  const folders = ['', 'editor/', 'platform/'];
+  const files = folders.flatMap((folder) => readdirSync(new URL(folder || '.', root))
+    .filter((name) => name.endsWith('.js') || (!folder && name === 'index.html'))
+    .map((name) => folder + name));
+  const english = catalogFor('en');
+  let checked = 0;
+  for (const file of files) {
+    const source = readFileSync(new URL(file, root), 'utf8');
+    const named = [
+      ...[...source.matchAll(/\breason\('([^']+)'[,)]/g)].map((match) => ['reason', match[1]]),
+      ...[...source.matchAll(/\bui(?:Html)?\('([^']+)'[,)]/g)].map((match) => ['ui', match[1]]),
+      ...[...source.matchAll(/\bt\('(page|ui|status|reason)', ?'([^']+)'[,)]/g)].map((match) => [match[1], match[2]]),
+    ];
+    for (const [group, key] of named) {
+      assert.ok(Object.hasOwn(english[group], key), `${file}: ${group}.${key}`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 0);
 });

@@ -9,6 +9,7 @@ import {LIFE_EFFECT, LIFE_RULES} from './life.js';
 import {FLIP_AXES, FLIP_BACKS, PAGE_FLIP_EFFECT} from './page-flip.js';
 import {KALEIDO_LAYOUTS, KALEIDOSCOPE_EFFECT} from './kaleidoscope.js';
 import {SCREEN_LOOKS} from './screen-look.js';
+import {reason} from './i18n/catalog.js';
 
 export const ANIMATION_CYCLES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16];
 export const DEPTH_EFFECTS = ['space-warp', 'perspective-floor', 'curved-road', 'tunnel-flight'];
@@ -143,10 +144,10 @@ function isValidGlyphId(value) {
 
 function validateMachineFields(data) {
   if (data.machine !== undefined && !isMachineId(data.machine)) {
-    throw Error('Invalid machine');
+    throw Error(reason('invalidMachine'));
   }
   if (data.palette !== undefined && !isDisplayPaletteId(data.palette)) {
-    throw Error('Invalid palette');
+    throw Error(reason('invalidPalette'));
   }
 }
 
@@ -156,39 +157,39 @@ function validateColorsField(data) {
   }
   const colors = data.colors;
   if (!colors) {
-    throw Error('Invalid C64 colors');
+    throw Error(reason('invalidColors'));
   }
   const machine = projectMachine(data);
   for (const key of ['ink', 'background']) {
     if (!isValidProjectColor(colors[key], machine)) {
-      throw Error('Invalid C64 colors');
+      throw Error(reason('invalidColors'));
     }
   }
 }
 
 function validateGrid(data) {
   if (!Number.isInteger(data.columns) || !Number.isInteger(data.rows)) {
-    throw Error('Invalid dimensions');
+    throw Error(reason('invalidDimensions'));
   }
   const machine = projectMachine(data);
   const maxColumns = maxColumnsForMachine(machine);
   if (data.columns < 1 || data.columns > maxColumns || data.rows < 1 || data.rows > 40) {
-    throw Error('Invalid dimensions');
+    throw Error(reason('invalidDimensions'));
   }
   const cellCount = data.columns * data.rows;
   if (!Array.isArray(data.grid) || data.grid.length !== cellCount) {
-    throw Error('Invalid glyph grid: use numeric atlas glyph IDs or empty cells');
+    throw Error(reason('invalidGrid'));
   }
   if (data.grid.some((g) => g !== '' && !isValidGlyphId(g))) {
-    throw Error('Invalid glyph grid: use numeric atlas glyph IDs or empty cells');
+    throw Error(reason('invalidGrid'));
   }
   if (data.cellColors !== undefined) {
     if (!Array.isArray(data.cellColors) || data.cellColors.length !== cellCount) {
-      throw Error('Invalid cell colors');
+      throw Error(reason('invalidCellColors'));
     }
     const machine = projectMachine(data);
     if (!data.cellColors.every((ink) => isValidProjectColor(ink, machine))) {
-      throw Error('Invalid cell colors');
+      throw Error(reason('invalidCellColors'));
     }
   }
 }
@@ -200,21 +201,21 @@ function validateDrawingReplay(data) {
   const replay = data.drawingReplay;
   const cellCount = data.grid.length;
   if (!replay || !Array.isArray(replay.base) || replay.base.length !== cellCount) {
-    throw Error('Invalid drawing replay');
+    throw Error(reason('invalidReplay'));
   }
   if (replay.base.some((g) => !isValidGlyphId(g))) {
-    throw Error('Invalid drawing replay');
+    throw Error(reason('invalidReplay'));
   }
   if (!Array.isArray(replay.events) || replay.events.length > 20000) {
-    throw Error('Invalid drawing replay');
+    throw Error(reason('invalidReplay'));
   }
   for (const event of replay.events) {
     if (!Array.isArray(event) || event.length !== 2) {
-      throw Error('Invalid drawing replay');
+      throw Error(reason('invalidReplay'));
     }
     const [index, glyph] = event;
     if (!Number.isInteger(index) || index < 0 || index >= cellCount || !isValidGlyphId(glyph)) {
-      throw Error('Invalid drawing replay');
+      throw Error(reason('invalidReplay'));
     }
   }
   const reconstructed = replay.base.slice();
@@ -222,25 +223,25 @@ function validateDrawingReplay(data) {
     reconstructed[index] = glyph;
   }
   if (reconstructed.some((g, i) => g !== data.grid[i])) {
-    throw Error('Replay does not match drawing');
+    throw Error(reason('replayMismatch'));
   }
 
   const machine = projectMachine(data);
   const defaultInk = data.colors?.ink ?? 14;
   if (replay.baseColors !== undefined) {
     if (!Array.isArray(replay.baseColors) || replay.baseColors.length !== cellCount) {
-      throw Error('Invalid replay colors');
+      throw Error(reason('invalidReplayColors'));
     }
     if (!replay.baseColors.every((ink) => isValidProjectColor(ink, machine))) {
-      throw Error('Invalid replay colors');
+      throw Error(reason('invalidReplayColors'));
     }
   }
   if (replay.eventColors !== undefined) {
     if (!Array.isArray(replay.eventColors) || replay.eventColors.length !== replay.events.length) {
-      throw Error('Invalid replay colors');
+      throw Error(reason('invalidReplayColors'));
     }
     if (!replay.eventColors.every((ink) => isValidProjectColor(ink, machine))) {
-      throw Error('Invalid replay colors');
+      throw Error(reason('invalidReplayColors'));
     }
   }
   const inkTrail = replay.baseColors?.slice() ?? Array(cellCount).fill(defaultInk);
@@ -248,7 +249,7 @@ function validateDrawingReplay(data) {
     inkTrail[index] = replay.eventColors?.[eventIndex] ?? defaultInk;
   });
   if (inkTrail.some((ink, i) => ink !== (data.cellColors?.[i] ?? defaultInk))) {
-    throw Error('Replay colors do not match drawing');
+    throw Error(reason('replayColorsMismatch'));
   }
 }
 
@@ -283,76 +284,76 @@ function validateAnimationField(data) {
     return;
   }
   if (!data.animation) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   const animation = normalizeAnimation(data.animation);
 
   for (const [key, allowed] of Object.entries(SOLID_CAMERA_VALUES)) {
     if (animation[key] !== undefined && !allowed.includes(animation[key])) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
   if (animation.depthWaveShape !== undefined && !WAVE_SHAPES.includes(animation.depthWaveShape)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.depthTravel !== undefined && !['toward', 'away'].includes(animation.depthTravel)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.floorHorizon !== undefined && !FLOOR_HORIZONS.includes(animation.floorHorizon)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   for (const key of ['waveLength', 'colorWaveLength', 'fieldWaveLength']) {
     if (animation[key] !== undefined && !WAVE_LENGTHS.includes(animation[key])) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
   if (animation.wipePattern !== undefined && !WIPE_PATTERNS.includes(animation.wipePattern)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.meltPattern !== undefined && !MELT_PATTERNS.includes(animation.meltPattern)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.reassembleStyle !== undefined && !REASSEMBLE_STYLES.includes(animation.reassembleStyle)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.lifeRule !== undefined && !LIFE_RULES.includes(animation.lifeRule)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.flipAxis !== undefined && !FLIP_AXES.includes(animation.flipAxis)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.flipBack !== undefined && !FLIP_BACKS.includes(animation.flipBack)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.kaleidoLayout !== undefined && !KALEIDO_LAYOUTS.includes(animation.kaleidoLayout)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.fieldRamp !== undefined && !FIELD_RAMPS.includes(animation.fieldRamp)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.fieldDirection !== undefined && !FIELD_DIRECTIONS.includes(animation.fieldDirection)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.fieldLead !== undefined && !FIELD_LEADS.includes(animation.fieldLead)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.parallaxGroup !== undefined && !PARALLAX_GROUPS.includes(animation.parallaxGroup)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.parallaxSpread !== undefined && !PARALLAX_SPREADS.includes(animation.parallaxSpread)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.parallaxTravel !== undefined && !PARALLAX_TRAVELS.includes(animation.parallaxTravel)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   for (const key of ['waveAmplitude', 'colorWaveAmplitude', 'fieldWaveAmplitude', 'fieldBrightness']) {
     if (animation[key] !== undefined && !WAVE_AMPLITUDES.includes(animation[key])) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
   for (const key of ['motionCycles', 'colorCycles', 'backgroundCycles']) {
     if (animation[key] !== undefined && !ANIMATION_CYCLES.includes(animation[key])) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
 
@@ -367,30 +368,30 @@ function validateAnimationField(data) {
   };
   for (const [key, allowed] of Object.entries(directionFields)) {
     if (animation[key] !== undefined && !allowed.includes(animation[key])) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
 
   if (!MOTION_EFFECTS.includes(animation.effect)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.backgroundEffect !== undefined && !BACKGROUND_EFFECTS.includes(animation.backgroundEffect)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.colorEffect !== undefined && !COLOR_EFFECTS.includes(animation.colorEffect)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.colorEffect === 'field' || animation.colorEffect === 'plus4-field') {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (!ALLOWED_SECONDS.includes(animation.seconds)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (!ALLOWED_SCALE.includes(animation.scale)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (!ALLOWED_BACKGROUNDS.includes(animation.background)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   for (const key of Object.values(AREA_KEYS)) {
     validateArea(animation[key], data.columns, data.rows);
@@ -398,7 +399,7 @@ function validateAnimationField(data) {
   if (animation.videoRepeats !== undefined) {
     const repeats = animation.videoRepeats;
     if (!Number.isInteger(repeats) || repeats < 1 || repeats > 100) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
 }
@@ -410,32 +411,32 @@ function validateAnimationField(data) {
  */
 export function validateProject(data, {fallbackMachine = MACHINE.C64} = {}) {
   if (!data || data.format !== 'petscii-stencil-lab' || data.version !== 3) {
-    throw Error('Only version 3 unified glyph projects are supported');
+    throw Error(reason('onlyVersion3'));
   }
   validateMachineFields(data);
   const effectiveMachine = projectMachine(data, fallbackMachine);
   const view = data.machine !== undefined ? data : {...data, machine: effectiveMachine};
   validateColorsField(view);
   if (data.glyphSource !== undefined && data.glyphSource !== 'builtin') {
-    throw Error('Only built-in C64 glyph projects are supported');
+    throw Error(reason('onlyBuiltIn'));
   }
   if (data.selectedGlyph !== undefined) {
     const id = data.selectedGlyph;
     if (!Number.isInteger(id) || id < 0 || id > 511) {
-      throw Error('Invalid selected C64 glyph');
+      throw Error(reason('invalidSelectedGlyph'));
     }
   }
   if (data.mirrorGlyphs !== undefined && typeof data.mirrorGlyphs !== 'boolean') {
-    throw Error('Invalid mirror glyph setting');
+    throw Error(reason('invalidMirror'));
   }
   if (data.charset !== undefined) {
-    throw Error('Whole-drawing character sets are no longer supported');
+    throw Error(reason('noCharsets'));
   }
   validateGrid(view);
   validateDrawingReplay(view);
   validateAnimationField(data);
   if (data.screen !== undefined && !SCREEN_LOOKS.includes(data.screen)) {
-    throw Error('Invalid screen look');
+    throw Error(reason('invalidScreenLook'));
   }
   validateProjectNameField(data);
 }
@@ -445,10 +446,10 @@ function validateProjectNameField(data) {
     return;
   }
   if (typeof data.projectName !== 'string') {
-    throw Error('Invalid project name');
+    throw Error(reason('invalidProjectName'));
   }
   const stem = sanitizeProjectStem(data.projectName);
   if (!stem || stem.length > 100) {
-    throw Error('Invalid project name');
+    throw Error(reason('invalidProjectName'));
   }
 }
