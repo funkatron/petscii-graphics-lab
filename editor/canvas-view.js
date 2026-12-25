@@ -1,4 +1,5 @@
 /** Editor canvas zoom, fit, and frame pan (modularization slices 1a–1b). */
+import { t } from '../i18n/catalog.js';
 
 export function editorZoomed(canvasZoom) {
   return canvasZoom > 1.001;
@@ -123,7 +124,7 @@ export function initCanvasView(options) {
     setUnit,
   } = options;
 
-  const zoomName = (zoom) => (zoom === 1 ? 'Fit' : Math.round(zoom * 100) + '%');
+  const zoomName = (zoom) => (zoom === 1 ? t('page', 'zoomButton.fit') : Math.round(zoom * 100) + '%');
   const pinchedOption = new Option();
   let fittedGridKey = '';
   const panPointers = new Map();

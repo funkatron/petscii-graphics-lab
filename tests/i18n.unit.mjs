@@ -2,7 +2,7 @@
 // has the same messages as English.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatMessage, SUPPORTED_LOCALES } from '../i18n/format.js';
+import { formatMessage, parse, SUPPORTED_LOCALES } from '../i18n/format.js';
 import { localeForTag, browserLocale, AUTOMATIC_LOCALES } from '../i18n/locale.js';
 import { catalogFor, PREVIEW_LOCALES, t } from '../i18n/catalog.js';
 
@@ -47,11 +47,45 @@ test('a preview language is never chosen from the browser settings', () => {
   assert.equal(browserLocale([]), 'en');
 });
 
+test('a plain value is printed as it is, and {n, number} in the language\'s format', () => {
+  assert.equal(formatMessage('en', '{width} × {height}', { width: 5120, height: 3200 }), '5120 × 3200');
+  assert.equal(formatMessage('en', '{bytes, number} bytes', { bytes: 40000 }), '40,000 bytes');
+  assert.equal(formatMessage('de', '{seconds, number} s', { seconds: 1.5 }), '1,5 s');
+});
+
+test('a choice can hold a value and another plural', () => {
+  const message = '{repeats, select, some {{loops, plural, one {# loop} other {# loops}} of {name}} other {once}}';
+  assert.equal(formatMessage('en', message, { repeats: 'some', loops: 3, name: 'fern' }), '3 loops of fern');
+  assert.equal(formatMessage('en', message, { repeats: 'none' }), 'once');
+});
+
+test('status messages read correctly in German', () => {
+  const status = catalogFor('de').status;
+  assert.equal(formatMessage('de', status.toolsOnRight), 'Werkzeuge rechts');
+  assert.equal(formatMessage('de', status.inkReplaced, { count: 1 }), 'Farbe in 1 Zelle ersetzt');
+  assert.equal(formatMessage('de', status.inkReplaced, { count: 1200 }), 'Farbe in 1.200 Zellen ersetzt');
+  assert.equal(formatMessage('de', status.recolored, { scope: 'selection' }), 'Auswahl mit der Pinselfarbe umgefärbt');
+});
+
 test('outside a page, text is English', () => {
   assert.equal(t('page', 'saveStatus'), 'Saved on this device');
 });
 
-const placeholders = (message) => [...message.matchAll(/\{(\w+)/g)].map((match) => match[1]).sort();
+// The values a message takes, with the named cases of each choice. Plural cases are left out,
+// because languages have different plural forms.
+function placeholders(message) {
+  const found = new Set();
+  const walk = (parts) => {
+    for (const part of parts) {
+      if (typeof part === 'string') continue;
+      const cases = part.cases ? [...part.cases.keys()] : [];
+      found.add(part.kind === 'select' ? `${part.name}: ${cases.sort().join(' | ')}` : part.name);
+      for (const body of part.cases?.values() ?? []) walk(body);
+    }
+  };
+  walk(parse(message));
+  return [...found].sort();
+}
 // A sentence this long that reads the same in both languages has almost certainly been missed.
 const UNTRANSLATED_WORDS = 5;
 
@@ -79,6 +113,15 @@ for (const locale of SUPPORTED_LOCALES.filter((value) => value !== 'en')) {
       for (const [key, message] of Object.entries(messages)) {
         if (message.split(/\s+/).length < UNTRANSLATED_WORDS) continue;
         assert.notEqual(translated[group][key], message, `${group}.${key}`);
+      }
+    }
+  });
+
+  test(`${locale}: every message can be shown with its values filled in`, () => {
+    for (const [group, messages] of Object.entries(translated)) {
+      for (const [key, message] of Object.entries(messages)) {
+        const values = Object.fromEntries(placeholders(message).map((name) => [name.split(':')[0], 2]));
+        assert.ok(formatMessage(locale, message, values).trim(), `${group}.${key}`);
       }
     }
   });

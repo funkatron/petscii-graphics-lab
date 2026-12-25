@@ -5,16 +5,25 @@ import { formatMessage } from './format.js';
 import { uiLocale } from './locale.js';
 import { PAGE_EN } from './en/page.js';
 import { PAGE_DE } from './de/page.js';
+import { STATUS_EN } from './en/status.js';
+import { STATUS_DE } from './de/status.js';
+import { UI_EN } from './en/ui.js';
+import { UI_DE } from './de/ui.js';
 
 const CATALOGS = Object.freeze({
-  en: Object.freeze({ page: PAGE_EN }),
-  de: Object.freeze({ page: PAGE_DE }),
+  en: Object.freeze({ page: PAGE_EN, status: STATUS_EN, ui: UI_EN }),
+  de: Object.freeze({ page: PAGE_DE, status: STATUS_DE, ui: UI_DE }),
 });
 /** A preview translation is a draft nobody fluent has reviewed yet. */
 export const PREVIEW_LOCALES = Object.freeze(['de']);
 
 export function catalogFor(locale) {
   return CATALOGS[locale] ?? CATALOGS.en;
+}
+
+/** Whether `group` has a message named `key`. */
+export function hasMessage(group, key) {
+  return Object.hasOwn(catalogFor('en')[group] ?? {}, key);
 }
 
 /** The message for `key` in `group`, in the interface language, with `values` filled in. */

@@ -4,43 +4,46 @@
  * Canvas hint grammar (Raskin review H3): every tool reads
  * `Tool · option · ink · action`, omitting parts that do not apply.
  */
-const SHORT_MODE = Object.freeze({
-  both: 'Glyph and ink',
-  glyph: 'Glyph only',
-  ink: 'Ink only',
-});
+import { t } from '../i18n/catalog.js';
+
+const ui = (key, values) => t('ui', key, values);
+const SEPARATOR = ' · ';
+const BRUSH_MODES = Object.freeze(['both', 'glyph', 'ink']);
+/** What the brush puts down, as the hint says it. */
+const shortMode = (brushMode) => ui('hint.mode.' + (BRUSH_MODES.includes(brushMode) ? brushMode : 'both'));
 
 function joinHint(parts) {
-  return parts.filter(Boolean).join(' · ');
+  return parts.filter(Boolean).join(SEPARATOR);
 }
 
 /** `brushMode` is 'both', 'glyph' or 'ink', from the two brush keys. */
 export function fillHintText(brushMode, inkLabelText = '') {
-  return joinHint(['Fill', SHORT_MODE[brushMode] ?? SHORT_MODE.both, brushMode === 'glyph' ? '' : inkLabelText, 'Tap a matching region']);
+  return joinHint([ui('tool.fill'), shortMode(brushMode), brushMode === 'glyph' ? '' : inkLabelText, ui('hint.fillAction')]);
 }
 
 export function paintHintText(brushMode, inkLabelText = '') {
-  return joinHint(['Draw', SHORT_MODE[brushMode] ?? SHORT_MODE.both, brushMode === 'glyph' ? '' : inkLabelText, 'Drag to draw']);
+  return joinHint([ui('tool.paint'), shortMode(brushMode), brushMode === 'glyph' ? '' : inkLabelText, ui('hint.drawAction')]);
 }
 
 /** Pick copies the same parts the brush puts down. */
 export function pickerHintText(brushMode) {
-  return joinHint(['Pick', SHORT_MODE[brushMode] ?? SHORT_MODE.both, 'Tap a cell']);
+  return joinHint([ui('tool.picker'), shortMode(brushMode), ui('hint.pickAction')]);
 }
 
 export function symmetryHintSuffix(symmetryValue, symmetryOptionText, mirrorGlyphs = false) {
   if (symmetryValue === 'none') return '';
-  return ` · Symmetry: ${symmetryOptionText}${mirrorGlyphs ? ', mirrored glyphs' : ''}`;
+  return SEPARATOR + ui('hint.symmetry', { option: symmetryOptionText, mirrored: Boolean(mirrorGlyphs) });
 }
 
 export function zoomPanHintSuffix(editorZoomed) {
-  return editorZoomed ? ' · Two-finger drag pans' : '';
+  return editorZoomed ? SEPARATOR + ui('hint.pan') : '';
 }
 
+const NAMED_TOOLS = Object.freeze(['move', 'duplicate']);
 /** Plain tool name without the decorative glyph prefix used on some labels. */
 function plainToolName(toolNames, tool) {
-  const name = toolNames[tool] ?? tool.charAt(0).toUpperCase() + tool.slice(1);
-  return String(name).replace(/^[^A-Za-z]+\s*/, '');
+  const name = toolNames[tool] ?? (NAMED_TOOLS.includes(tool) ? ui('tool.' + tool) : tool.charAt(0).toUpperCase() + tool.slice(1));
+  return String(name).replace(/^[^\p{L}]+\s*/u, '');
 }
 
 /**
@@ -60,36 +63,36 @@ function plainToolName(toolNames, tool) {
  * @param {string} state.inkLabelText
  */
 export function buildDrawingHintText(state) {
-  if (state.animationPreview) return 'Preview (read-only) · Tools are off; editing returns to drawing';
+  if (state.animationPreview) return ui('hint.preview');
 
   const pan = zoomPanHintSuffix(state.editorZoomed);
   const sym = symmetryHintSuffix(state.symmetryValue, state.symmetryOptionText, state.mirrorGlyphs);
   const ink = state.inkLabelText;
   const tool = state.drawingTool;
 
-  if (tool === 'erase' || (tool === 'paint' && state.erasing)) return joinHint(['Erase', 'Drag to erase']) + sym + pan;
+  if (tool === 'erase' || (tool === 'paint' && state.erasing)) return joinHint([ui('tool.erase'), ui('hint.eraseAction')]) + sym + pan;
   if (tool === 'paint') return paintHintText(state.brushMode, ink) + sym + pan;
   if (tool === 'fill') return fillHintText(state.brushMode, ink) + pan;
   if (tool === 'picker') return pickerHintText(state.brushMode) + pan;
 
   const name = plainToolName(state.toolNames, tool);
   if (['line', 'rectangle'].includes(tool)) {
-    const style = tool === 'rectangle' ? (state.rectFilled ? 'Filled' : 'Outline') : '';
+    const style = tool === 'rectangle' ? (state.rectFilled ? ui('hint.filled') : ui('hint.outline')) : '';
     // Shapes follow the brush keys; name the option only when it is not the default.
-    const mode = state.brushMode && state.brushMode !== 'both' ? SHORT_MODE[state.brushMode] : '';
-    let hint = joinHint([name, style, mode, state.brushMode === 'glyph' ? '' : ink, state.tapPoints ? 'Tap endpoints' : 'Drag']);
-    if (state.toolDrag) hint += ' · Cancel to abandon';
+    const mode = state.brushMode && state.brushMode !== 'both' ? shortMode(state.brushMode) : '';
+    let hint = joinHint([name, style, mode, state.brushMode === 'glyph' ? '' : ink, state.tapPoints ? ui('hint.tapEndpoints') : ui('hint.drag')]);
+    if (state.toolDrag) hint += SEPARATOR + ui('hint.cancel');
     return hint + pan;
   }
   if (tool === 'select') {
-    let hint = joinHint([name, 'Drag']);
-    if (state.toolDrag) hint += ' · Cancel to abandon';
+    let hint = joinHint([name, ui('hint.drag')]);
+    if (state.toolDrag) hint += SEPARATOR + ui('hint.cancel');
     return hint + pan;
   }
   if (['move', 'duplicate'].includes(tool)) {
-    return joinHint([name, state.tapPoints ? 'Tap destination' : 'Drag destination']) + pan;
+    return joinHint([name, state.tapPoints ? ui('hint.tapDestination') : ui('hint.dragDestination')]) + pan;
   }
-  if (tool === 'text') return joinHint([name, ink, 'Tap a starting cell']) + pan;
+  if (tool === 'text') return joinHint([name, ink, ui('hint.textStart')]) + pan;
   return name + pan;
 }
 
@@ -110,21 +113,21 @@ export function syncSymmetryChrome(refs, brushToolActive) {
     const off = symSelect.value === 'none';
     mirror.disabled = off;
     mirrorRow?.classList.toggle('tool-slot-inactive', off);
-    if (mirrorRow) mirrorRow.title = off ? 'Choose a Symmetry option first' : 'Copies use the reflected glyph shape';
+    if (mirrorRow) mirrorRow.title = off ? ui('symmetry.mirrorNeedsOption') : ui('symmetry.mirrorHelp');
   }
   menu.inert = !show;
   summary.setAttribute('aria-disabled', String(!show));
   menu.classList.toggle('tool-slot-inactive', !show);
   if (!show) {
     if (popover?.matches?.(':popover-open')) popover.hidePopover();
-    summary.title = 'Symmetry: Paint or Eraser only';
-    summary.setAttribute('aria-label', 'Symmetry: Paint or Eraser only');
+    summary.title = ui('symmetry.needsTool');
+    summary.setAttribute('aria-label', ui('symmetry.needsTool'));
     return;
   }
   const optionText = symSelect.selectedOptions[0]?.textContent ?? '';
-  summary.title = `Symmetry: ${optionText}`;
+  summary.title = ui('symmetry.summary', { option: optionText });
   summary.classList.toggle('symmetry-on', symSelect.value !== 'none');
-  summary.setAttribute('aria-label', `Symmetry: ${optionText}`);
+  summary.setAttribute('aria-label', ui('symmetry.summary', { option: optionText }));
 }
 
 const TAP_TOOLS = Object.freeze(['line', 'rectangle', 'select', 'move', 'duplicate']);

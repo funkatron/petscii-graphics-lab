@@ -1,7 +1,8 @@
 // Message formatting for every language. Catalogs are flat maps from a descriptive key to a
 // message in the ICU MessageFormat subset used here; see docs/localization.md.
 //
-//   {name}                                   a value
+//   {name}                                   a value, printed as it is
+//   {bytes, number}                          a number in the language's own format (1,200 or 1.200)
 //   {count, plural, one {# cell} other {# cells}}   a plural; # is the number
 //   {kind, select, wave {…} other {…}}       a choice by code
 //
@@ -65,7 +66,7 @@ export function parse(message) {
     const inner = message.slice(open + 1, close);
     const [name, kind] = inner.split(',', 2).map((word) => word.trim());
     if (!name) throw new Error(`Empty {} in message: ${message}`);
-    if (kind === undefined) parts.push({ name });
+    if (kind === undefined || kind === 'number') parts.push({ name, kind });
     else if (kind === 'plural' || kind === 'select') {
       parts.push({ name, kind, cases: parseCases(inner.slice(inner.indexOf(',', inner.indexOf(',') + 1) + 1), message) });
     } else throw new Error(`Unknown format "${kind}" in message: ${message}`);
@@ -83,7 +84,8 @@ function render(parts, locale, values, number) {
     }
     if (!Object.hasOwn(values, part.name)) throw new Error(`Message needs a value for {${part.name}}`);
     const value = values[part.name];
-    if (!part.kind) text += typeof value === 'number' ? formatNumber(locale, value) : String(value);
+    if (!part.kind) text += String(value);
+    else if (part.kind === 'number') text += formatNumber(locale, value);
     else if (part.kind === 'select') text += render(part.cases.get(String(value)) ?? part.cases.get('other'), locale, values, number);
     else {
       const chosen = part.cases.get(`=${value}`) ?? part.cases.get(pluralCategory(locale, value)) ?? part.cases.get('other');
