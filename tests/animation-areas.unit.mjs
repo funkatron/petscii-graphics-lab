@@ -285,3 +285,97 @@ test('a project keeps well-formed further movements and rejects broken ones', ()
   }
   assert.throws(() => validateProject(project({effect: 'none', motionExtras: [good]})), 'no first movement');
 });
+
+// Several color effects, each in its own area (docs/area-effects-plan.md).
+const twoColors = (extra = {}) => source({
+  colorEffect: 'color-wave', colorArea: TOP, colorExtras: [{colorEffect: 'inverse', area: BOTTOM}], ...extra,
+});
+
+test('two color effects each play in their own area, and the rest keeps the drawing', () => {
+  const first = allFrames(source({colorEffect: 'color-wave', colorArea: TOP}));
+  const second = allFrames(source({colorEffect: 'inverse', colorArea: BOTTOM}));
+  const drawn = source();
+  const frames = allFrames(twoColors());
+  assert.equal(frames.length % first.length, 0);
+  assert.equal(frames.length % second.length, 0);
+  frames.forEach((frame, index) => {
+    const one = first[index * first.length / frames.length];
+    const two = second[index * second.length / frames.length];
+    for (let i = 0; i < W * H; i++) {
+      const want = maskOf(TOP.rows)[i] ? one : maskOf(BOTTOM.rows)[i] ? two : {cells: drawn.grid, inks: drawn.inks};
+      if (Number.isInteger(index * first.length / frames.length) && Number.isInteger(index * second.length / frames.length)) {
+        assert.ok(frame.cells[i] === want.cells[i] && frame.inks[i] === want.inks[i], `frame ${index} cell ${i}`);
+      }
+    }
+  });
+  assert.ok(frames.some((frame) => cellsIn(TOP.rows, frame.inks).some((ink, i) => ink !== cellsIn(TOP.rows, drawn.inks)[i])));
+  assert.ok(frames.some((frame) => cellsIn(BOTTOM.rows, frame.cells).some((cell, i) => cell !== cellsIn(BOTTOM.rows, drawn.grid)[i])));
+});
+
+test('where two color effects share a cell, the later one shows, and it colors the drawing, not the first result', () => {
+  const shared = area('##########', '##########', '..........', '..........', '..........', '..........');
+  const alone = allFrames(source({colorEffect: 'inverse', colorArea: shared}));
+  const frames = allFrames(source({colorEffect: 'color-wave', colorArea: TOP, colorExtras: [{colorEffect: 'inverse', area: shared}]}));
+  frames.forEach((frame, index) => {
+    const want = alone[Math.floor(index * alone.length / frames.length)];
+    if (Number.isInteger(index * alone.length / frames.length)) {
+      assert.deepEqual(frame.inks, want.inks, `frame ${index}`);
+      assert.deepEqual(frame.cells, want.cells, `frame ${index}`);
+    }
+  });
+});
+
+test('each color effect keeps its own cycles inside the shared loop', () => {
+  const frames = allFrames(twoColors({colorCycles: 1, colorExtras: [{colorEffect: 'inverse', colorCycles: 4, area: BOTTOM}]}));
+  const flips = frames.filter((frame, index) => index > 0 && rowOf(frame.cells, 4)[0] !== rowOf(frames[index - 1].cells, 4)[0]).length;
+  // Four cycles of on and off: seven changes inside the loop, and one more where it wraps.
+  assert.equal(flips, 7);
+});
+
+test('the loop has enough frames for its busiest color effect', () => {
+  const calm = animationCount(source({colorEffect: 'inverse'}));
+  const busy = animationCount(source({colorEffect: 'inverse', colorExtras: [{colorEffect: 'plasma', colorCycles: 2, area: BOTTOM}]}));
+  const alone = animationCount(source({colorEffect: 'plasma', colorCycles: 2}));
+  assert.ok(busy > calm);
+  assert.equal(busy, alone);
+});
+
+test('several movements and several color effects play together', () => {
+  const frames = allFrames(twoMovements({colorEffect: 'inverse', colorArea: TOP, colorExtras: [{colorEffect: 'color-wave', area: BOTTOM}]}));
+  const drawn = source();
+  for (const frame of frames) {
+    for (let i = 0; i < W * H; i++) {
+      if (!maskOf(TOP.rows)[i] && !maskOf(BOTTOM.rows)[i]) {
+        assert.ok(frame.cells[i] === drawn.grid[i] && frame.inks[i] === drawn.inks[i], `cell ${i}`);
+      }
+    }
+  }
+});
+
+test('a project keeps well-formed further color effects and rejects broken ones', () => {
+  const project = (animation) => ({
+    format: 'petscii-stencil-lab', version: 3, columns: W, rows: H, grid: Array(W * H).fill(''),
+    selectedGlyph: 0, symmetry: 'none', animation: {effect: 'none', colorEffect: 'color-wave', seconds: 2, scale: 2, background: 'dark', ...animation},
+  });
+  const good = {colorEffect: 'plasma', colorCycles: 2, colorWaveLength: 25, area: TOP};
+  assert.doesNotThrow(() => validateProject(project({colorExtras: [good, {colorEffect: 'inverse', area: BOTTOM}]})));
+  const broken = {
+    'not a list': {good},
+    'too many': [good, good, good, good],
+    'not an object': ['plasma'],
+    'no effect': [{area: TOP}],
+    'nothing to play': [{...good, colorEffect: 'none'}],
+    'a backdrop effect': [{...good, colorEffect: 'field'}],
+    'unknown effect': [{...good, colorEffect: 'sparkle'}],
+    'a movement setting': [{...good, effect: 'wave'}],
+    'a bad value': [{...good, colorWaveLength: 33}],
+    'no area': [{colorEffect: 'plasma'}],
+    'an empty area': [{colorEffect: 'plasma', area: area(...Array(H).fill('.'.repeat(W)))}],
+    'an area that is off': [{colorEffect: 'plasma', area: {...TOP, on: false}}],
+    'an area of the wrong size': [{colorEffect: 'plasma', area: area('##')}],
+  };
+  for (const [name, colorExtras] of Object.entries(broken)) {
+    assert.throws(() => validateProject(project({colorExtras})), name);
+  }
+  assert.throws(() => validateProject(project({colorEffect: 'none', colorExtras: [good]})), 'no first color effect');
+});

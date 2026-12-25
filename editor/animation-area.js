@@ -5,14 +5,14 @@
  * canvas and covers the top strip with its own bar, so nothing changes size. Areas are immutable
  * (animation-areas.js): every edit replaces one, which keeps Undo snapshots cheap and correct.
  *
- * Movement can have up to four movements, each with its own settings and area
- * (docs/area-effects-plan.md). The tray's controls show one of them, the open one; this module keeps
+ * Movement and Color can each have up to four effects, each with its own settings and area
+ * (docs/area-effects-plan.md). The tray's controls show one of each, the open one; this module keeps
  * the settings of the others and swaps them in when a number key is chosen.
  */
 import {
   AREA_KEYS, activeArea, areaHasCells, decodeArea, encodeArea, rectangleArea, resizeArea,
 } from '../animation-areas.js';
-import { MAX_EXTRA_EFFECTS, MOVEMENT_FIELDS, withoutMovement } from '../project-validation.js';
+import { COLOR_FIELDS, MAX_EXTRA_EFFECTS, MOVEMENT_FIELDS, withoutColor, withoutMovement } from '../project-validation.js';
 import { normalizeSelectionRect } from './drawing-tools.js';
 import { t } from '../i18n/catalog.js';
 
@@ -34,9 +34,14 @@ export const AREA_TEXT = Object.freeze({
 });
 
 const OTHER_KIND = Object.freeze({ movement: 'color', color: 'movement' });
-const MOVEMENT_KEYS = Object.freeze(Array.from({ length: MAX_EXTRA_EFFECTS + 1 }, (_, index) => 'movementKey' + (index + 1)));
-const NO_MOVEMENT = Object.freeze({ effect: 'none' });
-const movementFields = (settings) => Object.fromEntries(MOVEMENT_FIELDS.filter((key) => settings[key] !== undefined).map((key) => [key, settings[key]]));
+// The four number keys serve the open tab: Movement 1 to 4, or Color 1 to 4.
+const EFFECT_KEYS = Object.freeze(Array.from({ length: MAX_EXTRA_EFFECTS + 1 }, (_, index) => 'movementKey' + (index + 1)));
+/** What differs between the two lists of effects: their settings and where a project saves them. */
+const EFFECT_KINDS = Object.freeze({
+  movement: { fieldNames: MOVEMENT_FIELDS, effectKey: 'effect', extrasKey: 'motionExtras' },
+  color: { fieldNames: COLOR_FIELDS, effectKey: 'colorEffect', extrasKey: 'colorExtras' },
+});
+const KINDS = Object.freeze(Object.keys(EFFECT_KINDS));
 const DIM_AROUND_AREA = 'rgba(11,18,40,.62)';
 const DIM_WITHOUT_AREA = 'rgba(11,18,40,.3)';
 const OUTLINE_DARK = '#0b1228';
@@ -69,67 +74,82 @@ export function markRun(mask, from, to, W, value) {
  * @param {(kind: string) => void} options.onStart  Marking began.
  * @param {(empty: boolean) => void} options.onFinish  Marking ended; `empty` when nothing is marked.
  * @param {() => void} options.redraw
- * @param {() => object} options.readMovement  The movement settings in the tray's controls.
- * @param {(fields: object) => void} options.writeMovement  Puts movement settings into the tray's controls.
- * @param {(fields: object) => string} options.movementName  A movement's name, for the number keys.
- * @param {(moved: number) => void} options.onMovementRemoved  A movement was removed; `moved` later ones took lower numbers.
+ * @param {() => object} options.readControls  The settings in the tray's controls.
+ * @param {(kind: string, fields: object) => void} options.writeEffect  Puts one movement's or color effect's settings into the tray's controls.
+ * @param {(kind: string, fields: object) => string} options.effectName  An effect's name, for the number keys.
+ * @param {(kind: string, moved: number) => void} options.onEffectRemoved  An effect was removed; `moved` later ones took lower numbers.
  */
 export function initAnimationAreas({
   $, canvas, getSize, getSelection, cellFromEvent, isPanning, getTab, isTrayOpen, remember, onChange, onStart, onFinish, redraw,
-  readMovement, writeMovement, movementName, onMovementRemoved,
+  readControls, writeEffect, effectName, onEffectRemoved,
 }) {
-  // Movements 1 to 4. `fields` is null for the open one: its settings are in the tray's controls.
-  // Only the last movement may be empty (effect None): the one a person is about to set up.
-  let movements = [{ fields: null, area: null }];
-  let openMovement = 0;
-  const areas = {
-    get movement() { return movements[openMovement].area; },
-    set movement(next) { movements[openMovement] = { ...movements[openMovement], area: next }; },
-    color: null,
-  };
-  const fieldsOf = (index) => movements[index].fields ?? movementFields(readMovement());
-  const playsSomething = (index) => fieldsOf(index).effect !== 'none';
-  const movementCount = () => movements.filter((_, index) => playsSomething(index)).length;
+  /**
+   * Effects 1 to 4 of one kind. `fields` is null for the open one: its settings are in the tray's controls.
+   * Only the last may be empty (effect None): the one a person is about to set up.
+   */
+  function effectList(kind) {
+    const { fieldNames, effectKey } = EFFECT_KINDS[kind];
+    const pick = (settings) => Object.fromEntries(fieldNames.filter((key) => settings[key] !== undefined).map((key) => [key, settings[key]]));
+    const list = {
+      items: [{ fields: null, area: null }],
+      open: 0,
+      lastPlayed: null, // {index, fields}: the open effect as last read while it played something.
+      none: Object.freeze({ [effectKey]: 'none' }),
+      pick,
+      fieldsOf: (index) => list.items[index].fields ?? pick(readControls()),
+      plays: (index) => list.fieldsOf(index)[effectKey] !== 'none',
+      count: () => list.items.filter((_, index) => list.plays(index)).length,
+    };
+    return list;
+  }
+  const lists = { movement: effectList('movement'), color: effectList('color') };
+  const openArea = (kind) => ({
+    get() { return lists[kind].items[lists[kind].open].area; },
+    set(next) { lists[kind].items[lists[kind].open] = { ...lists[kind].items[lists[kind].open], area: next }; },
+  });
+  const areas = Object.defineProperties({}, { movement: openArea('movement'), color: openArea('color') });
 
-  /** Shows another movement in the controls. An empty one left behind is forgotten. */
-  function openMovementAt(index) {
-    movements[openMovement] = { ...movements[openMovement], fields: fieldsOf(openMovement) };
-    if (openMovement > 0 && !playsSomething(openMovement)) {
-      movements.splice(openMovement, 1);
-      if (index > openMovement) index -= 1;
+  /** Shows another effect in the controls. An empty one left behind is forgotten. */
+  function openAt(kind, index) {
+    const list = lists[kind];
+    list.items[list.open] = { ...list.items[list.open], fields: list.fieldsOf(list.open) };
+    if (list.open > 0 && !list.plays(list.open)) {
+      list.items.splice(list.open, 1);
+      if (index > list.open) index -= 1;
     }
-    if (index === movements.length) movements.push({ fields: NO_MOVEMENT, area: null });
-    showMovement(index);
+    if (index === list.items.length) list.items.push({ fields: list.none, area: null });
+    show(kind, index);
   }
   /** Replay draws the whole picture's strokes, so only the first movement offers it. */
   function offerReplay() {
     const replay = $('animationEffect').querySelector('option[value=replay]');
-    if (replay) replay.disabled = openMovement > 0;
+    if (replay) replay.disabled = lists.movement.open > 0;
   }
-  function showMovement(index) {
-    openMovement = index;
+  function show(kind, index) {
+    const list = lists[kind];
+    list.open = index;
     offerReplay();
-    writeMovement(movements[index].fields);
-    movements[index] = { ...movements[index], fields: null };
+    writeEffect(kind, list.items[index].fields);
+    list.items[index] = { ...list.items[index], fields: null };
   }
-  let lastPlayed = null; // {index, fields}: the open movement as last read while it played something.
-  /** Takes the open movement out; later ones take lower numbers. The first movement keeps its key. */
-  function removeOpenMovement() {
-    const moved = movements.length - 1 - openMovement;
-    if (movements.length === 1) {
-      movements = [{ fields: null, area: null }];
+  /** Takes the open effect out; later ones take lower numbers. The first keeps its key. */
+  function removeOpen(kind, { announce = true } = {}) {
+    const list = lists[kind];
+    const moved = list.items.length - 1 - list.open;
+    if (list.items.length === 1) {
+      list.items = [{ fields: null, area: null }];
       return;
     }
-    // The controls already say None. Put the movement back for a moment so Undo can return it.
-    if (lastPlayed?.index === openMovement) {
-      writeMovement(lastPlayed.fields);
+    // The controls already say None. Put the effect back for a moment so Undo can return it.
+    if (list.lastPlayed?.index === list.open) {
+      writeEffect(kind, list.lastPlayed.fields);
       remember();
     }
-    lastPlayed = null;
-    movements.splice(openMovement, 1);
-    if (openMovement === movements.length) movements.push({ fields: NO_MOVEMENT, area: null });
-    showMovement(openMovement);
-    if (moved) onMovementRemoved(moved);
+    list.lastPlayed = null;
+    list.items.splice(list.open, 1);
+    if (list.open === list.items.length) list.items.push({ fields: list.none, area: null });
+    show(kind, list.open);
+    if (moved && announce) onEffectRemoved(kind, moved);
   }
   const fitted = { movement: null, color: null };
   let marking = null; // The kind being marked, or null.
@@ -219,10 +239,10 @@ export function initAnimationAreas({
     if (!marking) return;
     cancelDrag();
     const empty = !areaHasCells(areaOf(marking));
-    // A further movement cannot play over the whole picture, so without an area it goes back to None.
-    if (empty && marking === 'movement' && openMovement > 0) {
-      writeMovement(NO_MOVEMENT);
-      removeOpenMovement();
+    // A further effect cannot play over the whole picture, so without an area it goes back to None.
+    if (empty && lists[marking].open > 0) {
+      writeEffect(marking, lists[marking].none);
+      removeOpen(marking);
     }
     marking = null;
     onFinish(empty);
@@ -264,18 +284,25 @@ export function initAnimationAreas({
     press('areaWhole', !part);
     press('areaPart', part);
     $('areaChange').disabled = !part;
-    // Only the first movement can cover the whole picture.
-    const further = kind === 'movement' && openMovement > 0;
+    // Only the first effect of a kind can cover the whole picture.
+    const list = kind ? lists[kind] : null;
+    const further = !!list && list.open > 0;
     $('areaWhole').disabled = further;
-    $('areaPart').disabled = further && !playsSomething(openMovement);
-    const count = movementCount();
-    MOVEMENT_KEYS.forEach((id, index) => {
+    $('areaPart').disabled = further && !list.plays(list.open);
+    // Timing and Backdrop have no numbered effects; the keys keep their place and show the movements.
+    const keysKind = kind ?? 'movement';
+    const shown = lists[keysKind];
+    const count = shown.count();
+    $('movementKeys').setAttribute('aria-label', area('keys.' + keysKind));
+    EFFECT_KEYS.forEach((id, index) => {
       const key = $(id);
-      const used = index < movements.length && playsSomething(index);
-      key.disabled = kind !== 'movement' || index > count;
-      key.setAttribute('aria-pressed', String(kind === 'movement' && index === openMovement));
+      const used = index < shown.items.length && shown.plays(index);
+      key.disabled = !list || index > count;
+      key.setAttribute('aria-pressed', String(!!list && index === list.open));
       key.classList.toggle('used', used);
-      key.setAttribute('aria-label', area(used ? 'movementKey.used' : 'movementKey.empty', { number: index + 1, name: used ? movementName(fieldsOf(index)) : '' }));
+      key.setAttribute('aria-label', used
+        ? area('effectKey.used.' + keysKind, { number: index + 1, name: effectName(keysKind, shown.fieldsOf(index)) })
+        : area('effectKey.empty.' + keysKind, { number: index + 1 }));
     });
 
     drawMap(kind);
@@ -368,18 +395,20 @@ export function initAnimationAreas({
       });
       ctx.restore();
     }
-    const style = (kind, taken) => ({ dashed: kind === 'color', color: kind === main ? OUTLINE_MARKED : OUTLINE_OTHER, taken });
-    const several = movements.length > 1;
-    const movementLabel = (index) => (several ? area('kindNumbered', { kind: KIND_NAMES.movement, number: index + 1 }) : KIND_NAMES.movement);
-    const label = (kind) => (kind === 'movement' ? movementLabel(openMovement) : KIND_NAMES[kind]);
-    let taken = mask ? outline(ctx, mask, label(main), style(main, null)) : null;
-    const otherMask = limits(other)?.mask;
-    if (otherMask) taken = outline(ctx, otherMask, label(other), style(other, taken)) ?? taken;
-    movements.forEach((movement, index) => {
-      if (index === openMovement) return;
-      const parsed = activeArea(resizeArea(movement.area, W, H), W, H);
-      if (parsed) taken = outline(ctx, parsed.mask, movementLabel(index), { dashed: false, color: OUTLINE_OTHER, taken }) ?? taken;
-    });
+    const style = (kind, taken) => ({ dashed: kind === 'color', color: taken === null ? OUTLINE_MARKED : OUTLINE_OTHER, taken });
+    const behind = (kind, taken) => ({ dashed: kind === 'color', color: OUTLINE_OTHER, taken });
+    const labelOf = (kind, index) => (lists[kind].items.length > 1
+      ? area('kindNumbered', { kind: KIND_NAMES[kind], number: index + 1 })
+      : KIND_NAMES[kind]);
+    let taken = mask ? outline(ctx, mask, labelOf(main, lists[main].open), style(main, null)) : null;
+    for (const kind of [other, main]) {
+      lists[kind].items.forEach((item, index) => {
+        const open = index === lists[kind].open;
+        if (open && kind === main) return;
+        const parsed = open ? limits(kind) : activeArea(resizeArea(item.area, W, H), W, H);
+        if (parsed) taken = outline(ctx, parsed.mask, labelOf(kind, index), behind(kind, taken)) ?? taken;
+      });
+    }
     if (marking && cursor) {
       const [x, y] = cursor;
       ctx.save();
@@ -469,88 +498,109 @@ export function initAnimationAreas({
   };
   $('areaPart').onclick = () => usePart(getTab());
   $('areaChange').onclick = () => start(getTab());
-  MOVEMENT_KEYS.forEach((id, index) => {
+  EFFECT_KEYS.forEach((id, index) => {
     $(id).onclick = () => {
-      if (marking || index === openMovement) return;
-      openMovementAt(index);
+      const kind = getTab();
+      if (marking || !lists[kind] || index === lists[kind].open) return;
+      openAt(kind, index);
       onChange();
-      $(MOVEMENT_KEYS[openMovement]).focus({ preventScroll: true });
+      $(EFFECT_KEYS[lists[kind].open]).focus({ preventScroll: true });
     };
   });
+
+  /** One kind's effects as a project saves them: the first, and the further ones that play in an area. */
+  function placed(kind) {
+    const list = lists[kind];
+    const { effectKey } = EFFECT_KINDS[kind];
+    const all = list.items.map((item, index) => ({ fields: list.fieldsOf(index), area: index === list.open ? areaOf(kind) : item.area }));
+    if (all[list.open].fields[effectKey] !== 'none') list.lastPlayed = { index: list.open, fields: all[list.open].fields };
+    const extras = all.slice(1)
+      .filter(({ fields, area: marked }) => fields[effectKey] !== 'none' && areaHasCells(marked))
+      .map(({ fields, area: marked }) => ({ ...fields, area: { ...marked, on: true } }));
+    return {
+      ...all[0].fields,
+      ...(all[0].area ? { [AREA_KEYS[kind]]: all[0].area } : {}),
+      ...(extras.length ? { [EFFECT_KINDS[kind].extrasKey]: extras } : {}),
+    };
+  }
 
   return {
     /**
      * The settings to save, play and download, from the settings in the tray's controls: the first
-     * movement at the top, the further ones in `motionExtras`, and both areas.
+     * movement and color effect at the top, the further ones in `motionExtras` and `colorExtras`.
      */
     arrange(controls) {
-      const all = movements.map((movement, index) => ({ fields: fieldsOf(index), area: index === openMovement ? areaOf('movement') : movement.area }));
-      if (all[openMovement].fields.effect !== 'none') lastPlayed = { index: openMovement, fields: all[openMovement].fields };
-      const extras = all.slice(1)
-        .filter(({ fields, area: marked }) => fields.effect !== 'none' && areaHasCells(marked))
-        .map(({ fields, area: marked }) => ({ ...fields, area: { ...marked, on: true } }));
-      const colorArea = areaOf('color');
-      return {
-        ...withoutMovement(controls),
-        ...all[0].fields,
-        ...(all[0].area ? { motionArea: all[0].area } : {}),
-        ...(colorArea ? { colorArea } : {}),
-        ...(extras.length ? { motionExtras: extras } : {}),
-      };
+      return { ...withoutColor(withoutMovement(controls)), ...placed('movement'), ...placed('color') };
     },
     /**
-     * Takes areas and movements from project or snapshot settings; missing areas mean the whole picture.
-     * Returns the settings to put in the controls: those of the movement that is open afterwards.
-     * `keepMovement` stays on the open movement when it still exists, as Undo does.
+     * Takes areas and effects from project or snapshot settings; missing areas mean the whole picture.
+     * Returns the settings to put in the controls: those of the effects that are open afterwards.
+     * `keepOpen` stays on the open effects when they still exist, as Undo does.
      */
-    load(animation, { keepMovement = false } = {}) {
+    load(animation, { keepOpen = false } = {}) {
       drag = null;
-      areas.color = animation.colorArea ?? null;
-      movements = [
-        { fields: movementFields(animation), area: animation.motionArea ?? null },
-        ...(animation.motionExtras ?? []).map(({ area: marked, ...fields }) => ({ fields, area: marked })),
-      ];
-      openMovement = keepMovement && openMovement < movements.length ? openMovement : 0;
+      const shown = KINDS.map((kind) => {
+        const list = lists[kind];
+        const { extrasKey } = EFFECT_KINDS[kind];
+        list.items = [
+          { fields: list.pick(animation), area: animation[AREA_KEYS[kind]] ?? null },
+          ...(animation[extrasKey] ?? []).map(({ area: marked, ...fields }) => ({ fields, area: marked })),
+        ];
+        list.open = keepOpen && list.open < list.items.length ? list.open : 0;
+        list.lastPlayed = null;
+        const fields = list.items[list.open].fields;
+        list.items[list.open] = { ...list.items[list.open], fields: null };
+        return { ...list.none, ...fields };
+      });
       offerReplay();
-      const shown = movements[openMovement].fields;
-      movements[openMovement] = { ...movements[openMovement], fields: null };
-      return { ...withoutMovement(animation), effect: 'none', ...shown };
+      return Object.assign(withoutColor(withoutMovement(animation)), ...shown);
     },
     /** Commits the crop that goes with a picture resize, so growing again does not bring marks back. */
     resize(W, H) {
-      const colorArea = resizeArea(areaOf('color'), W, H);
-      areas.color = areaHasCells(colorArea) ? colorArea : null;
-      const kept = movements.map((movement, index) => {
-        const next = resizeArea(index === openMovement ? areaOf('movement') : movement.area, W, H);
-        return { ...movement, area: areaHasCells(next) ? next : null };
-      });
-      // A further movement whose area was cropped away has nowhere to play.
-      const open = kept[openMovement];
-      movements = kept.filter((movement, index) => index === 0 || movement.area || movement === open);
-      openMovement = movements.indexOf(open);
-      if (openMovement > 0 && !open.area && playsSomething(openMovement)) {
-        writeMovement(NO_MOVEMENT);
-        removeOpenMovement();
+      for (const kind of KINDS) {
+        const list = lists[kind];
+        const kept = list.items.map((item, index) => {
+          const next = resizeArea(index === list.open ? areaOf(kind) : item.area, W, H);
+          return { ...item, area: areaHasCells(next) ? next : null };
+        });
+        // A further effect whose area was cropped away has nowhere to play.
+        const open = kept[list.open];
+        list.items = kept.filter((item, index) => index === 0 || item.area || item === open);
+        list.open = list.items.indexOf(open);
+        if (list.open > 0 && !open.area && list.plays(list.open)) {
+          writeEffect(kind, list.none);
+          removeOpen(kind, { announce: false });
+        }
       }
     },
-    /** The open movement's effect changed in the controls. */
-    movementChanged() {
-      if (!playsSomething(openMovement)) {
-        if (movements.length > 1) removeOpenMovement();
-      } else if (openMovement > 0 && !areaHasCells(areaOf('movement'))) {
-        usePart('movement');
+    /** The open effect of this kind changed in the controls. */
+    effectChanged(kind) {
+      const list = lists[kind];
+      if (!list.plays(list.open)) {
+        if (list.items.length > 1) removeOpen(kind);
+      } else if (list.open > 0 && !areaHasCells(areaOf(kind))) {
+        usePart(kind);
       }
     },
-    /** Shows the first movement, for views that describe the animation from the controls. */
-    openFirstMovement() {
-      if (openMovement !== 0 && !marking) {
-        openMovementAt(0);
-        onChange();
-      }
+    /** Shows the first movement and color effect, for views that describe the animation from the controls. */
+    openFirst() {
+      if (marking) return;
+      const changed = KINDS.filter((kind) => lists[kind].open !== 0);
+      changed.forEach((kind) => openAt(kind, 0));
+      if (changed.length) onChange();
     },
-    /** How many movements play, for summaries. */
-    movementCount,
-    openMovement: () => openMovement,
+    /**
+     * Keeps only the further effects that pass `test`, as a machine change does for color effects the
+     * new machine does not have. The first effect is in the controls and is the caller's to change.
+     */
+    keepFurther(kind, test) {
+      const list = lists[kind];
+      if (list.open !== 0) openAt(kind, 0);
+      list.items = list.items.filter((item, index) => index === 0 || test(item.fields));
+      list.lastPlayed = null;
+    },
+    /** How many effects of this kind play, for summaries. */
+    count: (kind) => lists[kind].count(),
     isPart: (kind) => !!limits(kind),
     isMarking: () => !!marking,
     /** While marking, the marked cells play on the canvas and hold still during a drag. */

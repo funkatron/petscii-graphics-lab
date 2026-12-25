@@ -304,6 +304,20 @@ class ReplayTests(unittest.TestCase):
             self.assertFalse(refused["ok"], refused)
             self.assertEqual(json.loads(Path(path).read_text())["animation"]["motionExtras"], kept)
 
+    def test_further_color_effects_are_checked_and_follow_a_resize(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "a.json")
+            drawing.create_canvas(path, 4, 3)
+            area = lambda *rows: {"on": True, "rows": list(rows)}
+            extras = [{"colorEffect": "inverse", "area": area("....", "####", "....")}, {"colorEffect": "plasma", "area": area("....", "....", "####")}]
+            self.assertTrue(project_io.update_project(path, {"animation": {"colorEffect": "color-wave", "colorExtras": extras}})["ok"])
+            self.assertTrue(project_io.update_project(path, {"columns": 2, "rows": 2})["ok"])
+            kept = json.loads(Path(path).read_text())["animation"]["colorExtras"]
+            self.assertEqual(kept, [{"colorEffect": "inverse", "area": area("..", "##")}])
+            refused = project_io.update_project(path, {"animation": {"colorExtras": [{"colorEffect": "none", "area": area("##", "..")}]}})
+            self.assertFalse(refused["ok"], refused)
+            self.assertEqual(json.loads(Path(path).read_text())["animation"]["colorExtras"], kept)
+
 
 if __name__ == "__main__":
     unittest.main()

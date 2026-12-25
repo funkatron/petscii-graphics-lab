@@ -43,3 +43,23 @@ test('c64 program: two movements each change only their own marked cells',async(
  expect(moved(first)).toBe(true);expect(moved(second)).toBe(true);
  expect([...changed].filter(i=>!inArea(first)[i]&&!inArea(second)[i])).toEqual([]);
 });
+
+test('c64 program: two color effects each change only the inks of their own marked cells',async({page})=>{
+ const first=['########','........','........','........'],second=['........','........','.######.','........'];
+ const inArea=rows=>rows.join('').split('').map(c=>c==='#');
+ await loadProject(page,project(GRID,W,H,{machine:'c64',cellColors:INKS,animation:{effect:'none',colorEffect:'color-wave',seconds:1,scale:1,background:'dark',colorArea:{on:true,rows:first},colorExtras:[{colorEffect:'color-cycle',area:{on:true,rows:second}}]}}));
+ await ui(page,'#c64Mode','selectOption','animation');
+ const program=await download(page,'#exportC64');
+ const run=spawnSync('python3',['tests/c64-emulate.py'],{input:JSON.stringify({prg:[...program],stopAfterTicks:70}),encoding:'utf8',maxBuffer:1e8});
+ expect(run.status,run.stderr).toBe(0);
+ const {snapshots}=JSON.parse(run.stdout),corner=Math.floor((25-H)/2)*40+Math.floor((40-W)/2);
+ const changed=new Set();
+ for(const shot of snapshots)INKS.forEach((ink,i)=>{
+  const at=corner+Math.floor(i/W)*40+i%W;
+  expect(shot.screen[at]).toBe(GRID[i]);
+  if((shot.colors[at]&15)!==ink)changed.add(i);
+ });
+ const touched=rows=>[...changed].some(i=>inArea(rows)[i]);
+ expect(touched(first)).toBe(true);expect(touched(second)).toBe(true);
+ expect([...changed].filter(i=>!inArea(first)[i]&&!inArea(second)[i])).toEqual([]);
+});

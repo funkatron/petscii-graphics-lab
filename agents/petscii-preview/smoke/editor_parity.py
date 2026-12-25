@@ -126,7 +126,7 @@ def main() -> int:
         assert area_prg["ok"], area_prg
         area_gif = pgl_export.render_animation_gif(str(area_path), None, 1, str(folder / "mcp-c64-areas.gif"), "square")
         local["c64-areas"] = {"prg": Path(area_prg["saved_to"]), "gif": Path(area_gif["saved_to"])}
-        # Several movements, each in its own area (docs/area-effects-plan.md); GIF and animated PRG.
+        # Several movements and several colour effects, each in its own area (docs/area-effects-plan.md); GIF and animated PRG.
         extras_data = json.loads(build(folder, "c64", None).read_text())
         extras_data["animation"].update({
             "backgroundEffect": "none",
@@ -134,6 +134,12 @@ def main() -> int:
             "motionExtras": [
                 {"effect": "wave", "area": {"on": True, "rows": ["............", ".#####......", ".#####......", "............"]}},
                 {"effect": "scroll-x", "scrollDirection": "right", "area": {"on": True, "rows": ["............", "............", "....####....", "############"]}},
+            ],
+            "colorEffect": "color-wave",
+            "colorArea": {"on": True, "rows": ["######......", "######......", "............", "............"]},
+            "colorExtras": [
+                {"colorEffect": "inverse", "area": {"on": True, "rows": ["............", "......######", "............", "............"]}},
+                {"colorEffect": "color-cycle", "colorCycles": 2, "area": {"on": True, "rows": ["............", "............", "############", "############"]}},
             ],
         })
         extras_path = folder / "c64-movements.json"

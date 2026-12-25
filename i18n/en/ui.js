@@ -562,8 +562,13 @@ export const UI_EN = Object.freeze({
   'selection.actions': 'Selection actions',
   // Several movements (docs/area-effects-plan.md). {kind} is Movement or Color; {number} is 1 to 4.
   'area.kindNumbered': '{kind} {number}',
-  'area.movementKey.used': 'Movement {number}: {name}',
-  'area.movementKey.empty': 'Movement {number}: none yet',
   // The Movement tab's value line when more than one movement plays. {name} is the open movement.
   'motion.andMore': '{name} + {more} more',
+  // The four number keys on the Color tab, and the keys' group name on each tab.
+  'area.effectKey.used.movement': 'Movement {number}: {name}',
+  'area.effectKey.empty.movement': 'Movement {number}: none yet',
+  'area.effectKey.used.color': 'Color {number}: {name}',
+  'area.effectKey.empty.color': 'Color {number}: none yet',
+  'area.keys.movement': 'Which movement',
+  'area.keys.color': 'Which color effect',
 });
