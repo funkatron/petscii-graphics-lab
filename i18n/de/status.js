@@ -122,4 +122,6 @@ export const STATUS_DE = Object.freeze({
   nativeExportFailed: '{host}-Export fehlgeschlagen: {reason}',
   languageChanged: 'Sprache: {language}',
   languageNotStored: 'Die Sprache konnte nicht geändert werden, weil dieser Browser das Speichern blockiert',
+  // A movement was set to None. {moved} is how many later movements took a lower number.
+  movementRemoved: 'Bewegung entfernt. {moved, plural, one {Die nächste ist} other {Die nächsten # sind}} eine Nummer nach unten gerückt.',
 });
