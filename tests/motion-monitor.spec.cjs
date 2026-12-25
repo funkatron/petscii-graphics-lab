@@ -111,3 +111,13 @@ test('the monitor stays inside the stage when a short window leaves little room 
  // The monitor's own keys still work at the smaller size.
  await page.locator('#motionPause').click();await expect(page.locator('#motionPause')).toHaveAttribute('aria-pressed','true');
 });
+test('the Animation key keeps its word where the other view keys show only a picture',async({page})=>{
+ for(const width of [1180,820,768,390]){
+  await page.setViewportSize({width,height:844});
+  const key=page.getByRole('button',{name:'Animation',exact:true}),word=key.getByText('Animation',{exact:true});
+  await expect(word).toBeVisible();
+  const [k,w]=[await key.boundingBox(),await word.boundingBox()];
+  expect(w.x).toBeGreaterThanOrEqual(k.x);expect(w.x+w.width).toBeLessThanOrEqual(k.x+k.width);
+  expect(k.height).toBeGreaterThanOrEqual(44);
+ }
+});

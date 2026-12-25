@@ -65,7 +65,9 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 /* Below 1000px the view keys keep their pictures and lose their words; the subtitle drops the palette. */
 @media(max-width:999px){
  header .strip-word{display:none}
- header .stage-view-guides,#symmetryMenu>#symmetrySummary,#openAnimationSettings{width:var(--control-h);min-width:var(--control-h);padding:0;justify-content:center}
+ header .stage-view-guides,#symmetryMenu>#symmetrySummary{width:var(--control-h);min-width:var(--control-h);padding:0;justify-content:center}
+ /* No picture alone says "animation", so its word moves under the icon instead of leaving. */
+ #openAnimationSettings{flex-direction:column;justify-content:center;gap:2px;min-width:62px;padding:0 4px;font-size:11px;line-height:1}
  .project-subtitle .machine-summary{display:none}
  .project-subtitle .machine-short{display:inline}
  .project-identity{max-width:min(220px,30vw)}
