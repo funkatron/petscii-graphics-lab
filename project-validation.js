@@ -60,6 +60,10 @@ export const MOVEMENT_FIELDS = Object.freeze([
 ]);
 /** Effects a further movement cannot use: nothing to play, or strokes that belong to the whole picture. */
 const NOT_AN_EXTRA_MOVEMENT = ['none', 'replay', 'inverse'];
+/** The settings that belong to one color effect. Each `colorExtras` entry holds these and its `area`. */
+export const COLOR_FIELDS = Object.freeze([
+  'colorEffect', 'colorCycles', 'colorWaveLength', 'colorWaveAmplitude', 'colorWaveShape', 'colorWaveDirection',
+]);
 
 /** Research spike only — not exposed in the Movement menu until native export is designed. */
 export const COLUMN_WAVE_EFFECT = 'column-wave';
@@ -300,26 +304,31 @@ function validateAnimationField(data) {
   }
   const animation = normalizeAnimation(data.animation);
   validateAnimationValues(animation, data);
-  validateMotionExtras(animation, data);
+  validateExtras(animation, data, {
+    extras: animation.motionExtras, first: animation.effect, effectKey: 'effect', fieldNames: MOVEMENT_FIELDS,
+    notAllowed: NOT_AN_EXTRA_MOVEMENT, shared: withoutMovement(animation),
+  });
+  validateExtras(animation, data, {
+    extras: animation.colorExtras, first: animation.colorEffect ?? 'none', effectKey: 'colorEffect', fieldNames: COLOR_FIELDS,
+    notAllowed: ['none'], shared: withoutColor(animation),
+  });
 }
 
-/** A project's further movements: each is checked as if it were the only movement. */
-function validateMotionExtras(animation, data) {
-  const extras = animation.motionExtras;
+/** A project's further movements or color effects: each is checked as if it were the only one. */
+function validateExtras(animation, data, {extras, first, effectKey, fieldNames, notAllowed, shared}) {
   if (extras === undefined) {
     return;
   }
-  if (!Array.isArray(extras) || extras.length > MAX_EXTRA_EFFECTS || animation.effect === 'none') {
+  if (!Array.isArray(extras) || extras.length > MAX_EXTRA_EFFECTS || first === 'none') {
     throw Error(reason('invalidAnimation'));
   }
-  const shared = withoutMovement(animation);
   for (const entry of extras) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       throw Error(reason('invalidAnimation'));
     }
     const {area, ...fields} = entry;
-    const known = Object.keys(fields).every((key) => MOVEMENT_FIELDS.includes(key));
-    if (!known || typeof fields.effect !== 'string' || NOT_AN_EXTRA_MOVEMENT.includes(fields.effect)) {
+    const known = Object.keys(fields).every((key) => fieldNames.includes(key));
+    if (!known || typeof fields[effectKey] !== 'string' || notAllowed.includes(fields[effectKey])) {
       throw Error(reason('invalidAnimation'));
     }
     validateArea(area, data.columns, data.rows);
@@ -334,6 +343,15 @@ function validateMotionExtras(animation, data) {
 export function withoutMovement(animation) {
   const shared = {...animation};
   for (const key of [...MOVEMENT_FIELDS, 'motionArea', 'motionExtras']) {
+    delete shared[key];
+  }
+  return shared;
+}
+
+/** Animation settings with the first color effect's own settings and the further color effects taken out. */
+export function withoutColor(animation) {
+  const shared = {...animation};
+  for (const key of [...COLOR_FIELDS, 'colorArea', 'colorExtras']) {
     delete shared[key];
   }
   return shared;
