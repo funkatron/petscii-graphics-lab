@@ -190,6 +190,23 @@ See the [audit findings and remaining work](test-reliability-audit.md).
 - [x] Fix short landscape (568 × 320, e.g. iPhone SE sideways): hide the title, show Machine as an icon, move Project into ☰, and keep Download, ▶, and the drawing strip on one row so the canvas keeps its height. `tests/phone-workspace.spec.cjs` is on again (**0.37.0**).
 - [x] Phone cut order when the header wraps (app-like UI question 9): hide the title first, collapse Machine to an icon, move Project into ☰, keep Download, ▶ and the drawing strip.
 
+## An iPhone version — assess (proposed)
+
+Requested by Edward on 25 December 2026. The question is whether the Lab could be released for iPhone, not yet a decision to build it.
+
+**What is known.** A first check on 17 December 2026 (version 0.52.6, Chrome's phone emulation, not a real iPhone) found that the editor fits every iPhone size tried and nothing breaks, but it was not ready to sell. One blocker has since been fixed: two fingers now pinch to zoom.
+
+- [ ] Repeat the check on the current version at iPhone SE, standard, Pro and Pro Max sizes, upright and sideways.
+- [ ] Confirm pinch zoom makes a 40 × 25 picture comfortable to draw. At **Fit** its cells were 8.6 to 12.1 px, and about 27 px at 300%; decide whether phones need a closer zoom.
+- [ ] Sideways: see whether every ink is still reachable and controls are at least 44 px. Inks 8 to F ran off the screen, and 28 of 39 visible controls were smaller.
+- [ ] Upright: see whether it is clear that more tools and inks exist. Four tools and seven inks were off screen with no cue.
+- [ ] Try the parts the first check skipped: the glyph and animation trays, **Commands**, the Download dialog, the Text tool with the on-screen keyboard, and the share sheet.
+- [ ] Draw, animate, save and export on a real iPhone in Safari, then in the app shell.
+- [ ] Decide: no iPhone version, or one app for both iPad and iPhone (`apps/ipad/`), after the iPad app ships. Check App Store Connect's rules first: iPhone support is reported to be hard to withdraw once released.
+- [ ] If it goes ahead, list the fixes above as their own items, with iPhone screenshots for the store page.
+
+**Done when** the findings are written here with the device and version tested, and Edward has chosen yes or no.
+
 ## Canvas space — released
 
 - [x] Reclaim the empty selection dock for idle drawing tools at every screen size; PR #54.
