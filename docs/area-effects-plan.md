@@ -1,6 +1,6 @@
 # Different effects in different areas: plan
 
-Status: **approved by Edward on 25 December 2026. Movement is being built; color follows.** It follows the [selective animation plan](selective-animation-plan.md), which is built.
+Status: **approved by Edward on 25 December 2026. Movement is built (Movement 1 to 4); color is not built yet.** It follows the [selective animation plan](selective-animation-plan.md), which is built.
 
 ## Goal
 
@@ -86,7 +86,7 @@ Two optional lists in the project's `animation` object. A project without them p
 
 `animationCells(frame, source)` in `animation-frames.js` makes every preview, GIF, video, ZIP and native frame.
 
-1. `animation-areas.js` gains `effectParts(source, kind)`. It returns the list of sources to play: the first from today's fields, then one per extra, made as `{...source, ...entry, motionArea: entry.area}` (or `colorArea`).
+1. `movementParts(source)` in `animation-frames.js` returns the list of sources to play: the first from today's fields, then one per extra, made as `{...withoutMovement(source), ...entry, motionArea: entry.area}`. Color will get the same with `colorArea`.
 2. `movementPicture` runs today's window code once per movement part and pastes each result over the cells so far. Each part gets its phase from `cyclePhase(frame, frameCount, part.motionCycles)`.
 3. The color pass (`applyInversePass`, `applyColorPass`) runs once per color part, with that part's mask and phase.
 4. `animationPlan` takes the largest sample count, the largest minimum and the largest cycle count over all parts. With no extras, every number is the same as today.

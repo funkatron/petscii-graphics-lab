@@ -112,6 +112,7 @@ export function initAnimationAreas({
     writeMovement(movements[index].fields);
     movements[index] = { ...movements[index], fields: null };
   }
+  let lastPlayed = null; // {index, fields}: the open movement as last read while it played something.
   /** Takes the open movement out; later ones take lower numbers. The first movement keeps its key. */
   function removeOpenMovement() {
     const moved = movements.length - 1 - openMovement;
@@ -119,7 +120,12 @@ export function initAnimationAreas({
       movements = [{ fields: null, area: null }];
       return;
     }
-
+    // The controls already say None. Put the movement back for a moment so Undo can return it.
+    if (lastPlayed?.index === openMovement) {
+      writeMovement(lastPlayed.fields);
+      remember();
+    }
+    lastPlayed = null;
     movements.splice(openMovement, 1);
     if (openMovement === movements.length) movements.push({ fields: NO_MOVEMENT, area: null });
     showMovement(openMovement);
@@ -479,6 +485,7 @@ export function initAnimationAreas({
      */
     arrange(controls) {
       const all = movements.map((movement, index) => ({ fields: fieldsOf(index), area: index === openMovement ? areaOf('movement') : movement.area }));
+      if (all[openMovement].fields.effect !== 'none') lastPlayed = { index: openMovement, fields: all[openMovement].fields };
       const extras = all.slice(1)
         .filter(({ fields, area: marked }) => fields.effect !== 'none' && areaHasCells(marked))
         .map(({ fields, area: marked }) => ({ ...fields, area: { ...marked, on: true } }));

@@ -121,6 +121,7 @@ def _animation_model() -> type[BaseModel]:
         "parallaxTravel": optional(L["parallaxTravels"], "Parallax layer direction."),
         "motionArea": (Optional[AnimationArea], Field(None, description="Part of the picture where movement plays; without it, the whole picture. Each separate group of cells is its own window, and movement wraps inside it.")),
         "colorArea": (Optional[AnimationArea], Field(None, description="Part of the picture where the colour effect plays; without it, the whole picture.")),
+        "motionExtras": (Optional[list[dict[str, Any]]], Field(None, max_length=3, description="Movements 2 to 4, played after `effect` in this order; on a shared cell the later one shows. Each entry is {effect, area: {on: true, rows}} plus any of that movement's own settings (motionCycles, waveShape, scrollDirection, ...). `effect` cannot be none or replay, and `area` must mark at least one cell. With these, native programs use sampled frames (no smooth scroll).")),
         "videoRepeats": (Optional[int], Field(None, ge=1, le=100, description="Video loops stored with the project.")),
     }
     for key, values in L["solidCamera"].items():

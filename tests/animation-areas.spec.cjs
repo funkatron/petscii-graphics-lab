@@ -233,6 +233,17 @@ test('choosing no movement removes it and the later ones move down',async({page}
  await expect(movementKey(page,1)).toHaveAccessibleName('Movement 1: Ripple');
 });
 
+test('Undo brings back a removed movement with its area',async({page})=>{
+ await loadProject(page,picture(twoMore));
+ await openTab(page,'Movement');
+ await movementKey(page,2).click();
+ await ui(page,'#animationEffect','selectOption','none');
+ expect((await saved(page)).animation.motionExtras).toHaveLength(1);
+ await page.locator('#undo').click();
+ // Opening a movement fills in its other settings, so only what was chosen is compared.
+ expect((await saved(page)).animation.motionExtras).toEqual(twoMore.motionExtras.map(extra=>expect.objectContaining(extra)));
+});
+
 test('a further movement with nothing marked is not kept',async({page})=>{
  await loadProject(page,picture());await openTab(page,'Movement');
  await movementKey(page,2).click();
