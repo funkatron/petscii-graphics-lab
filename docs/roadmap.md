@@ -644,6 +644,6 @@ German first, then Dutch. See [interface languages](localization.md).
 | Fit on landscape phones: "Rückgängig" and "Wiederholen" are wider than their 50 px keys | Open; needs shorter words from the reviewer |
 | **Language** row in **Commands → Settings and help** | Done |
 | German chosen from the browser's settings | Planned |
-| Review by a German speaker | Needs a reviewer |
+| Review by a German speaker | The [review sheet](localization.md#have-a-translation-reviewed) is ready; needs a reviewer |
 | Name the available languages on the [website](#a-website-for-the-app-proposed) | Planned, with the website |
 | Dutch | After German |

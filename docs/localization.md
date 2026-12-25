@@ -79,4 +79,13 @@ Product, machine and format names stay as they are: PETSCII Graphics Lab, C64, P
 ## Planned next
 
 1. Choose German from the browser's settings (the **Language** row in **Commands → Settings and help** is done).
-2. Ask a German speaker to review the text. Then Dutch.
+2. Ask a German speaker to review the text, with the review sheet below. Then Dutch.
+
+## Have a translation reviewed
+
+1. Run `node scripts/translation-review-sheet.mjs de`. It writes `translation-review-de.csv`.
+2. Send the file to the reviewer, with the address of the draft (`?lang=de`) so they can see each text in place. The file opens in any spreadsheet app.
+3. The reviewer fills in **Better wording** and **Comment** only where something should change.
+4. Copy each change into the message named in the **Key** column, then run the tests under [Change or add page text](#change-or-add-page-text).
+
+Do not commit the file; make a new one whenever the text has changed.
