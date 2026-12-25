@@ -17,7 +17,7 @@ function fakeRepository(t) {
   t.after(() => fs.rmSync(root, {recursive: true, force: true}));
   const files = {
     'index.html': '<!doctype html>', 'LICENSE': 'BSD', 'app-version.js': '', 'build-info.js': 'committed',
-    'editor/a.js': '', 'platform/a.js': '', 'styles/a.css': '', 'assets/a.svg': '', 'vendor/a.js': '',
+    'editor/a.js': '', 'i18n/a.js': '', 'platform/a.js': '', 'styles/a.css': '', 'assets/a.svg': '', 'vendor/a.js': '',
     'tests/a.spec.cjs': '', 'docs/a.md': '', 'scripts/a.mjs': '', 'package.json': '{}', 'Upper.js': '',
   };
   for (const [name, body] of Object.entries(files)) {
@@ -48,7 +48,7 @@ test('copies only lower-case root modules, and restaging replaces an earlier sta
   const root = fakeRepository(t);
   const out = path.join(root, 'apps', 'web');
   stageApp({root, out, channel: 'web', sha: SHA, now: NOW});
-  assert.deepEqual(fs.readdirSync(out).sort(), [STAGED_MARKER, 'LICENSE', 'app-version.js', 'assets', 'build-info.js', 'editor', 'index.html', 'platform', 'styles', 'vendor'].sort());
+  assert.deepEqual(fs.readdirSync(out).sort(), [STAGED_MARKER, 'LICENSE', 'app-version.js', 'assets', 'build-info.js', 'editor', 'i18n', 'index.html', 'platform', 'styles', 'vendor'].sort());
   fs.writeFileSync(path.join(out, 'stale.js'), '');
   stageApp({root, out, channel: 'web', sha: SHA, now: NOW});
   assert.equal(fs.existsSync(path.join(out, 'stale.js')), false);

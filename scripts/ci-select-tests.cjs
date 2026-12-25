@@ -193,6 +193,8 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   }
   if (changed(/^(typed-text|text-grid|glyph-families|c64-colors)\.js$/))
     set.add('tests/c64-only.spec.cjs');
+  // Interface languages: every piece of markup text needs a message in each catalog.
+  if (changed(/^(index\.html$|i18n\/)/)) set.add('tests/i18n.spec.cjs');
   if (changed(/^bonfire\.js$/)) set.add('tests/bonfire.spec.cjs');
   if (changed(/^(solid-motion\.js|depth-)/)) set.add('tests/solid-motion.spec.cjs');
   if (changed(/^space-warp\.js$/)) set.add('tests/space-warp.spec.cjs');

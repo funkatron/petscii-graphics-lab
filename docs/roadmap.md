@@ -609,3 +609,16 @@ Design: [Expanded memory: REU and C128 bank 1](expanded-memory.md). The owner as
 - [x] Validate capacity, timing, glyph/color accuracy and RUN/STOP behavior in VICE with REU emulation before physical-hardware testing.
 - [x] Keep standard C64 / C128 bank-0 / Plus/4 exports available. Extra RAM does not automatically extend the current player or remove every playback-speed limit.
 - [ ] Optional case frame on PNG, SVG, GIF, and video: one export-cell thick, default off, square corners, using the editor highlight color. ZIP and PRG/D64 stay artwork pixels only. The editor bezel stays on-screen chrome.
+
+## Interface languages — in progress
+
+German first, then Dutch. See [interface languages](localization.md).
+
+| Step | State |
+| --- | --- |
+| Translation runtime (`i18n/`) and German for the text in the page markup, shown with `?lang=de` | Done (draft, not reviewed) |
+| Text scripts write: status messages, tool names, hints, color names, help | Planned |
+| Fit of the longer German text at every screen size | Planned |
+| **Language** row in **Commands**, and German chosen from the browser's settings | Planned |
+| Review by a German speaker | Needs a reviewer |
+| Dutch | After German |

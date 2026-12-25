@@ -41,6 +41,8 @@ The [audit](AUDIT.md) records earlier versions. The [UI review](docs/ui-review.m
 
 - `index.html` contains the application’s HTML and plain JavaScript (styles live in `styles/`: `editor.css` for theme surfaces, `shell.css` for control geometry, `workspace.css` for the page grid); `editor/help-popovers.js` owns the help popover. `assets/c64-glyphs.svg` and `assets/ted-glyphs.svg` supply built-in character artwork (Machine selects which). Keep it usable from GitHub Pages without a backend. C64 Scroll glide and backdrop bands live in `c64-fine-scroll.js` and `c64-backdrop-bands.js`; the Pages stamp is `build-info.js` plus `.github/workflows/pages.yml`.
 
+- `i18n/` holds the interface text of each language and the small runtime that applies it. English stays in the markup of `index.html`, and each element with text names its message with `data-i18n`, `data-i18n-attr` or `data-i18n-rich`; every language's catalog must have the same keys (see [interface languages](docs/localization.md)).
+
 - `scripts/stage-app.mjs` copies the files the editor needs into one folder for an app shell to bundle; the desktop shell (Electron) is `apps/desktop/`, tested by `npm run test:desktop`, and the iPad shell (Capacitor) is `apps/ipad/`; the hand-started `.github/workflows/apps.yml` builds both for release, and every save goes through `platform/save-file.js` (see the [app builds guide](docs/app-builds.md)). The website still deploys from the repository root.
 
 - `package.json`, `playwright.config.cjs`, `tests/*.spec.cjs`, and `.github/workflows/ci.yml` implement automated browser testing: desktop Chromium and Chromium at iPad landscape and portrait sizes on every run, and a focused iPad WebKit set on request and weekly (the whole suite for release tags).
@@ -152,7 +154,7 @@ The PETSCII Graphics Lab guidance above takes precedence wherever it is more spe
 - **Stack and runtime targets:** `index.html` holds the application's HTML, CSS, and plain JavaScript, with ES module files at the repository root and in `editor/`. No backend and no build step; served from GitHub Pages. *(found: "Where the code lives" above, `package.json`)*
 - **Test environments:** Playwright on desktop Chromium, Chromium at iPad landscape and portrait sizes, and a focused iPad WebKit set (PR label `ci: webkit`). VICE emulator integration tests. Manual targets are iPad Safari (primary) and desktop keyboard and mouse. *(found: guidance above, `package.json`)*
 - **Commands:** install `npm ci`; test `npm test` (Playwright); emulator tests `npm run test:vice`; tool-mode screenshots `npm run screenshots:tool-modes`. There is no lint or build script. *(found: `package.json`)*
-- **Supported locales:** [list, or "English only for now"]
+- **Supported locales:** English. German is a draft in progress, shown only with `?lang=de`; Dutch is planned after it. *(found: `i18n/`, [interface languages](docs/localization.md))*
 - **Branch and merge policy:** Feature branch and PR; merge only on Edward's OK. *(assumed: the guidance above does not state a policy)*
 
 ### Project intake (run once per project)

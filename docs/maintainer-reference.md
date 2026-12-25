@@ -18,6 +18,7 @@ For drawing instructions, start with the [user guide](../README.md).
 | Application chrome layers (System / Project / Editor) | [UI review](ui-review.md#where-controls-belong); [`.cursorrules/app-like-ui-ia.md`](../.cursorrules/app-like-ui-ia.md) |
 | Source data and rebuilding glyphs | [Glyph provenance](#glyph-provenance-and-rebuilding) |
 | Agent drawing server (MCP) | [MCP server](#mcp-server-agentspetscii-preview) |
+| Interface text and translations | [Interface languages](localization.md) |
 
 ## Terms used here
 
