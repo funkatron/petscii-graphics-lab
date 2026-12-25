@@ -462,17 +462,13 @@ Requested by Edward on 19 December 2026.
 - [ ] Keep the source artwork unchanged, and keep native PRG and D64 still output as it is.
 - [ ] Tests: a still at 0% equals today's still; a still at a chosen moment equals the same frame from GIF and ZIP; the PNG file has the right size and pixels for a movement effect, a color effect and a backdrop.
 
-## A website for the app (proposed)
+## The product website
 
-Requested by Edward on 19 December 2026.
+Requested by Edward on 19 December 2026. It is live at https://petsciigraphicslab.com/ and lives in its own repository, so site work happens there. The editor stays at https://funkatron.github.io/petscii-graphics-lab/.
 
-**Today.** The editor itself is the website: https://funkatron.github.io/petscii-graphics-lab/ opens straight into the canvas. There is no page that explains what the Lab is, shows examples, or offers the desktop and iPad apps.
-
-- [ ] Decide where the site lives (its own address, or a page beside the editor on GitHub Pages) and keep the editor's address working.
-- [ ] Plan the pages: what the Lab is, a gallery of artwork and animations, a **Start drawing** link to the editor, downloads for the desktop and iPad apps, and the itch.io page.
-- [ ] Use art made in the Lab (for example the cover in `docs/media/itch-cover/`), not screenshots of other editors or the Commodore logo.
-- [ ] Keep it fast and accessible (WCAG 2.2 AA), readable on phones, and free of a backend, like the editor.
-- [ ] Decide how download links follow releases from `apps.yml`, so the site never points at an old version.
+- [x] Its own address, with a **Try it free** link to the editor.
+- [x] What the Lab does, art made in the Lab, the machines it exports for, a photo of an export on a real Commodore 128, prices, and a sign-up for launch news.
+- [ ] Add download or store links when the apps go on sale, and decide how they follow releases from `apps.yml`, so the site never points at an old version.
 - [ ] Say which languages the editor speaks (suggested by Edward on 25 December 2026): name each language in its own language, show how to change it (**Commands → Settings and help → Language**), and link to the editor in that language, for example `?lang=de`. List a language only after a fluent speaker has reviewed it.
 - [ ] Decide whether the site itself is translated, starting with German, and keep its language list in step with [Interface languages](#interface-languages--in-progress).
 
@@ -645,5 +641,5 @@ German first, then Dutch. See [interface languages](localization.md).
 | **Language** row in **Commands → Settings and help** | Done |
 | German chosen from the browser's settings | Planned |
 | Review by a German speaker | The [review sheet](localization.md#have-a-translation-reviewed) is ready; needs a reviewer |
-| Name the available languages on the [website](#a-website-for-the-app-proposed) | Planned, with the website |
+| Name the available languages on the [website](#the-product-website) | Planned, after the review |
 | Dutch | After German |
