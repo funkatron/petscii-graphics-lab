@@ -265,6 +265,7 @@ const WEBKIT_SPECS = [
   'tests/ui-theme.spec.cjs',
   'tests/screen-look.spec.cjs',
   'tests/command-sheet.spec.cjs',
+  'tests/field-guide.spec.cjs',
   'tests/motion-monitor.spec.cjs',
   'tests/motion-tray.spec.cjs',
   'tests/motion-tabs.spec.cjs',
