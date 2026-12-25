@@ -3,19 +3,12 @@
  * The word does the telling; the picture helps the eye find the slot again.
  */
 
-/** Visible word for each tool. Element ids keep their older names. */
-export const TOOL_WORDS = Object.freeze({
-  paint: 'Draw',
-  erase: 'Erase',
-  picker: 'Pick',
-  fill: 'Fill',
-  line: 'Line',
-  rectangle: 'Rect',
-  select: 'Select',
-  text: 'Text',
-  undo: 'Undo',
-  redo: 'Redo',
-});
+import {t} from '../i18n/catalog.js';
+
+/** Tools that show a word. Element ids keep their older names. */
+const TOOL_WORD_IDS = Object.freeze(['paint', 'erase', 'picker', 'fill', 'line', 'rectangle', 'select', 'text', 'undo', 'redo']);
+/** The word on each tool key, in the interface language. */
+export const TOOL_WORDS = Object.freeze(Object.fromEntries(TOOL_WORD_IDS.map(id => [id, t('ui', 'tool.' + id)])));
 
 /** Order of the tools in the strip. */
 export const TOOL_ORDER = Object.freeze(['paint', 'erase', 'picker', 'fill', 'line', 'rectangle', 'select', 'text']);

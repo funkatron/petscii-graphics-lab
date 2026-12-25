@@ -1,6 +1,6 @@
 // Interface languages (i18n/): the markup's text is keyed, English is unchanged, and ?lang=de
 // shows the German draft and remembers it.
-const {test,expect,gotoApp,openCommands}=require('./helpers.cjs');
+const {test,expect,gotoApp,openCommands,expectStatus}=require('./helpers.cjs');
 
 const ready=page=>page.locator('.app[data-ready=true]').waitFor();
 const language=page=>page.evaluate(()=>document.documentElement.lang);
@@ -72,6 +72,20 @@ test('?lang=de shows the German draft, remembers it, and ?lang=en goes back',asy
  await expect(page.getByRole('button',{name:'Commands',exact:true})).toBeVisible();
  await page.goto('/');await ready(page);
  expect(await language(page)).toBe('en');
+});
+
+test('in German, the rail, the canvas hint and the status line are German',async({page})=>{
+ await page.goto('/?lang=de');await ready(page);
+ const rail=page.getByRole('navigation',{name:'Werkzeuge'});
+ await expect(rail.getByRole('button',{name:'Zeichnen',exact:true})).toBeVisible();
+ await expect(rail.getByRole('button',{name:'Rückgängig',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Zoom der Zeichenfläche: Einpassen'})).toBeVisible();
+ await rail.getByRole('button',{name:'Füllen',exact:true}).click();
+ await expect(page.locator('#stageHint')).toHaveText('Füllen · Zeichen und Farbe · Hellblau · Tippe auf eine zusammenhängende Fläche');
+ // The status line keeps its key in every language; its German words are checked in tests/i18n.unit.mjs.
+ await page.getByRole('button',{name:'Befehle',exact:true}).click();
+ await page.getByRole('dialog',{name:'Befehle'}).getByRole('checkbox',{name:'Layout für Linkshänder'}).check();
+ await expectStatus(page,'toolsOnRight');
 });
 
 test('German search words find a command',async({page})=>{

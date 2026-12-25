@@ -147,6 +147,8 @@
 // Markup text goes into the interface language before anything reads it to build keys and labels.
 const i18n=await import('./i18n/catalog.js');
 i18n.translatePage(document);
+const ui=(key,values)=>i18n.t('ui',key,values);
+const colorNames=await import('./editor/color-names.js');
 const {APP_VERSION}=await import('./app-version.js');
 const {BUILD_INFO}=await import('./build-info.js');
 const {buildStampLabel}=await import('./build-stamp.js');
@@ -283,7 +285,7 @@ syncCycleSelectOptions();syncFieldRampOptions();syncBackdropEffectSelect('none')
 // Animation tray (docs/animation-tray-plan.md): every setting is drawn from its hidden select as buttons,
 // a stepper or a direction pad. The selects stay the source of truth for animationSettings().
 const MOTION_TRAY_KEY='petscii-motion-tray';
-const MOTION_STRINGS={still:'Still',movementCount:(count,kinds)=>count+' movements in '+kinds+' kinds',frames:(seconds,count)=>seconds+' s · '+count+' frames',secondsOnly:seconds=>seconds+' s'};
+const MOTION_STRINGS={still:ui('motion.still'),movementCount:(count,kinds)=>ui('motion.movementCount',{count,kinds}),frames:(seconds,count)=>ui('motion.frames',{seconds:Number(seconds),count}),secondsOnly:seconds=>ui('motion.secondsOnly',{seconds:Number(seconds)})};
 const DEFAULT_RECENT_MOVEMENTS=['none','replay','scroll','parallax','wave','starfield','sine-scroll','rotating-cube'];
 // Kinds for All movements. Every option of #animationEffect appears in exactly one kind.
 const MOVEMENT_KINDS=[['Basics',['none','replay','scroll','parallax']],['Waves',['wave','diagonal-wave','column-wave','fld-blinds','sine-scroll','ripple']],['Effects',['screen-melt','kaleidoscope','reassemble','life','page-flip','wipe','bonfire','logo-bounce','logo-stretch']],['3D',['starfield','space-warp','perspective-floor','curved-road','tunnel-flight','rotating-cube','spinning-globe','rolling-drum']]];
@@ -451,7 +453,7 @@ $('backgroundPopover').addEventListener('toggle',()=>{if($('backgroundPopover').
 window.addEventListener('resize',()=>{if($('backgroundPopover').matches(':popover-open'))positionBackgroundPopover();if($('symmetryPopover').matches(':popover-open'))positionSymmetryPopover();if($('zoomPopover').matches(':popover-open'))positionZoomPopover()});
 // Symmetry options open under their top-strip button (a popover, not a disclosure, so nothing in the strip reflows).
 // Top strip strings and pictures (design system phase 4), kept together for later translation.
-const STRIP_TEXT=Object.freeze({play:'Play animation',pause:'Pause animation',saved:'Saved',notSaved:'Not saved',savedFull:'Saved on this device',notSavedFull:'Not saved — download a project backup',zoomName:'Canvas zoom: '});
+const STRIP_TEXT=Object.freeze({play:ui('strip.play'),pause:ui('strip.pause'),saved:ui('strip.saved'),notSaved:ui('strip.notSaved'),savedFull:ui('strip.savedFull'),notSavedFull:ui('strip.notSavedFull'),zoomName:zoom=>ui('strip.zoomName',{zoom})});
 const SAVED_MARK_SVG='<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.2 3.2L13 4.8"/></svg>';
 const PLAY_KEY_SVG='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>';
 const PAUSE_KEY_SVG='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/></svg>';
@@ -520,7 +522,7 @@ const COLOR_CYCLES={
 };
 let colors={ink:getMachine(workspaceMachine).defaultInk,background:getMachine(workspaceMachine).defaultBackground};
 const colorHex=key=>inkFill(colors[key]);
-function inkLabel(index){return activeColorTable()[index]?.[0]??('Color '+index)}
+function inkLabel(index){const name=activeColorTable()[index]?.[0];return name===undefined?colorNames.numberedColorName(index):colorNames.colorName(name)}
 function contrastOn(hex){const rgb=colorRGB(hex);return rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>125?'#000':'#fff'}
 // Short TED swatch text: K for black, then the luma digit; the full name stays in title and aria-label.
 const tedSwatchLabel=index=>index===0?'K':String((index-1)%8);
@@ -633,7 +635,7 @@ function syncReplaceInkPalettes(){
 function drawReplaceGlyphPreview(canvas,code,emptyLabel){const ctx=canvas.getContext('2d');ctx.clearRect(0,0,24,24);if(typeof code!=='number'){ctx.font='14px sans-serif';ctx.fillText(emptyLabel,4,18);return}if(rom)romCanvasGlyph(ctx,code,0,0,24);else{ctx.font='12px monospace';ctx.fillText('#'+code,0,16)}}
 function updateReplaceGlyphUI(){drawReplaceGlyphPreview($('replaceGlyphFromPreview'),replaceGlyphFrom,'…');drawReplaceGlyphPreview($('replaceGlyphToPreview'),replaceGlyphTo,'…');$('replaceGlyphFromLabel').textContent=typeof replaceGlyphFrom==='number'?'#'+replaceGlyphFrom:'Glyphs…';$('replaceGlyphToLabel').textContent=typeof replaceGlyphTo==='number'?'#'+replaceGlyphTo:'Glyphs…'}
 function updateWholeDrawingActions(){const lock=animationPreview||!rom;for(const id of ['recolorDrawing','replaceInkCommand','applyReplaceInk','replaceGlyphCommand','applyReplaceGlyph','replaceGlyphFromPick','replaceGlyphToPick','border','checker','clear'])$(id).disabled=lock;if(lock&&$('commandSheet').open)commandSheet.openForm(null,false);syncReplaceInkPalettes()}
-$('recolorDrawing').onclick=()=>{if(animationPreview||!rom)return;const inScope=canvasScope(),sel=!!selection;if(!grid.some((g,i)=>g!==''&&inScope(i)&&cellColors[i]!==colors.ink))return;remember();for(let i=0;i<grid.length;i++)if(grid[i]!==''&&inScope(i)&&cellColors[i]!==colors.ink){cellColors[i]=colors.ink;recordCell(i)}redraw();setStatus('recolored',{scope:sel?'Selection':'Drawing'})};
+$('recolorDrawing').onclick=()=>{if(animationPreview||!rom)return;const inScope=canvasScope(),sel=!!selection;if(!grid.some((g,i)=>g!==''&&inScope(i)&&cellColors[i]!==colors.ink))return;remember();for(let i=0;i<grid.length;i++)if(grid[i]!==''&&inScope(i)&&cellColors[i]!==colors.ink){cellColors[i]=colors.ink;recordCell(i)}redraw();setStatus('recolored',{scope:sel?'selection':'drawing'})};
 $('applyReplaceInk').onclick=()=>{if(animationPreview||!rom)return;const from=replaceInkFrom,to=replaceInkTo;if(from===to){setStatus('replaceInkSame');return}const inScope=canvasScope();if(!grid.some((g,i)=>g!==''&&inScope(i)&&cellColors[i]===from)){setStatus('replaceInkUnused',{inSelection:Boolean(selection)});return}remember();const n=replaceInkInGrid(grid,cellColors,from,to,recordCell,inScope);redraw();setStatus('inkReplaced',{count:n})};
 $('applyReplaceGlyph').onclick=()=>{if(animationPreview||!rom)return;if(replaceGlyphFrom===replaceGlyphTo){setStatus('replaceGlyphSame');return}const inScope=canvasScope();if(!grid.some((g,i)=>g===replaceGlyphFrom&&inScope(i))){setStatus('replaceGlyphUnused',{inSelection:Boolean(selection)});return}remember();const n=replaceGlyphInGrid(grid,replaceGlyphFrom,replaceGlyphTo,recordCell,inScope);redraw();setStatus('glyphReplaced',{count:n})};
 function pickReplaceGlyph(slot){if(animationPreview||!rom)return;commandSheet.close();replaceGlyphPickSlot=slot;setGlyphPicker(true,true);setStatus(slot==='from'?'chooseGlyphToReplace':'chooseNewGlyph')}
@@ -663,7 +665,7 @@ function updateAnimationColorOptions(desired=$('animationColor').value){
 }
 // Plus/4 cannot map TED inks to VIC color RAM, so that export stays VIC-only. Color text uses version 3 on Plus/4.
 // Keep download label state above updateNativeExportLabels (called during machine sync).
-const animationDownloadLabels={gif:'Download GIF',video:'Download video',zip:'Download frame ZIP',c64:'Download C64 program (.prg)'};
+const animationDownloadLabels={gif:i18n.t('page','exportGif'),video:i18n.t('page','exportVideo'),zip:i18n.t('page','exportFrames'),c64:i18n.t('page','exportC64')};
 function nativeHostLabel(){
  if(workspaceMachine===MACHINE.PLUS4)return 'Plus/4';
  if(workspaceMachine===MACHINE.C128_80)return 'C128 80-col';
@@ -1894,7 +1896,7 @@ $('exportC64').onclick=async()=>{
  const host=nativeHostLabel();
  const machine=workspaceMachine===MACHINE.PLUS4?MACHINE.PLUS4:workspaceMachine===MACHINE.C128_80?MACHINE.C128_80:workspaceMachine===MACHINE.C128?MACHINE.C128:MACHINE.C64;
  const moving=$('c64Mode').value==='animation',repetitions=moving?Number($('c64Repeats').value):1,format=$('c64Format').value,allowTimingOverrun=moving&&$('c64TimingOverride').checked&&c64TimingConsentKey===c64TimingKey();
- const outputLabel=format==='d64'?host+' disk':host+' program';
+ const outputLabel=ui('native.output',{host,format});
  const finished=outcome=>announce(EXPORT_EVENTS.finished,{format,outcome});
  let name;try{name=projectStem()}catch(e){setStatusFromError(e,'exportNotStarted');finished(EXPORT_OUTCOME.failed);return}
  if((moving&&$('c64Repeats').value.trim()==='')||!Number.isInteger(repetitions)||repetitions<0||repetitions>100){setStatus('nativeRepeatsInvalid',{host});$('c64Repeats').focus();finished(EXPORT_OUTCOME.failed);return}
@@ -2307,7 +2309,7 @@ let standard=await analyzeStandard(s),standardRate=null;if(moving&&!standard.ok)
 $('motionTray').inert=true;$('glyphPicker').inert=true;$('glyphToggle').disabled=true;canvas.style.pointerEvents='none';
 try{await loadBuiltinGlyphs();glyph=64;updateSourceInfo()}catch{updateSourceInfo();setStatus('glyphsUnavailable')}
 try{const saved=JSON.parse(localStorage.getItem(PROJECT_KEY)??await restoreDraft());if(saved){validateProject(saved,{fallbackMachine:workspaceMachine});applyProject(saved);setStatus(!rom&&grid.some(g=>typeof g==='number')?'autosaveRestoredNeedsGlyphs':'autosaveRestored')}}catch{setStatus('autosaveRestoreFailed')}
-stageView.populateZoomSelect();zoomChoices=zoomChoicesModule.initZoomChoices({select:$('editorZoom'),button:$('zoomButton'),popover:$('zoomPopover'),namePrefix:STRIP_TEXT.zoomName});stageView.attachWheelAndPan();
+stageView.populateZoomSelect();zoomChoices=zoomChoicesModule.initZoomChoices({select:$('editorZoom'),button:$('zoomButton'),popover:$('zoomPopover'),buttonName:STRIP_TEXT.zoomName});stageView.attachWheelAndPan();
 $('leftHanded').checked=leftHanded;$('leftHanded').onchange=()=>{leftHanded=$('leftHanded').checked;applyLeftHanded();writeWorkspacePrefs(prefsPayload());setStatus(leftHanded?'toolsOnRight':'toolsOnLeft')};
 $('cellLines').checked=cellLinesOn;$('cellLines').onchange=()=>{cellLinesOn=$('cellLines').checked;writeWorkspacePrefs(prefsPayload());redraw()};
 $('centerGuides').checked=centerGuidesEnabled;$('centerGuides').onchange=()=>{centerGuidesEnabled=$('centerGuides').checked;writeWorkspacePrefs(prefsPayload());redraw()};

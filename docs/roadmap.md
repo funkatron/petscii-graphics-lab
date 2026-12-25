@@ -617,7 +617,8 @@ German first, then Dutch. See [interface languages](localization.md).
 | Step | State |
 | --- | --- |
 | Translation runtime (`i18n/`) and German for the text in the page markup, shown with `?lang=de` | Done (draft, not reviewed) |
-| Text scripts write: status messages, tool names, hints, color names, help | Planned |
+| Text scripts write, part 1: status messages, tool names, the canvas hint, strip keys, color names in messages | Done (draft, not reviewed) |
+| Text scripts write, part 2: help, On/Off marks, color keys, the Project panel, error reasons | Planned |
 | Fit of the longer German text at every screen size | Planned |
 | **Language** row in **Commands**, and German chosen from the browser's settings | Planned |
 | Review by a German speaker | Needs a reviewer |

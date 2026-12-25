@@ -8,15 +8,15 @@
  * @param {HTMLSelectElement} options.select Zoom select; its options are the choices
  * @param {HTMLButtonElement} options.button Strip button that opens the popover
  * @param {HTMLElement} options.popover `popover="auto"` element that holds the choices
- * @param {string} options.namePrefix Start of the button's accessible name, for example "Canvas zoom: "
+ * @param {(zoom: string) => string} options.buttonName The button's accessible name for a zoom label, for example "Canvas zoom: Fit"
  */
-export function initZoomChoices({select, button, popover, namePrefix}) {
+export function initZoomChoices({select, button, popover, buttonName}) {
   const word = button.querySelector('.zoom-word');
 
   function sync() {
     const label = select.selectedOptions[0]?.textContent ?? '';
     word.textContent = label;
-    button.setAttribute('aria-label', namePrefix + label);
+    button.setAttribute('aria-label', buttonName(label));
     for (const choice of popover.querySelectorAll('button[data-value]')) {
       choice.setAttribute('aria-pressed', String(choice.dataset.value === select.value));
     }

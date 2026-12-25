@@ -15,7 +15,8 @@ There is no Language row in **Commands** yet. It is added when the German text i
 | Part | State |
 | --- | --- |
 | Text written in the page itself: the top strip, **Commands**, the animation tray, the glyph tray, the dock labels, the **Download artwork** dialog, the welcome sheet | German draft (668 messages) |
-| Text a script writes while you work: tool names in the rail, messages in the top strip, the canvas hint, color names, help popovers, On/Off marks | Still English (next step) |
+| Tool names in the rail, the canvas hint, messages in the top strip (status line), the zoom and Symmetry keys, the animation tray's tab summaries, and color names in the hint and messages | German draft (about 190 messages) |
+| Other text a script writes: help popovers, On/Off marks, color names on the ink keys, the glyph tray's families, the Project panel, animation area marking, error reasons inside messages, and text in dialogs that changes as you choose | Still English (next step) |
 | The user guide and other documents | English only |
 | Downloaded files, format headers such as `PETSCII-GLYPHS`, generated project names, and text shown by programs on the Commodore | Never translated |
 
@@ -29,14 +30,15 @@ Nobody fluent has reviewed the German text yet. Treat every German message as a 
 
 ## How it works
 
-- `i18n/en/page.js` and `i18n/de/page.js` are the catalogs for text in the page markup. They have the same keys.
+- Each language has three catalogs with the same keys: `page.js` for text in the page markup, `status.js` for the status line, and `ui.js` for other text scripts write (tool names, the canvas hint, color names).
+- A script gets its text with `t(group, key, values)` from `i18n/catalog.js`, for example `t('ui', 'tool.fill')`. An unknown key or a missing value is an error, so a mistake is not shown as blank text.
 - English stays in `index.html`. Each element that holds text names its message:
   - `data-i18n="key"` for an element's own text.
   - `data-i18n-attr="aria-label:key;title:key"` for `aria-label`, `title`, `placeholder`, `data-keywords` and `alt`.
   - `data-i18n-rich="key"` for a sentence with elements inside it. In the message, `{0}`, `{1}` and so on stand for those elements in order, so a translation can move them.
 - `i18n/catalog.js` puts the chosen language into the page (`translatePage()`), before any other script reads it. In English it changes nothing.
 - `i18n/locale.js` chooses the language once per page load: `?lang=` in the address, then the stored choice (`petscii-locale` in `localStorage`), then the browser's languages, then English. Only languages in `AUTOMATIC_LOCALES` are chosen from the browser's settings; German is not in that list yet.
-- `i18n/format.js` fills values into a message. It supports `{name}`, plurals (`{count, plural, one {# cell} other {# cells}}`) and choices (`{tool, select, draw {…} other {…}}`). It has no dependency, because the editor has no build step.
+- `i18n/format.js` fills values into a message. It supports `{name}`, numbers in the language's format (`{bytes, number}`), plurals (`{count, plural, one {# cell} other {# cells}}`) and choices (`{tool, select, draw {…} other {…}}`). It has no dependency, because the editor has no build step.
 
 ## Change or add page text
 
@@ -46,6 +48,13 @@ Nobody fluent has reviewed the German text yet. Treat every German message as a 
 4. Run `npx playwright test tests/i18n.spec.cjs` and `node --test tests/i18n.unit.mjs`.
 
 The tests fail when markup text has no message, when the English catalog and the markup differ, when a catalog is missing a key, when a translation drops a `{0}` or a value, and when a sentence of five words or more is left in English.
+
+## Change or add text a script writes
+
+1. Add the message to `i18n/en/ui.js` (or `status.js` for the status line) and to every other language.
+2. Use `t('ui', 'your.key', {values})` in the script. Do not join pieces of a sentence in code; put the whole sentence in one message and let it choose its wording with `select` or `plural`.
+3. For a status message, add the key and its kind to `editor/status-messages.js`.
+4. Color names come from the color tables in English. Show one with `colorName()` from `editor/color-names.js`.
 
 ## German wording
 
@@ -66,7 +75,7 @@ Product, machine and format names stay as they are: PETSCII Graphics Lab, C64, P
 
 ## Planned next
 
-1. Move the text scripts write (status messages, tool names, hints, help) into catalogs.
+1. Move the rest of the text scripts write (help, On/Off marks, color keys, the Project panel, error reasons) into catalogs.
 2. Check that the longer German text fits at every supported screen size.
 3. Add a **Language** row to **Commands → Settings and help**, and choose German from the browser's settings.
 4. Ask a German speaker to review the text. Then Dutch.
