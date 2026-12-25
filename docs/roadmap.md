@@ -619,7 +619,8 @@ German first, then Dutch. See [interface languages](localization.md).
 | Translation runtime (`i18n/`) and German for the text in the page markup, shown with `?lang=de` | Done (draft, not reviewed) |
 | Text scripts write, part 1: status messages, tool names, the canvas hint, strip keys, color names in messages | Done (draft, not reviewed) |
 | Text scripts write, part 2: ink keys, glyph families, animation choices, area marking, text entry, welcome examples, Download preview lines | Done (draft, not reviewed) |
-| Text scripts write, part 3: help popovers and Help topics, movement notes, machine notes, the readiness panel, exporter reasons | Planned |
+| Text scripts write, part 3: help popovers and Help topics, movement notes, machine notes, the readiness panel, project questions | Done (draft, not reviewed) |
+| Text scripts write, part 4: reasons from the exporters, project checking and the animation timing check | Planned |
 | Fit of the longer German text at every screen size | Planned |
 | **Language** row in **Commands → Settings and help** | Done |
 | German chosen from the browser's settings | Planned |

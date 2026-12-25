@@ -17,7 +17,8 @@ You can also choose it in the editor: open **Commands**, find **Language** under
 | Text written in the page itself: the top strip, **Commands**, the animation tray, the glyph tray, the dock labels, the **Download artwork** dialog, the welcome sheet | German draft (668 messages) |
 | Tool names in the rail, the canvas hint, messages in the top strip (status line), the zoom and Symmetry keys, the animation tray's tab summaries, and color names in the hint and messages | German draft |
 | Ink keys and palettes, the glyph tray's families, On marks in **Commands**, animation choices and their summaries, the area-marking bar, text entry, selection actions, the Project key, the welcome examples, and the lines under the Download preview | German draft |
-| Long help text a script writes: help popovers and **Help topics**, the notes under each movement, the machine and expanded-memory notes, and the readiness panel in **Download artwork**. Also reasons given by the exporters when a download fails | Still English (next step) |
+| Long help text a script writes: help popovers and **Help topics**, the notes under each movement, the machine and expanded-memory notes, the readiness panel in **Download artwork**, and the questions before replacing a drawing | German draft |
+| Reasons given by the exporters when a download fails, by project checking when a file is rejected, and by the timing check when an animation is too fast | Still English (next step) |
 | The user guide and other documents | English only |
 | Downloaded files, format headers such as `PETSCII-GLYPHS`, generated project names, and text shown by programs on the Commodore | Never translated |
 
@@ -76,7 +77,7 @@ Product, machine and format names stay as they are: PETSCII Graphics Lab, C64, P
 
 ## Planned next
 
-1. Move the long help text and exporter reasons into catalogs.
+1. Move the reasons given by the exporters, project checking and the timing check into catalogs.
 2. Check that the longer German text fits at every supported screen size.
 3. Choose German from the browser's settings (the **Language** row in **Commands → Settings and help** is done).
 4. Ask a German speaker to review the text. Then Dutch.

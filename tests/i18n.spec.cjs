@@ -120,6 +120,23 @@ test('a language asked for in the address does not undo a choice made in Command
  await expect(page.getByRole('dialog',{name:'Commands'})).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('lang','en');
 });
+test('in German, help topics name the controls as the screen does',async({page})=>{
+ await page.goto('/?lang=de');await ready(page);
+ await page.getByRole('button',{name:'Hilfe zu Zeichenwerkzeuge'}).click();
+ const help=page.getByRole('dialog',{name:'Zeichenwerkzeuge'});
+ await expect(help).toBeVisible();
+ await expect(help).toContainText('Alle Zeichen');
+ await expect(help).toContainText('Strg');
+ await expect(help).not.toContainText('{');
+});
+test('in German, the readiness panel checks a program in German',async({page})=>{
+ await page.goto('/?lang=de');await ready(page);
+ await page.getByRole('button',{name:'Bild herunterladen',exact:true}).first().click();
+ await page.getByRole('tab',{name:'Natives Programm (PRG)'}).click();
+ const panel=page.getByRole('region',{name:'Bereitschaft für den C64-Export'});
+ await expect(panel).toContainText('Bereit – Export-Prüfung bestanden');
+ await expect(panel).toContainText('Programmspeicher');
+});
 test('German search words find a command',async({page})=>{
  await page.goto('/?lang=de');await ready(page);
  await page.getByRole('button',{name:'Befehle',exact:true}).click();
