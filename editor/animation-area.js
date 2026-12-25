@@ -101,8 +101,14 @@ export function initAnimationAreas({
     if (index === movements.length) movements.push({ fields: NO_MOVEMENT, area: null });
     showMovement(index);
   }
+  /** Replay draws the whole picture's strokes, so only the first movement offers it. */
+  function offerReplay() {
+    const replay = $('animationEffect').querySelector('option[value=replay]');
+    if (replay) replay.disabled = openMovement > 0;
+  }
   function showMovement(index) {
     openMovement = index;
+    offerReplay();
     writeMovement(movements[index].fields);
     movements[index] = { ...movements[index], fields: null };
   }
@@ -113,6 +119,7 @@ export function initAnimationAreas({
       movements = [{ fields: null, area: null }];
       return;
     }
+
     movements.splice(openMovement, 1);
     if (openMovement === movements.length) movements.push({ fields: NO_MOVEMENT, area: null });
     showMovement(openMovement);
@@ -264,9 +271,7 @@ export function initAnimationAreas({
       key.classList.toggle('used', used);
       key.setAttribute('aria-label', area(used ? 'movementKey.used' : 'movementKey.empty', { number: index + 1, name: used ? movementName(fieldsOf(index)) : '' }));
     });
-    // Replay draws the whole picture's strokes, so only the first movement offers it.
-    const replay = $('animationEffect').querySelector('option[value=replay]');
-    if (replay) replay.disabled = openMovement > 0;
+
     drawMap(kind);
 
     $('areaBar').hidden = !marking;
@@ -499,6 +504,7 @@ export function initAnimationAreas({
         ...(animation.motionExtras ?? []).map(({ area: marked, ...fields }) => ({ fields, area: marked })),
       ];
       openMovement = keepMovement && openMovement < movements.length ? openMovement : 0;
+      offerReplay();
       const shown = movements[openMovement].fields;
       movements[openMovement] = { ...movements[openMovement], fields: null };
       return { ...withoutMovement(animation), effect: 'none', ...shown };

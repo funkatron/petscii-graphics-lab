@@ -275,6 +275,8 @@ function syncProjectIdentity(){
 // Each download command opens the Download dialog on its tab and format.
 const DOWNLOAD_FORMAT_SELECTS={still:'stillFormat',motion:'animationFormat',data:'c64Format'};
 // The strip's Download key is a second door to the same dialog as the Commands row.
+// The Download dialog describes the animation from the controls, so they go back to the first movement.
+$('downloadOpen').addEventListener('click',()=>animationAreas.openFirstMovement());
 $('stripDownload').onclick=()=>$('downloadOpen').click();
 for(const row of document.querySelectorAll('[data-download]'))row.onclick=()=>{
  const [tab,format]=row.dataset.download.split(':'),select=$(DOWNLOAD_FORMAT_SELECTS[tab]);
@@ -383,7 +385,7 @@ function renderMovementBrowser(){
 }
 // The open list follows the setting (a choice, Undo, a loaded project) without redrawing, so focus stays put.
 const movementLabel=effect=>{const value=['scroll-x','scroll-y','scroll-diagonal'].includes(effect)?'scroll':effect,option=[...$('animationEffect').options].find(o=>o.value===value);return SHORT_MOVEMENT_LABELS[value]??option?.textContent??value};
-function syncMovementBrowser(){for(const button of $('movementKindChoices').children)button.setAttribute('aria-pressed',String(button.dataset.value===$('animationEffect').value))}
+function syncMovementBrowser(){for(const button of $('movementKindChoices').children){button.setAttribute('aria-pressed',String(button.dataset.value===$('animationEffect').value));button.disabled=[...$('animationEffect').options].some(o=>o.value===button.dataset.value&&o.disabled)}}
 $('allMovements').onclick=()=>setMovementBrowser(!movementBrowserOpen(),{focus:true});
 $('movementBrowserBack').onclick=()=>setMovementBrowser(false,{focus:true});
 function syncMotionChoices(){

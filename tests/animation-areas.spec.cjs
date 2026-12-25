@@ -1,6 +1,6 @@
 // Animation areas (docs/selective-animation-plan.md): marking where Movement and Color play.
 const {GifReader}=require('omggif');
-const {ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
+const {ui,test,expect,download,loadProject,project,expectStatus}=require('./helpers.cjs');
 const W=8,H=4;
 const GRID=Array.from({length:W*H},(_,i)=>160+i%W);
 const INKS=Array.from({length:W*H},(_,i)=>1+i%W);
@@ -179,4 +179,106 @@ test('Download says how Scroll in an area plays in a program',async({page})=>{
  await loadProject(page,picture({...moving,motionArea:{on:true,rows:['########','........','........','........']}}));
  await ui(page,'#c64Mode','selectOption','animation');
  await expect(page.locator('#exportScrollerNote')).toContainText('one character at a time');
+});
+
+// Several movements, each with its own key, settings and area (docs/area-effects-plan.md).
+const movementKey=(page,number)=>page.getByRole('group',{name:'Which movement'}).getByRole('button',{name:new RegExp('^Movement '+number+':')});
+const movementChoice=(page,name)=>page.getByRole('group',{name:'Recent movements'}).getByRole('button',{name,exact:true});
+const ROW=y=>({on:true,rows:Array.from({length:H},(_,row)=>(row===y?'#':'.').repeat(W))});
+const twoMore={...moving,motionArea:ROW(0),motionExtras:[{effect:'wave',area:ROW(2)},{effect:'ripple',area:ROW(3)}]};
+
+test('a second movement gets its own key, settings and area',async({page})=>{
+ await loadProject(page,picture());await openTab(page,'Movement');
+ await expect(movementKey(page,1)).toHaveAccessibleName('Movement 1: Scroll');
+ await expect(movementKey(page,3)).toBeDisabled();
+ await movementKey(page,2).click();
+ await expect(movementKey(page,2)).toHaveAttribute('aria-pressed','true');
+ await expect(whole(page)).toBeDisabled();
+ await expect(movementChoice(page,'Replay drawing')).toBeDisabled();
+ await movementChoice(page,'Wave rows / columns').click();
+ await expect(bar(page)).toBeVisible();
+ await drag(page,[1,2],[4,3]);await barKey(page,'Done').click();
+ await expect(movementKey(page,2)).toHaveAccessibleName('Movement 2: Wave rows / columns');
+ await expect(movementKey(page,3)).toBeEnabled();await expect(movementKey(page,4)).toBeDisabled();
+ await expect(page.getByRole('tab',{name:/^Movement/})).toContainText('1 more');
+ let animation=(await saved(page)).animation;
+ expect(animation.effect).toBe('scroll-x');expect(animation.motionArea).toBeUndefined();
+ expect(animation.motionExtras).toEqual([expect.objectContaining({effect:'wave',area:{on:true,rows:['........','........','.####...','.####...']}})]);
+ await openTab(page,'Movement');
+ await movementKey(page,1).click();
+ await expect(movementChoice(page,'Scroll')).toHaveAttribute('aria-pressed','true');
+ await expect(whole(page)).toBeEnabled();await expect(movementChoice(page,'Replay drawing')).toBeEnabled();
+ await movementKey(page,2).click();
+ await expect(movementChoice(page,'Wave rows / columns')).toHaveAttribute('aria-pressed','true');
+ expect((await saved(page)).animation).toEqual(animation);
+});
+
+test('choosing no movement removes it and the later ones move down',async({page})=>{
+ await loadProject(page,picture(twoMore));await openTab(page,'Movement');
+ await movementKey(page,2).click();
+ await ui(page,'#animationEffect','selectOption','none');
+ await expectStatus(page,'movementRemoved',{moved:1});
+ await expect(movementKey(page,2)).toHaveAccessibleName('Movement 2: Ripple');
+ await expect(movementKey(page,2)).toHaveAttribute('aria-pressed','true');
+ await expect(movementKey(page,3)).toHaveAccessibleName('Movement 3: none yet');
+ const animation=(await saved(page)).animation;
+ expect(animation.effect).toBe('scroll-x');expect(animation.motionArea).toEqual(ROW(0));
+ expect(animation.motionExtras).toEqual([expect.objectContaining({effect:'ripple',area:ROW(3)})]);
+ await openTab(page,'Movement');
+ await movementKey(page,1).click();
+ await ui(page,'#animationEffect','selectOption','none');
+ const first=(await saved(page)).animation;
+ expect(first.effect).toBe('ripple');expect(first.motionArea).toEqual(ROW(3));expect(first.motionExtras).toBeUndefined();
+ await openTab(page,'Movement');
+ await expect(movementKey(page,1)).toHaveAccessibleName('Movement 1: Ripple');
+});
+
+test('a further movement with nothing marked is not kept',async({page})=>{
+ await loadProject(page,picture());await openTab(page,'Movement');
+ await movementKey(page,2).click();
+ await movementChoice(page,'Wave rows / columns').click();
+ await barKey(page,'Done').click();
+ await expectStatus(page,'areaEmpty');
+ await expect(movementKey(page,2)).toHaveAccessibleName('Movement 2: none yet');
+ await expect(movementChoice(page,'Still drawing')).toHaveAttribute('aria-pressed','true');
+ expect((await saved(page)).animation.motionExtras).toBeUndefined();
+});
+
+test('Undo takes back a further movement\'s area, and Redo brings it back',async({page})=>{
+ await loadProject(page,picture());await openTab(page,'Movement');
+ await movementKey(page,2).click();
+ await movementChoice(page,'Wave rows / columns').click();
+ await drag(page,[0,3],[7,3]);await barKey(page,'Done').click();
+ const marked=(await saved(page)).animation;
+ expect(marked.motionExtras).toHaveLength(1);
+ await page.locator('#undo').click();
+ expect((await saved(page)).animation.motionExtras).toBeUndefined();
+ await page.locator('#redo').click();
+ expect((await saved(page)).animation).toEqual(marked);
+});
+
+test('resizing removes a further movement whose area is cropped away, and Undo brings it back',async({page})=>{
+ await loadProject(page,picture(twoMore));
+ await ui(page,'#rows','selectOption','3');
+ const cropped=(await saved(page)).animation;
+ expect(cropped.motionExtras).toEqual([expect.objectContaining({effect:'wave',area:{on:true,rows:['........','........','########']}})]);
+ await page.locator('#undo').click();
+ expect((await saved(page)).animation.motionExtras).toEqual(twoMore.motionExtras.map(extra=>expect.objectContaining(extra)));
+});
+
+test('a GIF with two movements changes only inside their rows',async({page})=>{
+ await loadProject(page,picture({...moving,motionArea:ROW(0),motionExtras:[{effect:'scroll-x',scrollDirection:'right',area:ROW(2)}]}));
+ const gif=new GifReader(await download(page,'#exportGif')),row=gif.height/H,changed=new Set();
+ const frame=f=>{const pixels=new Uint8Array(gif.width*gif.height*4);gif.decodeAndBlitFrameRGBA(f,pixels);return pixels};
+ const first=frame(0);
+ for(let f=1;f<gif.numFrames();f++)frame(f).forEach((value,p)=>{if(value!==first[p])changed.add(Math.floor(p/4/gif.width/row))});
+ expect([...changed].sort()).toEqual([0,2]);
+});
+
+test('a project with a broken further movement is refused and the open one stays',async({page})=>{
+ await loadProject(page,picture(twoMore));
+ const before=await saved(page);
+ await loadProject(page,picture({...moving,motionExtras:[{effect:'replay',area:ROW(1)}]}));
+ await expectStatus(page,'projectLoadFailed');
+ expect((await saved(page)).animation).toEqual(before.animation);
 });
