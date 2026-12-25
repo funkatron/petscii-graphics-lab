@@ -101,6 +101,8 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 #toolRail .tool-keys{flex-direction:column;flex:none;gap:var(--space-2)}
 #toolRail .recovery-group{flex-direction:column;flex:none;margin:auto 0 0}
 #toolRail .recovery-group>button{width:68px;min-width:68px;height:var(--control-h);min-height:var(--control-h);padding:0 2px!important;font-size:12px;font-weight:500;border-radius:0}
+/* Rückgängig and Wiederholen are as wide as the key at 12px. */
+#toolRail .recovery-group>button:lang(de){font-size:11px}
 #toolRail .recovery-group>button:first-child{border-start-start-radius:var(--radius-lg);border-start-end-radius:var(--radius-lg)}
 #toolRail .recovery-group>button:last-child{border-end-start-radius:var(--radius-lg);border-end-end-radius:var(--radius-lg)}
 /* Short windows: smaller rail keys keep every tool, Undo and Redo on screen with the 8 px gap. */
@@ -274,6 +276,8 @@ header{position:relative}
 .brush-key .color-chip{width:40px;height:40px;margin:0;border:0;border-radius:var(--radius-sm);box-shadow:var(--ring-edge);flex:none}
 .brush-part-off #glyphPreview,.brush-part-off .color-chip{opacity:.3}
 .dock-key svg{width:26px;height:26px;flex:none}
+/* A longer translation of All glyphs breaks onto a second line instead of touching the key's edges. */
+#glyphToggle>span{max-width:calc(var(--dock-key-width) - 8px);white-space:normal;text-align:center;line-height:1.15}
 /* Recent glyphs: one row of 44px keys. The current glyph wears the swatch ring; an empty slot is a dashed outline. */
 .recent-strip{--recent-columns:5;flex:none;display:grid;grid-template-columns:repeat(var(--recent-columns),var(--dock-target));grid-auto-rows:var(--dock-target);gap:0;height:calc(var(--dock-target)*2);margin-block:-2px}
 .recent-glyph{width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;display:grid;place-items:center;border-radius:var(--radius-md)!important;background:transparent!important}
@@ -438,6 +442,8 @@ header{position:relative}
 .command-row .command-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .command-row:has(.command-icon) .command-label{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;padding-block:2px}
 .command-row .command-value{flex:0 1 auto;min-width:0;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.74rem;color:var(--text-muted)}
+/* The project's name gives way before the command's own name does. */
+#renameCommand .command-label{flex-shrink:0}
 .command-row .command-chevron{flex:none;font-size:1rem;line-height:1;opacity:.7;transition:transform .12s}
 .command-row[aria-expanded=true] .command-chevron{transform:rotate(90deg)}
 /* The chosen row in a list: a pale accent fill with an accent bar at its start edge, not solid accent. */
@@ -447,9 +453,11 @@ header{position:relative}
 /* A choice that cannot be taken yet keeps its place with dimmed words and no fill (beats the dialog-wide disabled fill). */
 #commandSheet .command-choices .command-choice:disabled{background:transparent;cursor:default}
 /* Languages sit side by side: their names are short, and the Settings column has no room for a row each. */
-#commandSheet #languageChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1,4px)}
+#commandSheet #languageChoices{display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr));gap:var(--space-1,4px)}
 /* No room for the On mark here; the chosen language keeps its bar, fill and bold name. */
 #commandSheet #languageChoices .command-state{display:none}
+#commandSheet #languageChoices .command-row{padding-inline:6px!important}
+#commandSheet #languageChoices .command-icon{margin-inline-end:0}
 .command-choice .command-state{flex:none;font-size:.7rem;font-weight:700;color:var(--accent-text);visibility:hidden}
 .command-choice[aria-pressed=true] .command-state{visibility:visible}
 .command-toggle{color:var(--text)}

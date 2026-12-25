@@ -79,9 +79,9 @@ test('in German, the rail, the canvas hint and the status line are German',async
  const rail=page.getByRole('navigation',{name:'Werkzeuge'});
  await expect(rail.getByRole('button',{name:'Zeichnen',exact:true})).toBeVisible();
  await expect(rail.getByRole('button',{name:'Rückgängig',exact:true})).toBeVisible();
- await expect(page.getByRole('button',{name:'Zoom der Zeichenfläche: Einpassen'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Zoom der Zeichenfläche: Passend'})).toBeVisible();
  await rail.getByRole('button',{name:'Füllen',exact:true}).click();
- await expect(page.locator('#stageHint')).toHaveText('Füllen · Zeichen und Farbe · Hellblau · Tippe auf eine zusammenhängende Fläche');
+ await expect(page.locator('#stageHint')).toHaveText('Füllen · Zeichen + Farbe · Hellblau · Tippe auf eine zusammenhängende Fläche');
  // Keys that scripts name: the ink keys in the dock, and the glyph tray's families.
  await expect(page.getByRole('button',{name:'Farbe: Hellblau',exact:true}).first()).toBeVisible();
  await expect(page.getByRole('button',{name:'Hintergrundfarbe wählen: Blau'})).toBeVisible();
@@ -141,6 +141,25 @@ test('in German, a rejected text grid says why in German',async({page})=>{
  await page.goto('/?lang=de');await ready(page);
  await openTextGrid(page,'# PETSCII-GLYPHS 1 1 2\n0A0:F');
  await expectStatus(page,'textImportFailed',{reason:'Falsche Anzahl an Zeilen'});
+});
+test('in German, the words on the strip, rail and dock keys fit inside their keys',async({page})=>{
+ await page.goto('/?lang=de');await ready(page);
+ const tooWide=await page.evaluate(()=>{
+  const wide=[];
+  for(const key of document.querySelectorAll('header button, #toolRail button, #brushDock button')){
+   if(!key.checkVisibility({visibilityProperty:true})||!key.textContent.trim())continue;
+   const box=key.getBoundingClientRect(),nodes=document.createTreeWalker(key,NodeFilter.SHOW_TEXT);
+   while(nodes.nextNode()){
+    if(!nodes.currentNode.data.trim()||!nodes.currentNode.parentElement.checkVisibility())continue;
+    const text=document.createRange();text.selectNodeContents(nodes.currentNode);
+    const words=text.getBoundingClientRect();
+    // Two pixels to spare at each side: the same font is drawn slightly wider on some systems.
+    if(words.left<box.left+2||words.right>box.right-2)wide.push(nodes.currentNode.data.trim());
+   }
+  }
+  return wide;
+ });
+ expect(tooWide).toEqual([]);
 });
 test('German search words find a command',async({page})=>{
  await page.goto('/?lang=de');await ready(page);
