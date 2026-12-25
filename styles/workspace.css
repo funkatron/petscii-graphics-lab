@@ -507,3 +507,9 @@ header{position:relative}
 .shortcut-list{display:grid;grid-template-columns:minmax(9em,auto) 1fr;gap:6px 12px;margin:0;font-size:.9rem;line-height:1.4}
 .shortcut-list dt{font-weight:650}
 .shortcut-list dd{margin:0}
+
+/* The guide covers the editor without resizing the stage. */
+#fieldGuide{width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;border-radius:0;margin:0}
+#guideFrame{width:100%;height:100%;border:0;display:block}
+#guideFrame[hidden],#fieldGuide:has(#guideFrame:not([hidden])) #guideCancel{display:none}
+#openGuide{min-height:44px}
