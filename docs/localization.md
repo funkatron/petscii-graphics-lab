@@ -78,6 +78,5 @@ Product, machine and format names stay as they are: PETSCII Graphics Lab, C64, P
 
 ## Planned next
 
-1. Check that the longer German text fits at every supported screen size.
-2. Choose German from the browser's settings (the **Language** row in **Commands → Settings and help** is done).
-3. Ask a German speaker to review the text. Then Dutch.
+1. Choose German from the browser's settings (the **Language** row in **Commands → Settings and help** is done).
+2. Ask a German speaker to review the text. Then Dutch.
