@@ -100,6 +100,23 @@ Two optional lists in the project's `animation` object. A project without them p
 | PRG and D64 | The sampled-frame player, as with one area today. More changing cells can mean a larger program; the readiness panel reports it as it does now. |
 | Smooth C64 **Scroll**, Kaleidoscope, Screen melt and other generated players | Not used when any extra exists. `c64PlaybackExtras` (`c64-playback.js`) and `proceduralVicEligible` (`c64-procedural-vic.js`) return "no". |
 
+### Estimated program sizes
+
+Measured on 25 December 2026, before anything was built. Frames from several effects were combined by a script and given to today's C64 exporter. The picture was a dense 40 × 25 screen with 16 inks, and the limit is 38,911 bytes. Loop lengths of 4 and 8 seconds gave the same sizes.
+
+| Animation | Frames | Program bytes | Share of the limit |
+| --- | --- | --- | --- |
+| Today: Wave over the whole picture | 24 | 20,483 | 53% |
+| Today: Wave in one 20 × 5 area | 24 | 3,790 | 10% |
+| Today: Wave in two areas | 24 | 5,946 | 15% |
+| Wave + Scroll, each in its own area | 40 | 7,039 | 18% |
+| Wave + Scroll + Ripple + Bonfire, four areas | 48 | 10,450 | 27% |
+| Wave over the whole picture with a Scroll line on top | 40 | 22,114 | 57% |
+| Four different effects that fill the screen between them | 80 | 15,989 | 41% |
+
+- Every case passed the exporter's memory and timing checks.
+- These are exporter results. They were not run in VICE or on a real machine, and the real frame plan may choose slightly different frame counts.
+
 ## Build order
 
 Each step is its own commit and leaves the app working. Steps 1 to 6 are the first pull request (movement); step 7 is the second (color).
