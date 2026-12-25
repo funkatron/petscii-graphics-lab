@@ -278,4 +278,5 @@ export const UI_EN = Object.freeze({
   'help.close': 'Close help',
   'help.about': 'Help about {title}',
   'help.lowercaseTitle': 'yes',
+  'keywords.language': 'language english german deutsch sprache',
 });

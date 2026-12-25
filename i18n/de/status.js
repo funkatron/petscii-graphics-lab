@@ -120,4 +120,6 @@ export const STATUS_DE = Object.freeze({
   nativeReady: '{host}-{format, select, d64 {Diskette} other {Programm}}: {frames, plural, one {# Einzelbild} other {# Einzelbilder}}{rate, select, known { bei {framesPerSecond} Bildern pro Sekunde} other {}}, {bytes} Bytes. RUN/STOP beendet.{timingOverridden, select, true { Timing-Warnung übergangen.} other {}}',
   nativeExportCanceled: 'Export abgebrochen',
   nativeExportFailed: '{host}-Export fehlgeschlagen: {reason}',
+  languageChanged: 'Sprache: {language}',
+  languageNotStored: 'Die Sprache konnte nicht geändert werden, weil dieser Browser das Speichern blockiert',
 });

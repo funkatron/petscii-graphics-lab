@@ -671,4 +671,8 @@ export const PAGE_EN = Object.freeze({
   'downloadPreview.label': 'Artwork output preview',
   'c64Preview': '▶ Play preview',
   'cancelSheetDownload': 'Cancel export',
+  // Commands → Settings and help → Language. Each language is named in its own language, so someone who cannot read the interface can still find theirs.
+  languageHeading: 'Language',
+  'language.en': 'English',
+  'language.de': 'Deutsch',
 });

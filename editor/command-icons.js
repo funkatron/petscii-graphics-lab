@@ -26,6 +26,7 @@ export const COMMAND_ICONS = {
   swapColors: '<path d="M7 4v13l-3-3M17 20V7l3 3"/>',
   screenLookOn: '<rect x="3.5" y="5" width="17" height="12" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/>',
   screenLook: '<rect x="3.5" y="5" width="17" height="12" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/>',
+  language: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3 2.6-3 14.4 0 17M12 3.5c3 2.6 3 14.4 0 17"/>',
   workspaceMachine: '<rect x="3" y="9" width="18" height="9" rx="1.5"/><path d="M6 12.5h1M9 12.5h1M12 12.5h1M15 12.5h1M8 15.5h8"/>',
   workspacePalette: '<path d="M12 4a8 8 0 1 0 0 16c1.2 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a3 3 0 0 0 3-3c0-5-3.6-9-8-9z"/><circle cx="8" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="11" cy="7.8" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="8.6" r="1.1" fill="currentColor" stroke="none"/>',
   workspaceCellAspect: '<rect x="5" y="4" width="14" height="16" rx="1"/><path d="M5 12h14"/>',

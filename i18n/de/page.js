@@ -679,4 +679,8 @@ export const PAGE_DE = Object.freeze({
   'downloadPreview.label': 'Vorschau der Ausgabe',
   'c64Preview': '▶ Vorschau abspielen',
   'cancelSheetDownload': 'Export abbrechen',
+  // Commands → Settings and help → Language. Each language is named in its own language, so someone who cannot read the interface can still find theirs.
+  languageHeading: 'Sprache (Language)',
+  'language.en': 'English',
+  'language.de': 'Deutsch',
 });
