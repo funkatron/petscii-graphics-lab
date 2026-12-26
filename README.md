@@ -724,5 +724,6 @@ Playwright tests desktop Chromium and Chromium at iPad landscape and portrait si
 - [UI review](docs/ui-review.md): layout decisions, implemented changes, and follow-ups.
 - [Raskin UI review, November 2026](docs/ui-review-raskin-2026-11.md): current findings and proposed fixes.
 - [Audit history](AUDIT.md): earlier findings and results from each development stage.
+- [Credits](CREDITS.md): the people and projects the editor builds on.
 - [Bundled dependencies](vendor/README.md): versions, build fingerprints, and licenses.
 - [Project license](LICENSE): BSD 3-Clause terms for the project code.
