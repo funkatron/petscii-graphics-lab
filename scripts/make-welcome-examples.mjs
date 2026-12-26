@@ -149,28 +149,28 @@ function demoScreen() {
   textLine(canvas, 'PROUDLY PRESENTS', 9, 15);
   frame(canvas, 9, 10, 22, 3, 14);
   textLine(canvas, 'GLYPH QUEST +3', 11, 1);
-  // A checkerboard of 4 x 2 tiles: Perspective floor turns it into a floor rushing toward the viewer.
+  // A checkerboard of 4 x 2 tiles: Sine scroll bends it into a rolling floor.
   for (let y = 13; y <= 17; y++)
     for (let x = 0; x < WIDTH; x++)
       put(canvas, x, y, SOLID, (Math.floor(x / 4) + Math.floor((y - 13) / 2)) % 2 ? 6 : 14);
   band(canvas, 18, 6);
-  // A big scroller: the word leaves a gap at the ends, so it joins up as it scrolls round.
+  // Big letters with room around them for Ripple to move.
   blockWord(canvas, 'GREETZ', 19, [1, 3, 3, 14, 14], 2);
   band(canvas, 24, 6);
-  // Only the title's frame glows; its words stay white and readable.
+  // Only the title's frame changes color; its words stay white and readable.
   const onFrame = (x, y) => x >= 9 && x <= 30 && (y === 10 || y === 12 || (y === 11 && (x === 9 || x === 30)));
+  // Edward tuned these settings by eye in the editor.
   return project('demo-screen', 'c64', canvas, {ink: 1, background: 0}, {
     seconds: 4,
-    effect: 'logo-bounce', waveAmplitude: 75, motionCycles: 2, motionArea: rowRuns([2, 8]),
+    effect: 'wave', waveShape: 'sine', waveDirection: 'down', waveAmplitude: 75, waveLength: 100, motionCycles: 4, motionArea: rowRuns([2, 8]),
     motionExtras: [
-      {effect: 'perspective-floor', floorHorizon: 0, depthTravel: 'toward', depthWaveShape: 'sawtooth', waveAmplitude: 100, waveLength: 50, motionCycles: 2, area: rowRuns([13, 17])},
-      {effect: 'scroll-x', scrollDirection: 'left', motionCycles: 1, area: rowRuns([19, 23])},
+      {effect: 'sine-scroll', scrollDirection: 'right', waveShape: 'sine', waveDirection: 'down-right', waveAmplitude: 100, waveLength: 25, motionCycles: 2, area: rowRuns([13, 17])},
+      {effect: 'ripple', scrollDirection: 'left', waveShape: 'sawtooth', waveDirection: 'down-right', waveAmplitude: 50, waveLength: 100, motionCycles: 4, area: rowRuns([19, 23])},
     ],
-    // Rainbow bands roll down through the logo row by row, like raster bars behind a mask.
-    colorEffect: 'color-wave', colorWaveDirection: 'down', colorWaveLength: 100, colorCycles: 4, colorArea: rowRuns([2, 8]),
+    colorEffect: 'color-wave', colorWaveShape: 'reverse-sawtooth', colorWaveDirection: 'up', colorWaveAmplitude: 100, colorWaveLength: 100, colorCycles: 6, colorArea: rowRuns([2, 8]),
     colorExtras: [
-      {colorEffect: 'raster-bars', colorCycles: 4, area: rowRuns([0, 1], [18, 18], [24, 24])},
-      {colorEffect: 'color-glow', colorCycles: 4, area: cellsArea(onFrame)},
+      {colorEffect: 'raster-bars', colorWaveShape: 'sawtooth', colorWaveDirection: 'up', colorWaveAmplitude: 100, colorWaveLength: 100, colorCycles: 10, area: rowRuns([0, 1], [18, 18], [24, 24])},
+      {colorEffect: 'color-wave', colorWaveShape: 'sawtooth', colorWaveDirection: 'up-left', colorWaveAmplitude: 100, colorWaveLength: 50, colorCycles: 4, area: cellsArea(onFrame)},
     ],
   });
 }
