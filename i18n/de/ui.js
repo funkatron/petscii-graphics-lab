@@ -572,4 +572,6 @@ export const UI_DE = Object.freeze({
   'area.effectKey.empty.color': 'Farben {number}: noch keine',
   'area.keys.movement': 'Welche Bewegung',
   'area.keys.color': 'Welcher Farbeffekt',
+  // Download dialog note: a native program with more than one movement, one of them Scroll.
+  'native.scrollerNote.several': 'Bei mehr als einer Bewegung bewegt das Programm das Scrollen zeichenweise, wie in der Vorschau. Weiches Scrollen braucht Scrollen als einzige Bewegung, auf dem ganzen Bild.',
 });
