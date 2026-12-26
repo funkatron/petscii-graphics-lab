@@ -20,7 +20,7 @@ test('compact disclosures and export tabs expose every format without changing a
   await page.locator('#animationFormat').selectOption(format);await expect(page.locator('#'+id)).toBeVisible();
   for(const other of ['exportGif','exportFrames','exportVideo'].filter(x=>x!==id))await expect(page.locator('#'+other)).toBeHidden();
  }
- await page.locator('#editAnimation').click();await expect(page.getByRole('tab',{selected:true})).toBeFocused();await ui(page,'#animationSeconds','selectOption','0.5');await expect(page.locator('#motionSummary')).toContainText('0.5 s / loop');
+ await page.locator('#editAnimation').click();await expect(page.locator('#effectList [aria-pressed=true]')).toBeFocused();await ui(page,'#animationSeconds','selectOption','0.5');await expect(page.locator('#motionSummary')).toContainText('0.5 s / loop');
  await ui(page,'#downloadOpen');await page.locator('#export-tab-motion').focus();await page.keyboard.press('End');await expect(page.locator('#export-data')).toBeVisible();await page.keyboard.press('Home');await expect(page.locator('#export-still')).toBeVisible();
  expect(await page.locator('#output').inputValue()).toBe(before);await page.locator('#downloadClose').click();await page.locator('#undo').click();expect(JSON.parse(await download(page,'#saveProject')).grid.every(g=>g==='')).toBe(true);await expect(page.locator('#undo')).toBeDisabled();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');
 });

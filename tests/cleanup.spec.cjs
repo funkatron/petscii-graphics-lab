@@ -16,7 +16,7 @@ test('section help stays beside collapsed headings and selection actions never c
  {
   const help=page.locator('#motionTray').getByRole('button',{name:/help/i}).first();
   await expect(help).toBeVisible();
-  const h=await help.boundingBox(),s=await page.locator('#motionTabs').boundingBox();expect(h.width).toBeGreaterThanOrEqual(44);expect(Math.abs(h.y+h.height/2-s.y-s.height/2)).toBeLessThan(12);
+  const h=await help.boundingBox(),s=await page.locator('#effectTitle').boundingBox();expect(h.width).toBeGreaterThanOrEqual(44);expect(Math.abs(h.y+h.height/2-s.y-s.height/2)).toBeLessThan(12);
   await help.click();await page.locator('#closeHelp').click();await expect(help).toBeFocused();
  }
  await closeMotionPanel(page);

@@ -48,7 +48,7 @@ for(const id of Object.keys(THEMES)){
   const weak=await page.evaluate(()=>{
    const t=window.toggleProbe,out=[];
    for(const e of document.querySelectorAll('button[aria-pressed]:not(#quickPlay)')){
-    // Swatches and glyph cells mark the chosen one with a black-and-white or accent ring, checked by the test below.
+    // Swatches and glyph cells mark the chosen one with a black-and-white or text-colored ring, checked by the test below.
     if(e.disabled||e.closest('.color-grid')||e.matches('.glyph,.recent-glyph'))continue;
     const was=e.getAttribute('aria-pressed')==='true';t.set(e,true);
     const c=getComputedStyle(e),fill=t.parse(c.backgroundColor),back=t.behind(e),onFill=fill.a>0.5?fill:back;

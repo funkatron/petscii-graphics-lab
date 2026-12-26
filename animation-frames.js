@@ -105,6 +105,15 @@ function fieldBaseRamp(source) {
   return ramp.map(vicInkToVdc).filter((ink, i, all) => i === 0 || ink !== all[i - 1]);
 }
 
+/** Inks a color effect runs through, in the machine's own numbers; null for effects without a ramp. */
+export function colorRamp(effect, machine) {
+  const ramp = COLOR_CYCLES[effect] ?? null;
+  return ramp && isVdcMachine(machine) ? ramp.map(vicInkToVdc) : ramp;
+}
+
+/** Inks a backdrop runs through, in the machine's own numbers. */
+export const backdropRamp = (source) => fieldBaseRamp(source);
+
 function fieldSequence(source) {
   const ramp = fieldBaseRamp(source).slice();
   const background = source.colors?.background ?? 0;

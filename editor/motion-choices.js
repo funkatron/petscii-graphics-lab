@@ -44,9 +44,12 @@ function choiceIcon(pathData) {
  * @param {Record<string,string>|null} [options.pictures]  Short picture text per value; the option text becomes the accessible name.
  * @param {Record<string,string>|null} [options.labels]  Shorter visible words per value; the option text becomes the title.
  * @param {Record<string,string>|null} [options.icons]  SVG path data (20 × 14 box) drawn before the word.
+ * @param {((value: string) => Element)|null} [options.picture]  Makes a decorative picture shown before the word.
+ * @param {HTMLElement|null} [options.nameIn]  With icons: the buttons show only their picture, and this element shows
+ *   the chosen one's name.
  * @returns {{sync: () => void}}
  */
-export function initMotionChoices(select, container, { values = null, pictures = null, labels = null, icons = null } = {}) {
+export function initMotionChoices(select, container, { values = null, pictures = null, labels = null, icons = null, picture = null, nameIn = null } = {}) {
   let signature = '';
 
   function makeButton(option) {
@@ -55,13 +58,15 @@ export function initMotionChoices(select, container, { values = null, pictures =
     button.className = 'motion-choice';
     button.dataset.choiceFor = select.id;
     button.dataset.value = option.value;
-    const picture = pictures?.[option.value];
-    if (picture) {
-      button.textContent = picture;
+    const words = pictures?.[option.value];
+    if (words || nameIn) {
+      if (words) button.textContent = words;
+      else button.append(choiceIcon(icons[option.value]));
       button.setAttribute('aria-label', option.textContent);
       button.title = option.textContent;
     } else {
       const label = labels?.[option.value];
+      if (picture) button.append(picture(option.value));
       if (icons?.[option.value]) button.append(choiceIcon(icons[option.value]));
       button.append(label ?? option.textContent);
       if (label) button.title = option.textContent;
@@ -86,6 +91,7 @@ export function initMotionChoices(select, container, { values = null, pictures =
       signature = next;
       container.replaceChildren(...shown.map(makeButton));
     }
+    if (nameIn) nameIn.textContent = select.selectedOptions[0]?.textContent ?? '';
     for (const button of container.children) {
       button.setAttribute('aria-pressed', String(button.dataset.value === select.value));
       // An option can be unavailable on its own, as Replay is for a further movement.

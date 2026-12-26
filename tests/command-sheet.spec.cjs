@@ -110,7 +110,7 @@ test('the Animation key beside Play opens and closes the settings panel',async({
  await expect(page.locator('#commandSheet #openAnimationSettings')).toHaveCount(0);
  await key.click();
  await expect(page.locator('#motionTray')).toBeVisible();await expect(key).toHaveAttribute('aria-expanded','true');
- await expect(page.getByRole('tab',{selected:true})).toBeFocused();
+ await expect(page.locator('#effectList').getByRole('button',{pressed:true})).toBeFocused();
  await key.click();
  await expect(page.locator('#motionTray')).toBeHidden();await expect(key).toHaveAttribute('aria-expanded','false');
  await key.click();await page.locator('#motionTrayClose').click();
@@ -173,17 +173,19 @@ test('the shortcut that opens the sheet shows beside Find a command',async({page
  await expect(page.locator('#commandSheet')).toBeVisible();
 });
 
-test('a chosen row takes the pale selected fill with an accent bar, not the solid accent',async({page})=>{
+test('a chosen row is the shared light card with a bar at its start, and no accent',async({page})=>{
  await openCommands(page);
  const chosen=page.getByRole('button',{name:'Commodore 64',pressed:true}).first();
  await expect(chosen).toBeVisible();
  const look=await chosen.evaluate(row=>{const css=getComputedStyle(row),probe=document.createElement('span');
-  probe.style.background='var(--bg-selected)';row.closest('dialog').append(probe);const selected=getComputedStyle(probe).backgroundColor;
-  probe.style.background='var(--accent)';const accent=getComputedStyle(probe).backgroundColor;probe.remove();
-  return {fill:css.backgroundColor,selected,accent,bar:getComputedStyle(row,'::before').backgroundColor}});
- expect(look.fill).toBe(look.selected);
- expect(look.fill).not.toBe(look.accent);
- expect(look.bar).toBe(look.accent);
+  const color=name=>{probe.style.background='var('+name+')';return getComputedStyle(probe).backgroundColor};
+  row.closest('dialog').append(probe);const card=color('--bg-control-on'),accent=color('--accent');probe.remove();
+  const bar=getComputedStyle(row,'::before');
+  return {fill:css.backgroundColor,card,accent,bar:bar.backgroundColor,text:css.color,barWidth:bar.width,barHeight:parseFloat(bar.height),height:row.offsetHeight}});
+ expect(look.fill).toBe(look.card);
+ expect(look.bar).toBe(look.text);
+ expect(look.bar).not.toBe(look.accent);
+ expect(look.barWidth).toBe('3px');expect(look.barHeight).toBe(look.height);
 });
 
 test('Show a screen look starts off, the looks wait for it, and it brings back the last look',async({page})=>{

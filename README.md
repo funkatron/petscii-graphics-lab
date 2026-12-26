@@ -306,24 +306,24 @@ The editor opens version 3 projects containing numeric glyph IDs across both sou
 
 ## Preview an animation
 
-The animation tray has four tabs: **Timing**, **Movement**, **Color**, and **Backdrop**. Each tab shows its current value under its name, so you can read the whole animation at a glance. **Movement**, **Color**, and **Backdrop** stack: glyphs move, cell inks change, and the shared background can step independently.
+The animation tray has two sides. The left side lists everything that animates: your **Movement** effects, your **Color** effects, the **Backdrop**, and the length of the **Loop**. The right side shows the settings of the one you tapped. Movement, Color and Backdrop stack: glyphs move, cell inks change, and the shared background can step independently.
 
 No setting opens a menu. Every choice applies at once and the tray stays open.
 
 | Control | What it sets | How to use it |
 |---|---|---|
 | Buttons | A choice in words, such as a movement or a waveform | Tap the one you want |
-| **− value +** | An amount, such as cycles, wavelength or an angle | Tap **−** or **+** to step through the values |
+| **− value +** | An amount, such as speed, wavelength or an angle | Tap **−** or **+** to step through the values |
 | Arrow pad | A direction | Tap the arrow that points the way you want. Arrows a movement cannot use are dimmed |
 
 1. Tap **Animation** beside **Play** in the top strip. The animation tray rises from the bottom of the picture. Tap **Animation** again, **✕**, or the picture to close it. A tap on the picture only closes the tray; it does not paint.
 2. Tap **?** in the tray for the **Animation timing** help, which includes a glossary of generated frames, cycles, and exports.
-3. On the **Movement** tab, tap one of the eight **Recent movements**, or tap **All movements** to see all of them in four kinds (Basics, Waves, Effects, 3D). A movement you pick from **All movements** takes the place of the recent movement you used longest ago; the other keys stay where they are. The full list stays open so you can try several, and the options for the movement you picked appear beside it; tap **Back** to return.
-4. Set the options that appear beside the movement. They change with the movement.
-5. On the **Color** tab, choose a **Color animation**. For example, combine **Scroll** with **Rainbow wave**. Use **Still drawing** for color alone, or **Still** on the Color tab for movement alone.
-6. On the **Backdrop** tab, choose a **Backdrop animation**, or **Still** for a plain background.
-7. On the **Timing** tab, choose **Loop duration**, the length of the complete timeline: half a second to 12 seconds.
-8. Also on **Timing**, set **Movement cycles**, **Color cycles** and **Backdrop cycles** independently from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). More cycles make that part faster without changing the overall loop duration. A part that is still has no cycles.
+3. Under **Movement**, tap **+ Add** and choose a movement. **Recent** shows eight; **Basics**, **Waves**, **Effects** and **3D** show the rest. The choices stay open so you can try several.
+4. Tap **←** to see the movement's settings. **Change** brings the choices back, and **Remove** takes the movement away.
+5. Under **Color**, tap **+ Add** and choose a color effect. For example, combine **Scroll** with **Rainbow wave**. Either one also works alone.
+6. Tap **Backdrop** to animate the background behind the picture.
+7. Set **Loop**, the length of the complete timeline: half a second to 12 seconds. It covers all effects, not only the backdrop beside it.
+8. Set **Speed** for each effect from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). It is how often the effect repeats in one loop. A higher speed does not change the length of the loop.
 9. Press **▶** in the header to play.
 
 The animation plays in a small **monitor** in the lower-right corner of the picture. You can keep drawing while it plays: every tool works, and new strokes appear in the monitor within one loop.
@@ -376,37 +376,37 @@ The animation never changes your picture. Playback pauses when the browser tab i
 | **Bonfire** | Build rising, tapering flames using the drawing’s glyphs and inks as texture. Even one painted cell supplies the texture; empty drawings stay empty. Pair with Bonfire colors for a fire palette. |
 | **Bonfire colors** | Apply flickering brown/red/orange tips and yellow-white cores to occupied cells. Works independently of movement; the shared background stays fixed. |
 | **Warm glow** | Ink moves through brown, orange, red, light red, yellow, and white, then back. |
-| **Backdrop** | Paints the paper behind glyphs with any ramp except Backdrop and Inverse pulse: color cycle, warm glow, rainbow wave, raster-style bars, plasma field, or bonfire colors. **Wave direction**, **Waveform**, **Wavelength**, and **Wave height** shape those bands and are independent of **Color** wave controls, so stacked cell and backdrop waves do not share one knob. **Play direction** is forward or reverse along the ramp. **Border lead** can match the background or sit 1, 2, or 4 steps ahead of the hardware background register on VIC and TED. On a C64 or C128 40-column animation, the border and the background can change in eight bands down the screen. If that program does not fit, the download keeps the whole-frame player. On C128 80-column the border matches the background. Cell glyphs and inks stay as the movement effect left them. |
+| **Backdrop** | Paints the paper behind glyphs with any ramp except Backdrop and Inverse pulse: color cycle, warm glow, rainbow wave, raster-style bars, plasma field, or bonfire colors. **Direction**, **Waveform**, **Wavelength**, and **Height** shape those bands and are independent of **Color** wave controls, so stacked cell and backdrop waves do not share one knob. **Play direction** is forward or reverse along the ramp. On a C64 or C128 40-column animation, the border and the background can change in eight bands down the screen. If that program does not fit, the download keeps the whole-frame player. On C128 80-column the border matches the background. Cell glyphs and inks stay as the movement effect left them. |
 
-Movement carries each cell’s ink with its glyph. Color animation then changes the resulting ink; Rainbow wave uses the cell’s new position. **Backdrop** steps the shared background (and border lead on VIC) on its own cycle rate, and can run together with movement and cell color. Still-image downloads use the original drawing, even when an animation is paused.
+Movement carries each cell’s ink with its glyph. Color animation then changes the resulting ink; Rainbow wave uses the cell’s new position. **Backdrop** steps the shared background on its own cycle rate, and can run together with movement and cell color. Still-image downloads use the original drawing, even when an animation is paused.
 
 For example, an **8-second loop** with **4× movement** and **8× color** repeats movement every 2 seconds and color every 1 second. Both return to their starting phase at the loop boundary. Video repetitions still count complete 8-second loops.
 
-Faster rates use fewer intermediate positions or colors per cycle. Increase loop duration for more detail. Very short loops cannot represent every high cycle rate reliably. If a warning appears, increase **Loop duration** or reduce cycles. Preview and animation downloads wait for a supported combination instead of silently skipping whole cycles. Repeated replay completes and holds the finished drawing within each cycle.
+Faster rates use fewer intermediate positions or colors per cycle. Increase loop duration for more detail. Very short loops cannot represent every high cycle rate reliably. If a warning appears, increase **Loop** or lower **Speed**. Preview and animation downloads wait for a supported combination instead of silently skipping whole cycles. Repeated replay completes and holds the finished drawing within each cycle.
 
 ### Animate part of the picture
 
 Movement and color can each play in their own part of the picture. For example, scroll the credits line, cycle the colors of the logo, and leave the rest still.
 
-1. Tap **Animation**, then the **Movement** or **Color** tab, and choose an effect.
-2. Tap **Part of it**. The tray closes, and a marking bar covers the top strip.
+1. Tap **Animation**, then tap an effect under **Movement** or **Color**.
+2. Beside **Plays in**, tap **Marked area**. The tray closes, and a marking bar covers the top strip.
 3. Drag a box over the cells to animate. They play in place as soon as you let go.
-4. Tap **Done**. The tray returns, and the tab says **part** after the effect's name.
+4. Tap **Done**. The tray returns, and the small map beside the effect's name shows its area.
 
 If you already have a selection from **Select**, step 2 uses it as the area straight away.
 
 | Control | What it does |
 | --- | --- |
-| **Whole picture** / **Part of it** | Switches between the two. **Whole picture** keeps your marks for later. |
-| **Change area** | Opens the marking bar again. |
+| **Whole picture** / **Marked area** | Switches between the two. **Whole picture** keeps your marks for later. |
+| **Edit area** | Opens the marking bar again. |
 | **Box** / **Brush** | Mark with a rectangle, or paint cells one by one. |
 | **Add** / **Remove** | Choose whether a drag marks cells or unmarks them. |
-| **Copy from Color** / **Copy from Movement** | Uses the other tab's area. Narrow screens show **Copy**. |
+| **Copy from Color** / **Copy from Movement** | Uses the other kind's area. Narrow screens show **Copy**. |
 | **Clear** | Removes every mark. |
 | **Pause** / **Play** | Stops or starts the animation while you mark. |
 
 - **Edges.** Movement wraps inside its area. Marked places that do not touch each move on their own. A color effect runs across the whole picture and shows only in the marked cells.
-- **Outlines.** While the tray is open, a solid line shows the movement area and a dashed line shows the color area. They are never part of your artwork or downloads.
+- **Outlines.** While the tray is open, a line shows the area of the effect you tapped. While you mark, every area shows: solid for movement, dashed for color. The lines are never part of your artwork or downloads.
 - **Backdrop** always covers the whole screen.
 - **Undo.** Each mark is one step.
 - **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Escape cancels a drag, then closes the bar.
@@ -416,21 +416,21 @@ If you already have a selection from **Select**, step 2 uses it as the area stra
 
 A picture can hold up to four movements and up to four color effects. For example, wave the logo, scroll the credits line, and leave the rest still.
 
-1. Tap **Animation**, then the **Movement** tab. Choose the first movement as usual.
-2. Tap **+ Add movement**. A new card opens, which starts as **Still drawing**.
+1. Tap **Animation**. Choose the first movement as usual.
+2. Under **Movement**, tap **+ Add**.
 3. Choose a movement. The marking bar opens. Drag a box over the cells for it, then tap **Done**.
-4. Tap **+ Add movement** again for more, up to four. Each card shows the movement's name and a small map of its area.
+4. Tap **+ Add** again for more, up to four. Each row shows the movement's name and a small map of its area.
 
-- **Each movement keeps its own settings.** Tap its card to see and change it. **Change area** marks its cells again.
-- **Where areas overlap,** the movement further to the right in the row shows.
-- **Added movements always play in an area.** Only the first card can play on the **Whole picture**, and only the first offers **Replay drawing**.
-- **To remove a movement,** tap its card and choose **Still drawing**. Later cards move over to fill the gap.
+- **Each movement keeps its own settings.** Tap its row to see and change it. **Edit area** marks its cells again.
+- **Where areas overlap,** the movement lower in the list shows.
+- **Added movements always play in an area.** Only the first can play on the **Whole picture**, and only the first offers **Replay drawing**.
+- **To remove a movement,** tap its row, then **Remove**. Later rows move up to fill the gap.
 - **Programs for a real computer.** With more than one movement, **Scroll** moves one character at a time, as in the preview.
 
-Color effects work the same way. Open the **Color** tab, and the row shows the color effects, with **+ Add color**.
+Color effects work the same way, with **+ Add** under **Color**.
 
 - **Added color effects always play in an area.** Only the first can cover the **Whole picture**.
-- **Where color areas overlap,** the color effect further to the right shows.
+- **Where color areas overlap,** the color effect lower in the list shows.
 - **Movement and color are separate.** A cell can be in a movement area and a color area at once.
 - **Changing the computer** removes color effects the new computer does not have. Undo brings them back.
 
@@ -452,11 +452,11 @@ Use **Camera distance** to move closer or farther away, **Camera orbit** to circ
 
 The drawing becomes the surface texture; glyphs remain whole and keep their inks. The nearest surface hides the back, even where the texture is empty. Empty texture cells show the background. Fine details may disappear as the surface turns. No shading changes your chosen colors.
 
-Use **Loop duration** and **Movement cycles per loop** to set speed, and combine with any **Color animation**. Each movement cycle returns to its starting orientation. These effects share the preview and animation download frames, including C64 output subject to its existing memory and timing limits. Your original artwork never changes.
+Use **Loop** and **Speed** to set the pace, and combine with any **Color animation**. Each movement cycle returns to its starting orientation. These effects share the preview and animation download frames, including C64 output subject to its existing memory and timing limits. Your original artwork never changes.
 
 ### Shape a wave
 
-Wave controls appear only when their effect is selected. Sine scroller uses a fixed sine curve and exposes travel direction, movement height and wavelength. Raster-style bars and Plasma field expose the same color direction, waveform, height and wavelength controls as Rainbow wave. Movement, Color, and Backdrop each have their own wave direction and waveform when relevant; Color waves recolor glyph inks, Backdrop waves pattern the paper. **Wave direction** is the direction the pattern travels. For **Wave rows / columns**, Up/Down shifts rows sideways and Left/Right shifts columns vertically. **Diagonal wave** uses only the four corner directions, and cells slide along that corner.
+Wave controls appear only when their effect is selected. Sine scroller uses a fixed sine curve and exposes travel direction, movement height and wavelength. Raster-style bars and Plasma field expose the same color direction, waveform, height and wavelength controls as Rainbow wave. Movement, Color, and Backdrop each have their own wave direction and waveform when relevant; Color waves recolor glyph inks, Backdrop waves pattern the paper. **Direction** is where the pattern travels. For **Wave rows / columns**, Up/Down shifts rows sideways and Left/Right shifts columns vertically. **Diagonal wave** uses only the four corner directions, and cells slide along that corner.
 
 | Waveform | How it changes |
 | --- | --- |
@@ -468,7 +468,7 @@ Wave controls appear only when their effect is selected. Sine scroller uses a fi
 
 **Wavelength** changes the spacing between waves. Movement, Color, and Backdrop each have their own setting where wave controls appear: **10%, 25%, 50%, 75%, or 100%**. **50% matches the original appearance; 100% is twice as long**, and 25% is half as long. Shorter wavelengths fit more waves into the same area. This changes spacing independently of height and cycles per loop. Movement wavelength applies to Wave rows / columns, Diagonal wave, Column wave, Row blinds, Sine scroller and Ripple; color wavelength applies to Rainbow wave, Raster-style bars and Plasma field; backdrop wavelength applies to backdrop ramps on the paper. Existing projects start at 50%.
 
-**Movement → Height** sets movement distance to **10%, 25%, 50%, 75%, or 100%** of the expanded movement range. At 100%, the maximum distance is twice the previous range; 50% matches the previous range. Height changes distance independently of direction, waveform, loop duration and cycles. **Color → Height** offers the same percentages for **Rainbow wave** and **Raster-style bars**, independently of movement and backdrop. **Backdrop → Wave height** does the same for paper bands behind glyphs. At 100% it uses the full ramp excursion; lower heights narrow it. Color cycle and Warm glow do not use waveforms and have no height control. Low color heights may hold a single color.
+**Movement → Height** sets movement distance to **10%, 25%, 50%, 75%, or 100%** of the expanded movement range. At 100%, the maximum distance is twice the previous range; 50% matches the previous range. Height changes distance independently of direction, waveform, loop duration and cycles. **Color → Height** offers the same percentages for **Rainbow wave** and **Raster-style bars**, independently of movement and backdrop. **Backdrop → Height** does the same for paper bands behind glyphs. At 100% it uses the full ramp excursion; lower heights narrow it. Color cycle and Warm glow do not use waveforms and have no height control. Low color heights may hold a single color.
 
 Character movement uses whole cells, so even smooth waveforms appear stepped on a small grid. Low heights can round to no movement on small canvases. Short wavelengths can repeat the same sampled phase on small grids, producing stripes or little visible variation. Color waveforms choose from eight palette inks. A square color wave switches between two ramp positions.
 

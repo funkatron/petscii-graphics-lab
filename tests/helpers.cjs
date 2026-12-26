@@ -41,9 +41,14 @@ async function reveal(page,selector){
  }
  else if(location.motion){
   if(await page.locator('#motionTray').isHidden()){await page.locator('#openAnimationSettings').click()}
-  // The tray shows one tab at a time; open the tab that holds the control.
-  const tab=await target.evaluate(e=>e.closest('[role=tabpanel]')?.getAttribute('aria-labelledby')??null);
-  if(tab&&await page.locator('#'+tab).getAttribute('aria-selected')!=='true')await page.locator('#'+tab).click();
+  // The tray shows one effect at a time: its settings, or the chooser that changes it.
+  const place=await target.evaluate(e=>({panel:e.closest('.effect-panel')?.id??null,chooser:!!e.closest('.effect-chooser'),settings:!!e.closest('.motion-options')}));
+  if(place.panel){
+   const row={animationMovement:'#movementKey1',animationColors:'#colorKey1',animationBackdrop:'#backdropKey'}[place.panel];
+   if(await page.locator('#'+place.panel).isHidden())await page.locator(row).click();
+   if(place.chooser&&await page.locator('#'+place.panel+' .effect-chooser').isHidden())await page.locator('#effectChange').click();
+   if(place.settings&&await page.locator('#effectBack').isVisible())await page.locator('#effectBack').click();
+  }
  }
  else if(location.symmetry){
   if(!await page.locator('#symmetryPopover').evaluate(el=>el.matches(':popover-open')))await page.locator('#symmetrySummary').click();
@@ -94,7 +99,7 @@ async function ui(page,selector,method='click',...args){
  await reveal(page,selector);
  // Machine, palette, cell shape, screen look and interface theme are choice rows backed by a hidden select;
  if(method==='selectOption'&&typeof args[0]==='string'){
-  // The Motion tray's choice buttons work the same way. Tests may name an option by its value or its label.
+  // The animation tray's choice buttons work the same way. Tests may name an option by its value or its label.
   const forValue=value=>page.locator('[data-choice-for="'+selector.slice(1)+'"][data-value="'+value+'"]');
   let value=args[0],choice=forValue(value);
   const byLabel=await page.locator(selector).first().evaluate((select,label)=>[...(select.options||[])].some(o=>o.value===label)?null:[...(select.options||[])].find(o=>o.label===label)?.value??null,value);
@@ -119,12 +124,11 @@ async function ui(page,selector,method='click',...args){
    const ramp=await page.locator('#fieldRamp').inputValue();
    await page.locator('[data-choice-for="fieldRamp"][data-value="'+ramp+'"]').click();return [value];
   }
-  // A movement without a key among Recent movements is chosen from All movements, under its kind.
+  // A movement that is not under Recent is chosen from its kind.
   if(selector==='#animationEffect'&&!await choice.locator('visible=true').count()){
-   if(await page.locator('#movementBrowser').isHidden())await page.locator('#allMovements').click();
    const inKind=page.locator('#movementKindChoices [data-value="'+value+'"]');
    for(const kind of await page.locator('#movementKinds button').all()){if(await inKind.count())break;await kind.click()}
-   await inKind.click();await page.locator('#movementBrowserBack').click();return [value];
+   await inKind.click();return [value];
   }
   if(await choice.count()>1)choice=choice.locator('visible=true');
   // The canvas zoom choices live in the Fit button's popover.
@@ -141,7 +145,7 @@ async function ui(page,selector,method='click',...args){
 // The backdrop ramps are keys in the Backdrop animation row, which is always offered.
 async function expectOffered(page,selector,offered=true){
  const control=selector==='#fieldRamp'?'#backdropEffectChoices':selector+'Choices';
- await expect.poll(()=>page.locator(control).evaluate(e=>{for(let n=e;n&&n.getAttribute('role')!=='tabpanel';n=n.parentElement)if(n.hidden)return false;return true}),{message:selector+' offered'}).toBe(offered);
+ await expect.poll(()=>page.locator(control).evaluate(e=>{for(let n=e;n&&!n.matches('.effect-chooser,.motion-options');n=n.parentElement)if(n.hidden)return false;return true}),{message:selector+' offered'}).toBe(offered);
 }
 const SAVE_PROJECT_SELECTOR = '#saveProject';
 

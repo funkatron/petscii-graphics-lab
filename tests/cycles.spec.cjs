@@ -27,7 +27,7 @@ test('cycle controls preserve duration, persistence and history and reject inval
  for(const value of [0,7,9,-1,1.5,'4',null,17,32])for(const key of ['motionCycles','colorCycles']){expect(await loadProject(page,{...before,animation:{...before.animation,[key]:value}})).toBe(PROJECT_EVENTS.loadFailed);expect(JSON.parse(await download(page,'#saveProject'))).toEqual(before)}
 });
 test('undersampled cycles warn and block playback and exports until duration is increased',async({page})=>{
- await loadProject(page,project([160,'','',''],4,1,{animation:{...anim,effect:'wave',colorEffect:'none',motionCycles:16,seconds:.5}}));await ui(page,'#motionTabTiming');await expect(page.locator('#animationWarning')).toContainText('Increase Loop duration');await expect(page.locator('#quickPlay')).toBeDisabled();await ui(page,'#exportGif');await expectStatus(page,'exportNotStarted',{reason:expect.stringContaining('reduce cycles')});
+ await loadProject(page,project([160,'','',''],4,1,{animation:{...anim,effect:'wave',colorEffect:'none',motionCycles:16,seconds:.5}}));await expect(page.locator('#animationWarning')).toContainText('Increase Loop');await expect(page.locator('#quickPlay')).toBeDisabled();await ui(page,'#exportGif');await expectStatus(page,'exportNotStarted',{reason:expect.stringContaining('lower Speed')});
  await ui(page,'#animationSeconds','selectOption','2');await expect(page.locator('#animationWarning')).toBeHidden();await ui(page,'#quickPlay');await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
 });
 test('async video snapshots independent rates and encodes all cycles inside one selected loop',async({page})=>{

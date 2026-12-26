@@ -94,6 +94,15 @@ test('in German, the rail, the canvas hint and the status line are German',async
  await expectStatus(page,'toolsOnRight');
 });
 
+test('in German, the animation list and its choices name every backdrop in German',async({page})=>{
+ await page.goto('/?lang=de');await ready(page);
+ await page.locator('#openAnimationSettings').click();
+ const row=page.locator('#effectList').getByRole('button',{name:/^Kulisse/});
+ await row.click();
+ await page.getByRole('group',{name:'Kulissen-Animation'}).getByRole('button',{name:'Rasterbalken',exact:true}).click();
+ await expect(row).toContainText('Rasterbalken');
+});
+
 test('Commands → Language changes the interface and comes back to Commands',async({page})=>{
  await page.goto('/');await ready(page);
  await page.getByRole('button',{name:'Commands',exact:true}).click();

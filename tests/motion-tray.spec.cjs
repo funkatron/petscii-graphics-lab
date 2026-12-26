@@ -1,4 +1,4 @@
-// The Motion tray holds the animation settings in tabs (see motion-tabs.spec.cjs), with warnings under the monitor.
+// The Motion tray holds the animation settings for one effect at a time (see effect-list.spec.cjs), with warnings under the monitor.
 const {expectStatus,ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 const grid=async page=>JSON.parse(await download(page,'#saveProject')).grid;
@@ -27,10 +27,10 @@ test('choice buttons set the backing select, show one pressed choice and save wi
  await loadProject(page,project([160,'','',''],4,1,{selectedGlyph:160}));await openTray(page);
  await ui(page,'#animationSeconds','selectOption','4');
  await expect(page.locator('#animationSeconds')).toHaveValue('4');
- await expect(choice(page,'animationSeconds','4')).toHaveAttribute('aria-pressed','true');
- await expect(page.locator('#animationSecondsChoices [aria-pressed=true]')).toHaveCount(1);
+ await expect(page.locator('#animationSecondsChoices output')).toHaveText('4 s');
  await ui(page,'#animationEffect','selectOption','scroll');
- await expect(page.locator('#animationEffect')).toHaveValue('scroll');await expect(page.locator('#scrollOptions')).toBeVisible();
+ await expect(page.locator('#animationEffectChoices [aria-pressed=true]')).toHaveCount(1);
+ await expect(page.locator('#animationEffect')).toHaveValue('scroll');await page.getByRole('button',{name:'Back to settings'}).click();await expect(page.locator('#scrollOptions')).toBeVisible();
  // Direction buttons are arrows named by their direction.
  await page.getByRole('button',{name:'Up',exact:true}).click();await expect(page.locator('#scrollDirection')).toHaveValue('up');
  await ui(page,'#animationColor','selectOption','color-cycle');
@@ -39,18 +39,18 @@ test('choice buttons set the backing select, show one pressed choice and save wi
  expect(await saved(page)).toMatchObject({seconds:4,effect:'scroll-y',colorEffect:'color-cycle'});
 });
 
-test('a movement with no key is chosen from All movements and then has a pressed key',async({page})=>{
+test('a movement that is not under Recent is chosen from its kind and then has a pressed key',async({page})=>{
  await openTray(page);
  await ui(page,'#animationEffect','selectOption','ripple');
  await expect(page.locator('#animationEffect')).toHaveValue('ripple');
- await expect(page.locator('#animationEffectChoices [aria-pressed=true]')).toHaveCount(1);await expect(choice(page,'animationEffect','ripple')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#animationEffectChoices [aria-pressed=true]')).toHaveCount(1);await expect(page.locator('#animationEffectChoices [aria-pressed=true]')).toHaveText('Ripple');
  await ui(page,'#animationEffect','selectOption','wave');
- await expect(page.locator('#animationEffect')).toHaveValue('wave');await expect(choice(page,'animationEffect','wave')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#animationEffect')).toHaveValue('wave');await expect(page.locator('#movementKindChoices').or(page.locator('#animationEffectChoices')).locator('visible=true').locator('[aria-pressed=true]')).toHaveText('Wave rows / columns');
 });
 
 test('choices follow loaded projects and machine-specific color lists',async({page})=>{
  await loadProject(page,project([160,'','',''],4,1,{animation:{effect:'none',colorEffect:'plasma',seconds:8,scale:1,background:'dark'}}));await openTray(page);
- await expect(choice(page,'animationSeconds','8')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#animationSecondsChoices output')).toHaveText('8 s');
  await expect(choice(page,'animationColor','plasma')).toHaveAttribute('aria-pressed','true');
  const values=()=>page.locator('#animationColorChoices button').evaluateAll(b=>b.map(e=>e.dataset.value));
  const vic=await values();
@@ -100,7 +100,7 @@ test('a setting that cannot play keeps the monitor open with the warning under i
  await ui(page,'#quickPlay');await openTray(page);
  await ui(page,'#animationSeconds','selectOption','0.5');
  const warning=page.locator('#motionWarning');
- await expect(warning).toBeVisible();await expect(warning).toContainText('Increase Loop duration');
+ await expect(warning).toBeVisible();await expect(warning).toContainText('Increase Loop or lower Speed');
  await expect(page.locator('#motionMonitor')).toBeVisible();await expect(page.locator('#quickPlay')).toBeDisabled();
  await expectStatus(page,'animationPaused');
  await ui(page,'#animationSeconds','selectOption','4');

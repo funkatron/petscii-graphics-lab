@@ -31,7 +31,7 @@ export const REASON_DE = Object.freeze({
   appFiles: 'Die App erreicht ihre Dateifunktionen nicht',
   appShare: 'Die App erreicht ihre Datei- und Teilen-Funktionen nicht',
   // Animation timing check
-  tooManyCycles: 'Zu viele Durchläufe für diese Schleifendauer. Verlängere die Schleifendauer oder verringere die Durchläufe pro Schleife.',
+  tooManyCycles: 'Zu viele Durchläufe für diese Schleifendauer. Verlängere die Schleife oder verringere das Tempo.',
   // Opening a project file
   invalidMachine: 'Ungültiger Rechner',
   invalidPalette: 'Ungültige Farbpalette',

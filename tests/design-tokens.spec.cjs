@@ -1,4 +1,4 @@
-const {test,expect}=require('./helpers.cjs');
+const {test,expect,loadProject,project}=require('./helpers.cjs');
 const {THEMES,rgb,openTheme}=require('./theme-helpers.cjs');
 
 for(const id of Object.keys(THEMES)){
@@ -13,6 +13,30 @@ for(const id of Object.keys(THEMES)){
   await expect(page.locator('#toolRail').getByRole('button',{pressed:true})).toHaveCSS('background-color',rgb(theme.accent));
  });
 }
+
+// The accent means "live now": the tool in hand, and Play while the animation plays. Nothing else is filled with it.
+const accentFilled=(page,scope,accent)=>page.locator(scope).locator('*:visible').evaluateAll((all,accent)=>all.filter(e=>{
+ const bar=getComputedStyle(e,'::before');
+ return getComputedStyle(e).backgroundColor===accent||(bar.content!=='none'&&bar.backgroundColor===accent);
+}).map(e=>e.id||e.className),accent);
+test('the accent marks only the tool in hand, and Play while it plays',async({page})=>{
+ const theme=await openTheme(page,'c64c'),accent=rgb(theme.accent);
+ await loadProject(page,project([160,'','',''],2,2));
+ expect(await accentFilled(page,'.app',accent)).toEqual(['paint']);
+ await page.locator('#openAnimationSettings').click();
+ await expect(page.locator('#motionTray')).toBeVisible();
+ expect(await accentFilled(page,'.app',accent)).toEqual(['paint']);
+ await page.locator('#quickPlay').click();
+ await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#quickPlay')).toHaveCSS('background-color',accent);
+ expect(await accentFilled(page,'.app',accent)).toEqual(expect.arrayContaining(['quickPlay','paint']));
+ expect(await accentFilled(page,'.app',accent)).toHaveLength(2);
+ await page.locator('#quickPlay').click();
+ await expect(page.locator('#quickPlay')).not.toHaveCSS('background-color',accent);
+ await page.locator('#glyphToggle').click();
+ await expect(page.locator('#glyphPicker')).toBeVisible();
+ expect(await accentFilled(page,'.app',accent)).toEqual(['paint']);
+});
 
 const FLAT_CONTROLS=['#commandsButton','#undo','#paint','#tool-fill','#brushGlyphKey','#openAnimationSettings'];
 for(const id of ['c64c','dark']){

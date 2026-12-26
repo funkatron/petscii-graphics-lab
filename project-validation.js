@@ -21,14 +21,6 @@ export const WIPE_PATTERNS = ['diagonal', 'checkerboard', 'blinds'];
 export const FIELD_RAMPS = [
   'cycle', 'glow', 'color-wave', 'raster-bars', 'plasma', 'bonfire',
 ];
-export const FIELD_RAMP_LABELS = {
-  cycle: 'Color cycle',
-  glow: 'Warm glow',
-  'color-wave': 'Rainbow wave',
-  'raster-bars': 'Raster-style bars',
-  plasma: 'Plasma field',
-  bonfire: 'Bonfire colors',
-};
 export const FIELD_DIRECTIONS = ['forward', 'reverse'];
 export const FIELD_LEADS = [0, 1, 2, 4];
 export const PARALLAX_GROUPS = ['ink', 'glyph'];

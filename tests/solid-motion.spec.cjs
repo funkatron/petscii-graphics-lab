@@ -1,10 +1,10 @@
-const {test,expect,project,loadProject,download,ui,waitForPreviewAdvance,previewSample,waitForProjectAutosave}=require('./helpers.cjs');
+const {test,expect,project,loadProject,download,ui,waitForPreviewAdvance,previewSample,waitForProjectAutosave,reveal}=require('./helpers.cjs');
 const {GifReader}=require('omggif');
 for(const effect of ['rotating-cube','spinning-globe','rolling-drum'])test(effect+' preview matches export, persists and leaves drawing intact',async({page},info)=>{
  test.setTimeout(60000);
  await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
  const W=32,H=24,p=project(Array.from({length:W*H},(_,i)=>i%11===0?'':160),W,H,{cellColors:Array.from({length:W*H},(_,i)=>(Math.floor(i/W)+Math.floor(i%W/4))%16),animation:{effect:'none',seconds:4,scale:1,background:'dark'}});
- await loadProject(page,p);await ui(page,'#animationEffect','selectOption',effect);
+ await loadProject(page,p);await ui(page,'#animationEffect','selectOption',effect);await reveal(page,'#cameraDistance');
  await expect(page.locator('#depthOptions')).toBeHidden();await expect(page.locator('#waveOptions')).toBeHidden();
  await expect(page.locator('#solidCameraOptions')).toBeVisible();
  await expect(page.locator('#cameraDistance')).toHaveValue('4');
