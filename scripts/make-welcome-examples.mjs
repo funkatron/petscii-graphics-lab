@@ -160,8 +160,8 @@ function demoScreen() {
   // Only the title's frame glows; its words stay white and readable.
   const onFrame = (x, y) => x >= 9 && x <= 30 && (y === 10 || y === 12 || (y === 11 && (x === 9 || x === 30)));
   return project('demo-screen', 'c64', canvas, {ink: 1, background: 0}, {
-    seconds: 8,
-    effect: 'logo-bounce', waveAmplitude: 75, motionCycles: 1, motionArea: rowRuns([2, 8]),
+    seconds: 4,
+    effect: 'logo-bounce', waveAmplitude: 75, motionCycles: 2, motionArea: rowRuns([2, 8]),
     motionExtras: [
       {effect: 'perspective-floor', floorHorizon: 0, depthTravel: 'toward', depthWaveShape: 'sawtooth', waveAmplitude: 100, waveLength: 50, motionCycles: 2, area: rowRuns([13, 17])},
       {effect: 'scroll-x', scrollDirection: 'left', motionCycles: 1, area: rowRuns([19, 23])},
