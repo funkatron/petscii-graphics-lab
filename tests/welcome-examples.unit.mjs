@@ -35,7 +35,7 @@ test('the examples show a wave, the bonfire, a C128 wipe and a Plus/4 piece', ()
   assert.equal(project('chipmaker').machine, 'plus4');
 });
 
-test('the demo screen example plays three movements and three color effects in their own areas', () => {
+test('the intro screen example plays three movements and three color effects in their own areas', () => {
   const {animation} = JSON.parse(read(exampleUrl('demo-screen', 'json')));
   assert.equal(animation.motionExtras.length, 2);
   assert.equal(animation.colorExtras.length, 2);

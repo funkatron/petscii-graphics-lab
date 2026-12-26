@@ -19,7 +19,7 @@ async function seedDrawing(page){
 test('the welcome sheet opens at start with five examples and Start blank',async({page})=>{
  await gotoApp(page);
  await expect(sheet(page)).toBeVisible();
- const titles=['Game title screen','Bonfire','Demo screen','Checkerboard wipe','Chipmaker'];
+ const titles=['Game title screen','Bonfire','Intro screen','Checkerboard wipe','Chipmaker'];
  for(const title of titles)await expect(card(page,title)).toBeVisible();
  // On tablets and desktops the examples share one row, and the sheet shows whole without scrolling.
  if(page.viewportSize().width>760){

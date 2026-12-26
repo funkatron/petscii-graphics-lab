@@ -107,37 +107,58 @@ function bonfire() {
     {effect: 'bonfire', colorEffect: 'bonfire', motionCycles: 2, colorCycles: 4});
 }
 
-/** Marks whole rows as an animation area. */
-function rowsArea(from, to) {
-  return {on: true, rows: Array.from({length: HEIGHT}, (_, y) => (y >= from && y <= to ? '#' : '.').repeat(WIDTH))};
+/** Marks several runs of rows as one animation area. */
+function rowRuns(...runs) {
+  const marked = (y) => runs.some(([from, to]) => y >= from && y <= to);
+  return {on: true, rows: Array.from({length: HEIGHT}, (_, y) => (marked(y) ? '#' : '.').repeat(WIDTH))};
+}
+
+/** A box drawn with the rounded-corner line glyphs. */
+function frame(canvas, left, top, width, height, ink) {
+  const right = left + width - 1;
+  const bottom = top + height - 1;
+  for (let x = left + 1; x < right; x++) {
+    put(canvas, x, top, 0x40, ink);
+    put(canvas, x, bottom, 0x40, ink);
+  }
+  for (let y = top + 1; y < bottom; y++) {
+    put(canvas, left, y, 0x5d, ink);
+    put(canvas, right, y, 0x5d, ink);
+  }
+  put(canvas, left, top, 0x55, ink);
+  put(canvas, right, top, 0x49, ink);
+  put(canvas, left, bottom, 0x4a, ink);
+  put(canvas, right, bottom, 0x4b, ink);
 }
 
 function demoScreen() {
-  // Three movements and three color effects, each in its own rows (docs/area-effects-plan.md).
+  // An intro screen in the style of the old demo groups: three movements and three color effects,
+  // each in its own rows (docs/area-effects-plan.md).
   const canvas = blankCanvas();
-  band(canvas, 0, 2);
-  band(canvas, 1, 8);
-  blockWord(canvas, 'PETSCII', 4, [7, 7, 13, 3, 14]);
-  // Stars in three inks: Parallax moves each ink at its own speed.
-  const STARS = [[0x2e, 11], [0x2e, 12], [0x2a, 15], [0x51, 1]];
-  for (let y = 11; y <= 16; y++)
+  [6, 14].forEach((ink, y) => band(canvas, y, ink));
+  blockWord(canvas, 'PETSCII', 3, [1, 7, 8, 2, 9]);
+  textLine(canvas, 'PROUDLY PRESENTS', 9, 15);
+  frame(canvas, 9, 10, 22, 3, 14);
+  textLine(canvas, 'GLYPH QUEST +3', 11, 1);
+  // A checkerboard of 4 x 2 tiles: Perspective floor turns it into a floor rushing toward the viewer.
+  for (let y = 13; y <= 18; y++)
     for (let x = 0; x < WIDTH; x++)
-      if ((x * 13 + y * 29 + x * y) % 11 === 0) put(canvas, x, y, ...STARS[(x * 3 + y * 5) % STARS.length]);
-  textLine(canvas, 'PRESS FIRE TO START', 19, 1);
-  band(canvas, 21, 6);
-  textLine(canvas, '*** GREETINGS TO ALL GLYPH PAINTERS ***', 22, 13);
+      put(canvas, x, y, SOLID, (Math.floor(x / 4) + Math.floor((y - 13) / 2)) % 2 ? 6 : 14);
+  band(canvas, 19, 6);
+  textLine(canvas, ' GREETINGS TO ALL GLYPH PAINTERS ', 21, 13);
+  [0, 1, 2, 37, 38, 39].forEach((x) => put(canvas, x, 21, 0x5a, 7));
   band(canvas, 23, 6);
   return project('demo-screen', 'c64', canvas, {ink: 1, background: 0}, {
     seconds: 8,
-    effect: 'wave', waveShape: 'sine', waveDirection: 'right', waveAmplitude: 25, waveLength: 100, motionCycles: 2, motionArea: rowsArea(3, 9),
+    effect: 'logo-bounce', waveAmplitude: 75, motionCycles: 1, motionArea: rowRuns([2, 8]),
     motionExtras: [
-      {effect: 'parallax', parallaxGroup: 'ink', parallaxSpread: 2, parallaxTravel: 'same', motionCycles: 1, area: rowsArea(11, 16)},
-      {effect: 'scroll-x', scrollDirection: 'left', motionCycles: 1, area: rowsArea(22, 22)},
+      {effect: 'perspective-floor', floorHorizon: 0, depthTravel: 'toward', depthWaveShape: 'sawtooth', waveAmplitude: 100, waveLength: 50, motionCycles: 2, area: rowRuns([13, 18])},
+      {effect: 'sine-scroll', scrollDirection: 'left', waveAmplitude: 100, waveLength: 100, motionCycles: 1, area: rowRuns([20, 22])},
     ],
-    colorEffect: 'color-wave', colorWaveDirection: 'right', colorCycles: 2, colorArea: rowsArea(3, 9),
+    colorEffect: 'color-wave', colorWaveDirection: 'right', colorCycles: 2, colorArea: rowRuns([2, 8]),
     colorExtras: [
-      {colorEffect: 'raster-bars', colorCycles: 4, area: rowsArea(0, 1)},
-      {colorEffect: 'color-glow', colorCycles: 4, area: rowsArea(19, 19)},
+      {colorEffect: 'raster-bars', colorCycles: 4, area: rowRuns([0, 1], [19, 19], [23, 23])},
+      {colorEffect: 'color-glow', colorCycles: 4, area: rowRuns([10, 12])},
     ],
   });
 }
