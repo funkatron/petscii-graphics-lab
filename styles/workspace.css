@@ -157,7 +157,7 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .motion-panel .effect-row[aria-pressed=true]{background-color:var(--bg-control-on);font-weight:600}
 .motion-panel .effect-row.adds{padding-inline-start:var(--space-3);color:var(--text-muted)}
 .effect-row.spare{visibility:hidden}
-.effect-row-name{flex:1 1 0;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.effect-row-name{flex:1 1 0;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;hyphens:auto}
 .effect-row-value{display:block;font-size:13px;font-weight:400;color:var(--text-muted);white-space:nowrap}
 .effect-row:not(.used) .area-map{display:none}
 .area-map{flex:none;height:20px;width:auto;max-width:36px;background:#0b1228;border-radius:3px;image-rendering:pixelated}

@@ -164,7 +164,7 @@ const {buildStampLabel}=await import('./build-stamp.js');
 const {c64PlaybackExtras}=await import('./c64-playback.js');
 const {initHelpPopovers}=await import('./editor/help-popovers.js');
 const {renderReadiness,percentOf}=await import('./editor/readiness-panel.js');
-const {validateProject,normalizeAnimation,withoutMovement,withoutColor,ANIMATION_CYCLES,FIELD_RAMPS,FIELD_RAMP_LABELS,DEPTH_EFFECTS,INTRO_MOTIONS,WIPE_PATTERNS,WAVE_AMPLITUDES,WAVE_LENGTHS,WAVE_SHAPES,WAVE_DIRECTIONS,DIAGONAL_DIRECTIONS,COLOR_WAVE_DIRECTIONS,SOLID_CAMERA_VALUES}=await import('./project-validation.js');
+const {validateProject,normalizeAnimation,withoutMovement,withoutColor,ANIMATION_CYCLES,FIELD_RAMPS,DEPTH_EFFECTS,INTRO_MOTIONS,WIPE_PATTERNS,WAVE_AMPLITUDES,WAVE_LENGTHS,WAVE_SHAPES,WAVE_DIRECTIONS,DIAGONAL_DIRECTIONS,COLOR_WAVE_DIRECTIONS,SOLID_CAMERA_VALUES}=await import('./project-validation.js');
 const {randomProjectFilename,regenerateProjectFilename,readStoredProjectStem,writeStoredProjectStem,sanitizeProjectStem}=await import('./project-naming.js');
 const {animationRasterFilename,nativeProgramFilename,stillPngFilename,preferredVideoExtension}=await import('./export-filename.js');
 const canvasView=await import('./editor/canvas-view.js');
@@ -298,7 +298,9 @@ $('interfaceTheme').value=interfaceTheme;
 $('interfaceTheme').onchange=()=>{interfaceTheme=$('interfaceTheme').value;applyMachineAppearance();writeWorkspacePrefs(prefsPayload());if(interfaceTheme==='machine')setStatus('interfaceMatchesMachine');else setStatus('interfaceTheme',{theme:$('interfaceTheme').selectedOptions[0].textContent})};
 function syncCycleSelectOptions(){for(const id of ['animationCycles','animationColorCycles','animationBackgroundCycles']){const select=$(id);select.replaceChildren(...ANIMATION_CYCLES.map(n=>new Option(n+'×',String(n))))}}
 function setCycleSelectValue(select,value){const text=String(value??1);if([...select.options].some(o=>o.value===text))select.value=text;else select.value='1'}
-function syncFieldRampOptions(){const select=$('fieldRamp'),saved=select.value;select.replaceChildren(...FIELD_RAMPS.map(v=>new Option(FIELD_RAMP_LABELS[v],v)));if(FIELD_RAMPS.includes(saved))select.value=saved;else select.value='cycle'}
+// Backdrops share their names with the color effects; two of them have shorter values in saved projects.
+const fieldRampName=ramp=>i18n.t('page','animationColor.'+({cycle:'color-cycle',glow:'color-glow'}[ramp]??ramp));
+function syncFieldRampOptions(){const select=$('fieldRamp'),saved=select.value;select.replaceChildren(...FIELD_RAMPS.map(v=>new Option(fieldRampName(v),v)));if(FIELD_RAMPS.includes(saved))select.value=saved;else select.value='cycle'}
 function setFieldRampValue(value){const select=$('fieldRamp');if(FIELD_RAMPS.includes(value))select.value=value;else select.value='cycle'}
 syncCycleSelectOptions();syncFieldRampOptions();syncBackdropEffectSelect('none');
 // Animation tray (docs/animation-tray-plan.md): every setting is drawn from its hidden select as buttons,
