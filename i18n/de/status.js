@@ -45,6 +45,7 @@ export const STATUS_DE = Object.freeze({
   autosaveRestored: 'Automatisch gespeichertes Projekt wiederhergestellt',
   autosaveRestoredNeedsGlyphs: 'Automatisch gespeichertes Projekt wiederhergestellt; lade die C64-Zeichen neu, um die Codes darzustellen',
   autosaveRestoreFailed: 'Der gespeicherte Entwurf konnte nicht wiederhergestellt werden; lade eine JSON-Sicherung',
+  autosaveKept: 'Der gespeicherte Entwurf ließ sich nicht öffnen. Er bleibt erhalten: Befehle → Projekt → Behaltenen Entwurf herunterladen',
   // Glyphs
   glyphSelected: 'Zeichen-ID {code} gewählt',
   glyphsLoaded: '{machine}-Zeichen geladen',

@@ -14,6 +14,7 @@ export const COMMAND_ICONS = {
   examplesCommand: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>',
   renameCommand: '<path d="M4 20h4l10.5-10.5-4-4L4 16z"/><path d="M13 7l4 4"/>',
   saveProject: '<path d="M4.5 4.5h12l3 3v12h-15z"/><path d="M8 4.5v5h7v-5M8 19.5v-5h8v5"/>',
+  downloadKeptDraft: '<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 4.5v4h4M12 8v5M9.5 11l2.5 2.5 2.5-2.5"/>',
   shareProject: '<path d="M12 3.5v11M8.5 7L12 3.5 15.5 7"/><path d="M7 10.5H5.5v10h13v-10H17"/>',
   openReferenceImage: '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>',
   canvasSizeCommand: '<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>',

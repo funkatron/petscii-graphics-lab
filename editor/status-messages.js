@@ -60,6 +60,7 @@ export const STATUS_MESSAGES = Object.freeze({
   autosaveRestored: routine(),
   autosaveRestoredNeedsGlyphs: problem(),
   autosaveRestoreFailed: problem(),
+  autosaveKept: problem(),
   // Glyphs
   glyphSelected: routine(),
   glyphsLoaded: routine(),
