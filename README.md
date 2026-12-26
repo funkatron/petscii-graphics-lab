@@ -20,7 +20,7 @@ For faster physical-floppy iterations, see the [ZoomFloppy quick-transfer guide]
 
 ## Start with an example
 
-When the Lab opens, a welcome sheet offers four example projects and **Start blank**.
+When the Lab opens, a welcome sheet offers five example projects and **Start blank**.
 
 1. Tap an example to open it. It opens as a copy and starts playing in the Motion monitor.
 2. Or tap **Start blank** for an empty 40 × 25 canvas, the full C64 text screen.
@@ -284,6 +284,8 @@ Only one **Save a copy** appears: it opens the share sheet when native file shar
 
 **Commands → New project** starts a blank 40 × 25 drawing (the full screen) with default colors and animation settings. If you have artwork, replay or unplaced text, confirm before replacing the automatic draft. Save an editable project first to keep a separate copy. **Undo** restores the previous drawing and settings; names stay outside drawing history.
 
+If a saved drawing cannot be opened when the editor starts, it is kept. Choose **Commands → Download kept draft** to save it as a file.
+
 **Commands → Rename** shows the project name. It starts with two words: an adjective followed by a noun, such as `electric-raven`, picked from a large built-in word pool so casual regeneration is unlikely to repeat. Edit it freely, or tap the refresh icon beside it to generate another name without changing your drawing. The name is saved in editable JSON project files and in this browser’s autosave draft; opening a project restores its name. Every download uses this name: editable JSON, SVG, PNG, text, binary data, GIF, video, frame ZIP and C64 PRG/D64. Animation downloads append movement, color, and backdrop effect ids (for example `scroll-x_color-wave` with `_` between effect ids), then pixel dimensions. A cycle count above one trip is added on that effect, as in `scroll-y-4x_color-cycle-8x`. One trip is left unmarked. Native programs and disks also include the machine slug (`c64`, `c128`, `c128-80`, `plus4`) and grid size. Characters unsuitable for filenames are replaced with underscores; trailing dots and spaces are removed. An empty name must be corrected before exporting.
 
 Names are an export preference for the current page session, not part of the v3 drawing file or automatic draft. Renaming affects subsequent downloads; an export already running keeps the name captured when it started. A frame ZIP keeps its standard internal `project.json`, `timing.json` and numbered frame paths.
@@ -415,20 +417,20 @@ If you already have a selection from **Select**, step 2 uses it as the area stra
 A picture can hold up to four movements and up to four color effects. For example, wave the logo, scroll the credits line, and leave the rest still.
 
 1. Tap **Animation**, then the **Movement** tab. Choose the first movement as usual.
-2. Tap key **2**, beside **Whole picture**. The tray now shows Movement 2, which starts as **Still drawing**.
+2. Tap **+ Add movement**. A new card opens, which starts as **Still drawing**.
 3. Choose a movement. The marking bar opens. Drag a box over the cells for it, then tap **Done**.
-4. Tap key **3** or **4** to add more. A dot marks each key that holds a movement.
+4. Tap **+ Add movement** again for more, up to four. Each card shows the movement's name and a small map of its area.
 
-- **Each movement keeps its own settings.** Tap a key to see and change that movement. **Change area** marks its cells again.
-- **Where areas overlap,** the movement with the higher number shows.
-- **Movements 2 to 4 always play in an area.** Only Movement 1 can play on the **Whole picture**, and only Movement 1 offers **Replay drawing**.
-- **To remove a movement,** tap its key and choose **Still drawing**. Later movements move down one number.
+- **Each movement keeps its own settings.** Tap its card to see and change it. **Change area** marks its cells again.
+- **Where areas overlap,** the movement further to the right in the row shows.
+- **Added movements always play in an area.** Only the first card can play on the **Whole picture**, and only the first offers **Replay drawing**.
+- **To remove a movement,** tap its card and choose **Still drawing**. Later cards move over to fill the gap.
 - **Programs for a real computer.** With more than one movement, **Scroll** moves one character at a time, as in the preview.
 
-Color effects work the same way. Open the **Color** tab, and the same keys show Color **1** to **4**.
+Color effects work the same way. Open the **Color** tab, and the row shows the color effects, with **+ Add color**.
 
-- **Colors 2 to 4 always play in an area.** Only Color 1 can cover the **Whole picture**.
-- **Where color areas overlap,** the color effect with the higher number shows.
+- **Added color effects always play in an area.** Only the first can cover the **Whole picture**.
+- **Where color areas overlap,** the color effect further to the right shows.
 - **Movement and color are separate.** A cell can be in a movement area and a color area at once.
 - **Changing the computer** removes color effects the new computer does not have. Undo brings them back.
 

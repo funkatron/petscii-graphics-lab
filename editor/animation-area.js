@@ -7,7 +7,7 @@
  *
  * Movement and Color can each have up to four effects, each with its own settings and area
  * (docs/area-effects-plan.md). The tray's controls show one of each, the open one; this module keeps
- * the settings of the others and swaps them in when a number key is chosen.
+ * the settings of the others and swaps them in when a card is chosen.
  */
 import {
   AREA_KEYS, activeArea, areaHasCells, decodeArea, encodeArea, rectangleArea, resizeArea,
@@ -34,7 +34,7 @@ export const AREA_TEXT = Object.freeze({
 });
 
 const OTHER_KIND = Object.freeze({ movement: 'color', color: 'movement' });
-// The four number keys serve the open tab: Movement 1 to 4, or Color 1 to 4.
+// The four effect cards serve the open tab: Movement 1 to 4, or Color 1 to 4.
 const EFFECT_KEYS = Object.freeze(Array.from({ length: MAX_EXTRA_EFFECTS + 1 }, (_, index) => 'movementKey' + (index + 1)));
 /** What differs between the two lists of effects: their settings and where a project saves them. */
 const EFFECT_KINDS = Object.freeze({
@@ -76,7 +76,7 @@ export function markRun(mask, from, to, W, value) {
  * @param {() => void} options.redraw
  * @param {() => object} options.readControls  The settings in the tray's controls.
  * @param {(kind: string, fields: object) => void} options.writeEffect  Puts one movement's or color effect's settings into the tray's controls.
- * @param {(kind: string, fields: object) => string} options.effectName  An effect's name, for the number keys.
+ * @param {(kind: string, fields: object) => string} options.effectName  An effect's name, for its card.
  * @param {(kind: string, moved: number) => void} options.onEffectRemoved  An effect was removed; `moved` later ones took lower numbers.
  */
 export function initAnimationAreas({
@@ -261,17 +261,37 @@ export function initAnimationAreas({
     else start(kind);
   }
 
-  function drawMap(kind) {
+  /** The small picture on a card: the cells its effect plays in. Null marks the whole picture. */
+  function drawMap(map, marks) {
     const { W, H } = getSize();
-    const map = $('areaMap');
     if (map.width !== W) map.width = W;
     if (map.height !== H) map.height = H;
     const mapContext = map.getContext('2d');
-    const parsed = kind && limits(kind);
     mapContext.clearRect(0, 0, W, H);
     mapContext.fillStyle = OUTLINE_MARKED;
-    if (!parsed) mapContext.fillRect(0, 0, W, H);
-    else parsed.mask.forEach((marked, i) => { if (marked) mapContext.fillRect(i % W, Math.floor(i / W), 1, 1); });
+    if (!marks) mapContext.fillRect(0, 0, W, H);
+    else marks.forEach((marked, i) => { if (marked) mapContext.fillRect(i % W, Math.floor(i / W), 1, 1); });
+  }
+
+  /** One effect's card: its name and where it plays, or the way to add one. */
+  function syncCard(kind, index, count) {
+    const { W, H } = getSize();
+    const list = lists[kind];
+    const card = $(EFFECT_KEYS[index]);
+    const used = index < list.items.length && list.plays(index);
+    const open = index === list.open;
+    // The slot after the last effect adds one. Later slots keep their place but show nothing.
+    const adds = !used && index > 0;
+    const name = used ? effectName(kind, list.fieldsOf(index)) : area(adds && !open ? 'card.add.' + kind : 'card.none.' + kind);
+    const limit = used ? (open ? limits(kind) : activeArea(resizeArea(list.items[index].area, W, H), W, H)) : null;
+    card.classList.toggle('used', used);
+    card.classList.toggle('adds', adds && !open);
+    card.classList.toggle('spare', index > Math.max(count, 1));
+    card.querySelector('.effect-card-name').textContent = name;
+    card.setAttribute('aria-label', used
+      ? area('effectKey.used.' + kind, { number: index + 1, name })
+      : area('effectKey.empty.' + kind, { number: index + 1, name }));
+    drawMap(card.querySelector('.area-map'), limit?.mask ?? null);
   }
 
   const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
@@ -289,23 +309,16 @@ export function initAnimationAreas({
     const further = !!list && list.open > 0;
     $('areaWhole').disabled = further;
     $('areaPart').disabled = further && !list.plays(list.open);
-    // Timing and Backdrop have no numbered effects; the keys keep their place and show the movements.
+    // Timing and Backdrop have no effect cards of their own; the cards keep their place and show the movements.
     const keysKind = kind ?? 'movement';
     const shown = lists[keysKind];
     const count = shown.count();
     $('movementKeys').setAttribute('aria-label', area('keys.' + keysKind));
     EFFECT_KEYS.forEach((id, index) => {
-      const key = $(id);
-      const used = index < shown.items.length && shown.plays(index);
-      key.disabled = !list || index > count;
-      key.setAttribute('aria-pressed', String(!!list && index === list.open));
-      key.classList.toggle('used', used);
-      key.setAttribute('aria-label', used
-        ? area('effectKey.used.' + keysKind, { number: index + 1, name: effectName(keysKind, shown.fieldsOf(index)) })
-        : area('effectKey.empty.' + keysKind, { number: index + 1 }));
+      $(id).disabled = !list || index > count;
+      $(id).setAttribute('aria-pressed', String(!!list && index === list.open));
+      syncCard(keysKind, index, count);
     });
-
-    drawMap(kind);
 
     $('areaBar').hidden = !marking;
     if (!marking) return;
@@ -397,8 +410,8 @@ export function initAnimationAreas({
     }
     const style = (kind, taken) => ({ dashed: kind === 'color', color: taken === null ? OUTLINE_MARKED : OUTLINE_OTHER, taken });
     const behind = (kind, taken) => ({ dashed: kind === 'color', color: OUTLINE_OTHER, taken });
-    const labelOf = (kind, index) => (lists[kind].items.length > 1
-      ? area('kindNumbered', { kind: KIND_NAMES[kind], number: index + 1 })
+    const labelOf = (kind, index) => (lists[kind].count() > 1 && lists[kind].plays(index)
+      ? area('kindNamed', { kind: KIND_NAMES[kind], name: effectName(kind, lists[kind].fieldsOf(index)) })
       : KIND_NAMES[kind]);
     let taken = mask ? outline(ctx, mask, labelOf(main, lists[main].open), style(main, null)) : null;
     for (const kind of [other, main]) {

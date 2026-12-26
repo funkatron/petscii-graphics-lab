@@ -44,6 +44,7 @@ export const STATUS_EN = Object.freeze({
   autosaveRestored: 'Autosaved project restored',
   autosaveRestoredNeedsGlyphs: 'Autosaved project restored; reload C64 glyphs to render codes',
   autosaveRestoreFailed: 'Saved draft could not be restored; load a JSON backup',
+  autosaveKept: 'The saved draft could not be opened. It is kept: use Commands → Project → Download kept draft',
   // Glyphs
   glyphSelected: 'Glyph ID {code} selected',
   glyphsLoaded: '{machine} glyphs loaded',

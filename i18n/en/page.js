@@ -71,6 +71,8 @@ export const PAGE_EN = Object.freeze({
   'regenerateProjectName.title': 'Generate new project name',
   'saveProject.keywords': 'download save backup json editable',
   'saveProject.saveACopy': 'Save a copy',
+  'downloadKeptDraft.keywords': 'recover lost autosave restore unreadable',
+  'downloadKeptDraft.downloadKeptDraft': 'Download kept draft',
   'shareProject.keywords': 'share save files backup json editable',
   'shareProject.saveACopy': 'Save a copy',
   'openReferenceImage.keywords': 'reference image photo overlay import',

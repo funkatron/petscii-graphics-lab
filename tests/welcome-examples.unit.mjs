@@ -13,7 +13,7 @@ function memoryStorage(initial = {}) {
 }
 
 test('every example is a valid v3 project that plays and has a 400 px thumbnail', () => {
-  assert.equal(EXAMPLES.length, 4);
+  assert.equal(EXAMPLES.length, 5);
   assert.equal(new Set(EXAMPLES.map((example) => example.id)).size, EXAMPLES.length);
   for (const example of EXAMPLES) {
     const data = JSON.parse(read(exampleUrl(example.id, 'json')));
@@ -33,6 +33,13 @@ test('the examples show a wave, the bonfire, a C128 wipe and a Plus/4 piece', ()
   assert.equal(project('bonfire').animation.effect, 'bonfire');
   assert.deepEqual([project('gentle-fern').machine, project('gentle-fern').animation.effect], ['c128', 'wipe']);
   assert.equal(project('chipmaker').machine, 'plus4');
+});
+
+test('the intro screen example plays three movements and three color effects in their own areas', () => {
+  const {animation} = JSON.parse(read(exampleUrl('demo-screen', 'json')));
+  assert.equal(animation.motionExtras.length, 2);
+  assert.equal(animation.colorExtras.length, 2);
+  assert.ok(animation.motionArea.on && animation.colorArea.on);
 });
 
 test('exampleById finds known examples only', () => {

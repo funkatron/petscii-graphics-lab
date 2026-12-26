@@ -5,7 +5,7 @@ const {test,expect,gotoApp,expectStatus,readProjectAutosave,openCommands,project
 
 test.use({welcomeSheet:true});
 
-const EXAMPLE_IDS=['game-title-screen','bonfire','gentle-fern','chipmaker'];
+const EXAMPLE_IDS=['game-title-screen','bonfire','demo-screen','gentle-fern','chipmaker'];
 const example=id=>JSON.parse(fs.readFileSync(path.join(__dirname,'..','assets','examples',id+'.json'),'utf8'));
 const sheet=page=>page.getByRole('dialog',{name:'Welcome to PETSCII Graphics Lab'});
 const card=(page,title)=>sheet(page).getByRole('button',{name:'Open the '+title+' example'});
@@ -16,10 +16,17 @@ async function seedDrawing(page){
  await page.addInitScript(json=>{if(sessionStorage.getItem('pgl-test-seeded'))return;sessionStorage.setItem('pgl-test-seeded','1');localStorage.setItem('petscii-graphics-project-v3',json)},draft);
 }
 
-test('the welcome sheet opens at start with four examples and Start blank',async({page})=>{
+test('the welcome sheet opens at start with five examples and Start blank',async({page})=>{
  await gotoApp(page);
  await expect(sheet(page)).toBeVisible();
- for(const title of ['Game title screen','Bonfire','Checkerboard wipe','Chipmaker'])await expect(card(page,title)).toBeVisible();
+ const titles=['Game title screen','Bonfire','Intro screen','Checkerboard wipe','Chipmaker'];
+ for(const title of titles)await expect(card(page,title)).toBeVisible();
+ // On tablets and desktops the examples share one row, and the sheet shows whole without scrolling.
+ if(page.viewportSize().width>760){
+  const tops=await Promise.all(titles.map(async title=>Math.round((await card(page,title).boundingBox()).y)));
+  expect(new Set(tops).size).toBe(1);
+  expect(await sheet(page).evaluate(dialog=>dialog.scrollHeight<=dialog.clientHeight)).toBe(true);
+ }
  // A blank first visit has nothing to keep, so Start blank is the one way on and has focus.
  await expect(sheet(page).getByRole('button',{name:'Keep drawing'})).toBeHidden();
  const blank=sheet(page).getByRole('button',{name:/Start blank/});

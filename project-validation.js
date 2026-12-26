@@ -276,7 +276,8 @@ function waveDirectionChoices(effect) {
   if (effect === DIAGONAL_WAVE_EFFECT) {
     return DIAGONAL_DIRECTIONS;
   }
-  return WAVE_DIRECTIONS;
+  // Other movements ignore this setting, and the editor saves whatever Wave last used.
+  return COLOR_WAVE_DIRECTIONS;
 }
 
 function scrollDirectionChoices(effect) {

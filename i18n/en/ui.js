@@ -263,6 +263,8 @@ export const UI_EN = Object.freeze({
   'example.game-title-screen.blurb': 'A loader screen with a wave rolling through it.',
   'example.bonfire.title': 'Bonfire',
   'example.bonfire.blurb': 'Glyphs rise and flicker as flames.',
+  'example.demo-screen.title': 'Intro screen',
+  'example.demo-screen.blurb': 'A waving logo, a rolling floor and rippling letters, each in its own area.',
   'example.gentle-fern.title': 'Checkerboard wipe',
   'example.gentle-fern.blurb': 'A C128 screen wipes in while the backdrop glows.',
   'example.chipmaker.title': 'Chipmaker',
@@ -561,14 +563,19 @@ export const UI_EN = Object.freeze({
   'rail.history': 'Undo and redo',
   'selection.actions': 'Selection actions',
   // Several movements (docs/area-effects-plan.md). {kind} is Movement or Color; {number} is 1 to 4.
-  'area.kindNumbered': '{kind} {number}',
+  'area.kindNamed': '{kind}: {name}',
   // The Movement tab's value line when more than one movement plays. {name} is the open movement.
   'motion.andMore': '{name} + {more} more',
   // The four number keys on the Color tab, and the keys' group name on each tab.
   'area.effectKey.used.movement': 'Movement {number}: {name}',
-  'area.effectKey.empty.movement': 'Movement {number}: none yet',
+  'area.effectKey.empty.movement': 'Movement {number}: {name}',
   'area.effectKey.used.color': 'Color {number}: {name}',
-  'area.effectKey.empty.color': 'Color {number}: none yet',
+  'area.effectKey.empty.color': 'Color {number}: {name}',
+  // The cards that choose a movement or color effect.
+  'area.card.none.movement': 'No movement',
+  'area.card.none.color': 'No color effect',
+  'area.card.add.movement': '+ Add movement',
+  'area.card.add.color': '+ Add color',
   'area.keys.movement': 'Which movement',
   'area.keys.color': 'Which color effect',
   // Download dialog note: a native program with more than one movement, one of them Scroll.

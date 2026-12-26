@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validateProject,normalizeAnimation,ANIMATION_CYCLES} from '../project-validation.js';
+import {validateProject,normalizeAnimation,ANIMATION_CYCLES,MOTION_EFFECTS} from '../project-validation.js';
 
 const base={format:'petscii-stencil-lab',version:3,columns:2,rows:2,grid:[160,'',0,64],selectedGlyph:160,colors:{ink:14,background:6}};
 
@@ -61,7 +61,8 @@ test('accepts inverse as a color effect and migrates legacy motion inverse',()=>
 test('wave motion accepts diagonal waveDirection',()=>{
  const anim={effect:'wave',colorEffect:'none',waveDirection:'up-right',seconds:1,scale:1,background:'dark'};
  assert.doesNotThrow(()=>validateProject({...base,animation:anim}));
- assert.throws(()=>validateProject({...base,animation:{...anim,waveDirection:'up-left',effect:'scroll-x'}}),/animation settings/);
+ // Scroll uses scrollDirection, so only that one is held to its own choices.
+ assert.throws(()=>validateProject({...base,animation:{...anim,scrollDirection:'up-left',effect:'scroll-x'}}),/animation settings/);
 });
 
 test('perspective floor horizon is a fraction of picture height',()=>{
@@ -80,4 +81,14 @@ test('missing machine validates inks against fallbackMachine',()=>{
  assert.throws(()=>validateProject(tedInks),/colors|cell/);
  assert.doesNotThrow(()=>validateProject(tedInks,{fallbackMachine:'plus4'}));
  assert.doesNotThrow(()=>validateProject(base));
+});
+
+test('a direction left over from Wave does not make another movement unreadable',()=>{
+ const anim={seconds:2,scale:2,background:'dark'};
+ const area={on:true,rows:['##','..']};
+ for(const effect of MOTION_EFFECTS)assert.doesNotThrow(()=>validateProject({...base,animation:{...anim,effect,waveDirection:'down-right'}}),effect);
+ assert.doesNotThrow(()=>validateProject({...base,animation:{...anim,effect:'wave',motionExtras:[{effect:'ripple',waveDirection:'down-right',area}]}}));
+ assert.throws(()=>validateProject({...base,animation:{...anim,effect:'ripple',waveDirection:'sideways'}}),/animation settings/);
+ // Diagonal wave does use the setting, and plays diagonals only.
+ assert.throws(()=>validateProject({...base,animation:{...anim,effect:'diagonal-wave',waveDirection:'up'}}),/animation settings/);
 });

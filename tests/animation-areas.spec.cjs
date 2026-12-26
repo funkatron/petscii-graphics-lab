@@ -1,6 +1,6 @@
 // Animation areas (docs/selective-animation-plan.md): marking where Movement and Color play.
 const {GifReader}=require('omggif');
-const {ui,test,expect,download,loadProject,project,expectStatus}=require('./helpers.cjs');
+const {ui,test,expect,download,gotoApp,loadProject,project,expectStatus}=require('./helpers.cjs');
 const W=8,H=4;
 const GRID=Array.from({length:W*H},(_,i)=>160+i%W);
 const INKS=Array.from({length:W*H},(_,i)=>1+i%W);
@@ -190,7 +190,7 @@ const twoMore={...moving,motionArea:ROW(0),motionExtras:[{effect:'wave',area:ROW
 test('a second movement gets its own key, settings and area',async({page})=>{
  await loadProject(page,picture());await openTab(page,'Movement');
  await expect(movementKey(page,1)).toHaveAccessibleName('Movement 1: Scroll');
- await expect(movementKey(page,3)).toBeDisabled();
+ await expect(movementKey(page,3)).toHaveCount(0);
  await movementKey(page,2).click();
  await expect(movementKey(page,2)).toHaveAttribute('aria-pressed','true');
  await expect(whole(page)).toBeDisabled();
@@ -199,7 +199,7 @@ test('a second movement gets its own key, settings and area',async({page})=>{
  await expect(bar(page)).toBeVisible();
  await drag(page,[1,2],[4,3]);await barKey(page,'Done').click();
  await expect(movementKey(page,2)).toHaveAccessibleName('Movement 2: Wave rows / columns');
- await expect(movementKey(page,3)).toBeEnabled();await expect(movementKey(page,4)).toBeDisabled();
+ await expect(movementKey(page,3)).toBeEnabled();await expect(movementKey(page,4)).toHaveCount(0);
  await expect(page.getByRole('tab',{name:/^Movement/})).toContainText('1 more');
  let animation=(await saved(page)).animation;
  expect(animation.effect).toBe('scroll-x');expect(animation.motionArea).toBeUndefined();
@@ -220,7 +220,7 @@ test('choosing no movement removes it and the later ones move down',async({page}
  await expectStatus(page,'movementRemoved',{moved:1});
  await expect(movementKey(page,2)).toHaveAccessibleName('Movement 2: Ripple');
  await expect(movementKey(page,2)).toHaveAttribute('aria-pressed','true');
- await expect(movementKey(page,3)).toHaveAccessibleName('Movement 3: none yet');
+ await expect(movementKey(page,3)).toHaveAccessibleName('Movement 3: + Add movement');
  const animation=(await saved(page)).animation;
  expect(animation.effect).toBe('scroll-x');expect(animation.motionArea).toEqual(ROW(0));
  expect(animation.motionExtras).toEqual([expect.objectContaining({effect:'ripple',area:ROW(3)})]);
@@ -250,7 +250,7 @@ test('a further movement with nothing marked is not kept',async({page})=>{
  await movementChoice(page,'Wave rows / columns').click();
  await barKey(page,'Done').click();
  await expectStatus(page,'areaEmpty');
- await expect(movementKey(page,2)).toHaveAccessibleName('Movement 2: none yet');
+ await expect(movementKey(page,2)).toHaveAccessibleName('Movement 2: No movement');
  await expect(movementChoice(page,'Still drawing')).toHaveAttribute('aria-pressed','true');
  expect((await saved(page)).animation.motionExtras).toBeUndefined();
 });
@@ -302,7 +302,7 @@ const twoMoreColors={...colored,colorArea:ROW(0),colorExtras:[{colorEffect:'inve
 test('a second color effect gets its own key, settings and area, apart from the movements',async({page})=>{
  await loadProject(page,picture({...moving,colorEffect:'color-wave'}));await openTab(page,'Color');
  await expect(colorKey(page,1)).toHaveAccessibleName('Color 1: Rainbow wave');
- await expect(colorKey(page,3)).toBeDisabled();
+ await expect(colorKey(page,3)).toHaveCount(0);
  await colorKey(page,2).click();
  await expect(colorKey(page,2)).toHaveAttribute('aria-pressed','true');
  await expect(whole(page)).toBeDisabled();
@@ -310,7 +310,7 @@ test('a second color effect gets its own key, settings and area, apart from the 
  await expect(bar(page)).toBeVisible();
  await drag(page,[1,2],[4,3]);await barKey(page,'Done').click();
  await expect(colorKey(page,2)).toHaveAccessibleName('Color 2: Inverse pulse');
- await expect(colorKey(page,3)).toBeEnabled();await expect(colorKey(page,4)).toBeDisabled();
+ await expect(colorKey(page,3)).toBeEnabled();await expect(colorKey(page,4)).toHaveCount(0);
  await expect(page.getByRole('tab',{name:/^Color/})).toContainText('1 more');
  const animation=(await saved(page)).animation;
  expect(animation.colorEffect).toBe('color-wave');expect(animation.colorArea).toBeUndefined();
@@ -318,7 +318,7 @@ test('a second color effect gets its own key, settings and area, apart from the 
  expect(animation.effect).toBe('scroll-x');expect(animation.motionExtras).toBeUndefined();
  await openTab(page,'Movement');
  await expect(movementKey(page,1)).toHaveAttribute('aria-pressed','true');
- await expect(movementKey(page,3)).toBeDisabled();
+ await expect(movementKey(page,3)).toHaveCount(0);
  await openTab(page,'Color');
  await expect(colorKey(page,2)).toHaveAttribute('aria-pressed','true');
 });
@@ -342,7 +342,7 @@ test('a further color effect with nothing marked is not kept',async({page})=>{
  await ui(page,'#animationColor','selectOption','inverse');
  await barKey(page,'Done').click();
  await expectStatus(page,'areaEmpty');
- await expect(colorKey(page,2)).toHaveAccessibleName('Color 2: none yet');
+ await expect(colorKey(page,2)).toHaveAccessibleName('Color 2: No color effect');
  expect((await saved(page)).animation.colorExtras).toBeUndefined();
 });
 
@@ -388,4 +388,14 @@ test('Download names every movement and color effect, and says how Scroll plays 
  const summary=page.locator('#motionSummary');
  for(const name of ['Scroll left','Wave rows / columns','Rainbow wave','Inverse pulse'])await expect(summary).toContainText(name);
  await expect(page.locator('#exportScrollerNote')).toContainText('more than one movement');
+});
+
+test('each effect has a named card, and every tab stays in view beside them',async({page})=>{
+ await gotoApp(page);
+ await loadProject(page,JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'../assets/examples/demo-screen.json'),'utf8')));
+ await openTab(page,'Movement');
+ for(const [number,name] of [[1,'Wave rows / columns'],[2,'Sine scroller'],[3,'Ripple'],[4,'+ Add movement']])await expect(movementKey(page,number)).toHaveText(name);
+ for(const name of ['Timing','Movement','Color','Backdrop'])await expect(page.getByRole('tab',{name:new RegExp('^'+name)})).toBeInViewport({ratio:1});
+ const cut=await page.getByRole('group',{name:'Which movement'}).getByRole('button').evaluateAll(cards=>cards.filter(card=>card.scrollWidth>card.clientWidth||[...card.children].some(part=>part.scrollHeight>part.clientHeight+1)).length);
+ expect(cut).toBe(0);
 });

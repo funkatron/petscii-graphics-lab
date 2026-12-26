@@ -181,7 +181,7 @@ dialog button[hidden]{display:none!important}
 .welcome-examples{display:flex;flex-direction:column;gap:10px}
 .welcome-examples h3{margin:0;font-size:11px;line-height:14px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
 .welcome-examples .note:empty{display:none}
-.example-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.example-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .example-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 8px 0;margin:0;text-align:start;border:0;border-radius:var(--radius-lg);background:var(--bg-control-on);color:var(--text);box-shadow:0 1px 2px #1418202e,0 3px 8px #1418201f;cursor:pointer;overflow:hidden;font:inherit;min-height:0}
 .example-card:hover{box-shadow:0 2px 4px #14182033,0 6px 14px #14182029}
 .example-card:active{transform:translateY(1px)}

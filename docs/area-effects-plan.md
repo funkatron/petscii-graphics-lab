@@ -30,6 +30,8 @@ Each has a recommendation. Say so if you want another choice.
 
 ## What the person does
 
+> **Changed after this plan:** the number keys became named cards in a row of their own, with **+ Add movement** for the next one. See the user guide.
+
 1. Tap **Animation**, then the **Movement** tab. Beside **Where** there are four keys: **1**, **2**, **3**, **4**. Key **1** is on, and holds today's movement.
 2. Tap **2**. The tab now shows the settings of Movement 2, which starts as **None**.
 3. Choose an effect. The tray closes and the picture shows, ready for marking, because a second movement always needs an area.
