@@ -397,8 +397,8 @@ test('every effect has a named row, in view with Backdrop and Loop',async({page}
  await gotoApp(page);
  await loadProject(page,JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'../assets/examples/demo-screen.json'),'utf8')));
  await openKind(page,'Movement');
- for(const [number,name] of [[1,'Wave rows / columns'],[2,'Sine scroller'],[3,'Ripple'],[4,'+ Add']])await expect(movementKey(page,number)).toHaveText(name);
- for(const [number,name] of [[1,'Rainbow wave'],[2,'Raster-style bars'],[3,'Rainbow wave'],[4,'+ Add']])await expect(colorKey(page,number)).toHaveText(name);
+ for(const [number,name] of [[1,'Wave rows / columns'],[2,'Space warp'],[3,'Reassemble'],[4,'+ Add']])await expect(movementKey(page,number)).toHaveText(name);
+ for(const [number,name] of [[1,'Raster-style bars'],[2,'Rainbow wave'],[3,'Color cycle'],[4,'+ Add']])await expect(colorKey(page,number)).toHaveText(name);
  for(const part of [colorKey(page,4),page.getByRole('button',{name:/^Backdrop/}),page.getByRole('group',{name:'Loop duration'})])await expect(part).toBeInViewport({ratio:1});
  const cut=await page.locator('#effectList').getByRole('button').evaluateAll(rows=>rows.filter(row=>row.scrollWidth>row.clientWidth||[...row.children].some(part=>part.scrollHeight>part.clientHeight+1)).length);
  expect(cut).toBe(0);

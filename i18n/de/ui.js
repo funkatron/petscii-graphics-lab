@@ -267,7 +267,7 @@ export const UI_DE = Object.freeze({
   'example.bonfire.title': 'Lagerfeuer',
   'example.bonfire.blurb': 'Zeichen steigen auf und flackern als Flammen.',
   'example.demo-screen.title': 'Intro-Bildschirm',
-  'example.demo-screen.blurb': 'Wehendes Logo, wogender Boden und Buchstaben mit Wellen, alle in eigenen Bereichen.',
+  'example.demo-screen.blurb': 'Wehendes Logo, rasende Sterne und wirbelnde Buchstaben, alle in eigenen Bereichen.',
   'example.gentle-fern.title': 'Schachbrett-Wischblende',
   'example.gentle-fern.blurb': 'Ein C128-Bild wischt herein, während die Kulisse glüht.',
   'example.chipmaker.title': 'Chipmaker',
