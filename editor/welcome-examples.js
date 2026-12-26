@@ -27,6 +27,12 @@ export const EXAMPLES = Object.freeze([
     tag: 'C64 · BONFIRE',
   },
   {
+    id: 'demo-screen',
+    title: t('ui', 'example.demo-screen.title'),
+    blurb: t('ui', 'example.demo-screen.blurb'),
+    tag: 'C64 · AREAS',
+  },
+  {
     id: 'gentle-fern',
     title: t('ui', 'example.gentle-fern.title'),
     blurb: t('ui', 'example.gentle-fern.blurb'),

@@ -263,6 +263,8 @@ export const UI_EN = Object.freeze({
   'example.game-title-screen.blurb': 'A loader screen with a wave rolling through it.',
   'example.bonfire.title': 'Bonfire',
   'example.bonfire.blurb': 'Glyphs rise and flicker as flames.',
+  'example.demo-screen.title': 'Demo screen',
+  'example.demo-screen.blurb': 'Three movements and three color effects, each in its own area.',
   'example.gentle-fern.title': 'Checkerboard wipe',
   'example.gentle-fern.blurb': 'A C128 screen wipes in while the backdrop glows.',
   'example.chipmaker.title': 'Chipmaker',

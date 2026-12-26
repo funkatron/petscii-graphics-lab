@@ -20,7 +20,7 @@ For faster physical-floppy iterations, see the [ZoomFloppy quick-transfer guide]
 
 ## Start with an example
 
-When the Lab opens, a welcome sheet offers four example projects and **Start blank**.
+When the Lab opens, a welcome sheet offers five example projects and **Start blank**.
 
 1. Tap an example to open it. It opens as a copy and starts playing in the Motion monitor.
 2. Or tap **Start blank** for an empty 40 × 25 canvas, the full C64 text screen.
