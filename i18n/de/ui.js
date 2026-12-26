@@ -165,7 +165,6 @@ export const UI_DE = Object.freeze({
   'preview.moving': 'Nutze Vorschau abspielen, um die gewählte Animation hier zu sehen.',
   'preview.native': 'Standbild, wie das native Programm es zeigt{centered, select, true {, zentriert auf dem Bildschirm mit {columns} × 25} other {}}.',
   'preview.still': 'Originalzeichnung, ohne die Rasterlinien des Editors.',
-  'preview.border': '{lead, plural, =0 {Der Rahmen entspricht dem Hintergrund.} one {Der Rahmen ist # Schritt voraus.} other {Der Rahmen ist # Schritte voraus.}}',
   'preview.look': '{look, select, monitor {Monitor-Bild: feine Scanlines, etwas Phosphor und ein leichter Farbsaum.} tv {Fernseher-Bild: weicheres Glühen und etwas mehr Farbverlauf.} green {Grüner Monitor: einfarbiger Phosphor. Helle Farben bleiben hell, die ursprünglichen Farbtöne sind weg.} other {Bernstein-Monitor: einfarbiger Phosphor. Helle Farben bleiben hell, die ursprünglichen Farbtöne sind weg.}}',
   'preview.svgClean': 'SVG bleibt die saubere Zeichnung.',
   // Canvas size

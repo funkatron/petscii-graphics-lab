@@ -117,7 +117,7 @@ Community habit varies: **PETSCII**, **chars**, **screen codes**, **color RAM**.
 | **D64**, **disk** | **Disk image (.d64)** | **Keep** explicit extension. |
 | **Display palette** | **Display palette** | **Keep**—already aligned with emulators. |
 | **Charset** / **mixed case** | Mixed-bank / RAM charset in help | Export errors: use **custom charset (RAM)**—Petmate/Marq wording. |
-| **VIC border** | **Border lead** (backdrop) | Glossary entry: *Border ($D020) vs background ($D021)* (Krissz-style tutor in help). |
+| **VIC border** | `fieldLead` in projects (no control since 0.54.0) | Glossary entry: *Border ($D020) vs background ($D021)* (Krissz-style tutor in help). |
 | **40×25** | Dimensions in stage bar | Add **Screen size** next to dimensions for Marq users. |
 
 ### Renames worth doing (when we touch UI)

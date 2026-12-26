@@ -5,17 +5,17 @@ const knobs={parallaxGroup:'ink',parallaxSpread:1,parallaxTravel:'same',fieldRam
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 
 test('backdrop and parallax knobs persist and leave the drawing unchanged',async({page})=>{
- const art=project([160,''],2,1,{cellColors:[1,0],colors:{ink:1,background:6},animation:{effect:'parallax',colorEffect:'field',seconds:1,scale:1,background:'dark',scrollDirection:'left',...knobs}});
+ const art=project([160,''],2,1,{cellColors:[1,0],colors:{ink:1,background:6},animation:{effect:'parallax',colorEffect:'field',seconds:1,scale:1,background:'dark',scrollDirection:'left',...knobs,fieldLead:4}});
  await loadProject(page,art);
  await ui(page,'#animationDetails');
  await expectOffered(page,'#parallaxGroup');
  await expectOffered(page,'#fieldRamp');
- await expectOffered(page,'#fieldLead');
+ // Nothing on screen shows a border, so its lead has no control; a project's value still survives a save.
+ await expect(page.locator('#motionTray')).not.toContainText('Border');
  await ui(page,'#parallaxSpread','selectOption','0');
  await ui(page,'#parallaxTravel','selectOption','opposite');
  await ui(page,'#fieldRamp','selectOption','glow');
  await ui(page,'#fieldDirection','selectOption','reverse');
- await ui(page,'#fieldLead','selectOption','4');
  const saved=JSON.parse(await download(page,'#saveProject'));
  expect(saved.grid).toEqual(art.grid);
  expect(saved.animation).toMatchObject({effect:'parallax',colorEffect:'none',backgroundEffect:'field',parallaxSpread:0,parallaxTravel:'opposite',fieldRamp:'glow',fieldDirection:'reverse',fieldLead:4});
@@ -53,7 +53,7 @@ test('backdrop spatial waves appear in the download animation preview',async({pa
  expect(differs).toBe(true);
 });
 
-test('backdrop GIF fill follows the ramp and VDC hides border lead',async({page})=>{
+test('backdrop GIF fill follows the ramp and VDC offers the backdrops',async({page})=>{
  await loadProject(page,project([160,''],2,1,{cellColors:[1,0],colors:{ink:1,background:6},animation:{effect:'none',colorEffect:'field',seconds:1,scale:1,background:'dark',fieldLead:1}}));
  await ui(page,'#gifScale','selectOption','1');
  const gif=new GifReader(await download(page,'#exportGif'));
@@ -70,5 +70,4 @@ test('backdrop GIF fill follows the ramp and VDC hides border lead',async({page}
  await ui(page,'#workspaceMachine','selectOption','c128-80');
  await ui(page,'#backdropEffect','selectOption','Backdrop');
  await expectOffered(page,'#fieldRamp');
- await expectOffered(page,'#fieldLead',false);
 });

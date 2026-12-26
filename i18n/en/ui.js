@@ -164,7 +164,6 @@ export const UI_EN = Object.freeze({
   'preview.moving': 'Use Play preview to watch the selected animation here.',
   'preview.native': 'Still drawing as the native program shows it{centered, select, true {, centered on the {columns} × 25 screen} other {}}.',
   'preview.still': 'Original drawing, without editing grid lines.',
-  'preview.border': '{lead, plural, =0 {Border matches the background.} one {Border is # step ahead.} other {Border is # steps ahead.}}',
   'preview.look': '{look, select, monitor {Monitor screen: thin scanlines, a little phosphor, and a slight color edge.} tv {Television screen: softer glow and a little more color bleed.} green {Green monitor: one phosphor. Bright inks stay bright, and the original hues are gone.} other {Amber monitor: one phosphor. Bright inks stay bright, and the original hues are gone.}}',
   'preview.svgClean': 'SVG stays the clean drawing.',
   // Canvas size

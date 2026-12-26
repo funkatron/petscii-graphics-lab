@@ -79,6 +79,7 @@ Each step leaves `npm test` passing for the specs it names.
 
 The tabs hid most of an animation, and the cards, tabs and buttons all looked alike. The owner chose layout B, "One list, no tabs", on 26 December 2026.
 
+- **Border lead** left the tray: only the C64 band player uses it, and no preview shows a border. Projects keep their value.
 - **Left:** every movement and color effect by name with a small map of its area, then **Backdrop** and **Loop**. All of it is always in view.
 - **Right:** the settings of the chosen effect. **Change** swaps them for the pictures to choose from.
 - **Grouping:** space first, then a background step between the two sides, then one line between zones. No capital labels, and no second line that repeats the name.
