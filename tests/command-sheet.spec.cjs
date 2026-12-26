@@ -27,6 +27,17 @@ test('every command is visible at 1180 × 820 without scrolling, and has one pla
  expect(new Set(labels).size).toBe(labels.length);
 });
 
+test('iPad portrait shows every command in three packed columns without scrolling',async({page})=>{
+ await page.setViewportSize({width:820,height:1180});
+ await page.locator('#commandsButton').click();
+ const layout=await page.locator('#commandSheet').evaluate(sheet=>{
+  const scroller=sheet.querySelector('.command-columns'),box=name=>sheet.querySelector(`[data-column=${name}]`).getBoundingClientRect();
+  const under=(upper,lower)=>({gap:Math.round(box(lower).top-box(upper).bottom),shift:Math.round(box(lower).left-box(upper).left)});
+  return {scrolls:scroller.scrollHeight>scroller.clientHeight+1,machine:under('project','machine'),download:under('picture','download')};
+ });
+ expect(layout).toEqual({scrolls:false,machine:{gap:0,shift:0},download:{gap:0,shift:0}});
+});
+
 test('a machine choice applies at once, is marked On, and keeps the sheet open',async({page})=>{
  page.on('dialog',dialog=>dialog.accept());
  await page.locator('#commandsButton').click();
@@ -173,19 +184,18 @@ test('the shortcut that opens the sheet shows beside Find a command',async({page
  await expect(page.locator('#commandSheet')).toBeVisible();
 });
 
-test('a chosen row is the shared light card with a bar at its start, and no accent',async({page})=>{
+test('a chosen row is the shared light card with bold words, and no bar or accent',async({page})=>{
  await openCommands(page);
  const chosen=page.getByRole('button',{name:'Commodore 64',pressed:true}).first();
  await expect(chosen).toBeVisible();
  const look=await chosen.evaluate(row=>{const css=getComputedStyle(row),probe=document.createElement('span');
   const color=name=>{probe.style.background='var('+name+')';return getComputedStyle(probe).backgroundColor};
   row.closest('dialog').append(probe);const card=color('--bg-control-on'),accent=color('--accent');probe.remove();
-  const bar=getComputedStyle(row,'::before');
-  return {fill:css.backgroundColor,card,accent,bar:bar.backgroundColor,text:css.color,barWidth:bar.width,barHeight:parseFloat(bar.height),height:row.offsetHeight}});
+  return {fill:css.backgroundColor,card,accent,weight:Number(css.fontWeight),bar:getComputedStyle(row,'::before').content}});
  expect(look.fill).toBe(look.card);
- expect(look.bar).toBe(look.text);
- expect(look.bar).not.toBe(look.accent);
- expect(look.barWidth).toBe('3px');expect(look.barHeight).toBe(look.height);
+ expect(look.fill).not.toBe(look.accent);
+ expect(look.weight).toBeGreaterThanOrEqual(600);
+ expect(look.bar).toBe('none');
 });
 
 test('Show a screen look starts off, the looks wait for it, and it brings back the last look',async({page})=>{
