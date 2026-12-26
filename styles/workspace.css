@@ -72,6 +72,12 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
  .project-subtitle .machine-short{display:inline}
  .project-identity{max-width:min(220px,30vw)}
 }
+/* Upright iPads: Commands and the zoom also put their words under their pictures, so the message slot keeps its room. */
+@media(min-width:601px) and (max-width:899px){
+ #commandsButton,#zoomButton{flex-direction:column;justify-content:center;gap:2px;padding:0 4px;font-size:11px;line-height:1}
+ #commandsButton{min-width:66px}
+ #zoomButton{width:48px;min-width:48px}
+}
 /* Phones: two rows. Commands, project and Animation first; the view keys and the messages under them. */
 @media(max-width:600px){
  header{height:auto;flex-wrap:wrap;row-gap:var(--space-1)}

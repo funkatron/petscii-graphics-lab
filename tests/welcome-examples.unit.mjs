@@ -41,6 +41,11 @@ test('the intro screen example plays three movements and three color effects in 
   assert.ok(animation.motionArea.on && animation.colorArea.on);
 });
 
+test('the intro screen example names its project after its card', () => {
+  const {projectName} = JSON.parse(read(exampleUrl('demo-screen', 'json')));
+  assert.equal(projectName, exampleById('demo-screen').title);
+});
+
 test('exampleById finds known examples only', () => {
   assert.equal(exampleById('bonfire').title, 'Bonfire');
   assert.equal(exampleById('nope'), null);

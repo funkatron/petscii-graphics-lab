@@ -57,3 +57,19 @@ test('the save state is a named check mark, and a failed save is spelled out',as
  await ui(page,'#undo');
  await expect(page.locator('#projectIdentity').getByRole('img',{name:'Saved'})).toBeVisible();
 });
+// Upright iPads are 744 to 834 px wide. The view keys once left the message slot 14 px there, so nobody could read it.
+test('an upright iPad has room for the last result, with every strip word still showing',async({page})=>{
+ // A stopped clock, so the message cannot fade between widths.
+ await page.clock.install();
+ await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await loadProject(page,project(Array(40*25).fill(160),40,25));
+ await ui(page,'#quickPlay');await ui(page,'#motionStop');await expectStatus(page,'animationStopped');
+ for(const width of [744,768,820,834]){
+  await page.setViewportSize({width,height:1100});
+  const status=page.locator('header #status');
+  expect(await status.evaluate(node=>node.scrollWidth-node.clientWidth),`message cut short at ${width}px`).toBeLessThanOrEqual(0);
+  await expect(page.locator('#commandsButton')).toHaveText('Commands');await expect(page.locator('#commandsButton .commands-word')).toBeVisible();
+  await expect(page.locator('#zoomButton .zoom-word')).toBeVisible();
+  expect(await page.locator('header').evaluate(node=>node.scrollWidth-node.clientWidth),`strip too wide at ${width}px`).toBeLessThanOrEqual(0);
+ }
+});
