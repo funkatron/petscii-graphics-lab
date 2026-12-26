@@ -270,7 +270,7 @@ const WEBKIT_SPECS = [
   'tests/command-sheet.spec.cjs',
   'tests/motion-monitor.spec.cjs',
   'tests/motion-tray.spec.cjs',
-  'tests/motion-tabs.spec.cjs',
+  'tests/effect-list.spec.cjs',
   'tests/animation-areas.spec.cjs',
   'tests/touch-gestures.spec.cjs',
   'tests/zoom-choices.spec.cjs',

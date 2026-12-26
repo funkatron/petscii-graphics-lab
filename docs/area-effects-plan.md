@@ -2,6 +2,8 @@
 
 Status: **approved by Edward on 25 December 2026. Built: Movement 1 to 4 and Color 1 to 4.** It follows the [selective animation plan](selective-animation-plan.md), which is built.
 
+The controls described here moved in 0.54.0: see [one list](animation-tray-plan.md#one-list-0540).
+
 ## Goal
 
 Let a picture hold more than one movement, and more than one color effect, each in its own area.

@@ -49,9 +49,12 @@ export const UI_DE = Object.freeze({
   'strip.zoomName': 'Zoom der Zeichenfläche: {zoom}',
   // Animation tray tabs
   'motion.still': 'Still',
-  'motion.movementCount': '{count} Bewegungen in {kinds} Arten',
-  'motion.frames': '{seconds, number} s · {count, plural, one {# Bild} other {# Bilder}}',
+  'effect.choose.movement': 'Bewegung wählen',
+  'effect.choose.color': 'Farbeffekt wählen',
+  'effect.choose.backdrop': 'Kulisse wählen',
+  'area.row.add': '+ Hinzufügen',
   'motion.secondsOnly': '{seconds, number} s',
+  'movementKind.recent': 'Zuletzt',
   // Program and disk downloads
   'native.output': '{host}-{format, select, d64 {Diskette} other {Programm}}',
   // Color names of the C64, C128 and Plus/4 palettes
@@ -244,7 +247,6 @@ export const UI_DE = Object.freeze({
   // Marking the part of the picture that animates
   'area.kind.movement': 'Bewegung',
   'area.kind.color': 'Farben',
-  'area.part': 'Teil',
   'area.barTitle.movement': 'Bereich für Bewegung',
   'area.barTitle.color': 'Bereich für Farben',
   'area.copyFrom.movement': 'Von Farben kopieren',
@@ -291,7 +293,7 @@ export const UI_DE = Object.freeze({
   'movementNote.rotating-cube': 'Legt deine Zeichnung um die sechs Seiten eines taumelnden Würfels. Nimm ein buntes Muster oder ein Bild mit Rahmen.',
   'movementNote.spinning-globe': 'Legt deine Zeichnung um eine geneigte, sich drehende Kugel. Zum Rand hin werden Details gestaucht.',
   'movementNote.rolling-drum': 'Rollt deine Zeichnung um einen gekippten Zylinder mit gemusterten Endflächen.',
-  'movementNote.perspective-floor': 'Deine Zeichnung wiederholt sich über einen Boden. Ruhender Horizont lässt einen Teil der Bildhöhe so, wie du ihn gezeichnet hast; der bewegte Boden beginnt unter dieser Linie. Lass diese Zeilen leer, wenn du freien Himmel möchtest. Ganze Zeichen ergeben eine grobe perspektivische Textur.',
+  'movementNote.perspective-floor': 'Dein Bild wiederholt sich auf einem Boden. Stiller Horizont lässt den oberen Teil des Bildes, wie du ihn gezeichnet hast; lass diese Zeilen für freien Himmel leer. Ganze Zeichen ergeben eine grobe perspektivische Struktur.',
   'movementNote.curved-road': 'Deine Zeichnung bedeckt eine breiter werdende Straße mit wiederkehrenden Kurven. Außerhalb der Straße bleibt es leer.',
   'movementNote.tunnel-flight': 'Deine Zeichnung legt sich um einen Tunnel. Die Bewegung verschiebt ihre Textur in die Tiefe; die Mitte bleibt leer.',
   'movementNote.space-warp': 'Nimm ein Bild mit viel leerem Raum. Ganze Zeichen kommen aus der Tiefe näher oder entfernen sich; nahe Zeichen verdecken ferne. Objekte können sprunghaft auftauchen, wenn ihre Tiefe von vorn beginnt.',
@@ -483,24 +485,24 @@ export const UI_DE = Object.freeze({
   'help.projects.moving.text': 'Lade deine Projektdatei herunter, bevor du das Gerät wechselst.',
   'help.animation.title': 'Animations-Timing',
   'help.animation.intro': 'Steuere, wie sich deine Animation bewegt, die Farbe ändert und wiederholt.',
-  'help.animation.timeline.label': 'Zeitablauf',
+  'help.animation.timeline.label': 'Schleife',
   'help.animation.timeline.text': 'Legt die Gesamtdauer einer Schleife fest.',
   'help.animation.movement.label': 'Bewegung',
   'help.animation.movement.text': 'Wähle Effekt, Richtung, Wellenform, Höhe und Anzahl der Durchläufe.',
   'help.animation.color.label': 'Farben',
   'help.animation.color.text': 'Stelle Farbeffekte unabhängig von der Bewegung ein.',
-  'help.animation.where.label': 'Ganzes Bild / Ein Teil',
+  'help.animation.where.label': 'Ganzes Bild / Markierter Bereich',
   'help.animation.where.text': 'Wähle, wo Bewegung oder Farben laufen. Beide haben ihren eigenen Bereich.',
   'help.animation.marking.label': 'Einen Bereich markieren',
-  'help.animation.marking.text': 'Tippe auf Ein Teil, ziehe über die Zellen und tippe dann auf Fertig. Mit Pinsel malst du Zellen, mit Entfernen nimmst du sie weg.',
+  'help.animation.marking.text': 'Tippe auf Markierter Bereich, ziehe über die Zellen und tippe dann auf Fertig. Mit Pinsel malst du Zellen, mit Entfernen nimmst du sie weg.',
   'help.animation.edges.label': 'Ränder',
   'help.animation.edges.text': 'Bewegung läuft innerhalb ihres Bereichs um. Markierte Stellen, die sich nicht berühren, bewegen sich getrennt. Die Kulisse bedeckt immer den ganzen Bildschirm.',
   'help.animation.waveHeight.label': 'Wellenhöhe',
   'help.animation.waveHeight.text': 'Bestimmt, wie weit die Bewegung reicht. Bei 100 % ist der Weg doppelt so groß wie in früheren Versionen.',
   'help.animation.colorHeight.label': 'Höhe der Farbwelle',
   'help.animation.colorHeight.text': 'Begrenzt, wie viel der Farbfolge verwendet wird.',
-  'help.animation.cycles.label': 'Durchläufe',
-  'help.animation.cycles.text': 'Bestimmt, wie oft sich jeder Effekt innerhalb der Schleife wiederholt.',
+  'help.animation.cycles.label': 'Tempo',
+  'help.animation.cycles.text': 'Wie oft sich der Effekt innerhalb der Schleife wiederholt. Schleife legt fest, wie lang sie ist.',
   'help.animation.lowHeights.label': 'Kleine Höhen',
   'help.animation.lowHeights.text': 'Können durch Runden ohne sichtbare Wirkung bleiben.',
   'help.animation.preview.label': 'Vorschau',
@@ -565,9 +567,7 @@ export const UI_DE = Object.freeze({
   'selection.actions': 'Aktionen für die Auswahl',
   // Several movements (docs/area-effects-plan.md). {kind} is Movement or Color; {number} is 1 to 4.
   'area.kindNamed': '{kind}: {name}',
-  // The Movement tab's value line when more than one movement plays. {name} is the open movement.
-  'motion.andMore': '{name} + {more} weitere',
-  // The four number keys on the Color tab, and the keys' group name on each tab.
+  // Accessible names of the rows in the animation tray's list. {number} is 1 to 4.
   'area.effectKey.used.movement': 'Bewegung {number}: {name}',
   'area.effectKey.empty.movement': 'Bewegung {number}: {name}',
   'area.effectKey.used.color': 'Farben {number}: {name}',
@@ -575,10 +575,8 @@ export const UI_DE = Object.freeze({
   // The cards that choose a movement or color effect.
   'area.card.none.movement': 'Keine Bewegung',
   'area.card.none.color': 'Kein Farbeffekt',
-  'area.card.add.movement': '+ Bewegung',
-  'area.card.add.color': '+ Farbeffekt',
-  'area.keys.movement': 'Welche Bewegung',
-  'area.keys.color': 'Welcher Farbeffekt',
+  'area.card.add.movement': '+ Hinzufügen',
+  'area.card.add.color': '+ Hinzufügen',
   // Download dialog note: a native program with more than one movement, one of them Scroll.
   'native.scrollerNote.several': 'Bei mehr als einer Bewegung bewegt das Programm das Scrollen zeichenweise, wie in der Vorschau. Weiches Scrollen braucht Scrollen als einzige Bewegung, auf dem ganzen Bild.',
 });

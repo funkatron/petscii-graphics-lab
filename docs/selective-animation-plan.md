@@ -1,6 +1,6 @@
 # Selective animation plan
 
-Status: approved and built on 22 December 2026. The controls are explained in the [user guide](../README.md#animate-part-of-the-picture), and the code in the [maintainer reference](maintainer-reference.md#animation-areas).
+Status: approved and built on 22 December 2026. The controls below moved in 0.54.0: see [one list](animation-tray-plan.md#one-list-0540). The controls are explained in the [user guide](../README.md#animate-part-of-the-picture), and the code in the [maintainer reference](maintainer-reference.md#animation-areas).
 
 ## Goal
 

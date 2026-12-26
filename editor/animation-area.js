@@ -1,13 +1,13 @@
 /**
  * Marking where Movement and Color animate (docs/selective-animation-plan.md).
  *
- * The animation tray's Where group turns an area on or off for the open tab. Marking takes over the
+ * The animation tray's "Plays in" group turns an area on or off for the chosen effect. Marking takes over the
  * canvas and covers the top strip with its own bar, so nothing changes size. Areas are immutable
  * (animation-areas.js): every edit replaces one, which keeps Undo snapshots cheap and correct.
  *
  * Movement and Color can each have up to four effects, each with its own settings and area
  * (docs/area-effects-plan.md). The tray's controls show one of each, the open one; this module keeps
- * the settings of the others and swaps them in when a card is chosen.
+ * the settings of the others and swaps them in when a row of the tray's list is chosen.
  */
 import {
   AREA_KEYS, activeArea, areaHasCells, decodeArea, encodeArea, rectangleArea, resizeArea,
@@ -21,7 +21,7 @@ const area = (key, values) => t('ui', 'area.' + key, values);
 const both = (key) => ({ movement: area(key + '.movement'), color: area(key + '.color') });
 const KIND_NAMES = Object.freeze(both('kind'));
 export const AREA_TEXT = Object.freeze({
-  part: area('part'),
+  add: area('row.add'),
   barTitle: both('barTitle'),
   copyFrom: both('copyFrom'),
   // The words after "Copy"; narrow screens leave them out.
@@ -34,8 +34,8 @@ export const AREA_TEXT = Object.freeze({
 });
 
 const OTHER_KIND = Object.freeze({ movement: 'color', color: 'movement' });
-// The four effect cards serve the open tab: Movement 1 to 4, or Color 1 to 4.
-const EFFECT_KEYS = Object.freeze(Array.from({ length: MAX_EXTRA_EFFECTS + 1 }, (_, index) => 'movementKey' + (index + 1)));
+// The tray's list has four rows for each kind: movementKey1 to 4 and colorKey1 to 4.
+const effectKeys = (kind) => Array.from({ length: MAX_EXTRA_EFFECTS + 1 }, (_, index) => kind + 'Key' + (index + 1));
 /** What differs between the two lists of effects: their settings and where a project saves them. */
 const EFFECT_KINDS = Object.freeze({
   movement: { fieldNames: MOVEMENT_FIELDS, effectKey: 'effect', extrasKey: 'motionExtras' },
@@ -45,8 +45,9 @@ const KINDS = Object.freeze(Object.keys(EFFECT_KINDS));
 const DIM_AROUND_AREA = 'rgba(11,18,40,.62)';
 const DIM_WITHOUT_AREA = 'rgba(11,18,40,.3)';
 const OUTLINE_DARK = '#0b1228';
-const OUTLINE_MARKED = '#ffb48d';
-const OUTLINE_OTHER = '#e6e9ee';
+const OUTLINE_CHOSEN = '#fffaf2';
+const OUTLINE_OTHER = '#9fb0c8';
+const MAP_MARKED = '#f2d9a6';
 const ARROW_STEPS = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
 
 /** Marks or unmarks every cell on the straight run from one cell to another. */
@@ -67,7 +68,8 @@ export function markRun(mask, from, to, W, value) {
  * @param {() => ({x: number, y: number, w: number, h: number} | null)} options.getSelection
  * @param {(event: PointerEvent) => [number, number]} options.cellFromEvent
  * @param {() => boolean} options.isPanning  Two fingers are moving the canvas.
- * @param {() => string} options.getTab  Name of the open tray tab.
+ * @param {() => string} options.getKind  The kind of effect chosen in the tray: movement, color or backdrop.
+ * @param {(kind: string) => void} options.showKind  Chooses a kind and shows its settings.
  * @param {() => boolean} options.isTrayOpen
  * @param {() => void} options.remember  Records one Undo step before a change.
  * @param {() => void} options.onChange  An area changed: save, and refresh the settings and the canvas.
@@ -76,11 +78,11 @@ export function markRun(mask, from, to, W, value) {
  * @param {() => void} options.redraw
  * @param {() => object} options.readControls  The settings in the tray's controls.
  * @param {(kind: string, fields: object) => void} options.writeEffect  Puts one movement's or color effect's settings into the tray's controls.
- * @param {(kind: string, fields: object) => string} options.effectName  An effect's name, for its card.
+ * @param {(kind: string, fields: object) => string} options.effectName  An effect's name, for its row.
  * @param {(kind: string, moved: number) => void} options.onEffectRemoved  An effect was removed; `moved` later ones took lower numbers.
  */
 export function initAnimationAreas({
-  $, canvas, getSize, getSelection, cellFromEvent, isPanning, getTab, isTrayOpen, remember, onChange, onStart, onFinish, redraw,
+  $, canvas, getSize, getSelection, cellFromEvent, isPanning, getKind, showKind, isTrayOpen, remember, onChange, onStart, onFinish, redraw,
   readControls, writeEffect, effectName, onEffectRemoved,
 }) {
   /**
@@ -248,7 +250,9 @@ export function initAnimationAreas({
     onFinish(empty);
     sync();
     redraw();
-    $(empty ? 'areaPart' : 'areaChange').focus({ preventScroll: true });
+    const key = $(empty ? 'areaPart' : 'areaChange');
+    // A further effect that was not kept has no settings to return to.
+    (key.closest('[hidden]') ? $('effectList').querySelector('[aria-pressed=true]') : key).focus({ preventScroll: true });
   }
 
   function usePart(kind) {
@@ -261,64 +265,58 @@ export function initAnimationAreas({
     else start(kind);
   }
 
-  /** The small picture on a card: the cells its effect plays in. Null marks the whole picture. */
+  /** The small picture on a row: the cells its effect plays in. Null marks the whole picture. */
   function drawMap(map, marks) {
     const { W, H } = getSize();
     if (map.width !== W) map.width = W;
     if (map.height !== H) map.height = H;
     const mapContext = map.getContext('2d');
     mapContext.clearRect(0, 0, W, H);
-    mapContext.fillStyle = OUTLINE_MARKED;
+    mapContext.fillStyle = MAP_MARKED;
     if (!marks) mapContext.fillRect(0, 0, W, H);
     else marks.forEach((marked, i) => { if (marked) mapContext.fillRect(i % W, Math.floor(i / W), 1, 1); });
   }
 
-  /** One effect's card: its name and where it plays, or the way to add one. */
-  function syncCard(kind, index, count) {
+  /** One effect's row: its area and name, or the way to add one. */
+  function syncRow(kind, index, count) {
     const { W, H } = getSize();
     const list = lists[kind];
-    const card = $(EFFECT_KEYS[index]);
+    const row = $(effectKeys(kind)[index]);
     const used = index < list.items.length && list.plays(index);
     const open = index === list.open;
-    // The slot after the last effect adds one. Later slots keep their place but show nothing.
-    const adds = !used && index > 0;
-    const name = used ? effectName(kind, list.fieldsOf(index)) : area(adds && !open ? 'card.add.' + kind : 'card.none.' + kind);
+    const chosen = open && getKind() === kind;
+    // The row after the last effect adds one. Later rows keep their place but show nothing.
+    const adds = !used && !chosen;
+    const name = used ? effectName(kind, list.fieldsOf(index)) : area((adds ? 'card.add.' : 'card.none.') + kind);
     const limit = used ? (open ? limits(kind) : activeArea(resizeArea(list.items[index].area, W, H), W, H)) : null;
-    card.classList.toggle('used', used);
-    card.classList.toggle('adds', adds && !open);
-    card.classList.toggle('spare', index > Math.max(count, 1));
-    card.querySelector('.effect-card-name').textContent = name;
-    card.setAttribute('aria-label', used
+    row.classList.toggle('used', used);
+    row.classList.toggle('adds', adds);
+    row.classList.toggle('spare', index > count);
+    row.disabled = index > count;
+    row.setAttribute('aria-pressed', String(chosen));
+    row.querySelector('.effect-row-name').textContent = adds ? AREA_TEXT.add : name;
+    row.setAttribute('aria-label', used
       ? area('effectKey.used.' + kind, { number: index + 1, name })
       : area('effectKey.empty.' + kind, { number: index + 1, name }));
-    drawMap(card.querySelector('.area-map'), limit?.mask ?? null);
+    drawMap(row.querySelector('.area-map'), limit?.mask ?? null);
   }
 
   const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
 
   function sync() {
-    const kind = AREA_KEYS[getTab()] ? getTab() : null;
-    const part = !!(kind && limits(kind));
-    // Timing and Backdrop always cover the whole picture; the group keeps its place.
-    $('animationWhere').toggleAttribute('inert', !kind);
-    press('areaWhole', !part);
-    press('areaPart', part);
-    $('areaChange').disabled = !part;
-    // Only the first effect of a kind can cover the whole picture.
-    const list = kind ? lists[kind] : null;
-    const further = !!list && list.open > 0;
-    $('areaWhole').disabled = further;
-    $('areaPart').disabled = further && !list.plays(list.open);
-    // Timing and Backdrop have no effect cards of their own; the cards keep their place and show the movements.
-    const keysKind = kind ?? 'movement';
-    const shown = lists[keysKind];
-    const count = shown.count();
-    $('movementKeys').setAttribute('aria-label', area('keys.' + keysKind));
-    EFFECT_KEYS.forEach((id, index) => {
-      $(id).disabled = !list || index > count;
-      $(id).setAttribute('aria-pressed', String(!!list && index === list.open));
-      syncCard(keysKind, index, count);
-    });
+    for (const kind of KINDS) {
+      const count = lists[kind].count();
+      effectKeys(kind).forEach((_, index) => syncRow(kind, index, count));
+    }
+    const kind = AREA_KEYS[getKind()] ? getKind() : null;
+    if (kind) {
+      const part = !!limits(kind);
+      press('areaWhole', !part);
+      press('areaPart', part);
+      $('areaChange').disabled = !part;
+      // Only the first effect of a kind can cover the whole picture.
+      $('areaWhole').disabled = lists[kind].open > 0;
+    }
 
     $('areaBar').hidden = !marking;
     if (!marking) return;
@@ -367,6 +365,7 @@ export function initAnimationAreas({
     ctx.lineWidth = 2.5 * scale;
     ctx.stroke(edges);
 
+    if (!label) { ctx.restore(); return null; }
     ctx.font = `600 ${13 * scale}px "IBM Plex Sans", system-ui, sans-serif`;
     const width = ctx.measureText(label).width + 12 * scale;
     const height = 20 * scale;
@@ -388,41 +387,42 @@ export function initAnimationAreas({
     return { x, y, width };
   }
 
-  /** Outlines on the editor canvas only: while marking, or while the animation tray is open. */
+  /** Outlines on the editor canvas only: the chosen effect's area while the tray is open, and every area while marking. */
   function paint(ctx) {
-    const tab = getTab();
-    const main = marking ?? (AREA_KEYS[tab] ? tab : 'movement');
-    const other = OTHER_KIND[main];
-    if (!marking && !isTrayOpen()) return;
-    const { W, H } = getSize();
-    const mask = marking ? draftMask() : limits(main)?.mask;
-    if (marking) {
-      ctx.save();
-      ctx.fillStyle = mask.includes(1) ? DIM_AROUND_AREA : DIM_WITHOUT_AREA;
-      const edgeX = (x) => Math.round(x * canvas.width / W);
-      const edgeY = (y) => Math.round(y * canvas.height / H);
-      mask.forEach((marked, i) => {
-        const x = i % W;
-        const y = Math.floor(i / W);
-        if (!marked) ctx.fillRect(edgeX(x), edgeY(y), edgeX(x + 1) - edgeX(x), edgeY(y + 1) - edgeY(y));
-      });
-      ctx.restore();
+    if (!marking) {
+      const kind = getKind();
+      const chosen = isTrayOpen() && AREA_KEYS[kind] ? limits(kind) : null;
+      if (chosen) outline(ctx, chosen.mask, '', { color: OUTLINE_CHOSEN });
+      return;
     }
-    const style = (kind, taken) => ({ dashed: kind === 'color', color: taken === null ? OUTLINE_MARKED : OUTLINE_OTHER, taken });
-    const behind = (kind, taken) => ({ dashed: kind === 'color', color: OUTLINE_OTHER, taken });
+    const main = marking;
+    const other = OTHER_KIND[main];
+    const { W, H } = getSize();
+    const mask = draftMask();
+    const edgeX = (x) => Math.round(x * canvas.width / W);
+    const edgeY = (y) => Math.round(y * canvas.height / H);
+    ctx.save();
+    ctx.fillStyle = mask.includes(1) ? DIM_AROUND_AREA : DIM_WITHOUT_AREA;
+    mask.forEach((marked, i) => {
+      const x = i % W;
+      const y = Math.floor(i / W);
+      if (!marked) ctx.fillRect(edgeX(x), edgeY(y), edgeX(x + 1) - edgeX(x), edgeY(y + 1) - edgeY(y));
+    });
+    ctx.restore();
+    const style = (kind, color, taken) => ({ dashed: kind === 'color', color, taken });
     const labelOf = (kind, index) => (lists[kind].count() > 1 && lists[kind].plays(index)
       ? area('kindNamed', { kind: KIND_NAMES[kind], name: effectName(kind, lists[kind].fieldsOf(index)) })
       : KIND_NAMES[kind]);
-    let taken = mask ? outline(ctx, mask, labelOf(main, lists[main].open), style(main, null)) : null;
+    let taken = outline(ctx, mask, labelOf(main, lists[main].open), style(main, OUTLINE_CHOSEN, null));
     for (const kind of [other, main]) {
       lists[kind].items.forEach((item, index) => {
         const open = index === lists[kind].open;
         if (open && kind === main) return;
         const parsed = open ? limits(kind) : activeArea(resizeArea(item.area, W, H), W, H);
-        if (parsed) taken = outline(ctx, parsed.mask, labelOf(kind, index), behind(kind, taken)) ?? taken;
+        if (parsed) taken = outline(ctx, parsed.mask, labelOf(kind, index), style(kind, OUTLINE_OTHER, taken)) ?? taken;
       });
     }
-    if (marking && cursor) {
+    if (cursor) {
       const [x, y] = cursor;
       ctx.save();
       ctx.lineWidth = 3 * canvas.width / (canvas.clientWidth || canvas.width);
@@ -506,20 +506,23 @@ export function initAnimationAreas({
   $('areaClear').onclick = () => { cancelDrag(); replace(marking, null); canvas.focus({ preventScroll: true }); };
   $('areaDone').onclick = finish;
   $('areaWhole').onclick = () => {
-    const area = areaOf(getTab());
-    if (area?.on) replace(getTab(), { ...area, on: false });
+    const area = areaOf(getKind());
+    if (area?.on) replace(getKind(), { ...area, on: false });
   };
-  $('areaPart').onclick = () => usePart(getTab());
-  $('areaChange').onclick = () => start(getTab());
-  EFFECT_KEYS.forEach((id, index) => {
-    $(id).onclick = () => {
-      const kind = getTab();
-      if (marking || !lists[kind] || index === lists[kind].open) return;
-      openAt(kind, index);
-      onChange();
-      $(EFFECT_KEYS[lists[kind].open]).focus({ preventScroll: true });
-    };
-  });
+  $('areaPart').onclick = () => usePart(getKind());
+  $('areaChange').onclick = () => start(getKind());
+  for (const kind of KINDS) {
+    effectKeys(kind).forEach((id, index) => {
+      $(id).onclick = () => {
+        if (marking) return;
+        const list = lists[kind];
+        if (index !== list.open) openAt(kind, index);
+        showKind(kind);
+        onChange();
+        $(effectKeys(kind)[list.open]).focus({ preventScroll: true });
+      };
+    });
+  }
 
   /** One kind's effects as a project saves them: the first, and the further ones that play in an area. */
   function placed(kind) {

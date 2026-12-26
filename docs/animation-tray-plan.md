@@ -1,5 +1,7 @@
 # Animation tray in tabs: implementation plan
 
+**Status:** the tabs below were built in 0.44.0 and replaced in 0.54.0 by [one list](#one-list-0540).
+
 This plan turns design-canvas boards 13–18 into code. It follows the planning rules in `AGENTS.md`.
 
 ## Goal
@@ -72,3 +74,14 @@ Each step leaves `npm test` passing for the specs it names.
 - The two columns of a panel are equal in width (the boards drew 4.5 : 5), so the Backdrop tab's Play direction, Border lead and Brightness fit one row.
 - The eight recent movements sit in a fixed 4 × 2 grid; a long name wraps inside its key.
 - A movement's description scrolls on its own under **All movements** when it is long, so the panel does not scroll.
+
+## One list (0.54.0)
+
+The tabs hid most of an animation, and the cards, tabs and buttons all looked alike. The owner chose layout B, "One list, no tabs", on 26 December 2026.
+
+- **Left:** every movement and color effect by name with a small map of its area, then **Backdrop** and **Loop**. All of it is always in view.
+- **Right:** the settings of the chosen effect. **Change** swaps them for the pictures to choose from.
+- **Grouping:** space first, then a background step between the two sides, then one line between zones. No capital labels, and no second line that repeats the name.
+- **On the picture:** one outline, for the chosen effect.
+- **Added to the board:** **Remove** beside **Change**; the kinds **Recent**, **Basics**, **Waves**, **Effects** and **3D**, which keep the recent movements.
+- **Moved:** the count of generated frames is in the Download dialog. The settings no longer show beside the full list of movements; **Back** returns to them.

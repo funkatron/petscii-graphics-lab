@@ -31,7 +31,7 @@ export const REASON_EN = Object.freeze({
   appFiles: 'The app cannot reach its file features',
   appShare: 'The app cannot reach its file and share features',
   // Animation timing check
-  tooManyCycles: 'Too many cycles for this loop duration. Increase Loop duration or reduce cycles per loop.',
+  tooManyCycles: 'Too many cycles for this loop duration. Increase Loop or lower Speed.',
   // Opening a project file
   invalidMachine: 'Invalid machine',
   invalidPalette: 'Invalid palette',
