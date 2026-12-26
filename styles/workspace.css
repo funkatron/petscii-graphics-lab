@@ -152,7 +152,6 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .motion-panel .motion-tabs>button{flex:none;height:var(--control-h);padding:0 var(--space-3);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.2;border-radius:var(--radius-lg);background:transparent;color:var(--text)}
 .motion-tab-name{font-size:13px;font-weight:600}
 .motion-tab-value{font-size:12px;color:var(--text-muted);white-space:nowrap}
-.motion-panel .motion-tabs>button[aria-selected=true]{background:var(--accent);color:var(--on-accent)}
 .motion-tabs>button[aria-selected=true] .motion-tab-value{color:inherit}
 .motion-tray-bar>button{flex:none;width:44px;min-width:44px;height:44px;padding:0!important}
 .motion-help-anchor{flex:none;display:flex;align-items:center}
@@ -201,7 +200,6 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .direction-pad-hub::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-strong)}
 /* All movements: the full list in kinds, in place of Recent movements; the movement's options stay beside it. */
 .motion-panel #allMovements,.motion-panel #movementBrowserBack{height:44px;padding:0 var(--space-3);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;background:var(--bg-control);border-radius:var(--radius-lg)}
-.motion-panel #allMovements[aria-expanded=true]{background:var(--bg-control-on);color:var(--text-on)}
 .motion-tabpanel.browsing>.motion-col{display:none}
 .movement-browser{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:var(--space-3)}
 .movement-browser[hidden]{display:none}
@@ -223,7 +221,6 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .motion-panel .motion-where button{height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-3);font-size:13px;font-weight:500;white-space:nowrap;background-color:var(--bg-control);border-radius:var(--radius-lg)}
 .motion-panel .motion-where .segmented>button:first-child{border-start-end-radius:0;border-end-end-radius:0}
 .motion-panel .motion-where .segmented>button:last-child{border-start-start-radius:0;border-end-start-radius:0}
-.motion-panel .motion-where button[aria-pressed=true],.area-bar button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 .area-map{height:36px;width:auto;max-width:58px;background:#0b1228;border-radius:var(--radius-sm,4px);image-rendering:pixelated}
 /* One card for each movement or color effect, in four fixed places: a map of its area, and its name on up to two lines. */
 .effect-cards{flex:1 1 0;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1)}
@@ -249,7 +246,7 @@ header{position:relative}
 .area-bar-words b{font-size:14px;font-weight:600}
 .area-bar-words span{font-size:12px;color:var(--text-muted)}
 .area-bar #areaCopy{gap:4px}
-.area-bar .area-done{background:var(--accent);color:var(--on-accent)}
+.area-bar .area-done{background:var(--text);color:var(--bg-sheet)}
 .app.marking-area .motion-monitor{visibility:hidden}
 .app.marking-area #brushDock{opacity:.45}
 .app.marking-area #frame canvas{cursor:crosshair}
@@ -313,7 +310,7 @@ header{position:relative}
    Each target is 44px with no gap; a clear 2px border leaves a 40px swatch showing, 4px from its neighbours. */
 .color-grid.dock-inks{flex:none;height:calc(var(--dock-key-height) + 4px);grid-template-columns:repeat(8,var(--dock-target));grid-auto-rows:var(--dock-target);gap:0;margin:-2px;border:0;overflow:visible}
 .color-grid.dock-inks button{width:auto;height:auto;aspect-ratio:auto;font-size:11px;border:2px solid transparent;border-radius:var(--radius-lg);background-clip:padding-box!important;box-shadow:var(--ring-edge)}
-.color-grid.dock-inks button[aria-pressed=true]{box-shadow:var(--ring-edge),0 0 0 2px var(--accent)}
+.color-grid.dock-inks button[aria-pressed=true]{box-shadow:var(--ring-edge),0 0 0 2px var(--text)}
 .color-grid.dock-inks button[hidden]{display:none}
 .ted-luma{flex:none;height:calc(var(--dock-key-height) + 4px);display:grid;grid-template-columns:repeat(4,36px);grid-auto-rows:var(--dock-target);gap:0;margin:-2px}
 .ted-luma[hidden]{display:none}
@@ -440,7 +437,7 @@ header{position:relative}
 .command-column{min-width:0;padding:8px 10px 12px;border-inline-start:1px solid var(--line)}
 .command-column:first-child{border-inline-start:0}
 .command-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;margin:0 0 4px}
-.command-heading h3{margin:0;font-size:13px;font-weight:600;letter-spacing:var(--overline-spacing);text-transform:uppercase;color:var(--accent-text)}
+.command-heading h3{margin:0;font-size:13px;font-weight:600;letter-spacing:var(--overline-spacing);text-transform:uppercase;color:var(--text-muted)}
 .command-group{margin:6px 0 2px}
 .command-group[hidden]{display:none}
 /* A group heading is never smaller than the rows it heads: row size, bold, with a rule above. */
@@ -460,10 +457,9 @@ header{position:relative}
 #renameCommand .command-label{flex-shrink:0}
 .command-row .command-chevron{flex:none;font-size:1rem;line-height:1;opacity:.7;transition:transform .12s}
 .command-row[aria-expanded=true] .command-chevron{transform:rotate(90deg)}
-/* The chosen row in a list: a pale accent fill with an accent bar at its start edge, not solid accent. */
-.command-choice[aria-pressed=true]{position:relative;background:var(--bg-selected);color:var(--text);font-weight:600}
-.command-choice[aria-pressed=true]::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;border-start-start-radius:inherit;border-end-start-radius:inherit;background:var(--accent)}
-.command-choice[aria-pressed=true]:where(:hover:not(:disabled)){background:var(--bg-selected)}
+/* The chosen row in a list: the shared card, with its bar at the start edge, where a list is scanned. */
+.command-choice[aria-pressed=true]{font-weight:600}
+.command-choice[aria-pressed=true]::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;border-start-start-radius:inherit;border-end-start-radius:inherit;background:currentColor}
 /* A choice that cannot be taken yet keeps its place with dimmed words and no fill (beats the dialog-wide disabled fill). */
 #commandSheet .command-choices .command-choice:disabled{background:transparent;cursor:default}
 /* Languages sit side by side: their names are short, and the Settings column has no room for a row each. */
@@ -472,7 +468,7 @@ header{position:relative}
 #commandSheet #languageChoices .command-state{display:none}
 #commandSheet #languageChoices .command-row{padding-inline:6px!important}
 #commandSheet #languageChoices .command-icon{margin-inline-end:0}
-.command-choice .command-state{flex:none;font-size:.7rem;font-weight:700;color:var(--accent-text);visibility:hidden}
+.command-choice .command-state{flex:none;font-size:.7rem;font-weight:700;color:var(--text);visibility:hidden}
 .command-choice[aria-pressed=true] .command-state{visibility:visible}
 .command-toggle{color:var(--text)}
 .command-toggle input{order:2}
@@ -482,13 +478,13 @@ header{position:relative}
 /* The shortcut that opens the sheet, as a key cap beside the search field. */
 .command-shortcut{flex:none;min-width:32px;padding:3px 7px;box-sizing:border-box;border-radius:6px;border:1px solid var(--line-strong);border-bottom-width:2px;background:var(--bg-sheet);color:var(--text);font:600 .78rem/1.2 var(--font-ui);text-align:center}
 .command-search-focus{display:flex;align-items:center;gap:6px;min-height:44px;flex:none;font-size:.78rem;color:var(--text-muted);cursor:pointer}
-.command-search-focus input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.command-search-focus input{width:18px;height:18px;margin:0;accent-color:var(--text)}
 /* Help in the sheet: a bold 15 px mark in a 30 px circle, still a 44 px target. */
 .command-sheet .help-trigger{width:30px;min-width:30px;height:30px;min-height:30px;font-size:15px;font-weight:700}
 .command-sheet .help-trigger::after{inset:-7px}
 .command-toggle input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;flex:none;display:grid;place-items:center;border:2px solid var(--line-strong);border-radius:5px;background:var(--bg-sheet)}
-.command-toggle input:checked{background:var(--accent);border-color:var(--accent)}
-.command-toggle input:checked::after{content:"";width:6px;height:11px;margin-top:-2px;border:solid var(--text-on-accent);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.command-toggle input:checked{background:var(--text);border-color:var(--text)}
+.command-toggle input:checked::after{content:"";width:6px;height:11px;margin-top:-2px;border:solid var(--bg-sheet);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .command-toggle input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .command-form{margin:2px 0 8px;padding:8px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel)}
 .command-form[hidden]{display:none}

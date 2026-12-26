@@ -121,9 +121,9 @@ hex-color overrides for routine controls.
 | Panel/dialog | Warm ivory enclosure (C64C) | `--ui-panel-bg` |
 | Editable text, number, dropdown, textarea | Recessed field with readable text | `--ui-field-bg`, `--ui-field-border`, `--ui-text` |
 | Ordinary button | Raised control with distinct border | `--ui-control-bg`, `--ui-control-border` |
-| Selected/pressed action | Depressed hardware key (accent fill) | `--key-active`, `--key-active-edge`, `--key-pressed-shadow`, `--text-on-accent` |
-| Toggle that is on (Glyph and Ink brush keys, tray pins, Favorite, Pause, Animation, Symmetry) | One step lighter fill, on-text color, and a 3 px bar along the bottom edge in the on-text color | `--bg-control-on`, `--text-on` |
-| Chosen color swatch | Black-and-white inset ring (Background palette) or accent ring (dock inks) | none |
+| Current tool, and Play while it plays | Accent fill: "live now". Nothing else takes it | `--accent`, `--on-accent` |
+| Chosen tab or choice, and a toggle that is on | One step lighter fill, bold text, and a 3 px bar along the bottom edge in the text color (at the start edge in a list) | `--bg-control-on`, `--text-on` |
+| Chosen color swatch | Black-and-white inset ring (Background palette) or a ring in the text color (dock inks) | none |
 | Disabled control | Muted surface and readable subdued text | `--ui-field-disabled-bg`, `--ui-field-disabled-text` |
 | Keyboard focus | Visible high-contrast outline | `--ui-focus-border` |
 
