@@ -42,12 +42,26 @@ const EFFECT_KINDS = Object.freeze({
   color: { fieldNames: COLOR_FIELDS, effectKey: 'colorEffect', extrasKey: 'colorExtras' },
 });
 const KINDS = Object.freeze(Object.keys(EFFECT_KINDS));
-const DIM_AROUND_AREA = 'rgba(11,18,40,.62)';
+const DIM_AROUND_AREA = 'rgba(11,18,40,.86)';
 const DIM_WITHOUT_AREA = 'rgba(11,18,40,.3)';
 const OUTLINE_DARK = '#0b1228';
-const OUTLINE_CHOSEN = '#fffaf2';
-const OUTLINE_OTHER = '#9fb0c8';
-const MAP_MARKED = '#f2d9a6';
+// One color for each effect, by its place in the tray's list: its row's small map, and, while another
+// area is marked, its outline, label and fill on the canvas. None is near the accent orange, which means "live now". Labels and the solid or
+// dashed line say the same without color.
+const AREA_COLORS = Object.freeze({
+  movement: Object.freeze(['#6cc7ff', '#5fe3a6', '#aaa4ff', '#c3e35a']),
+  color: Object.freeze(['#ff9ad5', '#ffe066', '#e3a6ff', '#ff9c94']),
+});
+// The area being changed is white, with a heavier line and a solid label, so color always means another effect.
+const MARKED_COLOR = '#ffffff';
+const FILL_MARKED = .2;
+const LINE_MARKED = 4;
+const LINE_OTHER = 2;
+const LINE_OTHER_ALPHA = .6;
+const FILL_OTHER = .14;
+// A label is a tab on its area: the area's fill, over a dark backing that keeps its words readable.
+const LABEL_BACKING = 'rgba(11,18,40,.8)';
+const FILL_LABEL = .2;
 const ARROW_STEPS = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
 
 /** Marks or unmarks every cell on the straight run from one cell to another. */
@@ -266,13 +280,13 @@ export function initAnimationAreas({
   }
 
   /** The small picture on a row: the cells its effect plays in. Null marks the whole picture. */
-  function drawMap(map, marks) {
+  function drawMap(map, marks, color) {
     const { W, H } = getSize();
     if (map.width !== W) map.width = W;
     if (map.height !== H) map.height = H;
     const mapContext = map.getContext('2d');
     mapContext.clearRect(0, 0, W, H);
-    mapContext.fillStyle = MAP_MARKED;
+    mapContext.fillStyle = color;
     if (!marks) mapContext.fillRect(0, 0, W, H);
     else marks.forEach((marked, i) => { if (marked) mapContext.fillRect(i % W, Math.floor(i / W), 1, 1); });
   }
@@ -298,7 +312,7 @@ export function initAnimationAreas({
     row.setAttribute('aria-label', used
       ? area('effectKey.used.' + kind, { number: index + 1, name })
       : area('effectKey.empty.' + kind, { number: index + 1, name }));
-    drawMap(row.querySelector('.area-map'), limit?.mask ?? null);
+    drawMap(row.querySelector('.area-map'), limit?.mask ?? null, AREA_COLORS[kind][index]);
   }
 
   const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
@@ -333,94 +347,146 @@ export function initAnimationAreas({
     $('areaClear').disabled = !areaHasCells(areaOf(marking));
   }
 
-  function outline(ctx, mask, label, { dashed, color, taken }) {
+  /** The line around an area's cells, as a path. */
+  function edgesOf(mask) {
     const { W, H } = getSize();
-    const first = mask.indexOf(1);
-    if (first < 0) return null;
     const cellW = canvas.width / W;
     const cellH = canvas.height / H;
-    const scale = canvas.width / (canvas.clientWidth || canvas.width);
     const edges = new Path2D();
     const side = (x0, y0, x1, y1) => { edges.moveTo(x0 * cellW, y0 * cellH); edges.lineTo(x1 * cellW, y1 * cellH); };
-    let left = W;
-    let bottom = 0;
     mask.forEach((marked, i) => {
       if (!marked) return;
       const x = i % W;
       const y = Math.floor(i / W);
-      left = Math.min(left, x);
-      bottom = Math.max(bottom, y + 1);
       if (y === 0 || !mask[i - W]) side(x, y, x + 1, y);
       if (y === H - 1 || !mask[i + W]) side(x, y + 1, x + 1, y + 1);
       if (x === 0 || !mask[i - 1]) side(x, y, x, y + 1);
       if (x === W - 1 || !mask[i + 1]) side(x + 1, y, x + 1, y + 1);
     });
+    return edges;
+  }
+  /** Draws areas' lines: a dark casing under them all, then solid lines, then dashed, so two on one edge both show. */
+  function outline(ctx, drawn, width = LINE_OTHER) {
+    const scale = canvas.width / (canvas.clientWidth || canvas.width);
+    const lines = drawn.map(({ kind, color, mask }) => ({ edges: edgesOf(mask), color, dashed: kind === 'color' }));
     ctx.save();
     ctx.lineCap = 'square';
     ctx.strokeStyle = OUTLINE_DARK;
-    ctx.lineWidth = 5 * scale;
-    ctx.stroke(edges);
-    if (dashed) { ctx.lineCap = 'butt'; ctx.setLineDash([7 * scale, 5 * scale]); }
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.5 * scale;
-    ctx.stroke(edges);
+    ctx.lineWidth = 2 * width * scale;
+    for (const { edges } of lines) ctx.stroke(edges);
+    ctx.lineWidth = width * scale;
+    for (const line of [...lines.filter(({ dashed }) => !dashed), ...lines.filter(({ dashed }) => dashed)]) {
+      ctx.lineCap = line.dashed ? 'butt' : 'square';
+      ctx.setLineDash(line.dashed ? [7 * scale, 5 * scale] : []);
+      ctx.strokeStyle = line.color;
+      ctx.stroke(line.edges);
+    }
+    ctx.restore();
+  }
 
-    if (!label) { ctx.restore(); return null; }
+  /** Names an area above or below its cells, in the first place clear of the labels in `taken`, and adds itself there. */
+  function nameArea(ctx, mask, label, { color, solid }, taken) {
+    const { W, H } = getSize();
+    const first = mask.indexOf(1);
+    if (first < 0) return;
+    const cellW = canvas.width / W;
+    const cellH = canvas.height / H;
+    const scale = canvas.width / (canvas.clientWidth || canvas.width);
+    const bottom = Math.floor(mask.lastIndexOf(1) / W) + 1;
+    ctx.save();
     ctx.font = `600 ${13 * scale}px "IBM Plex Sans", system-ui, sans-serif`;
     const width = ctx.measureText(label).width + 12 * scale;
     const height = 20 * scale;
     const gap = 3 * scale;
-    const x = Math.min(first % W * cellW, canvas.width - width);
-    const above = Math.floor(first / W) * cellH - height - gap;
-    const below = Math.min(canvas.height - height, bottom * cellH + gap);
-    const overlaps = (y) => taken && x < taken.x + taken.width && taken.x < x + width && y < taken.y + height && taken.y < y + height;
-    let y = above >= 0 ? above : below;
-    if (overlaps(y)) y = y === above ? below : above >= 0 ? above : y + height;
-    if (overlaps(y)) y = Math.max(0, taken.y - height);
-    ctx.setLineDash([]);
-    ctx.fillStyle = OUTLINE_DARK;
-    ctx.fillRect(x, y, width, height);
+    const line = (solid ? LINE_MARKED : LINE_OTHER) / 2 * scale; // Half the outline, so the label meets it.
+    const start = Math.max(0, Math.min(first % W * cellW, canvas.width - width));
+    const above = Math.floor(first / W) * cellH - height - line;
+    const below = Math.min(canvas.height - height, bottom * cellH + line);
+    const rows = above >= 0 ? [above, below] : [below];
+    /** The first free place along a row, moving past each label in the way; null when the row is full. */
+    const placeOn = (y) => {
+      let x = start;
+      while (x + width <= canvas.width) {
+        const inWay = taken.find((other) => x < other.x + other.width && other.x < x + width && y < other.y + height && other.y < y + height);
+        if (!inWay) return { x, y, width };
+        x = inWay.x + inWay.width + gap;
+      }
+      return null;
+    };
+    const place = rows.map(placeOn).find(Boolean) ?? { x: start, y: rows[0], width };
+    taken.push(place);
+    ctx.fillStyle = solid ? color : LABEL_BACKING;
+    ctx.fillRect(place.x, place.y, width, height);
     ctx.fillStyle = color;
+    if (!solid) {
+      ctx.globalAlpha = FILL_LABEL;
+      ctx.fillRect(place.x, place.y, width, height);
+      ctx.globalAlpha = 1;
+    } else ctx.fillStyle = OUTLINE_DARK;
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, x + 6 * scale, y + height / 2);
+    ctx.fillText(label, place.x + 6 * scale, place.y + height / 2);
     ctx.restore();
-    return { x, y, width };
   }
 
-  /** Outlines on the editor canvas only: the chosen effect's area while the tray is open, and every area while marking. */
+  /** Lays `style` over the cells that pass `test(marked, index)`, without seams between cells. */
+  function fillCells(ctx, mask, style, test) {
+    const { W, H } = getSize();
+    const edgeX = (x) => Math.round(x * canvas.width / W);
+    const edgeY = (y) => Math.round(y * canvas.height / H);
+    ctx.save();
+    ctx.globalAlpha = style.alpha ?? 1;
+    ctx.fillStyle = style.color;
+    mask.forEach((marked, i) => {
+      const x = i % W;
+      const y = Math.floor(i / W);
+      if (test(marked, i)) ctx.fillRect(edgeX(x), edgeY(y), edgeX(x + 1) - edgeX(x), edgeY(y + 1) - edgeY(y));
+    });
+    ctx.restore();
+  }
+
+  /**
+   * On the editor canvas only. While the tray is open: the chosen effect's outline. While marking: the rest of
+   * the picture dims, the marked area brightens, and every other area a fill in its own color.
+   */
   function paint(ctx) {
     if (!marking) {
       const kind = getKind();
       const chosen = isTrayOpen() && AREA_KEYS[kind] ? limits(kind) : null;
-      if (chosen) outline(ctx, chosen.mask, '', { color: OUTLINE_CHOSEN });
+      if (chosen) outline(ctx, [{ kind, color: MARKED_COLOR, mask: chosen.mask }]);
       return;
     }
     const main = marking;
     const other = OTHER_KIND[main];
     const { W, H } = getSize();
     const mask = draftMask();
-    const edgeX = (x) => Math.round(x * canvas.width / W);
-    const edgeY = (y) => Math.round(y * canvas.height / H);
-    ctx.save();
-    ctx.fillStyle = mask.includes(1) ? DIM_AROUND_AREA : DIM_WITHOUT_AREA;
-    mask.forEach((marked, i) => {
-      const x = i % W;
-      const y = Math.floor(i / W);
-      if (!marked) ctx.fillRect(edgeX(x), edgeY(y), edgeX(x + 1) - edgeX(x), edgeY(y + 1) - edgeY(y));
-    });
-    ctx.restore();
-    const style = (kind, color, taken) => ({ dashed: kind === 'color', color, taken });
-    const labelOf = (kind, index) => (lists[kind].count() > 1 && lists[kind].plays(index)
-      ? area('kindNamed', { kind: KIND_NAMES[kind], name: effectName(kind, lists[kind].fieldsOf(index)) })
-      : KIND_NAMES[kind]);
-    let taken = outline(ctx, mask, labelOf(main, lists[main].open), style(main, OUTLINE_CHOSEN, null));
+    fillCells(ctx, mask, { color: mask.includes(1) ? DIM_AROUND_AREA : DIM_WITHOUT_AREA }, (marked) => !marked);
+    fillCells(ctx, mask, { color: MARKED_COLOR, alpha: FILL_MARKED }, (marked) => marked);
+    const others = [];
     for (const kind of [other, main]) {
       lists[kind].items.forEach((item, index) => {
         const open = index === lists[kind].open;
         if (open && kind === main) return;
         const parsed = open ? limits(kind) : activeArea(resizeArea(item.area, W, H), W, H);
-        if (parsed) taken = outline(ctx, parsed.mask, labelOf(kind, index), style(kind, OUTLINE_OTHER, taken)) ?? taken;
+        if (parsed) others.push({ kind, index, color: AREA_COLORS[kind][index], mask: parsed.mask });
       });
+    }
+    // Where another area overlaps the marked one, only its outline shows, so the marked cells stay clear.
+    for (const { color, mask: cells } of others) {
+      fillCells(ctx, cells, { color, alpha: FILL_OTHER }, (marked, i) => marked && !mask[i]);
+    }
+    const labelOf = (kind, index) => (lists[kind].count() > 1 && lists[kind].plays(index)
+      ? area('kindNamed', { kind: KIND_NAMES[kind], name: effectName(kind, lists[kind].fieldsOf(index)) })
+      : KIND_NAMES[kind]);
+    // The marked area's line goes over the others, and every label over every line.
+    const marked = { kind: main, index: lists[main].open, color: MARKED_COLOR, solid: true, mask };
+    ctx.save();
+    ctx.globalAlpha = LINE_OTHER_ALPHA;
+    outline(ctx, others);
+    ctx.restore();
+    outline(ctx, [marked], LINE_MARKED);
+    const taken = [];
+    for (const { kind, index, mask: cells, ...look } of [marked, ...others]) {
+      nameArea(ctx, cells, labelOf(kind, index), look, taken);
     }
     if (cursor) {
       const [x, y] = cursor;

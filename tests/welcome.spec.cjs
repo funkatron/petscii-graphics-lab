@@ -5,7 +5,7 @@ const {test,expect,gotoApp,expectStatus,readProjectAutosave,openCommands,project
 
 test.use({welcomeSheet:true});
 
-const EXAMPLE_IDS=['game-title-screen','bonfire','demo-screen','gentle-fern','chipmaker'];
+const EXAMPLE_IDS=['demo-screen','bonfire','gentle-fern','chipmaker'];
 const example=id=>JSON.parse(fs.readFileSync(path.join(__dirname,'..','assets','examples',id+'.json'),'utf8'));
 const sheet=page=>page.getByRole('dialog',{name:'Welcome to PETSCII Graphics Lab'});
 const card=(page,title)=>sheet(page).getByRole('button',{name:'Open the '+title+' example'});
@@ -16,10 +16,10 @@ async function seedDrawing(page){
  await page.addInitScript(json=>{if(sessionStorage.getItem('pgl-test-seeded'))return;sessionStorage.setItem('pgl-test-seeded','1');localStorage.setItem('petscii-graphics-project-v3',json)},draft);
 }
 
-test('the welcome sheet opens at start with five examples and Start blank',async({page})=>{
+test('the welcome sheet opens at start with four examples and Start blank',async({page})=>{
  await gotoApp(page);
  await expect(sheet(page)).toBeVisible();
- const titles=['Game title screen','Bonfire','Intro screen','Checkerboard wipe','Chipmaker'];
+ const titles=['Intro screen','Bonfire','Checkerboard wipe','Chipmaker'];
  for(const title of titles)await expect(card(page,title)).toBeVisible();
  // On tablets and desktops the examples share one row, and the sheet shows whole without scrolling.
  if(page.viewportSize().width>760){
@@ -63,7 +63,7 @@ test('the sheet keeps showing at start until it is turned off, and Settings turn
  await expect(sheet(page)).toBeVisible();
 });
 
-for(const [id,title] of [['game-title-screen','Game title screen'],['chipmaker','Chipmaker']]){
+for(const [id,title] of [['demo-screen','Intro screen'],['chipmaker','Chipmaker']]){
  test(`tapping ${title} opens that project and plays it`,async({page})=>{
   const expected=example(id);
   await gotoApp(page);

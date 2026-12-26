@@ -1,5 +1,5 @@
 // The welcome sheet and Commands → Open an example share one list of example projects.
-// Example files live in assets/examples/ (made by scripts/make-welcome-examples.mjs), so the
+// Example files live in assets/examples/ (Bonfire is made by scripts/make-welcome-examples.mjs), so the
 // website and both app shells serve them with the rest of the editor's assets.
 import { t } from '../i18n/catalog.js';
 
@@ -15,22 +15,16 @@ export const WELCOME_KEY = 'petscii-welcome-at-start';
 
 export const EXAMPLES = Object.freeze([
   {
-    id: 'game-title-screen',
-    title: t('ui', 'example.game-title-screen.title'),
-    blurb: t('ui', 'example.game-title-screen.blurb'),
-    tag: 'C64 · WAVE',
+    id: 'demo-screen',
+    title: t('ui', 'example.demo-screen.title'),
+    blurb: t('ui', 'example.demo-screen.blurb'),
+    tag: 'C64 · AREAS',
   },
   {
     id: 'bonfire',
     title: t('ui', 'example.bonfire.title'),
     blurb: t('ui', 'example.bonfire.blurb'),
     tag: 'C64 · BONFIRE',
-  },
-  {
-    id: 'demo-screen',
-    title: t('ui', 'example.demo-screen.title'),
-    blurb: t('ui', 'example.demo-screen.blurb'),
-    tag: 'C64 · AREAS',
   },
   {
     id: 'gentle-fern',

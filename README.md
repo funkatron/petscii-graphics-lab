@@ -20,7 +20,7 @@ For faster physical-floppy iterations, see the [ZoomFloppy quick-transfer guide]
 
 ## Start with an example
 
-When the Lab opens, a welcome sheet offers five example projects and **Start blank**.
+When the Lab opens, a welcome sheet offers four example projects and **Start blank**.
 
 1. Tap an example to open it. It opens as a copy and starts playing in the Motion monitor.
 2. Or tap **Start blank** for an empty 40 × 25 canvas, the full C64 text screen.
@@ -28,7 +28,7 @@ When the Lab opens, a welcome sheet offers five example projects and **Start bla
 
 | Example | Machine | What moves |
 | --- | --- | --- |
-| **Game title screen** | C64 | A wave rolls through a loader screen |
+| **Intro screen** | C64 | A logo waves, stars rush past and letters scatter, each in its own area |
 | **Bonfire** | C64 | Glyphs rise and flicker as flames |
 | **Checkerboard wipe** | C128 | The picture wipes in while the backdrop glows |
 | **Chipmaker** | Plus/4 | Ripples roll through the Plus/4's colors |
@@ -131,7 +131,7 @@ Choose a shape family tab, **Recent**, or **Favorites** to narrow the view. Use 
 
 | Tray | What happens |
 | --- | --- |
-| Unpinned | It covers the bottom of the picture, and the picture stays where it is. It closes after you choose a glyph, or when you tap anywhere outside it. A tap on the picture only closes the tray; it does not paint. |
+| Unpinned | It covers the bottom of the picture, which shows faintly through it, and the picture stays where it is. It closes after you choose a glyph, or when you tap anywhere outside it. A tap on the picture only closes the tray; it does not paint. |
 | Pinned (pin button) | It takes its own space under the picture, and the picture shrinks to fit above it. It stays open after you choose, so you can keep drawing. |
 
 Portrait starts pinned, because there is spare height under the picture. Your Pin choice is then kept on this device. Close the tray with **✕**, **Escape**, or **All glyphs**.
@@ -407,7 +407,7 @@ If you already have a selection from **Select**, step 2 uses it as the area stra
 | **Pause** / **Play** | Stops or starts the animation while you mark. |
 
 - **Edges.** Movement wraps inside its area. Marked places that do not touch each move on their own. A color effect runs across the whole picture and shows only in the marked cells.
-- **Outlines.** While the tray is open, a line shows the area of the effect you tapped. While you mark, every area shows: solid for movement, dashed for color. The lines are never part of your artwork or downloads.
+- **Outlines.** While the tray is open, a line shows the area of the effect you tapped. While you mark, the area you are marking is bright with a white line and a white label, and the rest of the picture dims. Every other area shows as a see-through fill in its effect's color, the same as the small map on its row. The line is solid for movement, dashed for color. The lines are never part of your artwork or downloads.
 - **Backdrop** always covers the whole screen.
 - **Undo.** Each mark is one step.
 - **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Escape cancels a drag, then closes the bar.

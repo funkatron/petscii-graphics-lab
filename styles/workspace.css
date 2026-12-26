@@ -336,7 +336,7 @@ header{position:relative}
 .color-grid.dock-inks button[hidden]{display:none}
 .ted-luma{flex:none;height:calc(var(--dock-key-height) + 4px);display:grid;grid-template-columns:repeat(4,36px);grid-auto-rows:var(--dock-target);gap:0;margin:-2px}
 .ted-luma[hidden]{display:none}
-.ted-luma button{min-width:0;min-height:0;padding:0!important;border:2px solid transparent;border-radius:var(--radius-lg)!important;background-clip:padding-box;font-size:12px;font-weight:600}
+.ted-luma button{min-width:0;min-height:0;padding:0!important;border:2px solid transparent;border-radius:var(--radius-lg)!important;background-clip:padding-box;font-size:12px;font-weight:400}
 .dock-group-luma{margin-inline-start:calc(var(--space-2)*-1)}
 /* Background: the key is the colour, with its name at the foot. */
 #backgroundKey{position:relative;width:76px;min-width:76px;justify-content:flex-end;overflow:hidden;box-shadow:var(--ring-edge)}
@@ -455,7 +455,8 @@ header{position:relative}
 #commandFilter{flex:1 1 220px;min-width:0;max-width:360px;height:40px;min-height:40px;padding:0 10px;box-sizing:border-box;border-radius:9px;border:1px solid var(--select-border);background:var(--surface-field);color:var(--text);font-size:.9rem}
 #commandFilterEmpty{margin:0;flex:1 1 auto}
 #commandSheetClose{margin-inline-start:auto;flex:none;font-weight:600}
-.command-columns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.command-columns{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.command-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .command-column{min-width:0;padding:8px 10px 12px;border-inline-start:1px solid var(--line)}
 .command-column:first-child{border-inline-start:0}
 .command-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;margin:0 0 4px}
@@ -479,14 +480,12 @@ header{position:relative}
 #renameCommand .command-label{flex-shrink:0}
 .command-row .command-chevron{flex:none;font-size:1rem;line-height:1;opacity:.7;transition:transform .12s}
 .command-row[aria-expanded=true] .command-chevron{transform:rotate(90deg)}
-/* The chosen row in a list: the shared card, with its bar at the start edge, where a list is scanned. */
 .command-choice[aria-pressed=true]{font-weight:600}
-.command-choice[aria-pressed=true]::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;border-start-start-radius:inherit;border-end-start-radius:inherit;background:currentColor}
-/* A choice that cannot be taken yet keeps its place with dimmed words and no fill (beats the dialog-wide disabled fill). */
-#commandSheet .command-choices .command-choice:disabled{background:transparent;cursor:default}
+/* A row that cannot be used yet keeps its place with dimmed words and no fill (beats the dialog-wide disabled fill). */
+#commandSheet :is(.command-group,.command-choices,.command-column) .command-row:disabled{background:transparent;cursor:default}
 /* Languages sit side by side: their names are short, and the Settings column has no room for a row each. */
 #commandSheet #languageChoices{display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr));gap:var(--space-1,4px)}
-/* No room for the On mark here; the chosen language keeps its bar, fill and bold name. */
+/* No room for the On mark here; the chosen language keeps its fill and bold name. */
 #commandSheet #languageChoices .command-state{display:none}
 #commandSheet #languageChoices .command-row{padding-inline:6px!important}
 #commandSheet #languageChoices .command-icon{margin-inline-end:0}
@@ -525,9 +524,19 @@ header{position:relative}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 @media(prefers-reduced-motion:reduce){.command-row .command-chevron{transition:none}}
 /* Narrow and portrait: three columns, then two, then one; the column area scrolls. */
-@media(max-width:1000px){.command-columns{grid-template-columns:repeat(3,minmax(0,1fr))}.command-column:nth-child(3n+1){border-inline-start:0}}
-@media(max-width:700px){.command-columns{grid-template-columns:repeat(2,minmax(0,1fr))}.command-column{border-inline-start:0}}
-@media(max-width:480px){.command-sheet{width:100vw;max-height:100dvh;border-radius:0}.command-columns{grid-template-columns:1fr}.command-sheet-bar{flex-wrap:wrap}#commandFilter{order:9;flex:1 0 100%;max-width:none}}
+@media(max-width:1000px){.command-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.command-column:nth-child(3n+1){border-inline-start:0}}
+/* Three packed columns (iPad portrait): Project over Machine, Picture over Download, Settings alone.
+   Project sets the first row and Download the last; the flexible middle row takes up the difference in height. */
+@media(min-width:701px) and (max-width:1000px){
+ .command-grid{grid-template-rows:auto 1fr auto}
+ .command-column[data-column=project]{grid-area:1/1}
+ .command-column[data-column=machine]{grid-area:2/1/span 2/auto;border-inline-start:0}
+ .command-column[data-column=picture]{grid-area:1/2/span 2/auto}
+ .command-column[data-column=download]{grid-area:3/2;border-inline-start:1px solid var(--line)}
+ .command-column[data-column=settings]{grid-area:1/3/-1/auto}
+}
+@media(max-width:700px){.command-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.command-column{border-inline-start:0}}
+@media(max-width:480px){.command-sheet{width:100vw;max-height:100dvh;border-radius:0}.command-grid{grid-template-columns:1fr}.command-sheet-bar{flex-wrap:wrap}#commandFilter{order:9;flex:1 0 100%;max-width:none}}
 /* Replace one ink inside a narrow column: 16 inks as two rows of eight. TED keeps its own brightness grid. */
 #replaceInkForm .replace-ink-grid:not(.ted-grid){grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:auto}
 #replaceInkForm .replace-ink-grid:not(.ted-grid) button{aspect-ratio:1;min-height:0;font-size:.62rem}
@@ -565,3 +574,25 @@ header{position:relative}
 .shortcut-list{display:grid;grid-template-columns:minmax(9em,auto) 1fr;gap:6px 12px;margin:0;font-size:.9rem;line-height:1.4}
 .shortcut-list dt{font-weight:650}
 .shortcut-list dd{margin:0}
+
+/* An unpinned tray lies over the picture, so the picture shows through its surfaces; a pinned one has its own row and
+   stays solid. Keys keep their solid fills. At 80% the main text color is over 4.5:1 above black or white artwork in
+   every theme, but the muted ones are not, so words here use the main color. Bars that content scrolls under stay solid. */
+.layout:not(.tray-pinned) :is(.motion-panel.motion-tray,.glyph-picker){
+ --tray-sheet:color-mix(in srgb,var(--bg-sheet) 80%,transparent);--tray-panel:color-mix(in srgb,var(--bg-panel) 80%,transparent);
+ --text-muted:var(--text);--text-soft:var(--text);--text-faint:var(--text);--ui-heading:var(--text);--chrome-label:var(--text);
+ background:var(--tray-sheet);
+}
+@media(min-width:701px){
+ .layout:not(.tray-pinned) .motion-panel.motion-tray{background:transparent;overflow:hidden}
+ .layout:not(.tray-pinned) .effect-list{background:var(--tray-panel)}
+ .layout:not(.tray-pinned) .effect-pane{background:var(--tray-sheet)}
+}
+@media(max-width:700px){
+ /* One scrolling column over the tray's own surface: the list only shades it. */
+ .layout:not(.tray-pinned) .motion-panel.motion-tray:not([hidden]){background:var(--tray-sheet)}
+ .layout:not(.tray-pinned) .effect-list{background:color-mix(in srgb,var(--text) 5%,transparent)}
+}
+@media(prefers-reduced-transparency:reduce){
+ .layout:not(.tray-pinned) :is(.motion-panel.motion-tray,.glyph-picker){--tray-sheet:var(--bg-sheet);--tray-panel:var(--bg-panel)}
+}

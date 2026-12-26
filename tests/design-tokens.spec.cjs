@@ -85,3 +85,35 @@ test('interface text is set in self-hosted IBM Plex with slightly tightened spac
  expect(fontRequests.length).toBeGreaterThan(0);
  for(const url of fontRequests)expect(url.host,'fonts come from the app itself').toBe(new URL(page.url()).host);
 });
+
+for(const id of Object.keys(THEMES)){
+ test(`${id}: an unpinned tray lets the picture show through, and its words stay readable over any artwork`,async({page})=>{
+  await openTheme(page,id);
+  for(const [key,tray,pin] of [['#openAnimationSettings','#motionTray','#motionPin'],['#glyphToggle','#glyphPicker','#glyphPin']]){
+   await page.locator(key).click();await expect(page.locator(tray)).toBeVisible();
+   // The glyph tray starts pinned in portrait.
+   if(await page.locator(pin).getAttribute('aria-pressed')==='true')await page.locator(pin).click();
+   const measure=()=>page.locator(tray).evaluate(root=>{
+    const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+    const over=(under,layers)=>{c.globalAlpha=1;for(const color of [under,...layers]){c.fillStyle=color;c.fillRect(0,0,1,1)}return [...c.getImageData(0,0,1,1).data].slice(0,3)};
+    const lum=rgb=>rgb.map(v=>v/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+    const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)};
+    // Every fill between a word and the picture, bottom first.
+    const fills=e=>{const list=[];for(let p=e;p;p=p.parentElement){list.unshift(getComputedStyle(p).backgroundColor);if(p===root)break}return list};
+    let worst=Infinity,shows=0;
+    for(const e of root.querySelectorAll('h2,h3,label,p,button,span,output')){
+     if(!e.checkVisibility()||e.closest('.glyph,:disabled')||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))continue;
+     const layers=fills(e),black=over('#000',layers),white=over('#fff',layers),color=over('#000',[getComputedStyle(e).color]);
+     worst=Math.min(worst,ratio(color,black),ratio(color,white));
+     shows=Math.max(shows,...white.map((v,i)=>v-black[i]));
+    }
+    return {worst,shows};
+   });
+   await expect.poll(async()=>(await measure()).shows,{message:tray+' shows the picture'}).toBeGreaterThan(25);
+   expect((await measure()).worst,tray+' words').toBeGreaterThanOrEqual(4.5);
+   // Pinned, the tray has its own row with no picture under it, so it is solid.
+   await page.locator(pin).click();await expect.poll(async()=>(await measure()).shows,{message:tray+' pinned'}).toBe(0);
+   await page.locator(pin).click();
+  }
+ });
+}
