@@ -13,7 +13,7 @@ function memoryStorage(initial = {}) {
 }
 
 test('every example is a valid v3 project that plays and has a 400 px thumbnail', () => {
-  assert.equal(EXAMPLES.length, 5);
+  assert.equal(EXAMPLES.length, 4);
   assert.equal(new Set(EXAMPLES.map((example) => example.id)).size, EXAMPLES.length);
   for (const example of EXAMPLES) {
     const data = JSON.parse(read(exampleUrl(example.id, 'json')));
@@ -27,9 +27,8 @@ test('every example is a valid v3 project that plays and has a 400 px thumbnail'
   }
 });
 
-test('the examples show a wave, the bonfire, a C128 wipe and a Plus/4 piece', () => {
+test('the examples show the bonfire, a C128 wipe and a Plus/4 piece', () => {
   const project = (id) => JSON.parse(read(exampleUrl(id, 'json')));
-  assert.equal(project('game-title-screen').animation.effect, 'wave');
   assert.equal(project('bonfire').animation.effect, 'bonfire');
   assert.deepEqual([project('gentle-fern').machine, project('gentle-fern').animation.effect], ['c128', 'wipe']);
   assert.equal(project('chipmaker').machine, 'plus4');

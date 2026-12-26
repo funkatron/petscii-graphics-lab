@@ -261,8 +261,6 @@ export const UI_EN = Object.freeze({
   'welcome.openExample': 'Open the {title} example',
   'welcome.loading': 'Opening…',
   'welcome.open': 'Open',
-  'example.game-title-screen.title': 'Game title screen',
-  'example.game-title-screen.blurb': 'A loader screen with a wave rolling through it.',
   'example.bonfire.title': 'Bonfire',
   'example.bonfire.blurb': 'Glyphs rise and flicker as flames.',
   'example.demo-screen.title': 'Intro screen',

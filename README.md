@@ -20,7 +20,7 @@ For faster physical-floppy iterations, see the [ZoomFloppy quick-transfer guide]
 
 ## Start with an example
 
-When the Lab opens, a welcome sheet offers five example projects and **Start blank**.
+When the Lab opens, a welcome sheet offers four example projects and **Start blank**.
 
 1. Tap an example to open it. It opens as a copy and starts playing in the Motion monitor.
 2. Or tap **Start blank** for an empty 40 × 25 canvas, the full C64 text screen.
@@ -28,7 +28,7 @@ When the Lab opens, a welcome sheet offers five example projects and **Start bla
 
 | Example | Machine | What moves |
 | --- | --- | --- |
-| **Game title screen** | C64 | A wave rolls through a loader screen |
+| **Intro screen** | C64 | A logo waves, stars rush past and letters scatter, each in its own area |
 | **Bonfire** | C64 | Glyphs rise and flicker as flames |
 | **Checkerboard wipe** | C128 | The picture wipes in while the backdrop glows |
 | **Chipmaker** | Plus/4 | Ripples roll through the Plus/4's colors |
