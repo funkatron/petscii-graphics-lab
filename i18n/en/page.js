@@ -230,6 +230,8 @@ export const PAGE_EN = Object.freeze({
   'motionPin.title': 'Keep the animation tray open; the picture moves above it',
   'motionTrayClose.label': 'Close animation settings',
   'animationSecondsLabel': 'Loop',
+  // Small text under "Loop": the one loop length is shared by every movement, color effect and the backdrop.
+  'animationSecondsScope': 'All effects',
   'animationSeconds.0.5': '½ second',
   'animationSeconds.1': '1 second',
   'animationSeconds.2': '2 seconds',

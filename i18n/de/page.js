@@ -238,6 +238,7 @@ export const PAGE_DE = Object.freeze({
   'motionPin.title': 'Animationsleiste offen halten; das Bild rückt darüber',
   'motionTrayClose.label': 'Animationseinstellungen schließen',
   'animationSecondsLabel': 'Schleife',
+  'animationSecondsScope': 'Alle Effekte',
   'animationSeconds.0.5': '½ Sekunde',
   'animationSeconds.1': '1 Sekunde',
   'animationSeconds.2': '2 Sekunden',

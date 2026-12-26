@@ -322,7 +322,7 @@ No setting opens a menu. Every choice applies at once and the tray stays open.
 4. Tap **←** to see the movement's settings. **Change** brings the choices back, and **Remove** takes the movement away.
 5. Under **Color**, tap **+ Add** and choose a color effect. For example, combine **Scroll** with **Rainbow wave**. Either one also works alone.
 6. Tap **Backdrop** to animate the background behind the picture.
-7. Set **Loop**, the length of the complete timeline: half a second to 12 seconds.
+7. Set **Loop**, the length of the complete timeline: half a second to 12 seconds. It covers all effects, not only the backdrop beside it.
 8. Set **Speed** for each effect from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). It is how often the effect repeats in one loop. A higher speed does not change the length of the loop.
 9. Press **▶** in the header to play.
 

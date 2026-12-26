@@ -21,6 +21,7 @@ test('the list shows both kinds, Backdrop and Loop at once, and the chosen kind 
  await loadProject(page,moving({colorEffect:'color-wave'}));await openTray(page);
  await expect(row(page,'Movement 1')).toHaveText('Wave rows / columns');await expect(row(page,'Color 1')).toHaveText('Rainbow wave');
  await expect(row(page,'Backdrop')).toContainText('Still');await expect(page.getByRole('group',{name:'Loop duration'})).toContainText('4 s');
+ await expect(page.locator('#animationSecondsLabel')).toContainText('All effects');
  const pressed=page.locator('#effectList').getByRole('button',{pressed:true});
  for(const name of ['Color 1','Movement 1']){await row(page,name).click();await expect(pressed).toHaveCount(1);await expect(row(page,name)).toHaveAttribute('aria-pressed','true');await expect(row(page,name)).toBeFocused()}
  await expect(title(page)).toHaveText('Wave rows / columns');
