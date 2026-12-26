@@ -145,6 +145,23 @@ test('outlines show with the tray and leave with it; the artwork is never change
  await page.locator('#motionTrayClose').click();await expect.poll(()=>pixels(page)).toBe(clean);
 });
 
+test('while marking, the marked area stays bright, the rest dims, and another area is tinted in its row color',async({page})=>{
+ // White cells everywhere: row 0 is marked, row 1 is in no area, row 3 belongs to a color effect.
+ const only=row=>({on:true,rows:Array.from({length:H},(_,y)=>(y===row?'#':'.').repeat(W))});
+ await loadProject(page,project(Array(W*H).fill(160),W,H,{cellColors:Array(W*H).fill(1),animation:{...moving,motionArea:only(0),colorEffect:'color-cycle',colorArea:only(3)}}));
+ await openKind(page,'Movement');
+ const rowColor=await page.locator('#colorKey1 .area-map').evaluate(map=>[...map.getContext('2d').getImageData(0,3,1,1).data].slice(0,3));
+ await page.getByRole('button',{name:'Edit area'}).click();await expect(bar(page)).toBeVisible();
+ // The middle of a cell far from the outlines and labels at the start of each area.
+ const cell=(x,y)=>page.locator('#canvas').evaluate((c,[x,y,W,H])=>[...c.getContext('2d').getImageData(Math.round((x+.5)*c.width/W),Math.round((y+.5)*c.height/H),1,1).data].slice(0,3),[x,y,W,H]);
+ const light=([r,g,b])=>r+g+b;
+ const marked=await cell(6,0),plain=await cell(6,1),other=await cell(6,3);
+ expect(light(marked)).toBeGreaterThan(light(plain)*2);
+ expect(light(marked)).toBeGreaterThan(light(other)*2);
+ // The tint moves the dimmed cell toward the row's color in every channel.
+ other.forEach((channel,i)=>expect(Math.sign(channel-plain[i])).toBe(Math.sign(rowColor[i]-plain[i])));
+});
+
 test('the marked area plays on the canvas while marking, and the bar pauses it',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'});
  await openKind(page,'Movement');await part(page).click();

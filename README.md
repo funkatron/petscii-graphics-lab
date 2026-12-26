@@ -407,7 +407,7 @@ If you already have a selection from **Select**, step 2 uses it as the area stra
 | **Pause** / **Play** | Stops or starts the animation while you mark. |
 
 - **Edges.** Movement wraps inside its area. Marked places that do not touch each move on their own. A color effect runs across the whole picture and shows only in the marked cells.
-- **Outlines.** While the tray is open, a line shows the area of the effect you tapped. While you mark, every area shows: solid for movement, dashed for color. The lines are never part of your artwork or downloads.
+- **Outlines.** While the tray is open, a line shows the area of the effect you tapped. While you mark, the area you are marking is bright with a white line and a white label, and the rest of the picture dims. Every other area shows as a see-through fill in its effect's color, the same as the small map on its row. The line is solid for movement, dashed for color. The lines are never part of your artwork or downloads.
 - **Backdrop** always covers the whole screen.
 - **Undo.** Each mark is one step.
 - **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Escape cancels a drag, then closes the bar.
