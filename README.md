@@ -131,7 +131,7 @@ Choose a shape family tab, **Recent**, or **Favorites** to narrow the view. Use 
 
 | Tray | What happens |
 | --- | --- |
-| Unpinned | It covers the bottom of the picture, and the picture stays where it is. It closes after you choose a glyph, or when you tap anywhere outside it. A tap on the picture only closes the tray; it does not paint. |
+| Unpinned | It covers the bottom of the picture, which shows faintly through it, and the picture stays where it is. It closes after you choose a glyph, or when you tap anywhere outside it. A tap on the picture only closes the tray; it does not paint. |
 | Pinned (pin button) | It takes its own space under the picture, and the picture shrinks to fit above it. It stays open after you choose, so you can keep drawing. |
 
 Portrait starts pinned, because there is spare height under the picture. Your Pin choice is then kept on this device. Close the tray with **✕**, **Escape**, or **All glyphs**.

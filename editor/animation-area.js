@@ -42,7 +42,7 @@ const EFFECT_KINDS = Object.freeze({
   color: { fieldNames: COLOR_FIELDS, effectKey: 'colorEffect', extrasKey: 'colorExtras' },
 });
 const KINDS = Object.freeze(Object.keys(EFFECT_KINDS));
-const DIM_AROUND_AREA = 'rgba(11,18,40,.74)';
+const DIM_AROUND_AREA = 'rgba(11,18,40,.86)';
 const DIM_WITHOUT_AREA = 'rgba(11,18,40,.3)';
 const OUTLINE_DARK = '#0b1228';
 // One color for each effect, by its place in the tray's list: its row's small map, and, while another
@@ -56,11 +56,12 @@ const AREA_COLORS = Object.freeze({
 const MARKED_COLOR = '#ffffff';
 const FILL_MARKED = .2;
 const LINE_MARKED = 4;
-const LINE_OTHER = 2.5;
-const FILL_OTHER = .2;
+const LINE_OTHER = 2;
+const LINE_OTHER_ALPHA = .6;
+const FILL_OTHER = .14;
 // A label is a tab on its area: the area's fill, over a dark backing that keeps its words readable.
 const LABEL_BACKING = 'rgba(11,18,40,.8)';
-const FILL_LABEL = .28;
+const FILL_LABEL = .2;
 const ARROW_STEPS = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
 
 /** Marks or unmarks every cell on the straight run from one cell to another. */
@@ -478,7 +479,10 @@ export function initAnimationAreas({
       : KIND_NAMES[kind]);
     // The marked area's line goes over the others, and every label over every line.
     const marked = { kind: main, index: lists[main].open, color: MARKED_COLOR, solid: true, mask };
+    ctx.save();
+    ctx.globalAlpha = LINE_OTHER_ALPHA;
     outline(ctx, others);
+    ctx.restore();
     outline(ctx, [marked], LINE_MARKED);
     const taken = [];
     for (const { kind, index, mask: cells, ...look } of [marked, ...others]) {

@@ -574,3 +574,25 @@ header{position:relative}
 .shortcut-list{display:grid;grid-template-columns:minmax(9em,auto) 1fr;gap:6px 12px;margin:0;font-size:.9rem;line-height:1.4}
 .shortcut-list dt{font-weight:650}
 .shortcut-list dd{margin:0}
+
+/* An unpinned tray lies over the picture, so the picture shows through its surfaces; a pinned one has its own row and
+   stays solid. Keys keep their solid fills. At 80% the main text color is over 4.5:1 above black or white artwork in
+   every theme, but the muted ones are not, so words here use the main color. Bars that content scrolls under stay solid. */
+.layout:not(.tray-pinned) :is(.motion-panel.motion-tray,.glyph-picker){
+ --tray-sheet:color-mix(in srgb,var(--bg-sheet) 80%,transparent);--tray-panel:color-mix(in srgb,var(--bg-panel) 80%,transparent);
+ --text-muted:var(--text);--text-soft:var(--text);--text-faint:var(--text);--ui-heading:var(--text);--chrome-label:var(--text);
+ background:var(--tray-sheet);
+}
+@media(min-width:701px){
+ .layout:not(.tray-pinned) .motion-panel.motion-tray{background:transparent;overflow:hidden}
+ .layout:not(.tray-pinned) .effect-list{background:var(--tray-panel)}
+ .layout:not(.tray-pinned) .effect-pane{background:var(--tray-sheet)}
+}
+@media(max-width:700px){
+ /* One scrolling column over the tray's own surface: the list only shades it. */
+ .layout:not(.tray-pinned) .motion-panel.motion-tray:not([hidden]){background:var(--tray-sheet)}
+ .layout:not(.tray-pinned) .effect-list{background:color-mix(in srgb,var(--text) 5%,transparent)}
+}
+@media(prefers-reduced-transparency:reduce){
+ .layout:not(.tray-pinned) :is(.motion-panel.motion-tray,.glyph-picker){--tray-sheet:var(--bg-sheet);--tray-panel:var(--bg-panel)}
+}
