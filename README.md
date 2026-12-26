@@ -330,7 +330,8 @@ The animation plays in a small **monitor** in the lower-right corner of the pict
 
 | To | Do this |
 | --- | --- |
-| See the animation full size | Hold your finger (or the mouse button) on the monitor. Let go to return to your picture. With a keyboard, focus the monitor and hold Space. |
+| Make the preview nearly fill the screen | Tap the arrows in the monitor's top-right corner. Tap them again, or press Escape, to shrink it. |
+| See the animation over your picture | Hold your finger (or the mouse button) on the monitor. Let go to return to your picture. With a keyboard, focus the monitor and hold Space. |
 | Pause or resume | Tap **❚❚** in the header, or **Pause** under the monitor. |
 | Stop and put the monitor away | Tap **✕** under the monitor. |
 | Keep the tray open while you draw | Tap the pin in the tray. The picture moves up to make room. Tap the pin again to let the tray close when you tap elsewhere. |

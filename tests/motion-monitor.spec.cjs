@@ -121,3 +121,39 @@ test('the Animation key keeps its word where the other view keys show only a pic
   expect(k.height).toBeGreaterThanOrEqual(44);
  }
 });
+test('the expand key makes the playing preview nearly fill the screen, and the same key shrinks it',async({page})=>{
+ await scrollingProject(page);await page.locator('#quickPlay').click();
+ const monitor=page.locator('#motionMonitor'),small=await monitor.boundingBox(),screen=page.viewportSize();
+ const expand=page.getByRole('button',{name:'Expand the preview',exact:true}),key=await expand.boundingBox(),picture=await page.locator('#motionMonitorButton').boundingBox();
+ expect(key.width).toBeGreaterThanOrEqual(44);expect(key.height).toBeGreaterThanOrEqual(44);
+ expect(key.x+key.width).toBeCloseTo(picture.x+picture.width,0);expect(key.y).toBeCloseTo(picture.y,0);
+ await expand.click();
+ const dialog=page.getByRole('dialog',{name:'Animation preview'}),shrink=dialog.getByRole('button',{name:'Shrink the preview',exact:true});
+ await expect(shrink).toBeFocused();
+ const big=await monitor.boundingBox();
+ expect(big.width).toBeGreaterThan(screen.width*.9);expect(big.height).toBeGreaterThan(screen.height*.9);
+ expect(big.x).toBeGreaterThan(0);expect(big.x+big.width).toBeLessThan(screen.width);expect(big.y+big.height).toBeLessThan(screen.height);
+ // It is still playing, and Pause works in place.
+ const frame=await monitorPixels(page);await expect.poll(()=>monitorPixels(page)).not.toBe(frame);
+ await dialog.getByRole('button',{name:'Pause',exact:true}).click();await expect(page.locator('#motionPause')).toHaveAttribute('aria-pressed','true');
+ await shrink.click();await expect(dialog).toBeHidden();
+ await expect(expand).toBeFocused();expect(await monitor.boundingBox()).toEqual(small);
+});
+test('Escape only shrinks the expanded preview, and its keys never reach the picture or an open tray',async({page})=>{
+ await scrollingProject(page);await page.locator('#openAnimationSettings').click();await page.locator('#quickPlay').click();
+ await page.getByRole('button',{name:'Expand the preview',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Animation preview'});await expect(dialog).toBeVisible();
+ for(const press of ['ControlOrMeta+z','e','Escape'])await page.keyboard.press(press);
+ await expect(dialog).toBeHidden();await expect(page.locator('#commandSheet')).toBeHidden();
+ await expect(page.locator('#motionTray')).toBeVisible();await expect(page.locator('#motionMonitor')).toBeVisible();
+ await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');
+ expect(await grid(page)).toEqual([160,'','','']);
+});
+test('stopping the expanded preview returns to the picture',async({page})=>{
+ await scrollingProject(page);await page.locator('#quickPlay').click();
+ await page.getByRole('button',{name:'Expand the preview',exact:true}).click();
+ await page.getByRole('button',{name:'Stop the animation',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'Animation preview'})).toBeHidden();await expect(page.locator('#motionMonitor')).toBeHidden();
+ await expect(page.locator('#quickPlay')).toBeFocused();
+ await page.locator('#quickPlay').click();await expect(page.getByRole('button',{name:'Expand the preview',exact:true})).toBeVisible();
+});

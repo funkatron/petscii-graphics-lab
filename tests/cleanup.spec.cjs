@@ -84,3 +84,34 @@ test('open help never covers its own ? button, so tapping ? again closes it',asy
   await button.click();await expect(help).toBeHidden();
  }
 });
+
+test('every close key draws an X as large as the pin beside it, in a 44 px target',async({page})=>{
+ await loadProject(page,project([160,'','',''],4,1,{animation:{effect:'scroll-x',seconds:1,scale:1,background:'dark'}}));
+ const check=async name=>{
+  const key=page.getByRole('button',{name,exact:true}),icon=key.locator('svg path');await expect(icon).toBeVisible();
+  const [k,x]=[await key.boundingBox(),await icon.boundingBox()];
+  expect.soft(k.width,name).toBeGreaterThanOrEqual(44);expect.soft(k.height,name).toBeGreaterThanOrEqual(44);
+  expect.soft(x.width,name).toBeGreaterThan(16);expect.soft(x.height,name).toBeGreaterThan(16);
+  expect.soft(Math.abs(x.x+x.width/2-k.x-k.width/2),name).toBeLessThan(1);expect.soft(Math.abs(x.y+x.height/2-k.y-k.height/2),name).toBeLessThan(1);
+  await key.click();await expect(key).toBeHidden();
+ };
+ await page.locator('#quickPlay').click();await check('Stop the animation');
+ await page.locator('#openAnimationSettings').click();await page.locator('#motionTray .help-trigger').click();await check('Close help');
+ await check('Close animation settings');
+ await page.locator('#glyphToggle').click();await check('Close glyph tray');
+ await page.locator('#projectIdentity').click();await check('Close project panel');
+ await page.locator('#backgroundKey').click();await check('Close background palette');
+ await page.locator('#stripDownload').click();await check('Close downloads');
+});
+
+test('long help scrolls under its heading, so the close key stays in the top corner',async({page})=>{
+ await page.setViewportSize({width:820,height:420});
+ await page.locator('#openAnimationSettings').click();await page.locator('#motionTray .help-trigger').click();
+ const panel=page.locator('#contextHelp'),close=page.getByRole('button',{name:'Close help',exact:true}),words=page.locator('#contextHelpBody');
+ const corner=async()=>{const [p,k]=[await panel.boundingBox(),await close.boundingBox()];return {top:k.y-p.y,end:p.x+p.width-k.x-k.width}};
+ const before=await corner();expect(before.top).toBeLessThanOrEqual(16);expect(before.end).toBeLessThanOrEqual(16);
+ // Tab reaches the words, and End scrolls them without a mouse.
+ await expect(close).toBeFocused();await page.keyboard.press('Tab');await expect(words).toBeFocused();await page.keyboard.press('End');
+ await expect.poll(()=>words.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ expect(await corner()).toEqual(before);
+});
