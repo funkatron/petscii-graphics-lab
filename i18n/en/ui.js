@@ -571,4 +571,6 @@ export const UI_EN = Object.freeze({
   'area.effectKey.empty.color': 'Color {number}: none yet',
   'area.keys.movement': 'Which movement',
   'area.keys.color': 'Which color effect',
+  // Download dialog note: a native program with more than one movement, one of them Scroll.
+  'native.scrollerNote.several': 'With more than one movement, the program moves Scroll one character at a time, as in the preview. Smooth scrolling needs Scroll as the only movement, on the whole picture.',
 });

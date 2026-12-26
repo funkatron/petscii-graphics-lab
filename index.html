@@ -512,7 +512,16 @@ function updateVideoDuration(){
  $('videoRepeats').setAttribute('aria-invalid',String(!validVideoRepeats(count)));updateDownloadPreview();
 }
 $('videoRepeats').oninput=()=>{const count=Number($('videoRepeats').value);if(validVideoRepeats(count)){videoRepeats=count;autosave()}updateVideoDuration()};
-function animationName(){const motion=$('animationEffect').value==='scroll'?ui('motion.scrollNamed',{direction:$('scrollDirection').value}):$('animationEffect').selectedOptions[0].textContent,color=$('animationColor').value==='none'?null:$('animationColor').selectedOptions[0].textContent,backdrop=backdropEffectActive()?$('backdropEffect').selectedOptions[0].textContent:null,parts=[];if($('animationEffect').value!=='none')parts.push(motion);if(backdrop)parts.push(backdrop);if(color)parts.push(color);if(!parts.length)return i18n.t('page','animationEffect.none');return parts.join(' + ')}
+// Names every movement, the backdrop and every color effect that plays, from the saved settings and not from the controls, which show one movement and one color effect at a time.
+const SCROLL_FAMILY=['scroll-x','scroll-y','scroll-diagonal'];
+function animationName(){
+ const s=animationSettings(),optionText=(select,value)=>[...$(select).options].find(o=>o.value===value)?.textContent??value;
+ const movements=[s,...(s.motionExtras??[])].filter(m=>m.effect!=='none').map(m=>SCROLL_FAMILY.includes(m.effect)?ui('motion.scrollNamed',{direction:scrollDirection({...s,...m})}):optionText('animationEffect',m.effect));
+ const colors=[s,...(s.colorExtras??[])].filter(c=>(c.colorEffect??'none')!=='none').map(c=>optionText('animationColor',c.colorEffect));
+ const backdrop=backdropEffectActive()?[$('backdropEffect').selectedOptions[0].textContent]:[];
+ const parts=[...movements,...backdrop,...colors];
+ return parts.length?parts.join(' + '):i18n.t('page','animationEffect.none');
+}
 function updateMotionSummary(){
  syncMotionChoices();
  const sec=Number($('animationSeconds').value);
@@ -703,9 +712,11 @@ function scrollerExportHint(){
 function updateExportScrollerCopy(){
  const note=$('exportScrollerNote');
  if(!note)return;
+ const native=$('c64Mode').value==='animation',settings=animationSettings();
+ // With several movements the program plays sampled frames, whichever of them is Scroll.
+ if(native&&settings.motionExtras?.length&&[settings,...settings.motionExtras].some(m=>SCROLL_FAMILY.includes(m.effect))){note.hidden=false;note.textContent=ui('native.scrollerNote.several');return}
  if(!scrollerStyleMovement()){note.hidden=true;note.textContent='';return}
  note.hidden=false;
- const native=$('c64Mode').value==='animation';
  if(native&&$('animationEffect').value==='scroll'&&animationAreas.isPart('movement')){note.textContent=ui('native.scrollerNote.area');return}
  note.textContent=ui(native?'native.scrollerNote.chosen':'native.scrollerNote.available');
 }

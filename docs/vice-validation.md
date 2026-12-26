@@ -48,6 +48,10 @@ These steps were run on Ubuntu 24.04 on 2026-12-16. Nothing they download goes i
 
 **Result with this setup (2026-12-16, main at 0.45.0):** `test:vice:hosts` 3 of 3 passed; `test:vice:expanded` 8 of 8 passed; `test:vice` 16 of 20 passed. The four failures are the procedural-v2 cases (column-wave and fld-blinds, PAL and NTSC): the player left BASIC's text around a small canvas and skipped the last frame of each loop. Both are fixed in 0.45.1 (branch `claude/procedural-clear-screen`), after which `test:vice` passes 20 of 20. One standard-player timing case (NTSC, full-screen fragmented runs) failed once in five runs and passed on every rerun; treat it as intermittent until explained.
 
+**Result on 2026-12-25 (main after #333):** `test:vice:hosts` 3 of 3 passed; `test:vice` 30 of 30 passed; `test:vice:expanded` 22 of 22 passed. `test:vice` now includes a program with two movements and two color effects in their own areas, on PAL and NTSC.
+
+**Claude Code cloud sessions.** The `petscii-graphics-lab` cloud environment's setup script installs `vice` and `xvfb` and unpacks the data folder to `/opt/vice-data`, outside the repository. It also sets `VICE_EXECUTABLE` and `VICE_DATA_DIR`. In such a session, run `xvfb-run -a npm run test:vice` with no other setup. (Saved 2026-12-25; not yet proven in a fresh session.)
+
 **Rule: never commit ROM files** (owner decision, restated 2026-12-16). The ROM images are Commodore's code. They are not open source, although VICE distributes them. They stay outside the repository for any reason: not as fixtures, not in a branch, not in a pull request. `.gitignore` blocks the usual folder names as a backstop.
 
 The open-source [MEGA65 Open ROMs](https://github.com/MEGA65/open-roms) start a C64, but cannot replace these files here: they redraw the character set (these tests check the original's fingerprint), and they do not cover the 1541 drive, the C128 or the Plus/4.

@@ -380,3 +380,12 @@ test('changing to a machine without a further color effect removes it',async({pa
  await page.locator('#undo').click();
  expect((await saved(page)).animation.colorExtras).toEqual([expect.objectContaining({colorEffect:'plasma',area:ROW(2)})]);
 });
+
+test('Download names every movement and color effect, and says how Scroll plays in a program',async({page})=>{
+ await loadProject(page,picture({...moving,colorEffect:'color-wave',motionExtras:[{effect:'wave',area:ROW(2)}],colorExtras:[{colorEffect:'inverse',area:ROW(3)}]}));
+ await openTab(page,'Movement');await movementKey(page,2).click();
+ await ui(page,'#c64Mode','selectOption','animation');
+ const summary=page.locator('#motionSummary');
+ for(const name of ['Scroll left','Wave rows / columns','Rainbow wave','Inverse pulse'])await expect(summary).toContainText(name);
+ await expect(page.locator('#exportScrollerNote')).toContainText('more than one movement');
+});
