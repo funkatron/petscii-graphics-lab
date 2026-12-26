@@ -30,12 +30,15 @@ const FONT = {
   H: ['#.#', '#.#', '###', '#.#', '#.#'],
   I: ['###', '.#.', '.#.', '.#.', '###'],
   L: ['#..', '#..', '#..', '#..', '###'],
+  N: ['##.', '#.#', '#.#', '#.#', '#.#'],
   P: ['###', '#.#', '###', '#..', '#..'],
   Q: ['###', '#.#', '#.#', '###', '..#'],
+  R: ['###', '#.#', '##.', '#.#', '#.#'],
   S: ['###', '#..', '###', '..#', '###'],
   T: ['###', '.#.', '.#.', '.#.', '.#.'],
   U: ['#.#', '#.#', '#.#', '#.#', '###'],
   Y: ['#.#', '#.#', '.#.', '.#.', '.#.'],
+  Z: ['###', '..#', '.#.', '#..', '###'],
 };
 
 /** Screen code of an uppercase letter, digit or punctuation mark (glyph ID in bank 0). */
@@ -55,12 +58,13 @@ function put(canvas, x, y, glyph, ink) {
   canvas.cellColors[y * WIDTH + x] = ink;
 }
 
-/** Block letters, centered; rowInks colors each of the five rows. */
-function blockWord(canvas, word, top, rowInks) {
-  const width = word.length * 4 - 1;
+/** Block letters, centered; rowInks colors each of the five rows, and `gap` is the space between letters. */
+function blockWord(canvas, word, top, rowInks, gap = 1) {
+  const pitch = 3 + gap;
+  const width = word.length * pitch - gap;
   const left = Math.floor((WIDTH - width) / 2);
   [...word].forEach((letter, i) => FONT[letter].forEach((line, row) => [...line].forEach((mark, col) => {
-    if (mark === '#') put(canvas, left + i * 4 + col, top + row, SOLID, rowInks[row]);
+    if (mark === '#') put(canvas, left + i * pitch + col, top + row, SOLID, rowInks[row]);
   })));
 }
 
@@ -113,6 +117,11 @@ function rowRuns(...runs) {
   return {on: true, rows: Array.from({length: HEIGHT}, (_, y) => (marked(y) ? '#' : '.').repeat(WIDTH))};
 }
 
+/** Marks the cells that pass `test(x, y)` as an animation area. */
+function cellsArea(test) {
+  return {on: true, rows: Array.from({length: HEIGHT}, (_, y) => Array.from({length: WIDTH}, (_, x) => (test(x, y) ? '#' : '.')).join(''))};
+}
+
 /** A box drawn with the rounded-corner line glyphs. */
 function frame(canvas, left, top, width, height, ink) {
   const right = left + width - 1;
@@ -141,24 +150,27 @@ function demoScreen() {
   frame(canvas, 9, 10, 22, 3, 14);
   textLine(canvas, 'GLYPH QUEST +3', 11, 1);
   // A checkerboard of 4 x 2 tiles: Perspective floor turns it into a floor rushing toward the viewer.
-  for (let y = 13; y <= 18; y++)
+  for (let y = 13; y <= 17; y++)
     for (let x = 0; x < WIDTH; x++)
       put(canvas, x, y, SOLID, (Math.floor(x / 4) + Math.floor((y - 13) / 2)) % 2 ? 6 : 14);
-  band(canvas, 19, 6);
-  textLine(canvas, ' GREETINGS TO ALL GLYPH PAINTERS ', 21, 13);
-  [0, 1, 2, 37, 38, 39].forEach((x) => put(canvas, x, 21, 0x5a, 7));
-  band(canvas, 23, 6);
+  band(canvas, 18, 6);
+  // A big scroller: the word leaves a gap at the ends, so it joins up as it scrolls round.
+  blockWord(canvas, 'GREETZ', 19, [1, 3, 3, 14, 14], 2);
+  band(canvas, 24, 6);
+  // Only the title's frame glows; its words stay white and readable.
+  const onFrame = (x, y) => x >= 9 && x <= 30 && (y === 10 || y === 12 || (y === 11 && (x === 9 || x === 30)));
   return project('demo-screen', 'c64', canvas, {ink: 1, background: 0}, {
     seconds: 8,
     effect: 'logo-bounce', waveAmplitude: 75, motionCycles: 1, motionArea: rowRuns([2, 8]),
     motionExtras: [
-      {effect: 'perspective-floor', floorHorizon: 0, depthTravel: 'toward', depthWaveShape: 'sawtooth', waveAmplitude: 100, waveLength: 50, motionCycles: 2, area: rowRuns([13, 18])},
-      {effect: 'sine-scroll', scrollDirection: 'left', waveAmplitude: 100, waveLength: 100, motionCycles: 1, area: rowRuns([20, 22])},
+      {effect: 'perspective-floor', floorHorizon: 0, depthTravel: 'toward', depthWaveShape: 'sawtooth', waveAmplitude: 100, waveLength: 50, motionCycles: 2, area: rowRuns([13, 17])},
+      {effect: 'scroll-x', scrollDirection: 'left', motionCycles: 1, area: rowRuns([19, 23])},
     ],
-    colorEffect: 'color-wave', colorWaveDirection: 'right', colorCycles: 2, colorArea: rowRuns([2, 8]),
+    // Rainbow bands roll down through the logo row by row, like raster bars behind a mask.
+    colorEffect: 'color-wave', colorWaveDirection: 'down', colorWaveLength: 100, colorCycles: 4, colorArea: rowRuns([2, 8]),
     colorExtras: [
-      {colorEffect: 'raster-bars', colorCycles: 4, area: rowRuns([0, 1], [19, 19], [23, 23])},
-      {colorEffect: 'color-glow', colorCycles: 4, area: rowRuns([10, 12])},
+      {colorEffect: 'raster-bars', colorCycles: 4, area: rowRuns([0, 1], [18, 18], [24, 24])},
+      {colorEffect: 'color-glow', colorCycles: 4, area: cellsArea(onFrame)},
     ],
   });
 }
