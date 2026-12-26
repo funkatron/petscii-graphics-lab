@@ -564,14 +564,19 @@ export const UI_DE = Object.freeze({
   'rail.history': 'Rückgängig und Wiederholen',
   'selection.actions': 'Aktionen für die Auswahl',
   // Several movements (docs/area-effects-plan.md). {kind} is Movement or Color; {number} is 1 to 4.
-  'area.kindNumbered': '{kind} {number}',
+  'area.kindNamed': '{kind}: {name}',
   // The Movement tab's value line when more than one movement plays. {name} is the open movement.
   'motion.andMore': '{name} + {more} weitere',
   // The four number keys on the Color tab, and the keys' group name on each tab.
   'area.effectKey.used.movement': 'Bewegung {number}: {name}',
-  'area.effectKey.empty.movement': 'Bewegung {number}: noch keine',
+  'area.effectKey.empty.movement': 'Bewegung {number}: {name}',
   'area.effectKey.used.color': 'Farben {number}: {name}',
-  'area.effectKey.empty.color': 'Farben {number}: noch keine',
+  'area.effectKey.empty.color': 'Farben {number}: {name}',
+  // The cards that choose a movement or color effect.
+  'area.card.none.movement': 'Keine Bewegung',
+  'area.card.none.color': 'Kein Farbeffekt',
+  'area.card.add.movement': '+ Bewegung',
+  'area.card.add.color': '+ Farbeffekt',
   'area.keys.movement': 'Welche Bewegung',
   'area.keys.color': 'Welcher Farbeffekt',
   // Download dialog note: a native program with more than one movement, one of them Scroll.
