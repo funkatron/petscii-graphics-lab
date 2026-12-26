@@ -52,7 +52,7 @@ export function initHelpPopovers({$, frame}) {
   help.setAttribute('popover', 'manual');
   help.setAttribute('role', 'dialog');
   help.setAttribute('aria-labelledby', 'contextHelpTitle');
-  help.innerHTML = '<button id="closeHelp">✕</button><h3 id="contextHelpTitle"></h3><div id="contextHelpBody"></div>';
+  help.innerHTML = '<div class="help-heading"><h3 id="contextHelpTitle"></h3><button id="closeHelp" class="close-key"><svg class="close-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div><div id="contextHelpBody" role="group" aria-labelledby="contextHelpTitle"></div>';
   help.querySelector('#closeHelp').setAttribute('aria-label', t('ui', 'help.close'));
   document.body.append(help);
   let helpButton;
@@ -80,6 +80,10 @@ export function initHelpPopovers({$, frame}) {
     help.style.left = place.left + 'px';
     help.style.top = place.top + 'px';
     help.style.maxHeight = place.maxHeight + 'px';
+    // Words too long for the panel scroll by keyboard too, so they take a Tab stop only then.
+    const words = $('contextHelpBody');
+    if (words.scrollHeight > words.clientHeight) words.tabIndex = 0;
+    else words.removeAttribute('tabindex');
   }
   window.addEventListener('resize', placeHelp);
 
@@ -127,6 +131,7 @@ export function initHelpPopovers({$, frame}) {
         parent.append(help);
       }
       help.showPopover();
+      $('contextHelpBody').scrollTop = 0;
       placeHelp();
       for (const extra of extras.get(title) ?? []) extra();
       button.setAttribute('aria-expanded', 'true');

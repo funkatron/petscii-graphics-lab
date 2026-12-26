@@ -620,6 +620,8 @@ Things that float instead of taking space:
 | `.selection-dock` | Over the stage | `placeSelectionBar()` puts it above the selection, below when there is no room above, and always inside the stage. It is positioned on selection changes, frame scroll and canvas resize. |
 | `#backgroundPopover` | Above `#backgroundKey` | Native auto popover. |
 
+- **Title bar icons (0.55.0).** Close keys share `.close-key` with an SVG `.close-icon`; pin, back, favorite and the title bar's "?" are sized in `styles/shell.css` to match, about 17 px drawn in a 44 px key. The close key sits in the panel's top end corner. In the help panel (`#contextHelp`) only `#contextHelpBody` scrolls, so its heading and close key stay; the words take a Tab stop when they overflow.
+
 `#recentStrip` has six fixed slots drawn by `drawRecentStrip()` from the first six visible entries of `recentGlyphs`. `chooseRecentGlyph()` selects without reordering, so a key never moves under the finger; choosing in the picker (`chooseGlyph`) still moves a glyph to the front.
 
 Plus/4 has 121 inks. The dock keeps all 121 swatches in `#quickInkPalette` and hides those outside one brightness (`tedLuma`, 0–7), leaving black and the 15 hues; `#tedLuma` holds eight brightness keys that change only which row is shown. The shown row follows the brush when its ink changes. The test helper `chooseInk` taps a brightness first when the wanted swatch is hidden.
