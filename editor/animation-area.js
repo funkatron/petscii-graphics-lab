@@ -23,10 +23,9 @@ const KIND_NAMES = Object.freeze(both('kind'));
 export const AREA_TEXT = Object.freeze({
   add: area('row.add'),
   barTitle: both('barTitle'),
-  copyFrom: both('copyFrom'),
-  // The words after "Copy"; narrow screens leave them out.
-  copySource: both('copySource'),
   cell: (column, row) => area('cell', { column, row }),
+  // The marked area has a label once it has cells, so only then can the hint mention dragging it.
+  hintWithMove: (hint) => area('hint.withMove', { hint }),
   hint: {
     box: { add: area('hint.box.add'), remove: area('hint.box.remove') },
     brush: { add: area('hint.brush.add'), remove: area('hint.brush.remove') },
@@ -62,6 +61,11 @@ const FILL_OTHER = .14;
 // A label is a tab on its area: the area's fill, over a dark backing that keeps its words readable.
 const LABEL_BACKING = 'rgba(11,18,40,.8)';
 const FILL_LABEL = .2;
+// Label sizes in CSS pixels. The marked area's label is a handle, so it is taller and carries a move mark.
+const LABEL_HEIGHT = 20;
+const HANDLE_HEIGHT = 28;
+const MOVE_MARK_SIZE = 14;
+const LABEL_TARGET = 44; // The smallest touch target, however small the label is drawn.
 const ARROW_STEPS = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
 
 /** Marks or unmarks every cell on the straight run from one cell to another. */
@@ -72,6 +76,50 @@ export function markRun(mask, from, to, W, value) {
     const y = Math.round(from[1] + (to[1] - from[1]) * step / steps);
     mask[y * W + x] = value;
   }
+}
+
+/** The smallest box around the marked cells, or null when none is marked. */
+export function maskBounds(mask, W, H) {
+  let bounds = null;
+  for (let i = 0; i < W * H; i++) {
+    if (!mask[i]) continue;
+    const x = i % W;
+    const y = Math.floor(i / W);
+    bounds = bounds
+      ? { left: Math.min(bounds.left, x), top: bounds.top, right: Math.max(bounds.right, x), bottom: y }
+      : { left: x, top: y, right: x, bottom: y };
+  }
+  return bounds;
+}
+
+/** The shift nearest to the one asked for that keeps the box inside the picture. */
+export function clampShift(bounds, W, H, dx, dy) {
+  const within = (value, low, high) => Math.max(low, Math.min(high, value));
+  return [within(dx, -bounds.left, W - 1 - bounds.right), within(dy, -bounds.top, H - 1 - bounds.bottom)];
+}
+
+/** A new mask with every marked cell moved, as far as the picture's edges allow. */
+export function shiftMask(mask, W, H, dx, dy) {
+  const shifted = new Uint8Array(W * H);
+  const bounds = maskBounds(mask, W, H);
+  if (!bounds) return shifted;
+  const [stepX, stepY] = clampShift(bounds, W, H, dx, dy);
+  mask.forEach((marked, i) => { if (marked) shifted[i + stepY * W + stepX] = 1; });
+  return shifted;
+}
+
+/**
+ * The label under a point, or null. A label drawn there comes first; then one whose touch target, at least
+ * `minSize` each way around its middle, reaches the point. The marked area's label (`main`) wins a tie.
+ */
+export function labelAt(places, x, y, minSize) {
+  const reaches = (place, size) => Math.abs(x - place.x - place.width / 2) <= Math.max(place.width, size) / 2
+    && Math.abs(y - place.y - place.height / 2) <= Math.max(place.height, size) / 2;
+  for (const size of [0, minSize]) {
+    const hits = places.filter((place) => reaches(place, size));
+    if (hits.length) return hits.find((place) => place.main) ?? hits[0];
+  }
+  return null;
 }
 
 /**
@@ -171,7 +219,10 @@ export function initAnimationAreas({
   let marking = null; // The kind being marked, or null.
   let shape = 'box';
   let mode = 'add';
-  let drag = null; // {id, from, to, mask}: a pointer drag, or a keyboard box with id 'keyboard'.
+  // {id, from, to, mask}: a pointer drag, or a keyboard box with id 'keyboard'. `base` is the area as it was
+  // when its label was picked up to move it; `label` is another area's label, pressed to edit that area.
+  let drag = null;
+  let labelPlaces = []; // Where the last paint drew each label, in canvas pixels: {kind, index, main, color, x, y, width, height}.
   let cursor = null; // Keyboard cell; shown once an arrow key is used.
 
   // Any command that changes the picture's size leaves areas to be cropped or extended here.
@@ -224,8 +275,16 @@ export function initAnimationAreas({
       extendDrag(cell);
     } else redraw();
   }
+  /** Picks up the marked area by its label. */
+  function startMove(id, cell) {
+    const base = maskOf(marking);
+    drag = { id, from: cell, to: cell, base, mask: base };
+    redraw();
+  }
   function extendDrag(cell) {
-    if (drag.mask) markRun(drag.mask, drag.to, cell, getSize().W, mode === 'add' ? 1 : 0);
+    const { W, H } = getSize();
+    if (drag.base) drag.mask = shiftMask(drag.base, W, H, cell[0] - drag.from[0], cell[1] - drag.from[1]);
+    else if (drag.mask) markRun(drag.mask, drag.to, cell, W, mode === 'add' ? 1 : 0);
     drag.to = cell;
     redraw();
   }
@@ -251,16 +310,33 @@ export function initAnimationAreas({
     redraw();
     canvas.focus({ preventScroll: true });
   }
+  /**
+   * A further effect cannot play over the whole picture, so when marking leaves it without an area it goes.
+   * Returns whether it went.
+   */
+  function dropUnmarkedFurther() {
+    if (lists[marking].open === 0 || areaHasCells(areaOf(marking))) return false;
+    writeEffect(marking, lists[marking].none);
+    removeOpen(marking);
+    return true;
+  }
+  /** Marks another effect's area instead, without leaving marking. */
+  function switchTo({ kind, index }) {
+    const left = { kind: marking, index: lists[marking].open };
+    const dropped = dropUnmarkedFurther();
+    openAt(kind, dropped && kind === left.kind && index > left.index ? index - 1 : index);
+    marking = kind;
+    cursor = null;
+    showKind(kind);
+    onChange();
+  }
   function finish() {
     if (!marking) return;
     cancelDrag();
     const empty = !areaHasCells(areaOf(marking));
-    // A further effect cannot play over the whole picture, so without an area it goes back to None.
-    if (empty && lists[marking].open > 0) {
-      writeEffect(marking, lists[marking].none);
-      removeOpen(marking);
-    }
+    dropUnmarkedFurther();
     marking = null;
+    showLabelUnder(null);
     onFinish(empty);
     sync();
     redraw();
@@ -332,6 +408,8 @@ export function initAnimationAreas({
       $('areaWhole').disabled = lists[kind].open > 0;
     }
 
+    // The list was made for the areas as they were.
+    if ($('areaCopyPopover').matches(':popover-open')) $('areaCopyPopover').hidePopover();
     $('areaBar').hidden = !marking;
     if (!marking) return;
     press('areaBox', shape === 'box');
@@ -339,12 +417,53 @@ export function initAnimationAreas({
     press('areaAdd', mode === 'add');
     press('areaRemove', mode === 'remove');
     $('areaBarTitle').textContent = AREA_TEXT.barTitle[marking];
-    const hint = AREA_TEXT.hint[shape][mode];
+    const marked = areaHasCells(areaOf(marking));
+    const hint = marked ? AREA_TEXT.hintWithMove(AREA_TEXT.hint[shape][mode]) : AREA_TEXT.hint[shape][mode];
     if ($('areaBarHint').textContent !== hint) $('areaBarHint').textContent = hint;
-    $('areaCopy').setAttribute('aria-label', AREA_TEXT.copyFrom[marking]);
-    $('areaCopySource').textContent = AREA_TEXT.copySource[marking];
-    $('areaCopy').disabled = !areaHasCells(areaOf(OTHER_KIND[marking]));
-    $('areaClear').disabled = !areaHasCells(areaOf(marking));
+    $('areaCopy').disabled = !otherAreas().length;
+    $('areaClear').disabled = !marked;
+  }
+
+  /** An effect's name for its label and its row in the Copy list; the kind alone where that is enough. */
+  const nameOf = (kind, index) => (lists[kind].plays(index)
+    ? area('kindNamed', { kind: KIND_NAMES[kind], name: effectName(kind, lists[kind].fieldsOf(index)) })
+    : KIND_NAMES[kind]);
+
+  /** Every area with cells except the one being marked, in the order of the tray's list. */
+  function otherAreas() {
+    const { W, H } = getSize();
+    return KINDS.flatMap((kind) => lists[kind].items.map((item, index) => ({
+      kind, index, area: index === lists[kind].open ? areaOf(kind) : resizeArea(item.area, W, H),
+    }))).filter(({ kind, index, area: cells }) => areaHasCells(cells) && !(kind === marking && index === lists[kind].open));
+  }
+
+  function buildCopyList() {
+    const { W, H } = getSize();
+    $('areaCopyPopover').replaceChildren(...otherAreas().map(({ kind, index, area: cells }) => {
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.className = 'zoom-choice';
+      const map = document.createElement('canvas');
+      map.className = 'area-map';
+      map.setAttribute('aria-hidden', 'true');
+      drawMap(map, decodeArea(cells, W, H), AREA_COLORS[kind][index]);
+      const name = document.createElement('span');
+      name.textContent = nameOf(kind, index);
+      choice.append(map, name);
+      choice.onclick = () => {
+        $('areaCopyPopover').hidePopover();
+        replace(marking, { ...cells, on: true });
+        $('areaCopy').focus({ preventScroll: true });
+      };
+      return choice;
+    }));
+  }
+  /** Under its key, kept inside the window. */
+  function placeCopyList() {
+    const list = $('areaCopyPopover');
+    const key = $('areaCopy').getBoundingClientRect();
+    list.style.left = Math.max(8, Math.min(key.left, innerWidth - list.offsetWidth - 8)) + 'px';
+    list.style.top = key.bottom + 6 + 'px';
   }
 
   /** The line around an area's cells, as a path. */
@@ -384,19 +503,46 @@ export function initAnimationAreas({
     ctx.restore();
   }
 
-  /** Names an area above or below its cells, in the first place clear of the labels in `taken`, and adds itself there. */
-  function nameArea(ctx, mask, label, { color, solid }, taken) {
+  /** Four arrows from one middle: this can be dragged any way. */
+  function drawMoveMark(ctx, middleX, middleY, scale) {
+    const reach = MOVE_MARK_SIZE / 2 * scale;
+    const head = 2.5 * scale;
+    ctx.save();
+    ctx.strokeStyle = OUTLINE_DARK;
+    ctx.lineWidth = 1.5 * scale;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const [dx, dy] of Object.values(ARROW_STEPS)) {
+      const tipX = middleX + dx * reach;
+      const tipY = middleY + dy * reach;
+      ctx.moveTo(middleX, middleY);
+      ctx.lineTo(tipX, tipY);
+      ctx.moveTo(tipX - (dx + dy) * head, tipY - (dy + dx) * head);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(tipX - (dx - dy) * head, tipY - (dy - dx) * head);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const labelFont = (scale) => `600 ${13 * scale}px "IBM Plex Sans", system-ui, sans-serif`;
+  /** Where a label's words start: after the move mark on the marked area's. */
+  const labelInset = (solid, scale) => (solid ? MOVE_MARK_SIZE + 12 : 6) * scale;
+  /** Finds a label's place above or below its area, the first one clear of the labels in `taken`. Null without cells. */
+  function placeLabel(ctx, mask, label, solid, taken) {
     const { W, H } = getSize();
     const first = mask.indexOf(1);
-    if (first < 0) return;
+    if (first < 0) return null;
     const cellW = canvas.width / W;
     const cellH = canvas.height / H;
     const scale = canvas.width / (canvas.clientWidth || canvas.width);
     const bottom = Math.floor(mask.lastIndexOf(1) / W) + 1;
     ctx.save();
-    ctx.font = `600 ${13 * scale}px "IBM Plex Sans", system-ui, sans-serif`;
-    const width = ctx.measureText(label).width + 12 * scale;
-    const height = 20 * scale;
+    ctx.font = labelFont(scale);
+    const width = labelInset(solid, scale) + ctx.measureText(label).width + 6 * scale;
+    ctx.restore();
+    const height = (solid ? HANDLE_HEIGHT : LABEL_HEIGHT) * scale;
     const gap = 3 * scale;
     const line = (solid ? LINE_MARKED : LINE_OTHER) / 2 * scale; // Half the outline, so the label meets it.
     const start = Math.max(0, Math.min(first % W * cellW, canvas.width - width));
@@ -407,14 +553,19 @@ export function initAnimationAreas({
     const placeOn = (y) => {
       let x = start;
       while (x + width <= canvas.width) {
-        const inWay = taken.find((other) => x < other.x + other.width && other.x < x + width && y < other.y + height && other.y < y + height);
-        if (!inWay) return { x, y, width };
+        const inWay = taken.find((other) => x < other.x + other.width && other.x < x + width && y < other.y + other.height && other.y < y + height);
+        if (!inWay) return { x, y, width, height };
         x = inWay.x + inWay.width + gap;
       }
       return null;
     };
-    const place = rows.map(placeOn).find(Boolean) ?? { x: start, y: rows[0], width };
-    taken.push(place);
+    return rows.map(placeOn).find(Boolean) ?? { x: start, y: rows[0], width, height };
+  }
+  function drawLabel(ctx, label, { color, solid }, place) {
+    const { width, height } = place;
+    const scale = canvas.width / (canvas.clientWidth || canvas.width);
+    ctx.save();
+    ctx.font = labelFont(scale);
     ctx.fillStyle = solid ? color : LABEL_BACKING;
     ctx.fillRect(place.x, place.y, width, height);
     ctx.fillStyle = color;
@@ -424,7 +575,8 @@ export function initAnimationAreas({
       ctx.globalAlpha = 1;
     } else ctx.fillStyle = OUTLINE_DARK;
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, place.x + 6 * scale, place.y + height / 2);
+    ctx.fillText(label, place.x + labelInset(solid, scale), place.y + height / 2);
+    if (solid) drawMoveMark(ctx, place.x + (6 + MOVE_MARK_SIZE / 2) * scale, place.y + height / 2, scale);
     ctx.restore();
   }
 
@@ -449,6 +601,7 @@ export function initAnimationAreas({
    * the picture dims, the marked area brightens, and every other area a fill in its own color.
    */
   function paint(ctx) {
+    labelPlaces = [];
     if (!marking) {
       const kind = getKind();
       const chosen = isTrayOpen() && AREA_KEYS[kind] ? limits(kind) : null;
@@ -474,9 +627,7 @@ export function initAnimationAreas({
     for (const { color, mask: cells } of others) {
       fillCells(ctx, cells, { color, alpha: FILL_OTHER }, (marked, i) => marked && !mask[i]);
     }
-    const labelOf = (kind, index) => (lists[kind].count() > 1 && lists[kind].plays(index)
-      ? area('kindNamed', { kind: KIND_NAMES[kind], name: effectName(kind, lists[kind].fieldsOf(index)) })
-      : KIND_NAMES[kind]);
+    const labelOf = (kind, index) => (lists[kind].count() > 1 ? nameOf(kind, index) : KIND_NAMES[kind]);
     // The marked area's line goes over the others, and every label over every line.
     const marked = { kind: main, index: lists[main].open, color: MARKED_COLOR, solid: true, mask };
     ctx.save();
@@ -484,9 +635,13 @@ export function initAnimationAreas({
     outline(ctx, others);
     ctx.restore();
     outline(ctx, [marked], LINE_MARKED);
-    const taken = [];
-    for (const { kind, index, mask: cells, ...look } of [marked, ...others]) {
-      nameArea(ctx, cells, labelOf(kind, index), look, taken);
+    for (const { kind, index, mask: cells, solid, color } of [marked, ...others]) {
+      const place = placeLabel(ctx, cells, labelOf(kind, index), solid, labelPlaces);
+      if (place) labelPlaces.push({ kind, index, main: !!solid, color, ...place });
+    }
+    // The marked area chooses its place first but is drawn last: in a small picture labels can still overlap.
+    for (const place of [...labelPlaces].reverse()) {
+      drawLabel(ctx, labelOf(place.kind, place.index), { color: place.color, solid: place.main }, place);
     }
     if (cursor) {
       const [x, y] = cursor;
@@ -499,6 +654,16 @@ export function initAnimationAreas({
   }
 
   // Canvas input. These listeners are attached before the drawing tools', and stop them while marking.
+  function labelUnder(event) {
+    const box = canvas.getBoundingClientRect();
+    const scale = canvas.width / box.width;
+    return labelAt(labelPlaces, (event.clientX - box.left) * scale, (event.clientY - box.top) * scale, LABEL_TARGET * scale);
+  }
+  /** Lets the mouse pointer say what a press on a label does. */
+  function showLabelUnder(label) {
+    if (label) canvas.dataset.areaLabel = label.main ? 'move' : 'edit';
+    else delete canvas.dataset.areaLabel;
+  }
   function onPointerDown(event) {
     if (!marking) return;
     event.stopImmediatePropagation();
@@ -508,14 +673,21 @@ export function initAnimationAreas({
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     cursor = null;
     try { canvas.setPointerCapture(event.pointerId); } catch { /* A synthetic pointer cannot be captured. */ }
-    startDrag(event.pointerId, cellFromEvent(event));
+    const label = labelUnder(event);
+    const cell = cellFromEvent(event);
+    if (label?.main) startMove(event.pointerId, cell);
+    // Another area opens when the press ends on its label, so a two-finger pan can still begin there.
+    else if (label) drag = { id: event.pointerId, from: cell, to: cell, mask: maskOf(marking), label };
+    else startDrag(event.pointerId, cell);
   }
   function onPointerMove(event) {
     if (!marking) return;
     event.stopImmediatePropagation();
+    if (!drag) showLabelUnder(labelUnder(event));
     if (!drag || drag.id !== event.pointerId) return;
     if (isPanning()) { cancelDrag(); return; }
     if (event.cancelable) event.preventDefault();
+    if (drag.label) return;
     const cell = cellFromEvent(event);
     if (cell[0] !== drag.to[0] || cell[1] !== drag.to[1]) extendDrag(cell);
   }
@@ -524,6 +696,13 @@ export function initAnimationAreas({
     event.stopImmediatePropagation();
     if (!drag || drag.id !== event.pointerId) return;
     if (event.type !== 'pointerup') { cancelDrag(); return; }
+    if (drag.label) {
+      const { label } = drag;
+      const released = labelUnder(event);
+      cancelDrag();
+      if (released?.kind === label.kind && released.index === label.index) switchTo(label);
+      return;
+    }
     extendDrag(cellFromEvent(event));
     endDrag();
   }
@@ -531,12 +710,24 @@ export function initAnimationAreas({
   canvas.addEventListener('pointermove', onPointerMove, true);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, onPointerEnd, true);
 
+  /** Moves the marked area by one cell. */
+  function nudge([dx, dy]) {
+    const { W, H } = getSize();
+    const moved = shiftMask(maskOf(marking), W, H, dx, dy);
+    const bounds = maskBounds(moved, W, H);
+    if (!bounds) return;
+    commitMask(moved);
+    canvas.setAttribute('aria-description', AREA_TEXT.cell(bounds.left + 1, bounds.top + 1));
+  }
   document.addEventListener('keydown', (event) => {
     if (!marking) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      if (drag) cancelDrag();
+      if ($('areaCopyPopover').matches(':popover-open')) {
+        $('areaCopyPopover').hidePopover();
+        $('areaCopy').focus({ preventScroll: true });
+      } else if (drag) cancelDrag();
       else finish();
       return;
     }
@@ -548,6 +739,10 @@ export function initAnimationAreas({
     // The canvas has its own drawing keys; they wait while an area is marked.
     event.preventDefault();
     event.stopPropagation();
+    if (step && event.shiftKey) {
+      if (!drag) nudge(step);
+      return;
+    }
     if (step || !cursor) {
       // The first key only shows the cursor.
       cursor = cursor
@@ -568,7 +763,15 @@ export function initAnimationAreas({
   $('areaBrush').onclick = choose(() => { shape = 'brush'; });
   $('areaAdd').onclick = choose(() => { mode = 'add'; });
   $('areaRemove').onclick = choose(() => { mode = 'remove'; });
-  $('areaCopy').onclick = () => { cancelDrag(); replace(marking, { ...areaOf(OTHER_KIND[marking]), on: true }); };
+  $('areaCopyPopover').addEventListener('beforetoggle', (event) => {
+    const opens = event.newState === 'open';
+    $('areaCopy').setAttribute('aria-expanded', String(opens));
+    if (!opens) return;
+    cancelDrag();
+    buildCopyList();
+    requestAnimationFrame(placeCopyList);
+  });
+  window.addEventListener('resize', () => { if ($('areaCopyPopover').matches(':popover-open')) placeCopyList(); });
   $('areaClear').onclick = () => { cancelDrag(); replace(marking, null); canvas.focus({ preventScroll: true }); };
   $('areaDone').onclick = finish;
   $('areaWhole').onclick = () => {

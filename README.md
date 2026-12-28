@@ -402,15 +402,17 @@ If you already have a selection from **Select**, step 2 uses it as the area stra
 | **Edit area** | Opens the marking bar again. |
 | **Box** / **Brush** | Mark with a rectangle, or paint cells one by one. |
 | **Add** / **Remove** | Choose whether a drag marks cells or unmarks them. |
-| **Copy from Color** / **Copy from Movement** | Uses the other kind's area. Narrow screens show **Copy**. |
+| **Copy from…** | Lists your other areas. Tap one to use the same cells here. Narrow screens show **Copy**. |
 | **Clear** | Removes every mark. |
 | **Pause** / **Play** | Stops or starts the animation while you mark. |
 
 - **Edges.** Movement wraps inside its area. Marked places that do not touch each move on their own. A color effect runs across the whole picture and shows only in the marked cells.
 - **Outlines.** While the tray is open, a line shows the area of the effect you tapped. While you mark, the area you are marking is bright with a white line and a white label, and the rest of the picture dims. Every other area shows as a see-through fill in its effect's color, the same as the small map on its row. The line is solid for movement, dashed for color. The lines are never part of your artwork or downloads.
+- **Move an area.** Drag its white label. The area stops at the edge of the picture.
+- **Edit another area.** Tap its label. You do not need to tap **Done** first.
 - **Backdrop** always covers the whole screen.
-- **Undo.** Each mark is one step.
-- **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Escape cancels a drag, then closes the bar.
+- **Undo.** Each mark, move or copy is one step.
+- **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Shift and an arrow key move the whole area by one cell. Escape cancels a drag, then closes the bar.
 - **C64 programs.** **Scroll** in an area moves one character at a time, as in the preview. Smooth scrolling needs the whole picture.
 
 ### Use different effects in different areas

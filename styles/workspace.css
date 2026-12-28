@@ -278,12 +278,16 @@ header{position:relative}
 .area-bar-words b{font-size:14px;font-weight:600}
 .area-bar-words span{font-size:12px;color:var(--text-muted)}
 .area-bar #areaCopy{gap:4px}
+#areaCopyPopover{width:max-content;max-width:calc(100vw - 16px)}
+#areaCopyPopover .zoom-choice{gap:var(--space-2);text-align:start}
 .area-bar .area-done{background:var(--text);color:var(--bg-sheet)}
 /* The Download dialog's start buttons, one per tab: the same fill as Done and Start blank. */
 #downloadDialog :is(#png,#svg,#exportGif,#exportVideo,#exportFrames,#exportC64){background:var(--text);color:var(--bg-sheet);font-weight:600}
 .app.marking-area .motion-monitor{visibility:hidden}
 .app.marking-area #brushDock{opacity:var(--unavailable)}
 .app.marking-area #frame canvas{cursor:crosshair}
+.app.marking-area #frame canvas[data-area-label=move]{cursor:move}
+.app.marking-area #frame canvas[data-area-label=edit]{cursor:pointer}
 @media(max-width:600px){
  .area-bar{flex-wrap:wrap;gap:var(--space-1);align-content:center}
  .area-bar-words{flex-basis:calc(100% - 130px)}
