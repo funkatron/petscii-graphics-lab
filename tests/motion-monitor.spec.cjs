@@ -1,4 +1,5 @@
 // Phase 6a: header ▶ plays in the Motion monitor while the canvas stays editable (decision D6).
+const {PNG}=require('pngjs');
 const {ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 const grid=async page=>JSON.parse(await download(page,'#saveProject')).grid;
@@ -156,4 +157,35 @@ test('stopping the expanded preview returns to the picture',async({page})=>{
  await expect(page.getByRole('dialog',{name:'Animation preview'})).toBeHidden();await expect(page.locator('#motionMonitor')).toBeHidden();
  await expect(page.locator('#quickPlay')).toBeFocused();
  await page.locator('#quickPlay').click();await expect(page.getByRole('button',{name:'Expand the preview',exact:true})).toBeVisible();
+});
+// Width over height of the picture as it is seen: the extent of the ink in a screenshot of a drawing filled with
+// one ink. The canvas element's own box is not enough, because the picture can be drawn smaller inside it.
+async function shownPictureShape(page){
+ const ink=await page.locator('#motionMonitorCanvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,1,1).data));
+ const shot=PNG.sync.read(await page.locator('#motionMonitorButton').screenshot());
+ let left=shot.width,right=-1,top=shot.height,bottom=-1;
+ for(let y=0;y<shot.height;y++)for(let x=0;x<shot.width;x++){
+  const i=(y*shot.width+x)*4;
+  if([0,1,2].some(n=>Math.abs(shot.data[i+n]-ink[n])>8))continue;
+  left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+ }
+ return (right-left+1)/(bottom-top+1);
+}
+for(const {machine,columns,cellShape,shape} of [
+ {machine:'c128-80',columns:80,cellShape:'crt',shape:4/3},
+ {machine:'c64',columns:40,cellShape:'crt',shape:4/3},
+ {machine:'c128-80',columns:80,cellShape:'square',shape:80/25},
+])test(`the monitor shows a full ${machine} screen in the ${cellShape} cell shape at every size`,async({page})=>{
+ const expectShape=async()=>expect.poll(async()=>Math.abs(await shownPictureShape(page)/shape-1)).toBeLessThan(.03);
+ await loadProject(page,project(Array(columns*25).fill(160),columns,25,{machine,selectedGlyph:160,cellColors:Array(columns*25).fill(6),colors:{ink:6,background:0},animation:{effect:'scroll-x',seconds:1,scale:1,background:'dark'}}));
+ await ui(page,'#workspaceCellAspect','selectOption',cellShape);
+ await ui(page,'#quickPlay');await expect(page.locator('#motionMonitor')).toBeVisible();
+ await expectShape();
+ await page.getByRole('button',{name:'Expand the preview',exact:true}).click();
+ await expectShape();
+ await page.getByRole('button',{name:'Shrink the preview',exact:true}).click();
+ // A short window with the tray open leaves the monitor less height than its picture wants.
+ await page.setViewportSize({width:1024,height:650});
+ await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionTray')).toBeVisible();
+ await expectShape();
 });

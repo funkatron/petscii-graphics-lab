@@ -1445,10 +1445,10 @@ const monitorCanvas=$('motionMonitorCanvas'),monitorContext=monitorCanvas.getCon
 // picture is 320 × 200 like the machine screen; CSS keeps the editor's Cell shape proportions.
 const MONITOR_PX_PER_CELL=8;
 function sizeMonitor(){
- const width=W*MONITOR_PX_PER_CELL,height=H*MONITOR_PX_PER_CELL,units=cellAspectUnits(workspaceMachine,workspaceCellAspect),ratio=(W*units.aw)+' / '+(H*units.ah);
+ const width=W*MONITOR_PX_PER_CELL,height=H*MONITOR_PX_PER_CELL,units=cellAspectUnits(workspaceMachine,workspaceCellAspect),shape=String((W*units.aw)/(H*units.ah)),monitor=$('motionMonitor');
  if(monitorCanvas.width!==width)monitorCanvas.width=width;
  if(monitorCanvas.height!==height)monitorCanvas.height=height;
- if(monitorCanvas.style.aspectRatio!==ratio)monitorCanvas.style.aspectRatio=ratio;
+ if(monitor.style.getPropertyValue('--picture-shape')!==shape)monitor.style.setProperty('--picture-shape',shape);
 }
 function frameMarkerCanvas(){return previewTarget==='dialog'?$('downloadPreview'):monitorCanvas}
 function drawMonitorFrame(index,s){
