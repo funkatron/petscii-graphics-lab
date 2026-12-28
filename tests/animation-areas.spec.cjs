@@ -271,7 +271,7 @@ test('a further movement with nothing marked is not kept',async({page})=>{
  await movementChoice(page,'Wave rows / columns').click();
  await barKey(page,'Done').click();
  await expectStatus(page,'areaEmpty');
- await expect(movementKey(page,2)).toHaveAccessibleName('Movement 2: No movement');
+ await expect(movementKey(page,2)).toHaveAccessibleName('Movement 2: Still drawing');
  await expect(movementChoice(page,'Still drawing')).toHaveAttribute('aria-pressed','true');
  expect((await saved(page)).animation.motionExtras).toBeUndefined();
 });
@@ -362,7 +362,7 @@ test('a further color effect with nothing marked is not kept',async({page})=>{
  await ui(page,'#animationColor','selectOption','inverse');
  await barKey(page,'Done').click();
  await expectStatus(page,'areaEmpty');
- await expect(colorKey(page,2)).toHaveAccessibleName('Color 2: No color effect');
+ await expect(colorKey(page,2)).toHaveAccessibleName('Color 2: Original colors');
  expect((await saved(page)).animation.colorExtras).toBeUndefined();
 });
 

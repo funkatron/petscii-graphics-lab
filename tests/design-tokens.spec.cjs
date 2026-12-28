@@ -118,3 +118,42 @@ for(const id of Object.keys(THEMES)){
   }
  });
 }
+// One look for "cannot be used now": half strength, in the control's own colors. Empty recent-glyph slots and the
+// monitor picture are not controls waiting to be used, so they are left out.
+const unavailable=page=>page.evaluate(()=>{
+ const strength=e=>{let o=1;for(let p=e;p;p=p.parentElement)o*=parseFloat(getComputedStyle(p).opacity);return Math.round(o*100)/100};
+ const found={};
+ for(const e of document.querySelectorAll('button:disabled,button[aria-disabled=true],.tool-slot-inactive')){
+  if(!e.checkVisibility({visibilityProperty:true})||e.matches('.recent-glyph,#motionMonitorButton')||e.parentElement.closest('[inert]'))continue;
+  if(e.parentElement.closest('.tool-slot-inactive'))continue;
+  found[e.id||e.getAttribute('aria-label')||e.textContent.trim()||e.className]=strength(e);
+ }
+ return found;
+});
+test('every control that cannot be used now is dimmed the same way',async({page})=>{
+ await openTheme(page,'c64c');
+ await loadProject(page,project([160,'','',''],2,2,{animation:{effect:'wave',seconds:4,scale:2,background:'dark'}}));
+ const seen={};
+ const collect=async()=>Object.assign(seen,await unavailable(page));
+ await page.locator('#tool-select').click();await collect();            // Redo, Symmetry
+ await page.locator('#paint').click();
+ await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionTray')).toBeVisible();await collect(); // Edit area, arrows the wave cannot use
+ await page.locator('#motionTrayClose').click();
+ await page.locator('#commandsButton').click();await expect(page.locator('#commandSheet')).toBeVisible();await collect();     // rows that wait for something
+ for(const name of ['redo','symmetryMenu','areaChange','downloadKeptDraft','screenLook-choice-monitor'])expect(Object.keys(seen),name).toContain(name);
+ expect(Object.entries(seen).filter(([,strength])=>strength!==.5)).toEqual([]);
+});
+test('each Download tab has one start button, in the text color',async({page})=>{
+ await openTheme(page,'c64c');
+ await loadProject(page,project([160,'','',''],2,2));
+ await page.locator('#stripDownload').click();await expect(page.locator('#downloadDialog')).toBeVisible();
+ const colors=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement),probe=document.createElement('i');document.body.append(probe);
+  const read=name=>{probe.style.color=s.getPropertyValue(name);return getComputedStyle(probe).color};const out={text:read('--text'),sheet:read('--bg-sheet')};probe.remove();return out});
+ for(const [tab,start] of [['export-tab-still','png'],['export-tab-motion','exportGif'],['export-tab-data','exportC64']]){
+  await page.locator('#'+tab).click();
+  const filled=await page.locator('#downloadDialog button:visible').evaluateAll((all,text)=>all.filter(e=>getComputedStyle(e).backgroundColor===text).map(e=>e.id),colors.text);
+  expect(filled,tab).toEqual([start]);
+  await expect(page.locator('#'+start)).toHaveCSS('color',colors.sheet);
+ }
+});
+
