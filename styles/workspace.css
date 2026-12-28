@@ -554,8 +554,12 @@ header{position:relative}
    It floats over the stage (never takes layout width), above the canvas and below Animation settings (z-index 9). */
 .motion-monitor{--picture-shape:1.6;position:absolute;right:8px;bottom:10px;z-index:6;width:min(260px,32%);display:grid;grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;gap:4px;max-height:calc(100% - 20px);box-sizing:border-box;padding:6px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel);color:var(--text);box-shadow:0 6px 20px #0008}
 .motion-monitor[hidden]{display:none}
-#motionMonitorButton{display:grid;place-items:center;container-type:size;align-self:stretch;aspect-ratio:var(--picture-shape);width:100%;min-height:0;overflow:hidden;padding:0!important;border:0;border-radius:4px;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
-/* The largest picture that fits the button in the Cell shape (--picture-shape, width over height, from sizeMonitor).
+#motionMonitorButton{position:relative;display:block;width:100%;min-height:0;overflow:hidden;padding:0!important;border:0;border-radius:4px;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
+/* Gives the button the picture's own height; the button may still shrink. It is separate from the frame because WebKit
+   gives a grid item that is itself a size container no height. */
+#motionMonitorButton::before{content:"";display:block;aspect-ratio:var(--picture-shape)}
+.motion-monitor-frame{position:absolute;inset:0;display:grid;place-items:center;container-type:size}
+/* The largest picture that fits the frame in the Cell shape (--picture-shape, width over height, from sizeMonitor).
    object-fit:contain cannot do this: it keeps the shape of the canvas's own pixels, which are always square cells. */
 #motionMonitorCanvas{display:block;width:min(100cqw,100cqh*var(--picture-shape));aspect-ratio:var(--picture-shape);image-rendering:pixelated;border-radius:4px}
 .motion-monitor-keys{display:flex;gap:4px}
