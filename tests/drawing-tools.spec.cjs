@@ -1,3 +1,4 @@
+const {PNG}=require('pngjs');
 const {test,expect,ui,project,loadProject,download,setBrush}=require('./helpers.cjs');
 async function drag(page,a,b,cancel=false){await page.locator('#canvas').evaluate((c,{a,b,cancel})=>{const r=c.getBoundingClientRect(),fire=(type,p)=>c.dispatchEvent(new PointerEvent(type,{pointerId:42,pointerType:'pen',isPrimary:true,bubbles:true,cancelable:true,clientX:r.left+(p[0]+.5)*r.width/4,clientY:r.top+(p[1]+.5)*r.height/4}));fire('pointerdown',a);fire('pointermove',b);fire(cancel?'pointercancel':'pointerup',b)},{a,b,cancel})}
 async function saved(page){return JSON.parse(await download(page,'#saveProject'))}
@@ -118,4 +119,23 @@ test('line, rectangle and selection corner taps only enter two-tap mode when exp
  await ui(page,'#tapPoints','uncheck');
  await tap(0,0);await tap(3,3);
  await expect(page.locator('#tapPoints')).not.toBeChecked();
+});
+// The darkest and lightest pixels along the top edge of a tool outline, from a screenshot of the canvas.
+// The outline must show on any artwork, so it needs both a dark and a light part.
+async function outlineEdgeTones(page,{x,y,w},columns,rows){
+ const shot=PNG.sync.read(await page.locator('#canvas').screenshot()),cellW=shot.width/columns,cellH=shot.height/rows;
+ let darkest=255,lightest=0;
+ for(let py=Math.round(y*cellH);py<Math.round(y*cellH)+4;py++)for(let px=Math.round(x*cellW+cellW/4);px<Math.round((x+w)*cellW-cellW/4);px++){
+  const i=(py*shot.width+px)*4,tone=.2126*shot.data[i]+.7152*shot.data[i+1]+.0722*shot.data[i+2];
+  darkest=Math.min(darkest,tone);lightest=Math.max(lightest,tone);
+ }
+ return {darkest,lightest};
+}
+for(const {name,ink} of [{name:'white',ink:1},{name:'black',ink:0}])test(`the selection outline and the text cursor show on ${name} artwork`,async({page})=>{
+ await loadProject(page,project(Array(16).fill(160),4,4,{selectedGlyph:160,cellColors:Array(16).fill(ink),colors:{ink,background:ink}}));
+ const expectVisible=async rect=>{const tones=await outlineEdgeTones(page,rect,4,4);expect(tones.darkest).toBeLessThan(80);expect(tones.lightest).toBeGreaterThan(175)};
+ await ui(page,'#tool-select');await drag(page,[1,1],[2,2]);await expect(page.locator('#deselect')).toBeVisible();
+ await expectVisible({x:1,y:1,w:2});
+ await ui(page,'#tool-text');await drag(page,[1,2],[1,2]);await expect(page.locator('#typedText')).toBeFocused();
+ await expectVisible({x:1,y:2,w:1});
 });
