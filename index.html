@@ -263,7 +263,7 @@ $('language').value=localeModule.uiLocale();
 $('language').onchange=()=>{const choice=$('language').value;if(choice===localeModule.uiLocale())return;autosave();if(!localeModule.storeLocaleChoice(choice)){$('language').value=localeModule.uiLocale();setStatus('languageNotStored');return}try{sessionStorage.setItem(REOPEN_COMMANDS_KEY,'language')}catch{}location.replace(localeModule.addressWithoutLocale(location.href))};
 addCommandIcons($('commandSheet'));
 // Show the shortcut beside Find a command, written the way this device writes it.
-{const shortcut=commandSheetModule.commandShortcutLabel(navigator);$('commandShortcutHint').textContent=shortcut;$('commandShortcutHint').title=ui('commands.shortcutHint',{shortcut});$('commandsButton').title=ui('commands.buttonTitle',{shortcut});$('commandsButton').setAttribute('aria-keyshortcuts','Meta+K Control+K')}
+{const shortcut=commandSheetModule.commandShortcutLabel(navigator).replace('Ctrl',ui('key.ctrl'));$('commandShortcutHint').textContent=shortcut;$('commandShortcutHint').title=ui('commands.shortcutHint',{shortcut});$('commandsButton').title=ui('commands.buttonTitle',{shortcut});$('commandsButton').setAttribute('aria-keyshortcuts','Meta+K Control+K')}
 $('commandSearchFocus').checked=commandSearchFocusOn();
 $('commandSearchFocus').onchange=()=>{commandSearchFocusChoice=$('commandSearchFocus').checked;writeWorkspacePrefs(prefsPayload())};
 $('commandsButton').onclick=()=>commandSheet.open();

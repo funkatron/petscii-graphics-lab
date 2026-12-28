@@ -80,6 +80,8 @@ test('in German, the rail, the canvas hint and the status line are German',async
  await expect(rail.getByRole('button',{name:'Zeichnen',exact:true})).toBeVisible();
  await expect(rail.getByRole('button',{name:'Rückgängig',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Zoom der Zeichenfläche: Passend'})).toBeVisible();
+ // The shortcut beside the search field names the key as a German keyboard does.
+ expect(['⌘K','Strg+K']).toContain(await page.locator('#commandShortcutHint').textContent());
  await rail.getByRole('button',{name:'Füllen',exact:true}).click();
  await expect(page.locator('#stageHint')).toHaveText('Füllen · Zeichen + Farbe · Hellblau · Tippe auf eine zusammenhängende Fläche');
  // Keys that scripts name: the ink keys in the dock, and the glyph tray's families.
