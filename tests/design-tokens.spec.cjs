@@ -79,9 +79,10 @@ test('interface text is set in self-hosted IBM Plex with slightly tightened spac
  await page.evaluate(()=>document.fonts.ready);
  expect(await page.evaluate(()=>document.fonts.check('500 12px "IBM Plex Sans"'))).toBe(true);
  expect(await page.evaluate(()=>getComputedStyle(document.querySelector('#commandsButton')).fontFamily)).toContain('IBM Plex Sans');
- const size=parseFloat(await page.locator('#commandsButton').evaluate(e=>getComputedStyle(e).fontSize));
+ // The root sets the spacing in em and every control inherits the result, so it follows the root size, not the button's.
+ const rootSize=parseFloat(await page.evaluate(()=>getComputedStyle(document.documentElement).fontSize));
  const spacing=parseFloat(await page.locator('#commandsButton').evaluate(e=>getComputedStyle(e).letterSpacing));
- expect(spacing).toBeCloseTo(-0.01*size,1);
+ expect(spacing).toBeCloseTo(-0.01*rootSize,2);
  expect(fontRequests.length).toBeGreaterThan(0);
  for(const url of fontRequests)expect(url.host,'fonts come from the app itself').toBe(new URL(page.url()).host);
 });

@@ -582,10 +582,10 @@ header{position:relative}
 .shortcut-list dd{margin:0}
 
 /* An unpinned tray lies over the picture, so the picture shows through its surfaces; a pinned one has its own row and
-   stays solid. Keys keep their solid fills. At 80% the main text color is over 4.5:1 above black or white artwork in
+   stays solid. Keys keep their solid fills. At 88% the main text color is over 4.5:1 above black or white artwork in
    every theme, but the muted ones are not, so words here use the main color. Bars that content scrolls under stay solid. */
 .layout:not(.tray-pinned) :is(.motion-panel.motion-tray,.glyph-picker){
- --tray-sheet:color-mix(in srgb,var(--bg-sheet) 80%,transparent);--tray-panel:color-mix(in srgb,var(--bg-panel) 80%,transparent);
+ --tray-sheet:color-mix(in srgb,var(--bg-sheet) 88%,transparent);--tray-panel:color-mix(in srgb,var(--bg-panel) 88%,transparent);
  --text-muted:var(--text);--text-soft:var(--text);--text-faint:var(--text);--ui-heading:var(--text);--chrome-label:var(--text);
  background:var(--tray-sheet);
 }
