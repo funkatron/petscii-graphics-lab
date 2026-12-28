@@ -65,7 +65,7 @@ header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min
 
 /* Symmetry disclosure geometry (colors in editor.css). */
 #symmetryMenu{position:relative;display:flex;align-items:center;min-height:44px;margin-left:0}
-#symmetryMenu.tool-slot-inactive{opacity:.42}
+#symmetryMenu.tool-slot-inactive{opacity:var(--unavailable)}
 #symmetryMenu.tool-slot-inactive>#symmetrySummary{cursor:not-allowed}
 #symmetryMenu>#symmetrySummary{
  display:inline-flex;align-items:center;justify-content:center;gap:6px;

@@ -43,7 +43,7 @@ test('with nothing chosen the chooser is open; Back returns to the settings once
 
 test('Remove clears the chosen effect and keeps the focus in the list',async({page})=>{
  await loadProject(page,moving({colorEffect:'color-wave',backgroundEffect:'field'}));await openTray(page);
- for(const [name,after] of [['Movement 1','Movement 1: No movement'],['Color 1','Color 1: No color effect'],['Backdrop','Backdrop Still']]){
+ for(const [name,after] of [['Movement 1','Movement 1: Still drawing'],['Color 1','Color 1: Original colors'],['Backdrop','Backdrop Still']]){
   await row(page,name).click();await page.getByRole('button',{name:'Remove',exact:true}).click();
   await expect(row(page,name)).toHaveAccessibleName(after);await expect(row(page,name)).toBeFocused();
  }

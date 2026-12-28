@@ -570,8 +570,8 @@ export const UI_EN = Object.freeze({
   'area.effectKey.used.color': 'Color {number}: {name}',
   'area.effectKey.empty.color': 'Color {number}: {name}',
   // The cards that choose a movement or color effect.
-  'area.card.none.movement': 'No movement',
-  'area.card.none.color': 'No color effect',
+  'area.card.none.movement': 'Still drawing',
+  'area.card.none.color': 'Original colors',
   'area.card.add.movement': '+ Add movement',
   'area.card.add.color': '+ Add color',
   // Download dialog note: a native program with more than one movement, one of them Scroll.
