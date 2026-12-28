@@ -26,6 +26,7 @@ export const PAGE_DE = Object.freeze({
   'zoomButton.title': 'Zoom der Zeichenfläche',
   'zoomButton.fit': 'Passend',
   'zoomPopover.label': 'Zoom der Zeichenfläche',
+  'messagePopover.label': 'Ganze Meldung',
   'centerGuides.label': 'Raster anzeigen',
   'stageCanvasView.grid': 'Raster',
   'symmetrySummary.label': 'Symmetrie-Optionen',

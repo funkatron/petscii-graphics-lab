@@ -73,3 +73,40 @@ test('an upright iPad has room for the last result, with every strip word still 
   expect(await page.locator('header').evaluate(node=>node.scrollWidth-node.clientWidth),`strip too wide at ${width}px`).toBeLessThanOrEqual(0);
  }
 });
+// UI review H4 (28 December 2026): a message that does not fit its slot can be read in full.
+test('a cut-off status message opens in full on a tap, and nothing in the strip moves',async({page})=>{
+ await page.setViewportSize({width:820,height:1180});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ const messages=page.locator('#stripMessages'),status=page.locator('#status'),whole=page.getByRole('dialog',{name:'Whole message'});
+ // Play on an empty canvas leaves a problem message, which stays; it is wider than the portrait strip's slot.
+ await ui(page,'#quickPlay');await expectStatus(page,'animationNeedsDrawing');
+ await expect(messages).toHaveAttribute('data-cut','');
+ const boxes=()=>page.locator('header button:visible').evaluateAll(all=>all.map(e=>{const r=e.getBoundingClientRect();return [e.id,r.x,r.y,r.width,r.height]}));
+ const before=await boxes(),words=await status.textContent();
+ await messages.click();
+ await expect(whole).toBeVisible();await expect(whole).toContainText(words);
+ expect(await boxes()).toEqual(before);
+ const box=await whole.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(820);
+ await page.keyboard.press('Escape');await expect(whole).toBeHidden();
+ // Keyboard: the group takes focus only while something is cut off.
+ await messages.focus();await page.keyboard.press('Enter');await expect(whole).toBeVisible();
+ await page.locator('#canvas').click({position:{x:5,y:5}});await expect(whole).toBeHidden();
+});
+test('a message that fits takes no tap',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ const messages=page.locator('#stripMessages');
+ await ui(page,'#quickPlay');await expectStatus(page,'animationNeedsDrawing');
+ await expect(messages).not.toHaveAttribute('data-cut');await expect(messages).not.toHaveAttribute('tabindex');
+ await messages.click();
+ await expect(page.getByRole('dialog',{name:'Whole message'})).toBeHidden();
+});
+test('while an area is being marked, Escape closes the whole message and marking goes on',async({page})=>{
+ // German in portrait: the area bar's hint is wider than its slot.
+ await page.setViewportSize({width:820,height:1180});await page.goto('/?lang=de');await page.locator('.app[data-ready=true]').waitFor();
+ await loadProject(page,project([160,'','',''],2,2,{animation:{effect:'wave',seconds:4,scale:2,background:'dark'}}));
+ await page.locator('#openAnimationSettings').click();await page.locator('#areaPart').click();
+ const words=page.locator('#areaBarWords'),whole=page.locator('#messagePopover');
+ await expect(page.locator('#areaBar')).toBeVisible();await expect(words).toHaveAttribute('data-cut','');
+ await words.click();await expect(whole).toBeVisible();await expect(whole).toContainText(await page.locator('#areaBarHint').textContent());
+ await page.keyboard.press('Escape');
+ await expect(whole).toBeHidden();await expect(page.locator('#areaBar')).toBeVisible();
+});

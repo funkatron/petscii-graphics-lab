@@ -18,6 +18,7 @@ export const PAGE_EN = Object.freeze({
   'zoomButton.title': 'Canvas zoom',
   'zoomButton.fit': 'Fit',
   'zoomPopover.label': 'Canvas zoom',
+  'messagePopover.label': 'Whole message',
   'centerGuides.label': 'Show grid',
   'stageCanvasView.grid': 'Grid',
   'symmetrySummary.label': 'Symmetry options',
