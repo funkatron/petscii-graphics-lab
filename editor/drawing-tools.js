@@ -100,20 +100,24 @@ export function applyToolPreview(drag, pointer, ctx) {
 }
 
 /**
- * Dashed marquee in backing-store pixels (not exported).
+ * Dashed marquee in backing-store pixels (not exported). White dashes lie on a black line, so the
+ * outline shows on artwork of any color.
  */
 export function strokeToolOutline(ctx, canvas, rect, columns, rows) {
   if (!rect) return;
-  ctx.save();
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([5, 3]);
-  ctx.strokeRect(
+  const box = [
     rect.x * (canvas.width / columns) + 1,
     rect.y * (canvas.height / rows) + 1,
     rect.w * (canvas.width / columns) - 2,
     rect.h * (canvas.height / rows) - 2,
-  );
+  ];
+  ctx.save();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#000';
+  ctx.strokeRect(...box);
+  ctx.strokeStyle = '#fff';
+  ctx.setLineDash([5, 3]);
+  ctx.strokeRect(...box);
   ctx.restore();
 }
 
