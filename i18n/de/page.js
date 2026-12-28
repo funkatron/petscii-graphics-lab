@@ -53,6 +53,8 @@ export const PAGE_DE = Object.freeze({
   'areaAdd': 'Hinzufügen',
   'areaRemove': 'Entfernen',
   'areaCopy.copy': 'Kopieren',
+  'areaCopy.label': 'Von einem anderen Bereich kopieren',
+  'areaCopy.source': 'von…',
   'areaClear': 'Leeren',
   'areaDone': 'Fertig',
   'commandSheetTitle': 'Befehle',

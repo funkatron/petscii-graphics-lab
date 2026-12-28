@@ -56,7 +56,7 @@ The **Color** tab works the same way.
 - The four keys always sit in the same slots. A key after the first empty one is dimmed and disabled, so effects have no gaps.
 - On **Timing** and **Backdrop** the keys stay in place, dimmed and disabled, like the rest of the **Where** group.
 - The tab's value line names the count, for example **Scroll + 2 more**.
-- The marking bar's **Copy from** key stays as it is: it copies the area with the same number from the other tab.
+- The marking bar's **Copy from** key stays as it is: it copies the area with the same number from the other tab. (Since 0.57.0 it lists every other area.)
 
 ## Rules
 

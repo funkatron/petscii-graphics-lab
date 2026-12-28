@@ -20,6 +20,8 @@ const part=page=>page.getByRole('button',{name:'Marked area'});
 const whole=page=>page.getByRole('button',{name:'Whole picture'});
 const bar=page=>page.getByRole('region',{name:'Mark an animation area'});
 const barKey=(page,name)=>bar(page).getByRole('button',{name,exact:true});
+const copyKey=page=>barKey(page,'Copy from another area');
+const copyList=page=>page.getByRole('group',{name:'Copy from another area'});
 async function cellPoint(page,[x,y]){
  const box=await page.locator('#canvas').boundingBox();
  return [box.x+(x+.5)*box.width/W,box.y+(y+.5)*box.height/H];
@@ -94,10 +96,10 @@ test('Whole picture keeps the area for later, and a selection becomes the area a
 test('Copy matches the two areas, Clear empties one, and Done with nothing marked means the whole picture',async({page})=>{
  await loadProject(page,picture({...moving,colorEffect:'color-wave'}));
  await openKind(page,'Movement');await part(page).click();
- await expect(barKey(page,'Copy from Color')).toBeDisabled();
+ await expect(copyKey(page)).toBeDisabled();
  await drag(page,[0,0],[1,1]);await barKey(page,'Done').click();
  await openKind(page,'Color');await part(page).click();
- await barKey(page,'Copy from Movement').click();await barKey(page,'Done').click();
+ await copyKey(page).click();await copyList(page).getByRole('button',{name:'Movement: Scroll'}).click();await barKey(page,'Done').click();
  const {motionArea,colorArea}=(await saved(page)).animation;expect(colorArea).toEqual(motionArea);
  await openKind(page,'Color');await page.getByRole('button',{name:'Edit area'}).click();
  await barKey(page,'Clear').click();await barKey(page,'Done').click();
@@ -419,4 +421,110 @@ test('every effect has a named row, in view with Backdrop and Loop',async({page}
  for(const part of [colorKey(page,4),page.getByRole('button',{name:/^Backdrop/}),page.getByRole('group',{name:'Loop duration'})])await expect(part).toBeInViewport({ratio:1});
  const cut=await page.locator('#effectList').getByRole('button').evaluateAll(rows=>rows.filter(row=>row.scrollWidth>row.clientWidth||[...row.children].some(part=>part.scrollHeight>part.clientHeight+1)).length);
  expect(cut).toBe(0);
+});
+
+// The marking view's labels (docs/maintainer-reference.md, "Animation areas"): tap one to edit its area, drag the white one to move its area.
+const introScreen=()=>JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'../assets/examples/demo-screen.json'),'utf8'));
+const AREA_NAMES=['motionArea','colorArea','motionExtras','colorExtras'];
+const areasOf=({animation})=>AREA_NAMES.map(key=>key.endsWith('Extras')?(animation[key]??[]).map(({area})=>area.rows):animation[key]?.rows);
+/** A point on an area's label. Labels are drawn on the canvas, so no element names them. */
+async function labelPoint(page,{column,row,columns,rows,above}){
+ const box=await page.locator('#canvas').boundingBox();
+ // Just inside the label: it starts at the area's first column and touches its top or bottom edge.
+ return [box.x+column*box.width/columns+16,box.y+row*box.height/rows+(above?-12:12)];
+}
+const press=async(page,point)=>{await page.mouse.move(...point);await page.mouse.down();await page.mouse.up()};
+const block={on:true,rows:['........','........','.###....','.#......']};
+const blockLabel={column:1,row:2,columns:W,rows:H,above:true};
+async function markBlock(page){
+ await loadProject(page,picture({...moving,motionArea:block}));
+ await openKind(page,'Movement');await page.getByRole('button',{name:'Edit area'}).click();await expect(bar(page)).toBeVisible();
+}
+async function dragLabel(page,columns,rows){
+ const [x,y]=await labelPoint(page,blockLabel),box=await page.locator('#canvas').boundingBox();
+ await page.mouse.move(x,y);await page.mouse.down();
+ for(const part of [.5,1])await page.mouse.move(x+columns*part*box.width/W,y+rows*part*box.height/H);
+ await page.mouse.up();
+}
+
+test('tapping another area\'s label edits that area and changes no cells',async({page})=>{
+ await loadProject(page,introScreen());
+ const before=areasOf(await saved(page));
+ await openKind(page,'Movement');await page.getByRole('button',{name:'Edit area'}).click();
+ await expect(page.locator('#areaBarTitle')).toHaveText('Movement area');
+ // One mark first: a single Undo after the switch must take back this mark, not the switch.
+ const [x,y]=await (async()=>{const box=await page.locator('#canvas').boundingBox();return [box.x+20.5*box.width/40,box.y+21.5*box.height/25]})();
+ await press(page,[x,y]);
+ await press(page,await labelPoint(page,{column:9,row:10,columns:40,rows:25,above:true}));
+ await expect(page.locator('#areaBarTitle')).toHaveText('Color area');
+ await page.locator('#undo').click();
+ await barKey(page,'Done').click();
+ await expect(colorKey(page,2)).toHaveAttribute('aria-pressed','true');
+ expect(areasOf(await saved(page))).toEqual(before);
+});
+
+test('a drag that starts on another label and ends elsewhere does nothing',async({page})=>{
+ await loadProject(page,introScreen());
+ const before=areasOf(await saved(page));
+ await openKind(page,'Movement');await page.getByRole('button',{name:'Edit area'}).click();
+ const [x,y]=await labelPoint(page,{column:9,row:10,columns:40,rows:25,above:true});
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+200,{steps:3});await page.mouse.up();
+ await expect(page.locator('#areaBarTitle')).toHaveText('Movement area');
+ await barKey(page,'Done').click();
+ expect(areasOf(await saved(page))).toEqual(before);
+});
+
+test('switching away from a further effect with nothing marked drops it',async({page})=>{
+ await loadProject(page,picture({...moving,motionArea:ROW(3)}));await openKind(page,'Movement');
+ await movementKey(page,2).click();await movementChoice(page,'Wave rows / columns').click();
+ await expect(bar(page)).toBeVisible();
+ await press(page,await labelPoint(page,{column:0,row:3,columns:W,rows:H,above:true}));
+ await drag(page,[2,0],[3,0]);await barKey(page,'Done').click();
+ const {animation}=await saved(page);
+ expect(animation.effect).toBe('scroll-x');expect(animation.motionExtras).toBeUndefined();
+ expect(animation.motionArea.rows).toEqual(['..##....','........','........','########']);
+});
+
+test('dragging the label moves the area in one Undo step, and stops at the edge',async({page})=>{
+ await markBlock(page);
+ await dragLabel(page,3,-1);await barKey(page,'Done').click();
+ expect((await savedArea(page)).rows).toEqual(['........','....###.','....#...','........']);
+ await page.locator('#undo').click();expect(await savedArea(page)).toEqual(block);
+ await openKind(page,'Movement');await page.getByRole('button',{name:'Edit area'}).click();
+ await dragLabel(page,7,1);await barKey(page,'Done').click();
+ expect((await savedArea(page)).rows).toEqual(['........','........','.....###','.....#..']);
+});
+
+test('a second finger drops a move, and a press without a drag changes nothing',async({page})=>{
+ await markBlock(page);
+ const [x,y]=await labelPoint(page,blockLabel);
+ await page.locator('#canvas').evaluate((c,[x,y])=>{
+  const touch=(type,id,dx)=>c.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===1,bubbles:true,cancelable:true,clientX:x+dx,clientY:y}));
+  touch('pointerdown',1,0);touch('pointermove',1,200);touch('pointerdown',2,260);touch('pointerup',2,260);touch('pointerup',1,200);
+ },[x,y]);
+ await press(page,[x,y]);
+ await barKey(page,'Done').click();
+ expect(await savedArea(page)).toEqual(block);
+});
+
+test('Shift and an arrow key move the area by one cell',async({page})=>{
+ await markBlock(page);await expect(page.locator('#canvas')).toBeFocused();
+ await page.keyboard.press('Shift+ArrowRight');await page.keyboard.press('Shift+ArrowUp');
+ await page.locator('#undo').click();await barKey(page,'Done').click();
+ expect((await savedArea(page)).rows).toEqual(['........','........','..###...','..#.....']);
+});
+
+test('Copy lists every other area, copies one in one Undo step, and Escape closes only the list',async({page})=>{
+ await loadProject(page,picture({...twoMore,colorEffect:'color-wave',colorArea:ROW(1)}));
+ await openKind(page,'Movement');await page.getByRole('button',{name:'Edit area'}).click();
+ await copyKey(page).click();
+ await expect(copyList(page).getByRole('button')).toHaveText(['Movement: Wave rows / columns','Movement: Ripple','Color: Rainbow wave']);
+ for(const choice of await copyList(page).getByRole('button').all())await expect(choice).toBeInViewport({ratio:1});
+ expect(await copyList(page).getByRole('button').evaluateAll(rows=>rows.filter(row=>row.scrollWidth>row.clientWidth).length)).toBe(0);
+ await page.keyboard.press('Escape');
+ await expect(copyList(page)).toBeHidden();await expect(bar(page)).toBeVisible();await expect(copyKey(page)).toBeFocused();
+ await copyKey(page).click();await copyList(page).getByRole('button',{name:'Movement: Ripple'}).click();
+ await barKey(page,'Done').click();
+ expect(await savedArea(page)).toEqual(ROW(3));
+ await page.locator('#undo').click();expect(await savedArea(page)).toEqual(ROW(0));
 });
