@@ -129,3 +129,19 @@ test('the top strip is 53px tall with 44px controls, 4px from each edge',async({
  // The Download key is the last control in the strip.
  const last=await page.locator('#stripDownload').boundingBox();expect(last.x+last.width).toBe(1176);
 });
+
+test('Play shows its word, keeps its size when it becomes Pause, and the strip has one help key for drawing and saving',async({page})=>{
+ await loadProject(page,project([160,'','',''],2,2,{animation:{effect:'scroll-x',colorEffect:'none',seconds:2,scale:1,background:'dark'}}));
+ for(const width of [1180,820,390]){
+  await page.setViewportSize({width,height:width===1180?820:1180});
+  const play=page.getByRole('button',{name:'Play animation',exact:true});await expect(play).toHaveText('Play');
+  const before=await play.boundingBox();expect(before.width).toBeGreaterThanOrEqual(44);
+  await play.click();const pause=page.locator('header').getByRole('button',{name:'Pause animation',exact:true});await expect(pause).toHaveText('Pause');
+  expect(await pause.boundingBox()).toEqual(before);
+  expect(await pause.evaluate(key=>key.scrollWidth<=key.clientWidth)).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  await pause.click();
+ }
+ const help=page.locator('header').getByRole('button',{name:/^Help about/});await expect(help).toHaveCount(1);
+ await help.click();await expect(page.getByRole('dialog',{name:'Drawing and saving'})).toContainText('Autosave');
+});

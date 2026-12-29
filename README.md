@@ -150,7 +150,7 @@ Glyph codes are hidden by default. Turn on **Commands → Show glyph codes** to 
 
 ### Drawing tools
 
-The rail shows every tool as a picture and a word. The selected tool is highlighted. Undo and Redo stay together at the end of the rail. Tap the question mark in the top strip for drawing instructions.
+The rail shows every tool as a picture and a word. The selected tool is highlighted. Undo and Redo stay together at the end of the rail. Tap the question mark in the top strip for help with drawing and saving.
 
 **Brush keys.** The **Glyph** key and the **Ink** key are the first two keys in the dock. Each shows the current glyph or ink; tap a key to switch it on or off. A key that is on is lit; a key that is off is dimmed. They say what the brush changes, and Draw, Fill, Pick, Line and Rect all follow them.
 

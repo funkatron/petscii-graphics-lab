@@ -133,7 +133,7 @@ test('Help topics lists every help topic in words',async({page})=>{
  await page.locator('#commandsButton').click();
  await page.locator('#helpTopicsCommand').click();
  const topics=page.locator('#helpTopicList .help-topic');
- await expect(topics).toHaveText(['Drawing tools','Picture commands','Colors','Projects','Machine and display','Animation timing','Device save','Download artwork']);
+ await expect(topics).toHaveText(['Drawing and saving','Picture commands','Colors','Projects','Machine and display','Animation timing','Device save','Download artwork']);
  await topics.filter({hasText:'Colors'}).click();
  await expect(page.locator('#commandSheet #contextHelp')).toBeVisible();
  await expect(page.locator('#contextHelpTitle')).toHaveText('Colors');

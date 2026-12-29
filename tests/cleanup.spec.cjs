@@ -9,7 +9,7 @@ test('iPad rail keeps Undo and Redo together and selection leaves canvas station
  await loadProject(page,project(Array(16).fill(160),4,4));await ui(page,'#tool-select');const before=await page.locator('#canvas').boundingBox();await ui(page,'#tapPoints','check');await page.locator('#canvas').focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await expect(page.locator('#deleteSelection')).toBeVisible();expect(await page.locator('#canvas').boundingBox()).toEqual(before);
 });
 test('help opens by keyboard, closes without painting, and returns focus',async({page})=>{
- const button=page.getByRole('button',{name:'Help about drawing tools'});await button.focus();await page.keyboard.press('Enter');await expect(page.locator('#contextHelp')).toBeVisible();await page.locator('#canvas').click();await expect(page.locator('#contextHelp')).toBeHidden();await expect(button).toBeFocused();expect(JSON.parse(await download(page,'#saveProject')).grid.every(g=>g==='')).toBe(true);
+ const button=page.getByRole('button',{name:'Help about drawing and saving'});await button.focus();await page.keyboard.press('Enter');await expect(page.locator('#contextHelp')).toBeVisible();await page.locator('#canvas').click();await expect(page.locator('#contextHelp')).toBeHidden();await expect(button).toBeFocused();expect(JSON.parse(await download(page,'#saveProject')).grid.every(g=>g==='')).toBe(true);
 });
 test('section help stays beside collapsed headings and selection actions never cover the selection',async({page})=>{
  await openMotionPanel(page);
@@ -64,12 +64,12 @@ test('shared C64 analysis exposes independent memory and speed blockers without 
 });
 test('a tap on another control closes help, and the control still works',async({page})=>{
  const help=page.locator('#contextHelp');
- await page.getByRole('button',{name:'Help about drawing tools'}).click();await expect(help).toBeVisible();
+ await page.getByRole('button',{name:'Help about drawing and saving'}).click();await expect(help).toBeVisible();
  await page.locator('#erase').click();await expect(help).toBeHidden();
  await expect(page.locator('#erase')).toHaveAttribute('aria-pressed','true');
- await expect(page.getByRole('button',{name:'Help about drawing tools'})).toHaveAttribute('aria-expanded','false');
+ await expect(page.getByRole('button',{name:'Help about drawing and saving'})).toHaveAttribute('aria-expanded','false');
  // A tap inside the help does not count as outside.
- await page.getByRole('button',{name:'Help about drawing tools'}).click();await expect(help).toBeVisible();
+ await page.getByRole('button',{name:'Help about drawing and saving'}).click();await expect(help).toBeVisible();
  await help.locator('#contextHelpBody').click();await expect(help).toBeVisible();
 });
 test('open help never covers its own ? button, so tapping ? again closes it',async({page})=>{

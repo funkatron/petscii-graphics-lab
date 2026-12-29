@@ -32,7 +32,6 @@ header .header-project{min-width:0;flex:0 1 auto}
 .project-subtitle .machine-short{display:none}
 .save-mark{display:inline-flex;align-items:center}
 .save-mark[data-state=failed]{color:var(--text-error);font-weight:600}
-.header-save-wrap{display:inline-flex;align-items:center}
 /* Message slot: every message lives here, so no words sit on the picture.
    Line 1 is the result of the last action; line 2 is the current tool and brush. Both start at the left. */
 .strip-view{position:relative;display:flex;align-items:center;gap:var(--space-2);flex:1 1 0;min-width:0;height:var(--control-h)}
@@ -65,7 +64,8 @@ header .header-project{min-width:0;flex:0 1 auto}
 /* Animation and Play: one group, 2px apart, with a short rule before it. */
 header .header-actions.strip-segment{position:relative;gap:2px;margin-inline-start:var(--space-2)}
 header .header-actions.strip-segment::before{content:"";position:absolute;inset-inline-start:calc(var(--space-2)*-1);top:8px;width:1px;height:28px;background:var(--line)}
-#quickPlay{width:var(--control-h);min-width:var(--control-h);padding:0!important}
+/* One width for both words, so the keys beside it stay put when Play becomes Pause. */
+#quickPlay{width:96px;min-width:96px;padding:0!important;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500}
 /* Download: its own key after a short rule, so it does not read as part of Animation and Play. */
 #stripDownload{position:relative;flex:none;width:var(--control-h);min-width:var(--control-h);padding:0;display:grid;place-items:center;margin-inline-start:var(--space-2)}
 #stripDownload::before{content:"";position:absolute;inset-inline-start:calc(var(--space-2)*-1 - 4px);top:8px;width:1px;height:28px;background:var(--line);pointer-events:none}
@@ -75,6 +75,7 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
  header .stage-view-guides,#symmetryMenu>#symmetrySummary{width:var(--control-h);min-width:var(--control-h);padding:0;justify-content:center}
  /* No picture alone says "animation", so its word moves under the icon instead of leaving. */
  #openAnimationSettings{flex-direction:column;justify-content:center;gap:2px;min-width:62px;padding:0 4px;font-size:11px;line-height:1}
+ #quickPlay{flex-direction:column;gap:2px;width:52px;min-width:52px;font-size:11px;line-height:1}
  .project-subtitle .machine-summary{display:none}
  .project-subtitle .machine-short{display:inline}
  .project-identity{max-width:min(220px,30vw)}
@@ -450,7 +451,6 @@ header{position:relative}
  :root{--dock-key-width:50px}
  header{padding:var(--space-1) 2px;column-gap:2px}
  header .header-project{gap:2px}
- header .header-project .help-trigger,header .header-save-wrap .help-trigger{display:none}
  .strip-view{column-gap:2px}
  .strip-view .stage-canvas-view{gap:2px;flex-wrap:nowrap}
  #brushDock{gap:var(--space-1)}

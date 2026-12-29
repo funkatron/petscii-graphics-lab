@@ -42,6 +42,9 @@ export const UI_EN = Object.freeze({
   // Top strip
   'strip.play': 'Play animation',
   'strip.pause': 'Pause animation',
+  // The word on the key. The full name above must contain it, for people who speak to the device.
+  'strip.playWord': 'Play',
+  'strip.pauseWord': 'Pause',
   'strip.saved': 'Saved',
   'strip.notSaved': 'Not saved',
   'strip.savedFull': 'Saved on this device',
@@ -420,7 +423,7 @@ export const UI_EN = Object.freeze({
   'key.shift': 'Shift',
   'key.enter': 'Enter ↵',
   'canvas.keyboardLabel': 'Drawing canvas. Arrow keys move; Enter draws, marks endpoints or opens text entry; Escape cancels.',
-  'help.drawing.title': 'Drawing tools',
+  'help.drawing.title': 'Drawing and saving',
   'help.drawing.intro': 'Choose a character from the recent glyphs in the dock or with {glyphs}, tap an ink color, and draw directly on the canvas.',
   'help.drawing.brushKeys.label': 'Brush keys',
   'help.drawing.brushKeys.text': 'The Glyph key and the Ink key in the dock say what the brush changes, for Draw, Fill, Pick, Line and Rect. Tap a key to turn it On or Off. Both on: glyph and ink. Glyph off: cells keep their glyph and only change color. Ink off: cells keep their color and only change glyph. Paint, Fill and Pick all follow the keys.',

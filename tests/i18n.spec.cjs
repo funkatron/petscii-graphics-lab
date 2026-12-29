@@ -133,8 +133,8 @@ test('a language asked for in the address does not undo a choice made in Command
 });
 test('in German, help topics name the controls as the screen does',async({page})=>{
  await page.goto('/?lang=de');await ready(page);
- await page.getByRole('button',{name:'Hilfe zu Zeichenwerkzeuge'}).click();
- const help=page.getByRole('dialog',{name:'Zeichenwerkzeuge'});
+ await page.getByRole('button',{name:'Hilfe zu Zeichnen und Speichern'}).click();
+ const help=page.getByRole('dialog',{name:'Zeichnen und Speichern'});
  await expect(help).toBeVisible();
  await expect(help).toContainText('Alle Zeichen');
  await expect(help).toContainText('Strg');
