@@ -1,4 +1,4 @@
-const {test,expect,ui}=require('./helpers.cjs');
+const {test,expect,ui,chooseFrom}=require('./helpers.cjs');
 // A browser can restore a <select> value (reload, Back) without firing change.
 // The Download dialog must still show the controls for the value on screen.
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
@@ -25,7 +25,7 @@ test('choosing each animation format shows only its controls',async({page})=>{
  await ui(page,'#downloadOpen');
  await page.locator('#export-tab-motion').click();
  for(const [format,button] of [['video','#exportVideo'],['frames','#exportFrames'],['gif','#exportGif']]){
-  await page.locator('#animationFormat').selectOption(format);
+  await chooseFrom(page,'animationFormat',format);
   for(const other of ['#exportGif','#exportVideo','#exportFrames'])await (other===button?expect(page.locator(other)).toBeVisible():expect(page.locator(other)).toBeHidden());
  }
 });

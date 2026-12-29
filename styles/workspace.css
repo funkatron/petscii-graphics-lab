@@ -288,6 +288,13 @@ header{position:relative}
 #areaCopyPopover{width:max-content;max-width:calc(100vw - 16px)}
 #areaCopyPopover .zoom-choice{gap:var(--space-2);text-align:start}
 .area-bar .area-done{background:var(--text);color:var(--bg-sheet)}
+/* Choices that used to be native menus (Download, Symmetry): joined keys on one line, wrapping where they must. */
+.field-label{font-size:13px;line-height:16px;color:var(--text-muted)}
+.menu-choices{display:flex;flex-wrap:wrap;border-radius:var(--radius-lg);background:var(--bg-panel)}
+.menu-choices .motion-choice{flex:1 0 auto;min-width:44px;height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-2);font-size:13px;font-weight:500;white-space:nowrap;border-radius:var(--radius-lg)}
+#downloadDialog .field+:is(button,[data-motion-format]){margin-top:var(--space-3)}
+.menu-choices-list{flex-direction:column;align-items:stretch}
+.menu-choices-list .motion-choice{justify-content:flex-start;text-align:start;padding:0 var(--space-3)}
 /* The Download dialog's start buttons, one per tab: the same fill as Done and Start blank. */
 #downloadDialog :is(#png,#svg,#exportGif,#exportVideo,#exportFrames,#exportC64){background:var(--text);color:var(--bg-sheet);font-weight:600}
 .app.marking-area .motion-monitor{visibility:hidden}

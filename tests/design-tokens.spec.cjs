@@ -1,4 +1,4 @@
-const {test,expect,loadProject,project}=require('./helpers.cjs');
+const {test,expect,loadProject,project,chooseFrom}=require('./helpers.cjs');
 const {THEMES,rgb,openTheme}=require('./theme-helpers.cjs');
 
 for(const id of Object.keys(THEMES)){
@@ -60,7 +60,7 @@ for(const id of ['c64c','dark']){
   await expect(grid).toHaveCSS('background-color',rgb(theme.controlOn));
   await expect(grid).toHaveCSS('color',rgb(theme.textOn));
   await page.locator('#symmetrySummary').click();
-  await page.locator('#sym').selectOption('horizontal');
+  await chooseFrom(page,'sym','horizontal');
   await page.keyboard.press('Escape');
   const symmetry=page.locator('#symmetrySummary');
   await expect(symmetry).toHaveCSS('background-color',rgb(theme.controlOn));

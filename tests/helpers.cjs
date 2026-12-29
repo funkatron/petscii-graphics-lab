@@ -16,6 +16,10 @@ async function openCommands(page){
  if(!await page.locator('#commandSheet').evaluate(e=>e.open))await page.locator('#commandsButton').click();
  await expect(page.locator('#commandSheet')).toBeVisible();
 }
+// Presses one of the buttons that stand for a hidden select's option, where that row is already in view.
+async function chooseFrom(page,selectId,value){
+ await page.locator('[data-choice-for="'+selectId+'"][data-value="'+value+'"]').click();
+}
 async function reveal(page,selector){
  const target=page.locator(selector).first();
  const location=await target.evaluate(e=>({dialog:!!e.closest('#downloadDialog'),picker:!!e.closest('#glyphPicker'),sheet:!!e.closest('#commandSheet'),motion:!!e.closest('#motionTray'),background:!!e.closest('#backgroundPopover'),symmetry:!!e.closest('#symmetryPopover'),form:e.closest('.command-form')?.id,mode:e.closest('[data-export-mode]')?.dataset.exportMode,format:e.closest('[data-motion-format]')?.dataset.motionFormat}));
@@ -66,8 +70,8 @@ async function reveal(page,selector){
  for(const id of details){
   await page.locator('#'+id).evaluate(e=>{if(!e.open)e.open=true});
  }
- if(selector==='#png'||selector==='#svg')await page.locator('#stillFormat').selectOption(selector.slice(1));
- if(location.format)await page.locator('#animationFormat').selectOption(location.format);
+ if(selector==='#png'||selector==='#svg')await chooseFrom(page,'stillFormat',selector.slice(1));
+ if(location.format)await chooseFrom(page,'animationFormat',location.format);
 }
 // The Motion tray (phase 6b) overlays the stage unless pinned. reveal() closes it
 // before using a control outside it. Call these before drawing where the tray would cover the canvas.
@@ -292,4 +296,4 @@ const regions=Object.freeze({
  selectionActions:page=>page.getByRole('group',{name:'Selection actions',exact:true}),
  textEntry:page=>page.getByRole('region',{name:'Type C64 text',exact:true}),
 });
-module.exports={DEFAULT_CANVAS,seedBlankCanvas,gotoApp,regions,readProjectAutosave,PROJECT_EVENTS,TEXT_GRID_EVENTS,REFERENCE_EVENTS,EXPORT_EVENTS,EXPORT_OUTCOME,nextOutcome,openTextGrid,importPastedGrid,waitForExport,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
+module.exports={chooseFrom,DEFAULT_CANVAS,seedBlankCanvas,gotoApp,regions,readProjectAutosave,PROJECT_EVENTS,TEXT_GRID_EVENTS,REFERENCE_EVENTS,EXPORT_EVENTS,EXPORT_OUTCOME,nextOutcome,openTextGrid,importPastedGrid,waitForExport,expectStatus,expectOffered,chooseInk,closeCommands,openCommands,closeMotionPanel,openMotionPanel,closeUnpinnedTray,setTrayPinned,previewSample,waitForPreviewAdvance,waitForProjectAutosave,reveal,ui,test,expect,contents,download,loadProject,project,setBrush};
