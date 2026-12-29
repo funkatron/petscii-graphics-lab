@@ -83,6 +83,8 @@ export const STATUS_EN = Object.freeze({
   textCanceled: 'Text canceled',
   dragToMove: 'Drag the selection to move it.',
   dragToCopy: 'Drag the selection to place a copy.',
+  selectionFlipped: 'Flipped.{kept, plural, =0 {} one { # glyph has no mirror image and kept its shape.} other { # glyphs have no mirror image and kept their shape.}}',
+  selectionFlipSame: 'Nothing changed: flipped this way, the selection looks the same.',
   tapDestination: 'Tap a destination, then release to {action, select, duplicate {duplicate} other {move}}.',
   // Animation preview
   animationPlaying: 'Animation playing',

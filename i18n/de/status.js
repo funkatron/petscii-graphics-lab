@@ -84,6 +84,8 @@ export const STATUS_DE = Object.freeze({
   textCanceled: 'Text abgebrochen',
   dragToMove: 'Ziehe die Auswahl, um sie zu verschieben.',
   dragToCopy: 'Ziehe die Auswahl, um eine Kopie abzulegen.',
+  selectionFlipped: 'Gespiegelt.{kept, plural, =0 {} one { # Zeichen hat kein Spiegelbild und behält seine Form.} other { # Zeichen haben kein Spiegelbild und behalten ihre Form.}}',
+  selectionFlipSame: 'Nichts geändert: So gespiegelt sieht die Auswahl gleich aus.',
   tapDestination: 'Tippe auf ein Ziel und lass dann los, um zu {action, select, duplicate {duplizieren} other {verschieben}}.',
   // Animation preview
   animationPlaying: 'Animation läuft',

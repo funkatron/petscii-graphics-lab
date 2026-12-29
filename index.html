@@ -1722,7 +1722,8 @@ function pickFromCanvas(index,{keepTool=false}={}){
  else if(takeGlyph&&takeInk)setStatus('pickedGlyphAndInk',{ink:inkLabel(cellInk)});else if(takeGlyph)setStatus('pickedGlyph');else setStatus('pickedInk',{ink:inkLabel(cellInk)});
  updateColorUI();drawPalette();refresh();
 }
-const selectionBar=document.createElement('div');selectionBar.className='drawing-strip';selectionBar.hidden=true;selectionBar.innerHTML='<span id="selectionInfo"></span><button id="moveSelection">'+uiHtml('tool.move')+'</button><button id="duplicateSelection">'+uiHtml('tool.duplicate')+'</button><button id="deleteSelection">'+uiHtml('selection.delete')+'</button><button id="deselect">'+uiHtml('selection.deselect')+'</button>';
+const flipKey=(id,name,path)=>'<button id="'+id+'" class="flip-key" aria-label="'+uiHtml(name)+'" title="'+uiHtml(name)+'"><svg class="key-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg><span>'+uiHtml('selection.flip')+'</span></button>';
+const selectionBar=document.createElement('div');selectionBar.className='drawing-strip';selectionBar.hidden=true;selectionBar.innerHTML='<span id="selectionInfo"></span><button id="moveSelection">'+uiHtml('tool.move')+'</button><button id="duplicateSelection">'+uiHtml('tool.duplicate')+'</button>'+flipKey('flipSelectionX','selection.flipX','M12 3v18M8 7v10H3zM16 7v10h5z')+flipKey('flipSelectionY','selection.flipY','M3 12h18M7 8h10V3zM7 16h10v5z')+'<button id="deleteSelection">'+uiHtml('selection.delete')+'</button><button id="deselect">'+uiHtml('selection.deselect')+'</button>';
 document.querySelector('.stage').append(selectionBar);
 const textDock=document.createElement('section');textDock.className='text-entry';textDock.hidden=true;textDock.setAttribute('aria-label',ui('text.region'));
 textDock.innerHTML='<label for="typedText">'+uiHtml('text.label')+'</label><textarea id="typedText" rows="2" maxlength="3200" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="textEntryHint" placeholder="'+uiHtml('text.placeholder')+'"></textarea><div class="row"><span id="textEntryHint" class="note" role="status"></span><button id="applyText">'+uiHtml('text.apply')+'</button><button id="cancelText">'+uiHtml('text.cancel')+'</button></div>';
@@ -1751,6 +1752,17 @@ function selectionData(){return {w:selection.w,h:selection.h,cells:Array.from({l
 function commitTool(cells,inks){if(cells.every((g,i)=>g===grid[i]&&inks[i]===cellColors[i]))return;remember();for(let i=0;i<cells.length;i++)if(cells[i]!==grid[i]||inks[i]!==cellColors[i]){grid[i]=cells[i];cellColors[i]=inks[i];recordCell(i)}redraw()}
 $('moveSelection').onclick=()=>{drawingTool='move';setStatus('dragToMove');updateToolPalette()};
 $('duplicateSelection').onclick=()=>{drawingTool='duplicate';setStatus('dragToCopy');updateToolPalette()};
+function flipSelection(axis){
+ if(!selection||!rom)return;
+ const rect=selection,tables=activeMirrorTables(),flipped=drawingTools.flipCells({cells:grid,inks:cellColors,columns:W,rect,axis,partners:axis==='x'?tables.horizontal:tables.vertical});
+ const before=undoStack.at(-1),focused=document.activeElement;commitTool(flipped.cells,flipped.inks);
+ setStatus(undoStack.at(-1)===before?'selectionFlipSame':'selectionFlipped',{kept:flipped.kept});
+ // Recording the Undo step clears the selection and hides its bar; bring both back, with the keyboard's place in it.
+ selection=rect;updateToolPalette();redraw();
+ if(selectionBar.contains(focused))focused.focus({preventScroll:true});
+}
+$('flipSelectionX').onclick=()=>flipSelection('x');
+$('flipSelectionY').onclick=()=>flipSelection('y');
 $('deselect').onclick=()=>{selection=null;setDrawingTool('select')};
 $('deleteSelection').onclick=()=>{const cells=grid.slice(),inks=cellColors.slice();for(let y=selection.y;y<selection.y+selection.h;y++)for(let x=selection.x;x<selection.x+selection.w;x++){cells[y*W+x]='';inks[y*W+x]=colors.ink}commitTool(cells,inks);selection=null;updateToolPalette();redraw()};
 function toolOutline(r){drawingTools.strokeToolOutline(ctx,canvas,r,W,H)}
@@ -2213,7 +2225,7 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  const cancel=document.createElement('button');cancel.id='cancelTool';cancel.textContent=i18n.t('page','cancelResize');cancel.onclick=()=>{cancelToolDrag();if(['move','duplicate'].includes(drawingTool))drawingTool='select';refresh();redraw();canvas.focus()};selectionBar.append(cancel);
  $('tapPoints').checked=tapEndpointsPref;
  $('tapPoints').onchange=()=>{tapEndpointsPref=$('tapPoints').checked;tapPoints=stageHint.effectiveTapPoints(drawingTool,tapEndpointsPref,false);writeWorkspacePrefs(prefsPayload());cancelToolDrag();redraw()};
- const originalPalette=updateToolPalette;updateToolPalette=function(){originalPalette();selectionBar.hidden=animationPreview||(!selection&&!toolDrag);for(const id of ['moveSelection','duplicateSelection','deleteSelection','deselect'])$(id).hidden=!selection;cancel.hidden=!toolDrag;placeSelectionBar();tapPoints=stageHint.effectiveTapPoints(drawingTool,tapEndpointsPref,tapPoints)};
+ const originalPalette=updateToolPalette;updateToolPalette=function(){originalPalette();selectionBar.hidden=animationPreview||(!selection&&!toolDrag);for(const id of ['moveSelection','duplicateSelection','flipSelectionX','flipSelectionY','deleteSelection','deselect'])$(id).hidden=!selection;cancel.hidden=!toolDrag;placeSelectionBar();tapPoints=stageHint.effectiveTapPoints(drawingTool,tapEndpointsPref,tapPoints)};
  const originalPreview=toolPreview;toolPreview=function(p){originalPreview(p);updateToolPalette()};
  const helpPopovers=initHelpPopovers({$,frame}),{helpFor,closeHelp,help}=helpPopovers;
  // Help copy is in i18n/<language>/ui.js. {glyphs}, {draw} and the like are filled with the controls' own names.
@@ -2236,7 +2248,7 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
   bullet(undoKeys+' '+key('Z'),helpText('shortcuts.undo')),
   bullet(undoKeys+' '+KEYS.shift+' '+key('Z'),helpText('shortcuts.redo'))
  ].join('')+'</ul>';
- helpFor(document.querySelector('.strip-view'),helpTitle('drawing'),helpBody('drawing',['brushKeys','pick','fill','lineRect','select','move','text','symmetry','grid','pictureCommands','zoom'],shortcuts));
+ helpFor(document.querySelector('.strip-view'),helpTitle('drawing'),helpBody('drawing',['brushKeys','pick','fill','lineRect','select','move','flip','text','symmetry','grid','pictureCommands','zoom'],shortcuts));
  helpFor($('commandHeadingPicture'),helpTitle('picture'),helpBody('picture',['recolor','replaceInk','replaceGlyph','border','checkerboard','clear','swap','screenLook']));
  helpFor($('commandHeadingProject'),helpTitle('projects'),helpBody('projects',['files','name','autosave','textGrids','moving']));
  const strong=text=>'<strong>'+text+'</strong>',exampleSeconds=seconds=>strong(ui('help.example.seconds',{seconds}));

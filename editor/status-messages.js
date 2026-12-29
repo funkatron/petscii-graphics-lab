@@ -99,6 +99,8 @@ export const STATUS_MESSAGES = Object.freeze({
   textCanceled: routine(),
   dragToMove: routine(),
   dragToCopy: routine(),
+  selectionFlipped: routine(),
+  selectionFlipSame: routine(),
   tapDestination: routine(),
   // Animation preview
   animationPlaying: routine(),

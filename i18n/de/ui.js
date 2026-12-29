@@ -207,6 +207,9 @@ export const UI_DE = Object.freeze({
   // Rail, dock and floating bars built by script
   'rail.toolsGroup': 'Zeichenwerkzeuge',
   'rect.style': 'Rechteck-Stil',
+  'selection.flip': 'Spiegeln',
+  'selection.flipX': 'Spiegeln: links und rechts',
+  'selection.flipY': 'Spiegeln: oben und unten',
   'selection.delete': 'Löschen',
   'selection.deselect': 'Auswahl aufheben',
   'text.region': 'C64-Text eingeben',
@@ -430,6 +433,8 @@ export const UI_DE = Object.freeze({
   'help.drawing.select.text': 'Ziehe ein Rechteck auf oder nutze {tapEndpoints} für zwei Ecken.',
   'help.drawing.move.label': 'Verschieben & Duplizieren',
   'help.drawing.move.text': 'Ziehe eine vorhandene Auswahl oder wähle {move} oder {duplicate} und tippe auf das Ziel.',
+  'help.drawing.flip.label': 'Spiegeln',
+  'help.drawing.flip.text': 'Spiegelt eine Auswahl links und rechts oder oben und unten. Zeichen ohne Spiegelbild, etwa die meisten Buchstaben, behalten ihre Form.',
   'help.drawing.text.label': 'Text',
   'help.drawing.text.text': 'Tippe auf eine Startzelle, gib deinen Text ein und drücke dann {applyText}.',
   'help.drawing.symmetry.label': 'Symmetrie',
