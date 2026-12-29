@@ -187,8 +187,10 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .effect-pane{flex:1 1 0;min-width:0;box-sizing:border-box;padding:var(--space-2) var(--space-3) var(--space-2) var(--space-6);display:flex;flex-direction:column;gap:var(--space-3)}
 .motion-tray-bar{flex:none;display:flex;align-items:center;gap:var(--space-1);padding-bottom:var(--space-2);border-bottom:1px solid var(--line)}
 .motion-tray-bar h2{flex:0 1 auto;min-width:0;margin:0 var(--space-2) 0 0;font-size:18px;line-height:22px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
-.motion-panel .text-action{flex:none;height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-2);background:transparent;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:4px;border-radius:var(--radius-lg)}
-.motion-panel .text-action:where(:hover){background:var(--bg-control)}
+.motion-tray-bar>:is(#effectChange,#effectRemove){flex:none;height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-3);font-size:14px;font-weight:500;border-radius:var(--radius-lg)}
+/* Apart from Change, so a tap meant for one does not take the effect away. */
+.motion-tray-bar>#effectRemove{margin-inline-start:var(--space-3)}
+@media(max-width:700px){.motion-tray-bar>:is(#effectChange,#effectRemove){padding:0 var(--space-2)}.motion-tray-bar>#effectRemove{margin-inline-start:var(--space-1)}}
 .motion-tray-bar>.note{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline-start:var(--space-2)}
 .motion-tray-bar>:is(#effectBack,#motionPin,#motionTrayClose){flex:none;width:44px;min-width:44px;height:44px;padding:0!important;display:grid;place-items:center}
 .motion-tray-bar>[hidden]{display:none!important}
@@ -466,29 +468,29 @@ header{position:relative}
 }
 
 /* Commands sheet (redesign phase 5): five columns of commands in words, no nested menus.
-   Rows are 40 px; every command shows at 1180 × 820 without scrolling while forms are closed. */
+   Rows are 44 px; every command shows at 1180 × 820 without scrolling while forms are closed. */
 .command-sheet{width:min(1240px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);height:auto;margin:auto;padding:0;box-sizing:border-box;border-radius:14px;overflow:hidden;display:none}
 .command-sheet[open]{display:flex;flex-direction:column}
 .command-sheet::backdrop{background:#0009}
 .command-sheet-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex:none}
 .command-sheet-bar h2{margin:0;font-size:1rem;flex:none}
-#commandFilter{flex:1 1 220px;min-width:0;max-width:360px;height:40px;min-height:40px;padding:0 10px;box-sizing:border-box;border-radius:9px;border:1px solid var(--select-border);background:var(--surface-field);color:var(--text);font-size:.9rem}
+#commandFilter{flex:1 1 220px;min-width:0;max-width:360px;height:var(--control-h);min-height:var(--control-h);padding:0 10px;box-sizing:border-box;border-radius:9px;border:1px solid var(--select-border);background:var(--surface-field);color:var(--text);font-size:.9rem}
 #commandFilterEmpty{margin:0;flex:1 1 auto}
 #commandSheetClose{margin-inline-start:auto;flex:none;font-weight:600}
 .command-columns{overflow-y:auto;overscroll-behavior:contain;min-height:0}
 .command-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
-.command-column{min-width:0;padding:8px 10px 12px;border-inline-start:1px solid var(--line)}
+.command-column{min-width:0;padding:4px 10px 6px;border-inline-start:1px solid var(--line)}
 .command-column:first-child{border-inline-start:0}
-.command-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;margin:0 0 4px}
+.command-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;margin:0}
 .command-heading h3{margin:0;font-size:13px;font-weight:600;letter-spacing:var(--overline-spacing);text-transform:uppercase;color:var(--text-muted)}
-.command-group{margin:6px 0 2px}
+.command-group{margin:4px 0 0}
 .command-group[hidden]{display:none}
 /* A group heading is never smaller than the rows it heads: row size, bold, with a rule above. */
-.command-group h4{margin:10px 2px 4px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;line-height:20px;font-weight:700;color:var(--text)}
-.command-group-heading:has(h4){border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.command-group h4{margin:4px 2px 2px;padding-top:8px;border-top:1px solid var(--line);font-size:14px;line-height:20px;font-weight:700;color:var(--text)}
+.command-group-heading:has(h4){border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
 .command-group-heading h4{margin:0 2px;padding-top:0;border-top:0}
 .command-group-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.command-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:40px;min-height:40px;margin:0 0 2px;padding:0 8px!important;box-sizing:border-box;text-align:start;font-size:.84rem;border-radius:var(--radius-lg);justify-content:flex-start;cursor:pointer;background:transparent}
+.command-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:var(--control-h);min-height:var(--control-h);margin:0;padding:0 8px!important;box-sizing:border-box;text-align:start;font-size:.84rem;border-radius:var(--radius-lg);justify-content:flex-start;cursor:pointer;background:transparent}
 .command-row:where(:hover),.command-row[aria-expanded=true]{background:var(--bg-control)}
 .command-row[hidden]{display:none!important}
 /* With an icon in front, a long label takes a second line rather than losing its end. */
@@ -534,12 +536,12 @@ header{position:relative}
 .command-form .field{display:grid;gap:3px;min-width:0;flex:1 1 0}
 .command-form .full-width{width:100%;margin-top:6px}
 .command-form .project-name{display:flex;align-items:center;gap:4px}
-.command-form .project-name input{flex:1 1 auto;min-width:0;height:40px}
+.command-form .project-name input{flex:1 1 auto;min-width:0;height:var(--control-h)}
 .command-form .project-name>button{width:44px;min-width:44px;flex:0 0 44px}
 .command-form #resizePreview{max-width:100%}
 .command-column .save-hint,.command-column>.note{margin:0 0 6px;font-size:.72rem;color:var(--text-muted)}
 .help-topic-list{display:grid;gap:2px}
-.help-topic{width:100%;min-height:40px;text-align:start;justify-content:flex-start;font-size:.84rem}
+.help-topic{width:100%;min-height:var(--control-h);text-align:start;justify-content:flex-start;font-size:.84rem}
 .about-title{margin:0 0 4px;font-weight:700}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 @media(prefers-reduced-motion:reduce){.command-row .command-chevron{transition:none}}
@@ -577,7 +579,7 @@ header{position:relative}
    object-fit:contain cannot do this: it keeps the shape of the canvas's own pixels, which are always square cells. */
 #motionMonitorCanvas{display:block;width:min(100cqw,100cqh*var(--picture-shape));aspect-ratio:var(--picture-shape);image-rendering:pixelated;border-radius:4px}
 .motion-monitor-keys{display:flex;gap:4px}
-.motion-monitor-keys button{flex:1 1 0;min-height:44px;padding:0 4px!important;font-size:.72rem}
+.motion-monitor-keys button{flex:1 1 0;min-height:44px;padding:0 4px!important;font-size:13px}
 .motion-monitor-keys #motionStop{flex:0 0 44px}
 .motion-monitor-warning{margin:0;max-width:100%;font-size:.75rem;line-height:1.3;color:var(--text)}
 .motion-monitor.blocked canvas{opacity:var(--unavailable)}
