@@ -30,7 +30,7 @@ export const EXAMPLES = Object.freeze([
     id: 'gentle-fern',
     title: t('ui', 'example.gentle-fern.title'),
     blurb: t('ui', 'example.gentle-fern.blurb'),
-    tag: 'C128 · WIPE',
+    tag: 'C128 · 80 COLUMNS',
   },
   {
     id: 'chipmaker',
