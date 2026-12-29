@@ -175,6 +175,7 @@ The top strip shows two lines of messages, so no words cover your picture. The f
 | Select | Drag a rectangular marquee, then drag inside it to move the region |
 | Text | Tap a starting cell, type, then choose Apply text |
 | Duplicate | Select a region, choose Duplicate, then drag inside it to place a copy |
+| Flip (two keys) | Turn the selected region over, left to right or top to bottom. It stays selected, so you can flip it again or move it. Glyphs without a mirror image, such as most letters, keep their shape |
 | Delete | Remove the selected region |
 
 Each completed drawing operation is one Undo step. Escape or an interrupted pointer gesture cancels a shape preview. Deselect clears the marquee. Moves preserve empty cells as well as artwork; duplicates and stamps treat empty cells as transparent. Placement stays within the canvas.
@@ -183,7 +184,7 @@ Stamps have been removed; use Select and Duplicate to repeat artwork. Old device
 
 For lines, rectangles and selections, enable **Tap endpoints** to mark two points instead of dragging. Move and Duplicate accept a tap on the destination. On a focused canvas, use arrow keys to position the cursor and Enter to draw or mark endpoints. Cancel and Escape abandon unfinished operations. Undo preserves the active tool.
 
-Optional explanations are available through compact question marks beside section headings. Help closes when you tap anywhere outside it, press Escape, or tap its ✕. A tap on the picture only closes help; it never paints. Selection actions (**Move**, **Duplicate**, **Delete**, **Deselect**) float just above the selection, or below it when there is no room above. Help supports keyboard activation, Close and Escape. Editor settings start closed on every screen.
+Optional explanations are available through compact question marks beside section headings. Help closes when you tap anywhere outside it, press Escape, or tap its ✕. A tap on the picture only closes help; it never paints. Selection actions (**Move**, **Duplicate**, two **Flip** keys, **Delete**, **Deselect**) float just above the selection, or below it when there is no room above. Help supports keyboard activation, Close and Escape. Editor settings start closed on every screen.
 
 The C64 download panel checks readiness before downloading: dimensions, distinct patterns, program memory and estimated update time. PRG and D64 share the same limits. When the animation does not fit or changes too much at the editor’s timing, the editor tries 30 frames a second and then 20, and the panel shows a **Frame rate:** line when it does. If that is not enough, a longer loop is offered only after the exporter accepts that candidate. Applying it is undoable. When needed, the exporter tries a faster row renderer while preserving the sampled frames and requested speed. If timing is the remaining blocker, check **Download despite timing warning** to try the animation anyway. The warning stays visible; memory and artwork limits still apply. Changing the artwork or animation settings clears this choice. These estimates do not guarantee smooth physical-hardware playback; broader capacity validation remains on the roadmap.
 

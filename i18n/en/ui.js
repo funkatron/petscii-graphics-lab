@@ -206,6 +206,9 @@ export const UI_EN = Object.freeze({
   // Rail, dock and floating bars built by script
   'rail.toolsGroup': 'Drawing tools',
   'rect.style': 'Rectangle style',
+  'selection.flip': 'Flip',
+  'selection.flipX': 'Flip left to right',
+  'selection.flipY': 'Flip top to bottom',
   'selection.delete': 'Delete',
   'selection.deselect': 'Deselect',
   'text.region': 'Type C64 text',
@@ -429,6 +432,8 @@ export const UI_EN = Object.freeze({
   'help.drawing.select.text': 'Drag a rectangle, or use {tapEndpoints} for two corners.',
   'help.drawing.move.label': 'Move & Duplicate',
   'help.drawing.move.text': 'Drag an existing selection, or choose {move} or {duplicate} and tap its destination.',
+  'help.drawing.flip.label': 'Flip',
+  'help.drawing.flip.text': 'With a selection, turns it over left to right or top to bottom. Glyphs without a mirror image, such as most letters, keep their shape.',
   'help.drawing.text.label': 'Text',
   'help.drawing.text.text': 'Tap a starting cell, enter your text, then press {applyText}.',
   'help.drawing.symmetry.label': 'Symmetry',

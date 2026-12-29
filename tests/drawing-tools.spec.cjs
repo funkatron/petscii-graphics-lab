@@ -1,5 +1,5 @@
 const {PNG}=require('pngjs');
-const {test,expect,ui,project,loadProject,download,setBrush}=require('./helpers.cjs');
+const {test,expect,ui,project,loadProject,download,setBrush,expectStatus}=require('./helpers.cjs');
 async function drag(page,a,b,cancel=false){await page.locator('#canvas').evaluate((c,{a,b,cancel})=>{const r=c.getBoundingClientRect(),fire=(type,p)=>c.dispatchEvent(new PointerEvent(type,{pointerId:42,pointerType:'pen',isPrimary:true,bubbles:true,cancelable:true,clientX:r.left+(p[0]+.5)*r.width/4,clientY:r.top+(p[1]+.5)*r.height/4}));fire('pointerdown',a);fire('pointermove',b);fire(cancel?'pointercancel':'pointerup',b)},{a,b,cancel})}
 async function saved(page){return JSON.parse(await download(page,'#saveProject'))}
 async function armFill(page,mode='both'){await page.locator('#tool-fill').click();await setBrush(page,mode)}
@@ -138,4 +138,30 @@ for(const {name,ink} of [{name:'white',ink:1},{name:'black',ink:0}])test(`the se
  await expectVisible({x:1,y:1,w:2});
  await ui(page,'#tool-text');await drag(page,[1,2],[1,2]);await expect(page.locator('#typedText')).toBeFocused();
  await expectVisible({x:1,y:2,w:1});
+});
+test('Flip turns the selection over in place, one Undo step each, and keeps it selected',async({page})=>{
+ // 233 and 223 are mirrored corner triangles left to right; 233 and 95 top to bottom. 2 is the letter B, which has no mirror image.
+ const grid=[233,2,'',160,...Array(12).fill('')],inks=[2,3,4,5,...Array(12).fill(14)];
+ const flipX=page.getByRole('button',{name:'Flip left to right'}),flipY=page.getByRole('button',{name:'Flip top to bottom'});
+ await loadProject(page,project(grid,4,4,{cellColors:inks}));await ui(page,'#tool-select');await drag(page,[0,0],[2,1]);
+ await flipX.click();await expectStatus(page,'selectionFlipped',{kept:1});
+ let p=await saved(page);expect(p.grid.slice(0,4)).toEqual(['',2,223,160]);expect(p.cellColors.slice(0,4)).toEqual([4,3,2,5]);
+ await flipX.click();expect((await saved(page)).grid).toEqual(grid);
+ await flipY.click();p=await saved(page);expect(p.grid.slice(0,8)).toEqual(['','','',160,95,2,'','']);
+ await expect(page.locator('#selectionInfo')).toHaveText('3 × 2 selected');
+ await ui(page,'#undo');expect((await saved(page)).grid).toEqual(grid);await ui(page,'#undo');expect((await saved(page)).grid).toEqual(['',2,223,160,...grid.slice(4)]);
+});
+test('a flip that changes nothing adds no Undo step',async({page})=>{
+ await loadProject(page,project([160,'','',160,...Array(12).fill('')],4,4,{cellColors:Array(16).fill(2)}));
+ await ui(page,'#tool-select');await drag(page,[0,0],[0,0]);await ui(page,'#deleteSelection');
+ await drag(page,[1,0],[2,0]);await page.getByRole('button',{name:'Flip left to right'}).click();await expectStatus(page,'selectionFlipSame');
+ // The one step to undo is still the delete.
+ await ui(page,'#undo');expect((await saved(page)).grid.slice(0,4)).toEqual([160,'','',160]);
+});
+test('Flip keeps the keyboard on its key, so it can be pressed again',async({page})=>{
+ await loadProject(page,project([233,...Array(15).fill('')],4,4));await ui(page,'#tool-select');await drag(page,[0,0],[1,0]);
+ const flipX=page.getByRole('button',{name:'Flip left to right'});await flipX.focus();
+ await page.keyboard.press('Enter');await expect(flipX).toBeFocused();
+ await page.keyboard.press('Enter');await expect(flipX).toBeFocused();await page.keyboard.press('Enter');
+ expect((await saved(page)).grid.slice(0,2)).toEqual(['',223]);
 });

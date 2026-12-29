@@ -132,8 +132,12 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 /* Stage: the picture takes everything. Messages live in the top strip. */
 .stage{position:relative;padding:4px;gap:2px;border-left:0}
 /* Selection actions float beside the selection. Text entry covers the view controls in the top strip while Text is active. */
-.selection-dock{position:absolute;z-index:4;left:0;top:0;height:auto;max-width:100%;overflow-x:auto;overflow-y:hidden;border-radius:9px;box-shadow:0 4px 14px #0007}
+.selection-dock{position:absolute;z-index:4;left:0;top:0;width:max-content;height:auto;max-width:100%;overflow-x:auto;overflow-y:hidden;border-radius:9px;box-shadow:0 4px 14px #0007}
 .selection-dock:has(>.selection-actions[hidden]){display:none}
+.selection-actions .flip-key{display:inline-flex;align-items:center;gap:6px}
+.selection-actions .flip-key[hidden]{display:none}
+/* Phones: the outline shows the size, and the actions need the room. */
+@media(max-width:600px){.selection-actions #selectionInfo{display:none}}
 .selection-actions{width:max-content;min-width:0;height:auto;flex-wrap:nowrap;gap:4px;padding:4px 6px;border-bottom:0}
 .strip-view>.text-entry{position:absolute;inset:0;z-index:3;max-height:none;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:2px 4px;overflow:hidden;border:0;border-radius:0}
 .strip-view>.text-entry[hidden]{display:none}
