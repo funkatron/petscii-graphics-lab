@@ -4,7 +4,7 @@ This page maps how [PETSCII Graphics Lab](https://funkatron.github.io/petscii-gr
 
 ## Deployment model
 
-The editor is a **static site**: `index.html`, ES modules, `assets/c64-glyphs.svg`, and vendored encoders. GitHub Pages serves it with no backend. Autosave uses `localStorage` (`petscii-graphics-project-v3`).
+The editor is a **static site**: `index.html`, ES modules, `assets/c64-glyphs.svg`, and vendored encoders. GitHub Pages serves it with no backend; [Cloudflare hosting](cloudflare-app-hosting.md) at app.petsciigraphicslab.com is ready to switch on. Autosave uses `localStorage` (`petscii-graphics-project-v3`).
 
 ## Module map
 

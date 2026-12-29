@@ -11,7 +11,30 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  # The editor at https://app.petsciigraphicslab.com (docs/cloudflare-app-hosting.md).
+  # Skipped until the repository variable CLOUDFLARE_APP_DEPLOY is "on".
+  cloudflare:
+    if: vars.CLOUDFLARE_APP_DEPLOY == 'on'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage the editor
+        run: |
+          set -euo pipefail
+          node scripts/stage-app.mjs --out _site --channel web
+          rm _site/.staged-app
+      - run: npx --yes wrangler@4 deploy --config workers/app/wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # GitHub Pages serves the editor until Cloudflare does. After that it serves the page for the old address.
+  # A failed Cloudflare deploy stops this job, so visitors are never sent to an address that is not there.
   deploy:
+    needs: cloudflare
+    if: ${{ !cancelled() && (needs.cloudflare.result == 'success' || needs.cloudflare.result == 'skipped') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -22,6 +45,13 @@ jobs:
         env:
           GITHUB_SHA: ${{ github.sha }}
         run: node scripts/stamp-published-build.mjs
+      - name: Put the page for the old address in front
+        if: needs.cloudflare.result == 'success'
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 10 --retry-delay 15 --retry-all-errors https://app.petsciigraphicslab.com/ | grep -q '<title>PETSCII Graphics Lab</title>'
+          mv index.html lab.html
+          cp pages/moved.html index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
