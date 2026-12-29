@@ -30,6 +30,7 @@ export const UI_DE = Object.freeze({
   'hint.outline': 'Umriss',
   'hint.tapEndpoints': 'Endpunkte antippen',
   'hint.drag': 'Ziehen',
+  'hint.dragInside': 'Zum Verschieben innen ziehen',
   'hint.cancel': 'Abbrechen verwirft',
   'hint.tapDestination': 'Ziel antippen',
   'hint.dragDestination': 'Zum Ziel ziehen',
@@ -207,6 +208,7 @@ export const UI_DE = Object.freeze({
   // Rail, dock and floating bars built by script
   'rail.toolsGroup': 'Zeichenwerkzeuge',
   'rect.style': 'Rechteck-Stil',
+  'selection.size': '{width} × {height} ausgewählt',
   'selection.flip': 'Spiegeln',
   'selection.flipX': 'Spiegeln: links und rechts',
   'selection.flipY': 'Spiegeln: oben und unten',
