@@ -1,6 +1,6 @@
 # Maintainer reference
 
-Use this document when changing rendering, project files, animation, exports, or workspace behavior. The requirements here supplement [AGENTS.md](../AGENTS.md).
+Use this document when changing rendering, project files, animation, exports, or workspace behavior. The requirements here supplement [agents/project.md](../agents/project.md).
 
 For drawing instructions, start with the [user guide](../README.md).
 
