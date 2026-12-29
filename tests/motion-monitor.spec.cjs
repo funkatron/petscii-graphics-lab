@@ -84,19 +84,19 @@ test('playing keeps Play level with its neighbours: no pressed shift or shadow',
  const [p,a]=await Promise.all([play.boundingBox(),page.locator('#openAnimationSettings').boundingBox()]);
  expect(p.y).toBeCloseTo(a.y,1);expect(p.height).toBeCloseTo(a.height,1);
 });
-// Design system phase 4: Animation and Play are one joined group, and Play is a picture with a name.
-test('Play is a picture with a name, joined to Animation with a 2px gap',async({page})=>{
+// Design system phase 4: Animation and Play are one joined group. Since 0.59.0 Play shows a picture and a word.
+test('Play is a picture and a word, joined to Animation with a 2px gap',async({page})=>{
  await scrollingProject(page);
  const play=page.locator('#quickPlay'),animation=page.locator('#openAnimationSettings');
  await expect(page.getByRole('group',{name:'Animation'}).getByRole('button',{name:'Play animation'})).toBeVisible();
  await ui(page,'#quickPlay');
  await expect(play).toHaveAccessibleName('Pause animation');
- await expect(play).toHaveText('');
+ await expect(play).toHaveText('Pause');
  await expect(play.locator('svg')).toBeVisible();
  const [p,a]=await Promise.all([play.boundingBox(),animation.boundingBox()]);
  expect(p.y).toBeCloseTo(a.y,1);
  expect(p.x-(a.x+a.width)).toBeCloseTo(2,1);
- expect(p.width).toBeCloseTo(44,1);expect(p.height).toBeCloseTo(44,1);
+ expect(p.width).toBeGreaterThanOrEqual(44);expect(p.height).toBeCloseTo(44,1);
 });
 test('the monitor stays inside the stage when a short window leaves little room above the animation tray',async({page})=>{
  await page.setViewportSize({width:1024,height:650});

@@ -14,8 +14,6 @@ header .header-actions{
  display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;
 }
 header .header-actions{margin-inline-start:auto}
-.header-save-wrap{display:inline-flex;align-items:center;gap:4px}
-header .header-save-wrap .help-trigger{width:28px;height:28px;min-width:28px;min-height:28px;padding:0}
 .text-entry{flex:none;max-height:35%;overflow:auto;border:0;border-radius:var(--radius-lg);padding:8px}
 .text-entry textarea{min-height:48px;max-height:90px;font:500 1rem/1.3 var(--font-code);letter-spacing:normal;resize:vertical}
 .text-entry .row{align-items:center;margin:4px 0 0}
