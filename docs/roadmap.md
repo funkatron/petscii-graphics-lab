@@ -369,7 +369,7 @@ Requested by Edward on 13 December 2026, after the canvas-first redesign (phases
 2. **White space.** Set one spacing rule (a minimum gap between separate targets and a padding scale for groups, from the existing spacing tokens) and apply it. Deliberately joined controls (Undo/Redo, the ink grid) stay joined, but each group needs a clear outer edge. Note any place where more space would cost canvas width, and keep the canvas rule below.
 3. **Toggle states.** Give every toggle one pressed look, defined once in CSS (for example `button[aria-pressed=true]` across the shell), and make sure each toggle sets `aria-pressed` (or is a checkbox or switch). The state must not rely on color alone (WCAG 1.4.1); the pressed edge needs at least 3:1 contrast (WCAG 1.4.11) **in every theme**.
 4. **Icons.** Decide which buttons get an icon (picture and word, as for tools) and which stay text-only by design (for example rows in the Commands sheet). Draw new icons in the existing inline-SVG style; every icon button keeps a visible word or an accessible name.
-5. **Layout stability.** Keep every control in its fixed slot (AGENTS.md) and keep canvas size unchanged: a 40 × 25 canvas stays at least 1000 px wide at 1180 × 820.
+5. **Layout stability.** Keep every control in its fixed slot ([project rules](../agents/project.md)) and keep canvas size unchanged: a 40 × 25 canvas stays at least 1000 px wide at 1180 × 820.
 6. **Tests, for each theme.** Add Playwright checks that loop over all four themes: no two separate targets in the shell closer than the chosen gap; every `[aria-pressed]` button looks different pressed and unpressed (compare computed styles); pressed-state contrast meets 3:1. Screenshots for review at the three sizes in each theme.
 
 **To consider: choose the theme without changing the machine**
@@ -602,7 +602,7 @@ See the [C64 output guide](c64-output.md) for loading instructions, timing, memo
 
 - [x] Remove legacy approximate shapes, their renderers and stencil checker, v1 projects, Unicode/mixed text imports, and obsolete single-effect color settings. The later unified-alphabet change replaces numeric v2 projects with v3.
 
-The [UI review](ui-review.md#follow-ups-to-evaluate) tracks layout experiments. [AGENTS.md](../AGENTS.md#future-features-to-explore) lists other possible editing features.
+The [UI review](ui-review.md#follow-ups-to-evaluate) tracks layout experiments. [agents/project.md](../agents/project.md#future-features-to-explore) lists other possible editing features.
 
 ## C64 memory expansion / REU support — priority #2
 

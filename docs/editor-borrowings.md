@@ -163,7 +163,7 @@ Short **Glossary** block (or expand **About replay & speed**):
 | --- | --- |
 | Glyph-only / ink-only | **#3** Tier A; Playwright paint assertions |
 | Reference import | **#3** Tier A; overlaps **#5** import pipeline |
-| Line/rect/fill tools | **#3** Tier B → **#5** drawing tools ([AGENTS.md](../AGENTS.md) future) |
+| Line/rect/fill tools | **#3** Tier B → **#5** drawing tools ([agents/project.md](../agents/project.md) future) |
 | Nomenclature pass | **#3** + **#4** iPad validation; update [README](../README.md) + [ui-review](ui-review.md) |
 | Cel timeline UI | **#3** Tier B optional; must not imply GIF-only export |
 | Scroller PRG labeling | **#3** Tier A; [c64-output.md](c64-output.md) + download tab copy |

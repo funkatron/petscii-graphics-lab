@@ -2,7 +2,7 @@
 
 This is a **historical record**, beginning on 18 October 2026. Each section describes the version tested at that stage. Older controls, limitations, and test counts are retained as history.
 
-For current instructions, use the [user guide](README.md). For current engineering requirements, use [AGENTS.md](AGENTS.md) and the [maintainer reference](docs/maintainer-reference.md).
+For current instructions, use the [user guide](README.md). For current engineering requirements, use [agents/project.md](agents/project.md) and the [maintainer reference](docs/maintainer-reference.md).
 
 ## Changes since the initial audit
 

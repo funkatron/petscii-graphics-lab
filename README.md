@@ -689,7 +689,7 @@ Physical iPad finger gestures and Files/Photos handoffs still need testing on a 
 
 ## Develop or maintain the editor
 
-Start with [AGENTS.md](AGENTS.md) for project rules and the [maintainer reference](docs/maintainer-reference.md) for file formats, rendering, timing, glyph provenance, and export requirements.
+Start with [agents/project.md](agents/project.md) for project rules, [AGENTS.md](AGENTS.md) for how work is done here, and the [maintainer reference](docs/maintainer-reference.md) for file formats, rendering, timing, glyph provenance, and export requirements.
 
 Tests need Node.js/npm, Python 3 with the py65 CPU emulator, and FFmpeg with `ffprobe`. GitHub Actions uses Node.js 22.
 

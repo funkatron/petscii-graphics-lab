@@ -2,7 +2,7 @@
 
 `index.html` still hosts most UI wiring in a compact inline script. New logic belongs in readable ES modules; shrink the shell incrementally.
 
-**Constraints (all phases):** no bundler; static `import()` from GitHub Pages; behavior must match [AGENTS.md](../AGENTS.md) and the [maintainer reference](maintainer-reference.md). Prefer named helpers, early returns, and normal spacing in every new module.
+**Constraints (all phases):** no bundler; static `import()` from GitHub Pages; behavior must match [agents/project.md](../agents/project.md) and the [maintainer reference](maintainer-reference.md). Prefer named helpers, early returns, and normal spacing in every new module.
 
 ## Phase 1 — done
 
