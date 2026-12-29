@@ -528,3 +528,12 @@ test('Copy lists every other area, copies one in one Undo step, and Escape close
  expect(await savedArea(page)).toEqual(ROW(3));
  await page.locator('#undo').click();expect(await savedArea(page)).toEqual(ROW(0));
 });
+
+test('the map of an effect that fills the picture is a frame with a faint fill, unlike a marked area',async({page})=>{
+ await openKind(page,'Movement');
+ const alpha=(key,x,y)=>page.locator(key+' .area-map').evaluate((map,[x,y])=>map.getContext('2d').getImageData(x,y,1,1).data[3],[x,y]);
+ expect(await alpha('#movementKey1',0,0)).toBe(255);
+ const inside=await alpha('#movementKey1',4,2);expect(inside).toBeGreaterThan(0);expect(inside).toBeLessThan(200);
+ await loadProject(page,picture({...moving,motionArea:{on:true,rows:Array(H).fill('.'.repeat(4)+'#'.repeat(4))}}));
+ expect(await alpha('#movementKey1',4,2)).toBe(255);expect(await alpha('#movementKey1',0,0)).toBe(0);
+});

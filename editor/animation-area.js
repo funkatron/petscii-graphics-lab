@@ -66,6 +66,9 @@ const LABEL_HEIGHT = 20;
 const HANDLE_HEIGHT = 28;
 const MOVE_MARK_SIZE = 14;
 const LABEL_TARGET = 44; // The smallest touch target, however small the label is drawn.
+// A row's map of an effect that plays over the whole picture: its frame, as a part of the shorter side, and its fill.
+const MAP_FRAME = .08;
+const MAP_WHOLE_ALPHA = .35;
 const ARROW_STEPS = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
 
 /** Marks or unmarks every cell on the straight run from one cell to another. */
@@ -363,8 +366,14 @@ export function initAnimationAreas({
     const mapContext = map.getContext('2d');
     mapContext.clearRect(0, 0, W, H);
     mapContext.fillStyle = color;
-    if (!marks) mapContext.fillRect(0, 0, W, H);
-    else marks.forEach((marked, i) => { if (marked) mapContext.fillRect(i % W, Math.floor(i / W), 1, 1); });
+    if (!marks) {
+      // A framed, faint fill: a solid block would read as an ink swatch, and a bare frame as a marked border.
+      const edge = Math.max(1, Math.round(Math.min(W, H) * MAP_FRAME));
+      mapContext.globalAlpha = MAP_WHOLE_ALPHA;
+      mapContext.fillRect(0, 0, W, H);
+      mapContext.globalAlpha = 1;
+      for (const side of [[0, 0, W, edge], [0, H - edge, W, edge], [0, 0, edge, H], [W - edge, 0, edge, H]]) mapContext.fillRect(...side);
+    } else marks.forEach((marked, i) => { if (marked) mapContext.fillRect(i % W, Math.floor(i / W), 1, 1); });
   }
 
   /** One effect's row: its area and name, or the way to add one. */

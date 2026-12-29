@@ -233,3 +233,9 @@ test('Recolor shows the brush ink it will use',async({page})=>{
  const [swatch,chip]=await Promise.all([page.locator('#recolorInkSwatch').evaluate(e=>getComputedStyle(e).backgroundColor),page.locator('#inkChip').evaluate(e=>getComputedStyle(e).backgroundColor)]);
  expect(swatch).toBe(chip);
 });
+
+test('every command row is a full-size touch target',async({page})=>{
+ await openCommands(page);
+ const short=await page.locator('#commandSheet [data-command]').evaluateAll(rows=>rows.filter(row=>row.offsetHeight&&row.offsetHeight<44).map(row=>row.id||row.textContent));
+ expect(short).toEqual([]);
+});
