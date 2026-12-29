@@ -19,7 +19,7 @@ async function seedDrawing(page){
 test('the welcome sheet opens at start with four examples and Start blank',async({page})=>{
  await gotoApp(page);
  await expect(sheet(page)).toBeVisible();
- const titles=['Intro screen','Bonfire','Checkerboard wipe','Chipmaker'];
+ const titles=['Intro screen','Bonfire','Complex abstract','Chipmaker'];
  for(const title of titles)await expect(card(page,title)).toBeVisible();
  // On tablets and desktops the examples share one row, and the sheet shows whole without scrolling.
  if(page.viewportSize().width>760){
@@ -105,10 +105,10 @@ test('Commands → Open an example lists the examples and opens one',async({page
  await expect(commands.getByRole('button',{name:'Open an example'})).toHaveAttribute('aria-expanded','true');
  const list=commands.getByRole('group',{name:'Examples'});
  await expect(list.getByRole('button')).toHaveCount(EXAMPLE_IDS.length);
- await list.getByRole('button',{name:'Open the Checkerboard wipe example'}).click();
+ await list.getByRole('button',{name:'Open the Complex abstract example'}).click();
  await expect(commands).toBeHidden();
- await expectStatus(page,'exampleOpened',{title:'Checkerboard wipe'});
- await expect.poll(async()=>{const d=await readProjectAutosave(page);return [d.machine,d.animation.effect]}).toEqual(['c128','wipe']);
+ await expectStatus(page,'exampleOpened',{title:'Complex abstract'});
+ await expect.poll(async()=>{const d=await readProjectAutosave(page);return [d.machine,d.animation.effect]}).toEqual(['c128-80','parallax']);
 });
 
 test('an example that cannot be read leaves the drawing alone and says why',async({page})=>{

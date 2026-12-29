@@ -5,7 +5,7 @@
  *   node scripts/make-welcome-examples.mjs
  *
  * Writes assets/examples/bonfire.json after checking it with validateProject. The other examples,
- * demo-screen.json (C64), gentle-fern.json (C128) and chipmaker.json (Plus/4), are Edward's own
+ * demo-screen.json (C64), gentle-fern.json (C128, 80 columns) and chipmaker.json (Plus/4), are Edward's own
  * projects, kept as saved; this script leaves them alone.
  * Thumbnails (assets/examples/*.png) are frames of each example playing in the editor, 400 px wide.
  */

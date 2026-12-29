@@ -27,10 +27,10 @@ test('every example is a valid v3 project that plays and has a 400 px thumbnail'
   }
 });
 
-test('the examples show the bonfire, a C128 wipe and a Plus/4 piece', () => {
+test('the examples show the bonfire, an 80-column C128 piece and a Plus/4 piece', () => {
   const project = (id) => JSON.parse(read(exampleUrl(id, 'json')));
   assert.equal(project('bonfire').animation.effect, 'bonfire');
-  assert.deepEqual([project('gentle-fern').machine, project('gentle-fern').animation.effect], ['c128', 'wipe']);
+  assert.deepEqual([project('gentle-fern').machine, project('gentle-fern').columns], ['c128-80', 80]);
   assert.equal(project('chipmaker').machine, 'plus4');
 });
 
@@ -44,6 +44,11 @@ test('the intro screen example plays three movements and three color effects in 
 test('the intro screen example names its project after its card', () => {
   const {projectName} = JSON.parse(read(exampleUrl('demo-screen', 'json')));
   assert.equal(projectName, exampleById('demo-screen').title);
+});
+
+test('the 80-column example stacks four movements', () => {
+  const {animation} = JSON.parse(read(exampleUrl('gentle-fern', 'json')));
+  assert.deepEqual([animation.effect, ...animation.motionExtras.map((extra) => extra.effect)], ['parallax', 'kaleidoscope', 'wave', 'ripple']);
 });
 
 test('exampleById finds known examples only', () => {
