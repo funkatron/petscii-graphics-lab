@@ -52,6 +52,7 @@ function plainToolName(toolNames, tool) {
  * @param {string} state.drawingTool
  * @param {boolean} state.erasing
  * @param {object | null} state.toolDrag
+ * @param {boolean} [state.hasSelection]
  * @param {boolean} state.tapPoints
  * @param {Record<string, string>} state.toolNames
  * @param {'both' | 'glyph' | 'ink'} state.brushMode From the two brush keys
@@ -85,7 +86,7 @@ export function buildDrawingHintText(state) {
     return hint + pan;
   }
   if (tool === 'select') {
-    let hint = joinHint([name, ui('hint.drag')]);
+    let hint = joinHint([name, state.hasSelection && !state.toolDrag ? ui('hint.dragInside') : ui('hint.drag')]);
     if (state.toolDrag) hint += SEPARATOR + ui('hint.cancel');
     return hint + pan;
   }

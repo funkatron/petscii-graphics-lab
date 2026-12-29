@@ -29,6 +29,7 @@ export const UI_EN = Object.freeze({
   'hint.outline': 'Outline',
   'hint.tapEndpoints': 'Tap endpoints',
   'hint.drag': 'Drag',
+  'hint.dragInside': 'Drag inside to move',
   'hint.cancel': 'Cancel to abandon',
   'hint.tapDestination': 'Tap destination',
   'hint.dragDestination': 'Drag destination',
@@ -206,6 +207,7 @@ export const UI_EN = Object.freeze({
   // Rail, dock and floating bars built by script
   'rail.toolsGroup': 'Drawing tools',
   'rect.style': 'Rectangle style',
+  'selection.size': '{width} × {height} selected',
   'selection.flip': 'Flip',
   'selection.flipX': 'Flip left to right',
   'selection.flipY': 'Flip top to bottom',

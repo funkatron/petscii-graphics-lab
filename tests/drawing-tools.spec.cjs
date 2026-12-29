@@ -165,3 +165,13 @@ test('Flip keeps the keyboard on its key, so it can be pressed again',async({pag
  await page.keyboard.press('Enter');await expect(flipX).toBeFocused();await page.keyboard.press('Enter');
  expect((await saved(page)).grid.slice(0,2)).toEqual(['',223]);
 });
+test('the words about a selection follow it, and the Move instruction leaves when the move is done or canceled',async({page})=>{
+ await loadProject(page,project([160,...Array(15).fill('')],4,4));await ui(page,'#tool-select');
+ const hint=page.locator('#stageHint'),status=page.locator('#status'),plain=await hint.textContent();
+ await drag(page,[0,0],[0,0]);await expect(hint).not.toHaveText(plain);const inside=await hint.textContent();
+ await ui(page,'#moveSelection');await expectStatus(page,'tapDestination',{action:'move'});
+ await drag(page,[2,2],[2,2]);await expect(status).not.toHaveAttribute('data-status-key','tapDestination');await expect(hint).toHaveText(inside);
+ await ui(page,'#duplicateSelection');await expectStatus(page,'tapDestination',{action:'duplicate'});
+ await ui(page,'#cancelTool');await expect(status).not.toHaveAttribute('data-status-key','tapDestination');
+ await ui(page,'#deleteSelection');await expect(hint).toHaveText(plain);
+});

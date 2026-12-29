@@ -1747,7 +1747,7 @@ function updateToolPalette(){updateTextUI();const toolLock=animationPreview||!ro
  $('paint').setAttribute('aria-pressed',String(paintOn));$('paint').classList.toggle('active',paintOn);$('paint').toggleAttribute('disabled',toolLock);$('paint').setAttribute('aria-disabled',String(toolLock));
  brushKeysUi.refresh(toolLock);const rectOn=drawingTool==='rectangle'&&!toolLock;$('rectStyle').toggleAttribute('inert',!rectOn);$('toolOptions').closest('.dock-group').classList.toggle('slot-empty',!rectOn);$('rectOutline').setAttribute('aria-pressed',String(!rectFilled));$('rectFilled').setAttribute('aria-pressed',String(rectFilled));
 $('brushGlyphKey').classList.toggle('brush-part-off',!brushGlyphOn);$('brushInkKey').classList.toggle('brush-part-off',!brushInkOn);
- selectionBar.hidden=!selection||animationPreview;$('selectionInfo').textContent=selection?selection.w+' × '+selection.h+' selected':'';}
+ selectionBar.hidden=!selection||animationPreview;$('selectionInfo').textContent=selection?ui('selection.size',{width:selection.w,height:selection.h}):'';}
 function selectionData(){return {w:selection.w,h:selection.h,cells:Array.from({length:selection.w*selection.h},(_,i)=>grid[(selection.y+Math.floor(i/selection.w))*W+selection.x+i%selection.w]),inks:Array.from({length:selection.w*selection.h},(_,i)=>cellColors[(selection.y+Math.floor(i/selection.w))*W+selection.x+i%selection.w])}}
 function commitTool(cells,inks){if(cells.every((g,i)=>g===grid[i]&&inks[i]===cellColors[i]))return;remember();for(let i=0;i<cells.length;i++)if(cells[i]!==grid[i]||inks[i]!==cellColors[i]){grid[i]=cells[i];cellColors[i]=inks[i];recordCell(i)}redraw()}
 $('moveSelection').onclick=()=>{drawingTool='move';setStatus('dragToMove');updateToolPalette()};
@@ -1863,6 +1863,7 @@ function drawingHintState(){
   drawingTool,
   erasing,
   toolDrag,
+  hasSelection:!!selection,
   tapPoints,
   toolNames,
   brushMode:currentBrushMode(),
@@ -2225,7 +2226,10 @@ for(const id of ['columns','rows']){const select=$(id);select.innerHTML='';for(l
  const cancel=document.createElement('button');cancel.id='cancelTool';cancel.textContent=i18n.t('page','cancelResize');cancel.onclick=()=>{cancelToolDrag();if(['move','duplicate'].includes(drawingTool))drawingTool='select';refresh();redraw();canvas.focus()};selectionBar.append(cancel);
  $('tapPoints').checked=tapEndpointsPref;
  $('tapPoints').onchange=()=>{tapEndpointsPref=$('tapPoints').checked;tapPoints=stageHint.effectiveTapPoints(drawingTool,tapEndpointsPref,false);writeWorkspacePrefs(prefsPayload());cancelToolDrag();redraw()};
- const originalPalette=updateToolPalette;updateToolPalette=function(){originalPalette();selectionBar.hidden=animationPreview||(!selection&&!toolDrag);for(const id of ['moveSelection','duplicateSelection','flipSelectionX','flipSelectionY','deleteSelection','deselect'])$(id).hidden=!selection;cancel.hidden=!toolDrag;placeSelectionBar();tapPoints=stageHint.effectiveTapPoints(drawingTool,tapEndpointsPref,tapPoints)};
+ const originalPalette=updateToolPalette;updateToolPalette=function(){originalPalette();selectionBar.hidden=animationPreview||(!selection&&!toolDrag);for(const id of ['moveSelection','duplicateSelection','flipSelectionX','flipSelectionY','deleteSelection','deselect'])$(id).hidden=!selection;cancel.hidden=!toolDrag;placeSelectionBar();tapPoints=stageHint.effectiveTapPoints(drawingTool,tapEndpointsPref,tapPoints);
+  // The selection comes and goes without a full refresh, so the words about it are kept true here.
+  const hint=stageHint.buildDrawingHintText(drawingHintState());if($('stageHint').textContent!==hint)$('stageHint').textContent=hint;
+  if($('status').dataset.statusKey==='tapDestination'&&!['move','duplicate'].includes(drawingTool))setStatus('')};
  const originalPreview=toolPreview;toolPreview=function(p){originalPreview(p);updateToolPalette()};
  const helpPopovers=initHelpPopovers({$,frame}),{helpFor,closeHelp,help}=helpPopovers;
  // Help copy is in i18n/<language>/ui.js. {glyphs}, {draw} and the like are filled with the controls' own names.
