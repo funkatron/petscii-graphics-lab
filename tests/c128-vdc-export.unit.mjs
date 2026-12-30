@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {spawnSync} from 'node:child_process';
 import {createC128VdcAdaptiveProgram, createC128VdcProgram, createD64Disk} from '../c128-vdc-export.js';
 
 const ORIGIN = 0x1c01;
@@ -182,3 +183,21 @@ test('C128 VDC rejects invalid colors', () => {
     frames: [{cells: [1, ''], inks: [16, 0], durationMs: 1000}],
   })), /cell colors/);
 });
+
+// tests/c128-emulate.py fails when anything the player borrowed is not put back at exit, the ROM characters included.
+for (const mode80 of [true, false]) {
+  test(`C128 VDC player with its own characters puts the ROM characters back at exit, started from ${mode80 ? 80 : 40} columns`, () => {
+    const glyphBits = Uint8Array.from({length: 4096}, (_, i) => (i * 37 + (i >> 3)) & 255);
+    const {bytes} = createC128VdcProgram(stillInput({frames: [{cells: [1, 256 + 1], inks: [1, 2], durationMs: 1000}], glyphBits}));
+    const run = spawnSync('python3', ['tests/c128-emulate.py'], {
+      input: JSON.stringify({prg: [...bytes], display: 'vdc', mode80, customCharacters: true, stopAfterTicks: 30}), encoding: 'utf8', maxBuffer: 1e8,
+    });
+    assert.equal(run.status, 0, run.stderr);
+    const {snapshots, finalMode80} = JSON.parse(run.stdout);
+    const [{screen, characters}] = snapshots;
+    const shapeAt = (cell) => characters.slice(screen[cell] * 16, screen[cell] * 16 + 8);
+    const first = screen.findIndex((slot) => slot !== 0);
+    assert.deepEqual([shapeAt(first), shapeAt(first + 1)], [1, 257].map((glyph) => [...glyphBits.subarray(glyph * 8, glyph * 8 + 8)]));
+    assert.equal(finalMode80, mode80);
+  });
+}

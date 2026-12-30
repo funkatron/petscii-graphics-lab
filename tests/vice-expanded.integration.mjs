@@ -10,6 +10,7 @@ import {dirname,join,resolve} from 'node:path';
 import {ViceMonitor,freePort} from './vice-monitor.mjs';
 
 const {createC64ReuDisk,createC128Bank1Disk,createC128VdcExtraDisk,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
+const {createC128VdcProgram,createD64Disk}=await import(new URL('../c128-vdc-export.js',import.meta.url));
 const {animationCells}=await import(new URL('../animation-frames.js',import.meta.url));
 const {animationSource,exportFrameTimes,glyphBits:readGlyphBits,loadProject}=await import(new URL('../agents/petscii-preview/pgl-shared.mjs',import.meta.url));
 const executable=process.env.VICE_EXECUTABLE;
@@ -344,5 +345,28 @@ for(const model of ['c128','ntsc'])for(const {name,project,minFrameMs} of VDC_AN
   assert.deepEqual(registersAfter,registersBefore,'VDC registers 10, 26 and 28 restored');
   await ready(m,0,'vdc');
   assert.deepEqual(await m.memory(0x2000,0x3fff,m.bank('vdc')),characters,'ROM characters are back in VDC RAM');
+ });
+}
+
+for(const model of ['c128','ntsc']){
+ test(`C128 ${model} 80-col standard program with its own characters: RUN/STOP puts the ROM characters back`,{timeout:300000},async t=>{
+  const glyphBits=readGlyphBits('c64');
+  // 250 characters from both sets, so most of a ROM set in VDC RAM is overwritten while the picture shows.
+  const picture={cells:Array.from({length:250},(_,i)=>i*2+1),inks:Array.from({length:250},(_,i)=>1+i%15),durationMs:1000};
+  const program=createC128VdcProgram({columns:50,rows:5,background:6,ink:14,glyphBits,frames:[picture],repetitions:0});
+  const {monitor:m}=await launch(t,'c128',model,createD64Disk(program.bytes,'ANIMATION'),[],80);
+  const registers=[10,26,28],registersBefore=[];
+  for(const register of registers)registersBefore.push(await vdcRegister(m,register));
+  const characters=await m.memory(0x2000,0x3fff,m.bank('vdc'));
+  const before=await start(m,program.debugSymbols,0x1c01,program.bytes);
+  await at(m,program.debugSymbols.frameReady,180000);
+  await vdcShapeCheck(glyphBits)(m,picture,50,5,'picture');
+  await at(m,0xffe1);
+  await stopAndReturn(m,program.debugSymbols,before,[]);
+  const registersAfter=[];for(const register of registers)registersAfter.push(await vdcRegister(m,register));
+  assert.deepEqual(registersAfter,registersBefore,'VDC registers 10, 26 and 28 restored');
+  await ready(m,0,'vdc');
+  const left=await m.memory(0x2000,0x3fff,m.bank('vdc')),changed=left.filter((byte,i)=>byte!==characters[i]).length;
+  assert.equal(changed,0,`${changed} bytes of the ROM characters in VDC RAM are different after exit`);
  });
 }

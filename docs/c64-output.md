@@ -28,7 +28,7 @@ The C128 power-on banner **`122365 BYTES FREE`** is a static total of bank 0 + b
 The program includes a small 6502 player (tiny BASIC `SYS` stub) and your character/color data.
 
 - **C64 / C128 40-col:** bank-0 artwork uses the machine character ROM. Mixed-bank artwork embeds required patterns in a RAM character set.
-- **C128 80-col:** paints VDC private RAM via `$D600`/`$D601`. Atlas reverse → attribute bit 6; alternate bank → bit 7. Mixed-bank artwork installs a padded 16-byte/glyph charset at VDC `$2000`. Background sets VDC register 26; VDC has no separate border ink like VIC `$D020`.
+- **C128 80-col:** paints VDC private RAM via `$D600`/`$D601`. Atlas reverse → attribute bit 6; alternate bank → bit 7. Mixed-bank artwork installs a padded 16-byte/glyph charset at VDC `$2000`; at exit the KERNAL's `DLCHR` (`$FF62`) puts the ROM characters back (since 0.61.1). Background sets VDC register 26; VDC has no separate border ink like VIC `$D020`.
 - **Plus/4:** uses **TED character ROM** with hardware reverse (`$FF07` bit7 clear). Mixed uppercase/lowercase embeds TED patterns in a RAM charset at `$F000`. Stay in character mode (do not enable GRAPHIC/bitmap).
 
 ## Download a program
