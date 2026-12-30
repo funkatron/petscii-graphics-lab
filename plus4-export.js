@@ -98,7 +98,7 @@ function prepareFrames(frames, glyphBits) {
  * Frames as change runs. Each block holds the runs that turn the previous picture into this one, and `loop`
  * turns the last picture back into the first. The first block also carries the RAM charset when there is one.
  * A run is `[address low, high, count, value]` or `[address low, high, 0, count, ...values]`.
- * `readCycles` is what the player's way of reading its data adds to each byte.
+ * `readCycles` is what mapping the data adds to each separate read; the bytes of a run are one read.
  */
 export function encodePlus4Frames({columns, rows, background, ink, frames, glyphBits, charsetAddress = CHARSET_RAM, readCycles = 0}) {
   if (!Number.isInteger(columns) || columns < 1 || columns > 40 || !Number.isInteger(rows) || rows < 1 || rows > 25) {
@@ -166,7 +166,7 @@ export function encodePlus4Frames({columns, rows, background, ink, frames, glyph
           cost += count * 13 + 160 + RUN_READS * readCycles;
         } else {
           stream.push(target & 255, target >> 8, 0, count, ...values.slice(i, i + count));
-          cost += count * 20 + 220 + (RUN_READS + count) * readCycles;
+          cost += count * 20 + 220 + (RUN_READS + 1) * readCycles;
         }
       }
       i += count;
@@ -503,10 +503,12 @@ function assemblePlus4Program({
   label('literal');
   abs(0x20, 'get');
   emit(0xaa);
-  label('literalByte');
-  readData();
-  emit(0x91, ZP_PTR + 2, 0xc8, 0xca);
-  branch(0xd0, 'literalByte');
+  // A run is at most 255 bytes, about 5 ms, so the data stays mapped for all of it.
+  view.readRun(() => {
+    label('literalByte');
+    emit(0xb1, ZP_PTR, 0x91, ZP_PTR + 2, 0xc8, 0xca);
+    branch(0xd0, 'literalByte');
+  }, {emit, abs});
   emit(0x98, 0x18, 0x65, ZP_PTR, 0x85, ZP_PTR);
   branch(0x90, 'literalDone');
   emit(0xe6, ZP_PTR + 1);
