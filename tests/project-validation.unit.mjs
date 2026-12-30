@@ -16,6 +16,11 @@ test('a project saved with a screen look (before 0.62.0) still opens',()=>{
  for(const screen of ['none','monitor','tv','green','amber'])assert.doesNotThrow(()=>validateProject({...base,screen}));
 });
 
+test('each chip has its own display palette field, and an unknown palette is refused',()=>{
+ assert.doesNotThrow(()=>validateProject({...base,palette:'mono',vdcPalette:'yellow',tedPalette:'yape-pal'}));
+ for(const field of ['palette','vdcPalette','tedPalette'])assert.throws(()=>validateProject({...base,[field]:'sepia'}),/palette/i);
+});
+
 test('rejects legacy charset field',()=>{
  assert.throws(()=>validateProject({...base,charset:1}),/character sets/);
 });

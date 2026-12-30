@@ -5,8 +5,8 @@
  */
 
 import {colorRGB, isDisplayPaletteId} from './c64-colors.js';
-import {c64InkToTed, plus4Hex, tedIndex, tedInkToC64} from './plus4-colors.js';
-import {vicInkToVdc, vdcInkToVic, vdcHex} from './vdc-colors.js';
+import {DEFAULT_TED_PALETTE, c64InkToTed, isTedPaletteId, plus4Hex, tedIndex, tedInkToC64} from './plus4-colors.js';
+import {DEFAULT_VDC_PALETTE, isVdcPaletteId, vicInkToVdc, vdcInkToVic, vdcHex} from './vdc-colors.js';
 
 export {tedInkToC64, c64InkToTed, vicInkToVdc, vdcInkToVic};
 
@@ -292,10 +292,9 @@ export function readWorkspacePrefs() {
   try {
     const saved = JSON.parse(localStorage.getItem(WORKSPACE_PREFS_KEY));
     const machine = isMachineId(saved?.machine) ? saved.machine : MACHINE.C64;
-    let palette = isDisplayPaletteId(saved?.palette) ? saved.palette : 'pepto';
-    if (isTedMachine(machine)) {
-      palette = isDisplayPaletteId(saved?.palette) ? saved.palette : 'pepto';
-    }
+    const palette = isDisplayPaletteId(saved?.palette) ? saved.palette : 'pepto';
+    const vdcPalette = isVdcPaletteId(saved?.vdcPalette) ? saved.vdcPalette : DEFAULT_VDC_PALETTE;
+    const tedPalette = isTedPaletteId(saved?.tedPalette) ? saved.tedPalette : DEFAULT_TED_PALETTE;
     const cellAspect = isCellAspectId(saved?.cellAspect) ? saved.cellAspect : CELL_ASPECT.SQUARE;
     const canvasZoom = isCanvasZoom(saved?.canvasZoom) ? Number(saved.canvasZoom) : 1;
     const centerGuides = saved?.centerGuides === true;
@@ -314,11 +313,13 @@ export function readWorkspacePrefs() {
     const interfaceTheme = isInterfaceThemeId(saved?.interfaceTheme) ? saved.interfaceTheme : 'machine';
     // Start typing to search (Commands sheet): null until the person chooses, so the editor can pick a default for the device.
     const commandSearchFocus = typeof saved?.commandSearchFocus === 'boolean' ? saved.commandSearchFocus : null;
-    return {machine, palette, cellAspect, canvasZoom, centerGuides, cellLines, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus};
+    return {machine, palette, vdcPalette, tedPalette, cellAspect, canvasZoom, centerGuides, cellLines, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus};
   } catch {
     return {
       machine: MACHINE.C64,
       palette: 'pepto',
+      vdcPalette: DEFAULT_VDC_PALETTE,
+      tedPalette: DEFAULT_TED_PALETTE,
       cellAspect: CELL_ASPECT.SQUARE,
       canvasZoom: 1,
       centerGuides: false,
@@ -344,13 +345,15 @@ export function isInterfaceThemeId(id) {
   return INTERFACE_THEMES.includes(id);
 }
 
-export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, centerGuides, cellLines, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus}) {
+export function writeWorkspacePrefs({machine, palette, vdcPalette, tedPalette, cellAspect, canvasZoom, centerGuides, cellLines, brushGlyph, brushInk, rectFilled, leftHanded, motionPinned, tapEndpoints, interfaceTheme, commandSearchFocus}) {
   try {
     localStorage.setItem(
       WORKSPACE_PREFS_KEY,
       JSON.stringify({
         machine: isMachineId(machine) ? machine : MACHINE.C64,
         palette: isDisplayPaletteId(palette) ? palette : 'pepto',
+        vdcPalette: isVdcPaletteId(vdcPalette) ? vdcPalette : DEFAULT_VDC_PALETTE,
+        tedPalette: isTedPaletteId(tedPalette) ? tedPalette : DEFAULT_TED_PALETTE,
         cellAspect: isCellAspectId(cellAspect) ? cellAspect : CELL_ASPECT.SQUARE,
         canvasZoom: isCanvasZoom(canvasZoom) ? Number(canvasZoom) : 1,
         centerGuides: centerGuides === true,
@@ -370,13 +373,17 @@ export function writeWorkspacePrefs({machine, palette, cellAspect, canvasZoom, c
   }
 }
 
+const VDC_SUMMARY = Object.freeze({brown: 'RGBI', yellow: 'Dark yellow', mono: 'B&W', green: 'Green'});
+const TED_SUMMARY = Object.freeze({colodore: 'TED', 'yape-pal': 'YAPE PAL', 'yape-ntsc': 'YAPE NTSC', mono: 'B&W'});
+
+/** `paletteId` is the palette of the machine's own chip: VIC, VDC or TED. */
 export function machineSummary(machineId, paletteId, cellAspect = CELL_ASPECT.SQUARE) {
   const machine = getMachine(machineId);
   let base;
   if (machine.indexSpace === INDEX_SPACE.TED) {
-    base = `${machine.shortLabel} · TED`;
+    base = `${machine.shortLabel} · ${TED_SUMMARY[isTedPaletteId(paletteId) ? paletteId : DEFAULT_TED_PALETTE]}`;
   } else if (machine.indexSpace === INDEX_SPACE.VDC) {
-    base = `${machine.shortLabel} · RGBI`;
+    base = `${machine.shortLabel} · ${VDC_SUMMARY[isVdcPaletteId(paletteId) ? paletteId : DEFAULT_VDC_PALETTE]}`;
   } else {
     const palette = isDisplayPaletteId(paletteId) ? paletteId : 'pepto';
     const labels = {pepto: 'Pepto', colodore: 'Colodore', vice: 'VICE', rgb: 'RGB', mono: 'B&W'};

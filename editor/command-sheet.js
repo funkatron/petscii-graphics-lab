@@ -138,9 +138,10 @@ export function initCommandSheet({ $, onOpen = () => {}, onClose = () => {}, foc
     }
   }
 
+  // Rows the page has set aside (Share on desktop, another machine's Display palette) never show or run.
+  const unavailable = (element) => !!element.closest('[data-unavailable]');
+
   function applyFilter() {
-    // Rows the page has set aside (Share on desktop, Display palette on Plus/4) never show.
-    const unavailable = (element) => !!element.closest('[data-unavailable]');
     const commands = commandsFromSheet(sheet).filter((command) => !unavailable(command.element));
     const matches = new Set(filterCommands(commands, filter.value).map((command) => command.element));
     const filtering = queryTerms(filter.value).length > 0;
@@ -192,7 +193,7 @@ export function initCommandSheet({ $, onOpen = () => {}, onClose = () => {}, foc
   filter.addEventListener('input', applyFilter);
   filter.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
-    const first = sheet.querySelector('[data-command]:not([hidden]):not(:disabled)');
+    const first = [...sheet.querySelectorAll('[data-command]:not([hidden]):not(:disabled)')].find((row) => !unavailable(row));
     if (!first) return;
     event.preventDefault();
     first.click();

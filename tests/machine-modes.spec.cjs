@@ -247,7 +247,11 @@ test('C128 80-col enables VDC width, RGBI drawing, and native download',async({p
  await expect(page.locator('html')).toHaveAttribute('data-palette','vdc');
  await expect(page.locator('#displayPaletteField')).toBeHidden();
  await expect(page.locator('#machineSummary')).toHaveText('C128-80 · RGBI');
- // ui() opens Commands → Canvas size before the preset.
+ // The blank canvas widens with the switch (Edward, 30 December 2026: 80 columns is the default here).
+ await expect(page.locator('#dimensions')).toHaveText('80 × 25');
+ // The preset brings a smaller canvas back to the full screen. ui() opens Commands → Canvas size first.
+ await ui(page,'#columns','selectOption','40');
+ await expect(page.locator('#dimensions')).toHaveText('40 × 25');
  await ui(page,'#c64CanvasPreset');
  await expect(page.locator('#c64CanvasPreset')).toHaveText('VDC screen · 80 × 25');
  await expect(page.locator('#columns')).toHaveValue('80');
@@ -420,4 +424,49 @@ test('a project saved with the old amber screen look opens in its plain colors a
  const red=await page.evaluate(async()=>{const {inkHex}=await import('./c64-colors.js');const hex=inkHex(2,'pepto');return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))});
  expect(pixel).toEqual(red);
  expect(JSON.parse(await download(page,'#saveProject'))).not.toHaveProperty('screen');
+});
+
+const centerPixel=page=>page.evaluate(()=>{const c=document.querySelector('#canvas');return [...c.getContext('2d').getImageData(Math.floor(c.width/2),Math.floor(c.height/2),1,1).data].slice(0,3)});
+
+for(const {machine,select,ink,palette,label,summary,before,after} of [
+ {machine:'c128-80',select:'#vdcPalette',ink:6,palette:'yellow',label:'RGB, dark yellow',summary:'C128-80 · Dark yellow',before:[170,85,0],after:[170,170,0]},
+ {machine:'plus4',select:'#tedPalette',ink:9,palette:'yape-pal',label:'YAPE PAL',summary:'Plus/4 · YAPE PAL',before:[82,12,6],after:[96,15,16]},
+]){
+ test(`${machine} has display palettes of its own: canvas, PNG and saved project follow, the program does not`,async({page})=>{
+  await loadProject(page,{...baseProject([160],1,1,{cellColors:[ink],colors:{ink,background:0}}),machine});
+  await expect(page.locator('#displayPaletteField')).toBeHidden();
+  expect(await centerPixel(page)).toEqual(before);
+  const program=await download(page,'#exportC64');
+  await page.keyboard.press('Escape');await expect(page.locator('#downloadDialog')).not.toBeVisible();
+  await ui(page,select,'selectOption',label);
+  await expectStatus(page,'displayPalette',{palette:label});
+  await expect(page.locator('#machineSummary')).toHaveText(summary);
+  expect(await centerPixel(page)).toEqual(after);
+  await ui(page,'#stillFormat','selectOption','png');
+  const png=PNG.sync.read(await download(page,'#png')),at=(png.width*Math.floor(png.height/2)+Math.floor(png.width/2))*4;
+  expect([...png.data.subarray(at,at+3)]).toEqual(after);
+  expect([...await download(page,'#exportC64')]).toEqual([...program]);
+  const saved=JSON.parse(await download(page,'#saveProject'));
+  expect(saved[select.slice(1)]).toBe(palette);expect(saved.cellColors).toEqual([ink]);
+ });
+}
+
+test('a new C128 80-column drawing is 80 columns wide, and switching with a blank canvas widens it',async({page})=>{
+ await expect(page.locator('#dimensions')).toHaveText('40 × 25');
+ await ui(page,'#workspaceMachine','selectOption','c128-80');
+ await expect(page.locator('#dimensions')).toHaveText('80 × 25');
+ await page.locator('#undo').click();
+ await expect(page.locator('#dimensions')).toHaveText('40 × 25');
+ await ui(page,'#workspaceMachine','selectOption','c128-80');
+ await ui(page,'#newProject');
+ await expect(page.locator('#dimensions')).toHaveText('80 × 25');
+ await ui(page,'#workspaceMachine','selectOption','c64');
+ await expect(page.locator('#dimensions')).toHaveText('40 × 25');
+});
+
+test('switching to 80 columns keeps the size of a drawing that has something in it',async({page})=>{
+ page.on('dialog',dialog=>dialog.accept());
+ await loadProject(page,baseProject([160,...Array(999).fill('')],40,25));
+ await ui(page,'#workspaceMachine','selectOption','c128-80');
+ await expect(page.locator('#dimensions')).toHaveText('40 × 25');
 });
