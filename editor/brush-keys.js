@@ -3,6 +3,7 @@
  * changes. Draw, Fill and Pick all read the same pair, so there is one rule
  * instead of a separate hidden option menu on each tool.
  */
+import { t } from '../i18n/catalog.js';
 
 /**
  * @param {{glyphOn: boolean, inkOn: boolean}} state
@@ -41,8 +42,8 @@ export function normalizeBrushKeys(saved) {
 }
 
 const KEY_TEXT = Object.freeze({
-  glyph: { on: 'Brush puts down the glyph', off: 'Brush keeps each cell’s glyph' },
-  ink: { on: 'Brush puts down the ink', off: 'Brush keeps each cell’s ink' },
+  glyph: { on: t('ui', 'brushKey.glyphOn'), off: t('ui', 'brushKey.glyphOff') },
+  ink: { on: t('ui', 'brushKey.inkOn'), off: t('ui', 'brushKey.inkOff') },
 });
 
 /** What one key does now, in a sentence. Shown as the key's tooltip. */
@@ -51,8 +52,8 @@ export function keyLabel(key, on) {
 }
 
 const KEY_NAME = Object.freeze({
-  glyph: { bare: 'Glyph', withValue: (value) => `Glyph: ${value}` },
-  ink: { bare: 'Ink', withValue: (value) => `Ink: ${value}` },
+  glyph: { bare: t('ui', 'brushKey.glyph'), withValue: (value) => t('ui', 'brushKey.glyphValue', { value }) },
+  ink: { bare: t('ui', 'brushKey.ink'), withValue: (value) => t('ui', 'brushKey.inkValue', { value }) },
 });
 
 /** Accessible name: the part and what is loaded, for example "Ink: Light blue". `aria-pressed` carries on or off. */

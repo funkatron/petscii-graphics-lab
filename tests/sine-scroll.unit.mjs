@@ -63,7 +63,7 @@ test('rectangular diagonal sampling and independent rates retain the warning bou
   assert.equal(animationPlan(s).count, 80);
   assert.equal(
     animationPlan({...s, seconds: 0.5, motionCycles: 16}).warning,
-    'Too many cycles for this loop duration. Increase Loop duration or reduce cycles per loop.',
+    'Too many cycles for this loop duration. Increase Loop or lower Speed.',
   );
   assert.equal(animationPlan({...s, seconds: 2, motionCycles: 16}).warning, '');
 });

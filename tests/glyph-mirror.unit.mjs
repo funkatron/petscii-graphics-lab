@@ -136,3 +136,15 @@ test('painter passes reflection flags so copies can use mirrored glyphs', () => 
   }).paint(0, 0);
   assert.deepEqual([...new Set(plain.values())], [233], 'without the option every copy keeps the brush glyph');
 });
+
+test('flipping a glyph twice shows the same pixels, on every machine and both ways', () => {
+  for (const bits of [c64Bits, tedBits]) {
+    for (const partners of Object.values(buildMirrorTables(bits))) {
+      partners.forEach((partner, id) => {
+        if (partner < 0) return;
+        const back = partners[partner];
+        assert.deepEqual(bits.slice(back * 8, back * 8 + 8), bits.slice(id * 8, id * 8 + 8), `glyph ${id}`);
+      });
+    }
+  }
+});

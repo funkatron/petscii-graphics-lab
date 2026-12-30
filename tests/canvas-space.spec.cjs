@@ -174,7 +174,7 @@ test('animation settings float over the stage, start closed, and close when draw
  await expect(panel).toBeHidden();
  const box=await canvas.boundingBox();
  await page.locator('#openAnimationSettings').click();
- await expect(panel).toBeVisible();await expect(page.locator('#openAnimationSettings')).toHaveAttribute('aria-expanded','true');await expect(page.getByRole('tab',{selected:true})).toBeFocused();
+ await expect(panel).toBeVisible();await expect(page.locator('#openAnimationSettings')).toHaveAttribute('aria-expanded','true');await expect(page.locator('#effectList').getByRole('button',{pressed:true})).toBeFocused();
  expect(await canvas.boundingBox()).toEqual(box);
  // A stroke outside the panel closes it and still draws.
  await page.mouse.click(box.x+box.width-10,box.y+10);

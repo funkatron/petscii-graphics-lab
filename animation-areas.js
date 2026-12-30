@@ -1,3 +1,4 @@
+import {reason} from './i18n/catalog.js';
 /**
  * Animation areas: the marked cells that Movement or Color animates.
  *
@@ -61,7 +62,7 @@ export function validateArea(area, W, H) {
     && Array.isArray(area.rows)
     && area.rows.every((row) => typeof row === 'string' && /^[#.]*$/.test(row))
     && areaFits(area, W, H);
-  if (!valid) throw Error('Invalid animation area');
+  if (!valid) throw Error(reason('invalidArea'));
 }
 
 /** Groups of marked cells that share an edge, each with its bounding box and cell indexes. */
@@ -100,6 +101,11 @@ export function splitAreas(mask, W, H) {
     windows.push({x: left, y: top, w: right - left + 1, h: bottom - top + 1, members});
   }
   return windows;
+}
+
+/** Whether one movement plays over the whole picture: no movement area and no further movements. */
+export function movesWholePicture(source) {
+  return !activeArea(source.motionArea, source.W, source.H) && !source.motionExtras?.length;
 }
 
 // Playback asks for the same area on every frame, so each area is worked out once.

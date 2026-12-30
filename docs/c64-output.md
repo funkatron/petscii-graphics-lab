@@ -28,7 +28,7 @@ The C128 power-on banner **`122365 BYTES FREE`** is a static total of bank 0 + b
 The program includes a small 6502 player (tiny BASIC `SYS` stub) and your character/color data.
 
 - **C64 / C128 40-col:** bank-0 artwork uses the machine character ROM. Mixed-bank artwork embeds required patterns in a RAM character set.
-- **C128 80-col:** paints VDC private RAM via `$D600`/`$D601`. Atlas reverse → attribute bit 6; alternate bank → bit 7. Mixed-bank artwork installs a padded 16-byte/glyph charset at VDC `$2000`. Background sets VDC register 26; VDC has no separate border ink like VIC `$D020`.
+- **C128 80-col:** paints VDC private RAM via `$D600`/`$D601`. Atlas reverse → attribute bit 6; alternate bank → bit 7. Mixed-bank artwork installs a padded 16-byte/glyph charset at VDC `$2000`; at exit the KERNAL's `DLCHR` (`$FF62`) puts the ROM characters back (since 0.61.1). Background sets VDC register 26; VDC has no separate border ink like VIC `$D020`.
 - **Plus/4:** uses **TED character ROM** with hardware reverse (`$FF07` bit7 clear). Mixed uppercase/lowercase embeds TED patterns in a RAM charset at `$F000`. Stay in character mode (do not enable GRAPHIC/bitmap).
 
 ## Download a program
@@ -107,7 +107,7 @@ Limits: C64 machine only (the player runs in C64 mode; a C128 can use it after `
 
 ### Use the C128's extra RAM
 
-On **Machine → C128** (40-col), **Expanded memory → C128 extra RAM** stores every frame in the C128's own second 64 KB (bank 1) and in the bank-0 RAM under its ROMs. No cartridge is needed. It holds 97,792 bytes: 48 different full-screen 40 × 25 pictures, or more for a smaller canvas.
+On **Machine → C128** (40-col), **Expanded memory → C128 extra RAM** stores every frame in the C128's own second 64 KB (bank 1) and in the bank-0 RAM under its ROMs. No cartridge is needed. It holds 97,790 bytes: 48 different full-screen 40 × 25 pictures, or more for a smaller canvas.
 
 1. Download the disk. It holds `ANIMATION` and frame files `F00`, `F01`, … (16 KB each).
 2. On the C128 in native 40-column mode, attach the disk as device 8 (VICE: `x128`, then attach the `.d64`).
@@ -123,13 +123,26 @@ Use it when the standard program reports that the animation does not fit, for ex
 
 #### In 80 columns
 
-On **Machine → C128 80-col**, **Expanded memory → C128 extra RAM** uses the same banks (97,792 bytes: 24 different 80 × 25 pictures) and copies each frame to the VDC screen at 2 MHz.
+On **Machine → C128 80-col**, **Expanded memory → C128 extra RAM** uses the same banks and draws each frame on the VDC screen at 2 MHz. The welcome sheet's **Complex abstract** example (80 × 25, four stacked movements) downloads this way: 120 frames at 15 frames a second, 37,291 bytes of extra RAM.
 
 1. Download the disk and attach it as device 8 (VICE: `x128 -80col`).
 2. Type `DLOAD "ANIMATION"`, press Return, then `RUN`. From 40 columns the player switches to 80 columns and back at exit.
 3. RUN/STOP exits.
 
-Only changed rows are copied, and screen codes and colors are tracked separately. In VICE a full 80 × 25 copy takes 137.5 ms (PAL) and 149.6 ms (NTSC); the readiness panel's estimate adds a margin (about 158 ms), and warns when frames are shorter. One character set per animation. Verified in the py65 harness with a VDC register model and in VICE 3.7.1 `x128 -80col` (PAL and NTSC); physical C128 checks are open.
+Since 0.61.0 there are two 80-column players, and the readiness panel names the one the editor picked:
+
+| Player | Stores | Limits |
+| --- | --- | --- |
+| **Smaller frames.** | Each different row change once, with characters of its own, so both character sets can be mixed | 97,790 bytes; at most 256 different pairs of character and color |
+| **Whole pictures.** | Each different picture complete, and copies only the rows that change | 24 different 80 × 25 pictures; one character set |
+
+The editor uses the player that fits and draws its frames in time. If both do, it uses the one with the smaller disk.
+
+- **Frame rate.** The editor's rate comes first, then 30, 20 and 15 frames a second, until the frames are drawn in time. Only this option goes down to 15.
+- **Timing.** The first picture takes about 150 ms, so frames after it can start late. Up to 0.15 seconds is accepted if the animation catches up, and the panel says so on a line that starts **Timing:**. The figure is an estimate; in VICE frames were up to 0.03 seconds later than it said.
+- **Too busy.** If no rate is slow enough, the panel warns that frames play late, and the disk holds the lowest rate. It plays more slowly than in the editor.
+
+Verified in the py65 harness with a VDC register model and in VICE 3.7.1 `x128 -80col` (PAL and NTSC); physical C128 checks are open.
 
 ### Use a Plus/4 memory expansion
 

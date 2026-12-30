@@ -246,7 +246,7 @@ const commands = {
           ? { reuBytes: d.reuBytes, reuSize: d.reuSize }
           : expandedMemory === 'plus4-hannes'
             ? { frameBytes: d.frameBytes, frameLimit: d.frameLimit, banksUsed: d.banksUsed, worstUpdateRatio: d.worstUpdateRatio }
-            : { bank1Bytes: d.bank1Bytes, bank1Limit: d.bank1Limit, copyMs: d.copyMs, copyTooSlow: d.copyTooSlow }),
+            : { bank1Bytes: d.bank1Bytes, bank1Limit: d.bank1Limit, copyMs: d.copyMs, averageCopyMs: d.averageCopyMs, lateMs: d.lateMs, copyTooSlow: d.copyTooSlow }),
         readiness: 'ready',
       };
     }

@@ -126,6 +126,29 @@ def main() -> int:
         assert area_prg["ok"], area_prg
         area_gif = pgl_export.render_animation_gif(str(area_path), None, 1, str(folder / "mcp-c64-areas.gif"), "square")
         local["c64-areas"] = {"prg": Path(area_prg["saved_to"]), "gif": Path(area_gif["saved_to"])}
+        # Several movements and several colour effects, each in its own area (docs/area-effects-plan.md); GIF and animated PRG.
+        extras_data = json.loads(build(folder, "c64", None).read_text())
+        extras_data["animation"].update({
+            "backgroundEffect": "none",
+            "motionArea": {"on": True, "rows": ["############", "............", "............", "............"]},
+            "motionExtras": [
+                {"effect": "wave", "area": {"on": True, "rows": ["............", ".#####......", ".#####......", "............"]}},
+                {"effect": "scroll-x", "scrollDirection": "right", "area": {"on": True, "rows": ["............", "............", "....####....", "############"]}},
+            ],
+            "colorEffect": "color-wave",
+            "colorArea": {"on": True, "rows": ["######......", "######......", "............", "............"]},
+            "colorExtras": [
+                {"colorEffect": "inverse", "area": {"on": True, "rows": ["............", "......######", "............", "............"]}},
+                {"colorEffect": "color-cycle", "colorCycles": 2, "area": {"on": True, "rows": ["............", "............", "############", "############"]}},
+            ],
+        })
+        extras_path = folder / "c64-movements.json"
+        extras_path.write_text(json.dumps(extras_data))
+        extras_prg = pgl_export.export_native(str(extras_path), mode="animation", repetitions=0, save_path=str(folder / "mcp-c64-movements.prg"))
+        assert extras_prg["ok"], extras_prg
+        extras_gif = pgl_export.render_animation_gif(str(extras_path), None, 1, str(folder / "mcp-c64-movements.gif"), "square")
+        local["c64-movements"] = {"prg": Path(extras_prg["saved_to"]), "gif": Path(extras_gif["saved_to"])}
+        cases.append({"name": "c64-movements", "project": extras_data, "cellAspect": "square", "outputs": ["gif", "prg"], "nativeMode": "animation"})
         cases.append({"name": "c64-areas", "project": area_data, "cellAspect": "square", "outputs": ["gif", "prg"], "nativeMode": "animation"})
         # Expanded memory → REU (C64 only, one character set): bank-0 strokes, animated, D64.
         reu_project = build(folder, "c64", None)
@@ -158,6 +181,12 @@ def main() -> int:
         assert result["ok"] and result["format"] == "d64", result
         local["c128-80-bank1"] = {"bank1": Path(result["saved_to"])}
         cases.append({"name": "c128-80-bank1", "project": vdc_data, "cellAspect": "square", "outputs": ["bank1"], "nativeMode": "animation"})
+        # The 80-column example: row changes at 15 frames a second, the rate only this machine and memory may use.
+        fern_path = REPO_ROOT / "assets" / "examples" / "gentle-fern.json"
+        result = pgl_export.export_native(str(fern_path), mode="animation", repetitions=0, expanded_memory="c128-bank1", save_path=str(folder / "mcp-c128-80-fern.d64"))
+        assert result["ok"] and result["framesPerSecond"] == 15, result
+        local["c128-80-fern"] = {"bank1": Path(result["saved_to"])}
+        cases.append({"name": "c128-80-fern", "project": json.loads(fern_path.read_text()), "cellAspect": "square", "outputs": ["bank1"], "nativeMode": "animation"})
         # Plus/4 with the Hannes 256 KB expansion: a Plus/4 project, so its inks are TED colors.
         hannes_data = json.loads(build(folder, "plus4", None).read_text())
         hannes_path = folder / "plus4-hannes.json"

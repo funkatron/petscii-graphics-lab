@@ -1,5 +1,6 @@
 // Every toggle shows its state, in every theme (design system pass, roadmap "Toggles without a visible state").
-// Pressed and unpressed must look different, and the "on" cue must reach 3:1 (WCAG 1.4.11).
+// Pressed and unpressed must look different, and by more than the card's color: bold words or bold icon lines.
+// Until 0.56.0 a bar carried that cue; Edward dropped it on 26 December 2026.
 const {test,expect,loadProject,project}=require('./helpers.cjs');
 const {THEMES,openTheme}=require('./theme-helpers.cjs');
 
@@ -43,23 +44,21 @@ for(const id of Object.keys(THEMES)){
   expect(same,'toggles with no visible pressed state').toEqual([]);
  });
 
- test(`${id}: the on cue of each toggle reaches 3:1`,async({page})=>{
+ test(`${id}: a toggle that is on is bolder, not only a different color`,async({page})=>{
   await prepare(page,id);
   const weak=await page.evaluate(()=>{
    const t=window.toggleProbe,out=[];
+   const boldness=e=>{const icon=e.querySelector('svg');return {words:e.textContent.trim()?Number(getComputedStyle(e).fontWeight):0,lines:icon?parseFloat(getComputedStyle(icon).strokeWidth):0}};
    for(const e of document.querySelectorAll('button[aria-pressed]:not(#quickPlay)')){
-    // Swatches and glyph cells mark the chosen one with a black-and-white or accent ring, checked by the test below.
-    if(e.disabled||e.closest('.color-grid')||e.matches('.glyph,.recent-glyph'))continue;
-    const was=e.getAttribute('aria-pressed')==='true';t.set(e,true);
-    const c=getComputedStyle(e),fill=t.parse(c.backgroundColor),back=t.behind(e),onFill=fill.a>0.5?fill:back;
-    const bar=getComputedStyle(e,'::before'),barColor=bar.content!=='none'?t.parse(bar.backgroundColor):null;
-    const best=Math.max(t.ratio(onFill,back),barColor?t.ratio(barColor,onFill):0);
-    if(best<3)out.push((e.id||e.textContent.trim())+' '+best.toFixed(2));
-    t.set(e,was);
+    // The tool in hand is filled with the accent. Swatches and glyph cells take a ring, checked by the test below.
+    if(e.disabled||e.closest('.color-grid')||e.matches('.tool-key,.glyph,.recent-glyph'))continue;
+    const was=e.getAttribute('aria-pressed')==='true';
+    t.set(e,false);const off=boldness(e);t.set(e,true);const on=boldness(e);t.set(e,was);
+    if(!(on.words>=600&&on.words>off.words)&&!(on.lines>off.lines))out.push((e.id||e.getAttribute('aria-label')||e.textContent.trim())+' '+JSON.stringify([off,on]));
    }
    return [...new Set(out)];
   });
-  expect(weak,'toggles whose on cue is under 3:1').toEqual([]);
+  expect(weak,'toggles marked on by color alone').toEqual([]);
  });
 
  test(`${id}: the Background palette rings the current background`,async({page})=>{

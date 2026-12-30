@@ -6,6 +6,7 @@ import {createC64KaleidoscopeProgram,KaleidoscopeIneligible} from './c64-kaleido
 import {createC64MeltProgram,MeltIneligible} from './c64-melt-player.js';
 import {basicSysStub} from './c64-player-asm.js';
 import {MACHINE} from './machine-modes.js';
+import {reason} from './i18n/catalog.js';
 
 export {basicSysStub};
 
@@ -25,7 +26,7 @@ export function createD64Files(files){
   names.add(name);
  }
  const sizes=files.map(f=>Math.ceil(f.bytes.length/254)),total=sizes.reduce((a,b)=>a+b,0);
- if(total>664)throw Error(files.length===1?'Program exceeds the 35-track D64 disk capacity':'Files exceed the 35-track D64 disk capacity');
+ if(total>664)throw Error(reason('diskFull',{files:files.length}));
  const disk=new Uint8Array(174848),offsets=[0],counts=[0];let offset=0;
  for(let t=1;t<=35;t++){offsets[t]=offset;counts[t]=t<=17?21:t<=24?19:t<=30?18:17;offset+=counts[t]*256}
  const bam=disk.subarray(offsets[18],offsets[18]+256);
@@ -128,9 +129,9 @@ export function createC64Program(input){
  }
  if(!input.analyze){
   const d=result.diagnostics,host=nativeHostLabel(input.machine);
-  if(d.worstUpdateRatio>1)throw Error('This animation changes too much for this '+host+' playback speed. Choose a longer loop or simplify the drawing.');
+  if(d.worstUpdateRatio>1)throw Error(reason('tooFast',{host}));
   // Keep the complete program below BASIC ROM ($A000).
-  if(d.programBytes>d.memoryLimit)throw Error('This animation exceeds the '+host+' player’s memory budget. Use a smaller canvas, a simpler drawing, or a shorter loop.');
+  if(d.programBytes>d.memoryLimit)throw Error(reason('memoryBudget',{host}));
  }
  return result;
 }
@@ -219,10 +220,10 @@ function buildPairDictionary(frames,ink){
 function compileC64Program({columns,rows,charset=0,background,ink,frames,repetitions=0,glyphBits,machine=MACHINE.C64},allowSharing,nativeRows=false,dictionary=null){
  if(machine!==MACHINE.C64&&machine!==MACHINE.C128)throw Error('Native VIC programs support C64 and C128 (40-col) only');
  const c128=machine===MACHINE.C128,host=nativeHostLabel(machine);
- if(!Number.isInteger(columns)||columns<1||columns>40||!Number.isInteger(rows)||rows<1||rows>25)throw Error(host+' programs support up to 40 columns × 25 rows. Resize the canvas first.');
+ if(!Number.isInteger(columns)||columns<1||columns>40||!Number.isInteger(rows)||rows<1||rows>25)throw Error(reason('canvasTooLarge',{host,columns:40,rows:25}));
  if(![0,1].includes(charset)||![background,ink].every(c=>Number.isInteger(c)&&c>=0&&c<16))throw Error('Invalid '+host+' display settings');
- if(!Number.isInteger(repetitions)||repetitions<0||repetitions>100)throw Error(host+' repetitions must be a whole number from 0 to 100 (0 loops continuously)');
- if(!Array.isArray(frames)||!frames.length)throw Error('No '+host+' frames to export');
+ if(!Number.isInteger(repetitions)||repetitions<0||repetitions>100)throw Error(reason('repetitions',{host}));
+ if(!Array.isArray(frames)||!frames.length)throw Error(reason('noFrames',{host}));
  const custom=glyphBits!==undefined;
  // Keep the canvas fixed throughout playback; an odd spare cell goes right/bottom.
  const screenOffset=Math.floor((25-rows)/2)*40+Math.floor((40-columns)/2);
@@ -235,7 +236,7 @@ function compileC64Program({columns,rows,charset=0,background,ink,frames,repetit
    if(!Number.isInteger(g)||g<0||g>511)throw Error('Invalid unified glyph ID');
    if(codes.has(g))return codes.get(g);
    const rows=glyphBits.subarray(g*8,g*8+8),key=rows.join(',');let slot=patterns.get(key);
-   if(slot===undefined){slot=patterns.size;if(slot>=256)throw Error(host+' export supports 256 distinct patterns across the animation, including blank space. Use fewer different glyphs; image and video exports remain available.');patterns.set(key,slot);characterBytes.set(rows,slot*8)}
+   if(slot===undefined){slot=patterns.size;if(slot>=256)throw Error(reason('tooManyPatterns',{host}));patterns.set(key,slot);characterBytes.set(rows,slot*8)}
    codes.set(g,slot);return slot;
   })}));
  }
@@ -296,7 +297,7 @@ function compileC64Program({columns,rows,charset=0,background,ink,frames,repetit
   if(frame.inks.some(c=>!Number.isInteger(c)||c<0||c>15))throw Error('Invalid '+host+' cell colors');
   if(!Number.isFinite(frame.durationMs)||frame.durationMs<=0)throw Error('Invalid '+host+' frame timing');
   elapsed+=frame.durationMs;const endTick=Math.round(elapsed*60/1000),ticks=endTick-previousTick;previousTick=endTick;
-  if(ticks<1||ticks>65534)throw Error(host+' frame duration is outside the supported range');
+  if(ticks<1||ticks>65534)throw Error(reason('frameDuration',{host}));
   stream.push(ticks&255,ticks>>8);
   const screen=Array(1000).fill(custom?0:32),colors=Array(1000).fill(ink);
   for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){const i=y*columns+x,d=screenOffset+y*40+x;screen[d]=frame.cells[i]===''?(custom?0:32):frame.cells[i];colors[d]=frame.inks[i]}

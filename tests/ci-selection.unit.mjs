@@ -7,7 +7,7 @@ test('documentation-only changes skip browser and unit jobs',()=>{
   assert.deepEqual(select(['README.md','docs/roadmap.md']),{mode:'none',specs:[]});
 });
 test('UI changes run a smoke check without unrelated animation exports',()=>{
-  assert.deepEqual(select(['index.html']),{mode:'focused',specs:['tests/layout.spec.cjs','tests/6581-theme-screenshots.spec.cjs']});
+  assert.deepEqual(select(['index.html']),{mode:'focused',specs:['tests/layout.spec.cjs','tests/6581-theme-screenshots.spec.cjs','tests/i18n.spec.cjs']});
   assert.deepEqual(select(['styles/editor.css','ui-themes.js']),{mode:'focused',specs:['tests/layout.spec.cjs','tests/6581-theme-screenshots.spec.cjs']});
 });
 test('Bonfire and solid-motion changes select their respective tests',()=>{
@@ -20,6 +20,7 @@ test('unknown source and security workflow changes never bypass checks',()=>{
   assert.ok(select(['c64-export.js']).specs.includes('tests/machine-modes.spec.cjs'));
   assert.ok(select(['plus4-export.js']).specs.includes('tests/machine-modes.spec.cjs'));
   for(const file of ['plus4-export.js','plus4-extra-export.js','tests/plus4-emulate.py'])assert.ok(select([file]).specs.includes('tests/c64-reu.spec.cjs'),file);
+  assert.ok(select(['c128-vdc-shared.js']).specs.includes('tests/c64-reu.spec.cjs'));
   assert.ok(select(['c128-vdc-export.js']).specs.includes('tests/machine-modes.spec.cjs'));
   assert.deepEqual(select(['.github/workflows/security.yml']),{mode:'focused',specs:['tests/layout.spec.cjs']});
 });
@@ -131,6 +132,7 @@ test('requested WebKit runs the focused engine-sensitive set; release tags run t
 // Specs whose results do not depend on the browser engine. A new spec file must be added here or
 // to WEBKIT_SPECS in scripts/ci-select-tests.cjs.
 const ENGINE_NEUTRAL_SPECS=[
+  'tests/i18n.spec.cjs',
   'tests/animation-areas-native.spec.cjs',
   'tests/frame-rate-standard.spec.cjs',
   'tests/readiness-panel.spec.cjs',

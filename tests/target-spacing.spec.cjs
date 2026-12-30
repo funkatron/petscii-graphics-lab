@@ -18,7 +18,7 @@ async function gaps(page,selector){
 for(const id of Object.keys(THEMES))test.describe(id+' theme',()=>{
  test('separate strip and rail targets are 8 px apart; Undo and Redo stay joined',async({page})=>{
   await openTheme(page,id);
-  for(const selector of ['#toolRail .tool-keys','#stageCanvasView','header .header-project']){
+  for(const selector of ['#toolRail .tool-keys','#stageCanvasView','header']){
    const found=await gaps(page,selector);
    expect(found.length,selector).toBeGreaterThan(0);
    for(const {between,gap} of found)expect(gap,selector+': '+between).toBeGreaterThanOrEqual(SEPARATE_GAP-TOLERANCE);

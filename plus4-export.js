@@ -6,6 +6,7 @@
 import {basicSysStub, createD64Disk, nativeMemoryLimit} from './c64-export.js';
 import {MACHINE} from './machine-modes.js';
 import {tedToAttr} from './plus4-colors.js';
+import {reason} from './i18n/catalog.js';
 
 export {createD64Disk};
 
@@ -49,7 +50,7 @@ function prepareFrames(frames, glyphBits) {
         if (slot === undefined) {
           slot = patterns.size;
           if (slot >= 256) {
-            throw Error('Plus/4 export supports 256 distinct patterns across the animation, including blank space. Use fewer different glyphs; image and video exports remain available.');
+            throw Error(reason('tooManyPatterns', {host: 'Plus/4'}));
           }
           patterns.set(key, slot);
           characterBytes.set(rows, slot * 8);
@@ -74,7 +75,7 @@ function prepareFrames(frames, glyphBits) {
       if (bank === null) {
         bank = next;
       } else if (bank !== next) {
-        throw Error('Plus/4 ROM export needs one character set at a time. Mixed uppercase and lowercase glyphs require the unified TED character data path.');
+        throw Error(reason('oneCharset', {host: 'Plus/4'}));
       }
     }
   }
@@ -100,13 +101,13 @@ function prepareFrames(frames, glyphBits) {
  */
 export function encodePlus4Frames({columns, rows, background, ink, frames, glyphBits, charsetAddress = CHARSET_RAM}) {
   if (!Number.isInteger(columns) || columns < 1 || columns > 40 || !Number.isInteger(rows) || rows < 1 || rows > 25) {
-    throw Error('Plus/4 programs support up to 40 columns × 25 rows. Resize the canvas first.');
+    throw Error(reason('canvasTooLarge', {host: 'Plus/4', columns: 40, rows: 25}));
   }
   if (![background, ink].every((c) => Number.isInteger(c) && c >= 0 && c <= 120)) {
     throw Error('Invalid Plus/4 display colors');
   }
   if (!Array.isArray(frames) || !frames.length) {
-    throw Error('No Plus/4 frames to export');
+    throw Error(reason('noFrames', {host: 'Plus/4'}));
   }
 
   const prepared = prepareFrames(frames, glyphBits);
@@ -201,7 +202,7 @@ export function encodePlus4Frames({columns, rows, background, ink, frames, glyph
     const ticks = endTick - previousTick;
     previousTick = endTick;
     if (ticks < 1 || ticks > 65534) {
-      throw Error('Plus/4 frame duration is outside the supported range');
+      throw Error(reason('frameDuration', {host: 'Plus/4'}));
     }
     const screen = Array(1000).fill(custom ? 0 : 32);
     const colors = Array(1000).fill(inkAttr);
@@ -255,7 +256,7 @@ function compilePlus4Program({
   allowTimingOverrun = false,
 }) {
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
-    throw Error('Plus/4 repetitions must be a whole number from 0 to 100 (0 loops continuously)');
+    throw Error(reason('repetitions', {host: 'Plus/4'}));
   }
   const encoded = encodePlus4Frames({columns, rows, background, ink, frames, glyphBits});
   const {custom, charset, streamBytes} = encoded;
@@ -542,10 +543,10 @@ function compilePlus4Program({
 
   if (!analyze) {
     if (worstUpdateRatio > 1 && !allowTimingOverrun) {
-      throw Error('This animation changes too much for this Plus/4 playback speed. Choose a longer loop or simplify the drawing.');
+      throw Error(reason('tooFast', {host: 'Plus/4'}));
     }
     if (programBytes > MEMORY_LIMIT) {
-      throw Error('This animation exceeds the Plus/4 player’s memory budget. Use a smaller canvas, a simpler drawing, or a shorter loop.');
+      throw Error(reason('memoryBudget', {host: 'Plus/4'}));
     }
   }
 

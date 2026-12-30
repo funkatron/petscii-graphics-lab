@@ -27,6 +27,17 @@ test('every command is visible at 1180 × 820 without scrolling, and has one pla
  expect(new Set(labels).size).toBe(labels.length);
 });
 
+test('iPad portrait shows every command in three packed columns without scrolling',async({page})=>{
+ await page.setViewportSize({width:820,height:1180});
+ await page.locator('#commandsButton').click();
+ const layout=await page.locator('#commandSheet').evaluate(sheet=>{
+  const scroller=sheet.querySelector('.command-columns'),box=name=>sheet.querySelector(`[data-column=${name}]`).getBoundingClientRect();
+  const under=(upper,lower)=>({gap:Math.round(box(lower).top-box(upper).bottom),shift:Math.round(box(lower).left-box(upper).left)});
+  return {scrolls:scroller.scrollHeight>scroller.clientHeight+1,machine:under('project','machine'),download:under('picture','download')};
+ });
+ expect(layout).toEqual({scrolls:false,machine:{gap:0,shift:0},download:{gap:0,shift:0}});
+});
+
 test('a machine choice applies at once, is marked On, and keeps the sheet open',async({page})=>{
  page.on('dialog',dialog=>dialog.accept());
  await page.locator('#commandsButton').click();
@@ -110,7 +121,7 @@ test('the Animation key beside Play opens and closes the settings panel',async({
  await expect(page.locator('#commandSheet #openAnimationSettings')).toHaveCount(0);
  await key.click();
  await expect(page.locator('#motionTray')).toBeVisible();await expect(key).toHaveAttribute('aria-expanded','true');
- await expect(page.getByRole('tab',{selected:true})).toBeFocused();
+ await expect(page.locator('#effectList').getByRole('button',{pressed:true})).toBeFocused();
  await key.click();
  await expect(page.locator('#motionTray')).toBeHidden();await expect(key).toHaveAttribute('aria-expanded','false');
  await key.click();await page.locator('#motionTrayClose').click();
@@ -122,7 +133,7 @@ test('Help topics lists every help topic in words',async({page})=>{
  await page.locator('#commandsButton').click();
  await page.locator('#helpTopicsCommand').click();
  const topics=page.locator('#helpTopicList .help-topic');
- await expect(topics).toHaveText(['Drawing tools','Picture commands','Colors','Projects','Machine and display','Animation timing','Device save','Download artwork']);
+ await expect(topics).toHaveText(['Drawing and saving','Picture commands','Colors','Projects','Machine and display','Animation timing','Device save','Download artwork']);
  await topics.filter({hasText:'Colors'}).click();
  await expect(page.locator('#commandSheet #contextHelp')).toBeVisible();
  await expect(page.locator('#contextHelpTitle')).toHaveText('Colors');
@@ -173,17 +184,18 @@ test('the shortcut that opens the sheet shows beside Find a command',async({page
  await expect(page.locator('#commandSheet')).toBeVisible();
 });
 
-test('a chosen row takes the pale selected fill with an accent bar, not the solid accent',async({page})=>{
+test('a chosen row is the shared light card with bold words, and no bar or accent',async({page})=>{
  await openCommands(page);
  const chosen=page.getByRole('button',{name:'Commodore 64',pressed:true}).first();
  await expect(chosen).toBeVisible();
  const look=await chosen.evaluate(row=>{const css=getComputedStyle(row),probe=document.createElement('span');
-  probe.style.background='var(--bg-selected)';row.closest('dialog').append(probe);const selected=getComputedStyle(probe).backgroundColor;
-  probe.style.background='var(--accent)';const accent=getComputedStyle(probe).backgroundColor;probe.remove();
-  return {fill:css.backgroundColor,selected,accent,bar:getComputedStyle(row,'::before').backgroundColor}});
- expect(look.fill).toBe(look.selected);
+  const color=name=>{probe.style.background='var('+name+')';return getComputedStyle(probe).backgroundColor};
+  row.closest('dialog').append(probe);const card=color('--bg-control-on'),accent=color('--accent');probe.remove();
+  return {fill:css.backgroundColor,card,accent,weight:Number(css.fontWeight),bar:getComputedStyle(row,'::before').content}});
+ expect(look.fill).toBe(look.card);
  expect(look.fill).not.toBe(look.accent);
- expect(look.bar).toBe(look.accent);
+ expect(look.weight).toBeGreaterThanOrEqual(600);
+ expect(look.bar).toBe('none');
 });
 
 test('Show a screen look starts off, the looks wait for it, and it brings back the last look',async({page})=>{
@@ -220,4 +232,10 @@ test('Recolor shows the brush ink it will use',async({page})=>{
  await expect(recolor).toHaveAttribute('title','Brush ink: Red');
  const [swatch,chip]=await Promise.all([page.locator('#recolorInkSwatch').evaluate(e=>getComputedStyle(e).backgroundColor),page.locator('#inkChip').evaluate(e=>getComputedStyle(e).backgroundColor)]);
  expect(swatch).toBe(chip);
+});
+
+test('every command row is a full-size touch target',async({page})=>{
+ await openCommands(page);
+ const short=await page.locator('#commandSheet [data-command]').evaluateAll(rows=>rows.filter(row=>row.offsetHeight&&row.offsetHeight<44).map(row=>row.id||row.textContent));
+ expect(short).toEqual([]);
 });

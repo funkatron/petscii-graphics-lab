@@ -46,11 +46,11 @@ test('holding Space and dragging pans a zoomed canvas without drawing',async({pa
 // Raskin review L3/L4: help buttons have a larger touch area; animation summaries use the full width.
 test('help buttons have a 40px touch area and animation summaries span their section',async({page})=>{
  await gotoApp(page,{viewport:{width:1180,height:820}});
- const hit=await page.getByRole('button',{name:'Help about drawing tools'}).evaluate(b=>{const r=b.getBoundingClientRect(),a=getComputedStyle(b,'::after');return r.width-parseFloat(a.left)-parseFloat(a.right)});
+ const hit=await page.getByRole('button',{name:'Help about drawing and saving'}).evaluate(b=>{const r=b.getBoundingClientRect(),a=getComputedStyle(b,'::after');return r.width-parseFloat(a.left)-parseFloat(a.right)});
  expect(hit).toBeGreaterThanOrEqual(38);
  await ui(page,'#animationEffect','selectOption','scroll');
- await ui(page,'#motionTabTiming');const note=page.locator('#animationDerivedSummary');await expect(note).toBeVisible();
- // Tray notes are capped at a readable line length; the note must fill its column up to that cap, not be squeezed into one cell.
+ await ui(page,'#motionPreview','focus');const note=page.locator('#animationDerivedSummary');await expect(note).toBeVisible();
+ // Notes are capped at a readable line length; the note must fill its column up to that cap, not be squeezed into one cell.
  const [n,s,cap]=await note.evaluate(e=>[e.getBoundingClientRect().width,e.parentElement.getBoundingClientRect().width,parseFloat(getComputedStyle(e).maxWidth)||Infinity]);
  expect(n).toBeGreaterThan(Math.min(s,cap)-1);
 });

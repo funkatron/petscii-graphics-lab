@@ -1,6 +1,6 @@
 # Architecture overview
 
-This page maps how [PETSCII Graphics Lab](https://funkatron.github.io/petscii-graphics-lab/) is put together. For behavioral contracts, see [AGENTS.md](../AGENTS.md) and the [maintainer reference](maintainer-reference.md).
+This page maps how [PETSCII Graphics Lab](https://funkatron.github.io/petscii-graphics-lab/) is put together. For behavioral contracts, see [agents/project.md](../agents/project.md) and the [maintainer reference](maintainer-reference.md).
 
 ## Deployment model
 

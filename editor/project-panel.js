@@ -2,10 +2,11 @@
 // machine and size, its save state, and second doors to the rows in Commands → Project (like the
 // strip's Download key, each door runs the same row, so every action still has one handler).
 import { keyIconSvg } from './tool-icons.js';
+import { t } from '../i18n/catalog.js';
 
 /** Words shown by the panel and the project key, kept together for later translation. */
 export const PROJECT_PANEL_TEXT = Object.freeze({
-  keyName: (name, machine) => `Project ${name} · ${machine}. Project details`,
+  keyName: (name, machine) => t('ui', 'project.keyName', { name, machine }),
   untitled: 'Untitled',
   details: (machine, size) => `${machine} · ${size}`,
 });

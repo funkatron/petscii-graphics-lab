@@ -1,9 +1,10 @@
+import {reason} from './i18n/catalog.js';
 /** Maximum `.txt` grid file size for Project → Open text grid (bytes). */
 export const TEXT_GRID_MAX_BYTES = 65536;
 
 const HEADER_PATTERN = /^# PETSCII-GLYPHS ([123]) (\d+) (\d+)(?: ([0-9a-f]{1,2}))?$/i;
-const HEADER_ERROR = 'Use PETSCII-GLYPHS 1, version 2 with a background ink, or version 3 with a two-digit TED ink';
-const TED_INK_ERROR = 'TED ink must be 00–78';
+const HEADER_ERROR = reason('gridHeader');
+const TED_INK_ERROR = reason('gridTedInk');
 
 function hexGlyphId(value) {
   return value.toString(16).toUpperCase();
@@ -15,7 +16,7 @@ function hexInk(value, digits) {
     if (digits === 2) {
       throw Error(TED_INK_ERROR);
     }
-    throw Error('Ink must be one hex digit 0–F');
+    throw Error(reason('gridInk'));
   }
   return value.toString(16).toUpperCase().padStart(digits, '0');
 }
@@ -82,10 +83,10 @@ export function parseTextGrid(text, defaultColors) {
   const cellColors = [];
 
   if (columns < 1 || columns > 80 || rows < 1 || rows > 40) {
-    throw Error('Dimensions must be 1–80 columns and 1–40 rows');
+    throw Error(reason('gridDimensions'));
   }
   if (lines.length !== rows) {
-    throw Error('Incorrect row count');
+    throw Error(reason('gridRows'));
   }
 
   let glyphPattern = /^(--|[0-9a-f]{3})$/i;
@@ -106,18 +107,18 @@ export function parseTextGrid(text, defaultColors) {
   for (const line of lines) {
     const tokens = line.split(' ');
     if (tokens.length !== columns) {
-      throw Error('Incorrect column count');
+      throw Error(reason('gridColumns'));
     }
     for (const token of tokens) {
       const match = token.match(glyphPattern);
       if (!match) {
         if (version === '1') {
-          throw Error('Invalid glyph ID');
+          throw Error(reason('gridGlyph'));
         }
         if (version === '3') {
-          throw Error('Use glyph:ink tokens, such as 0A0:50 or --:00');
+          throw Error(reason('gridTokenTed'));
         }
-        throw Error('Use glyph:ink tokens, such as 0A0:F or --:0');
+        throw Error(reason('gridToken'));
       }
       grid.push(match[1] === '--' ? '' : parseInt(match[1], 16));
       if (version === '1') {

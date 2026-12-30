@@ -5,7 +5,7 @@ const {test,expect,gotoApp,expectStatus,readProjectAutosave,openCommands,project
 
 test.use({welcomeSheet:true});
 
-const EXAMPLE_IDS=['game-title-screen','bonfire','gentle-fern','chipmaker'];
+const EXAMPLE_IDS=['demo-screen','bonfire','gentle-fern','chipmaker'];
 const example=id=>JSON.parse(fs.readFileSync(path.join(__dirname,'..','assets','examples',id+'.json'),'utf8'));
 const sheet=page=>page.getByRole('dialog',{name:'Welcome to PETSCII Graphics Lab'});
 const card=(page,title)=>sheet(page).getByRole('button',{name:'Open the '+title+' example'});
@@ -19,7 +19,14 @@ async function seedDrawing(page){
 test('the welcome sheet opens at start with four examples and Start blank',async({page})=>{
  await gotoApp(page);
  await expect(sheet(page)).toBeVisible();
- for(const title of ['Game title screen','Bonfire','Checkerboard wipe','Chipmaker'])await expect(card(page,title)).toBeVisible();
+ const titles=['Intro screen','Bonfire','Complex abstract','Chipmaker'];
+ for(const title of titles)await expect(card(page,title)).toBeVisible();
+ // On tablets and desktops the examples share one row, and the sheet shows whole without scrolling.
+ if(page.viewportSize().width>760){
+  const tops=await Promise.all(titles.map(async title=>Math.round((await card(page,title).boundingBox()).y)));
+  expect(new Set(tops).size).toBe(1);
+  expect(await sheet(page).evaluate(dialog=>dialog.scrollHeight<=dialog.clientHeight)).toBe(true);
+ }
  // A blank first visit has nothing to keep, so Start blank is the one way on and has focus.
  await expect(sheet(page).getByRole('button',{name:'Keep drawing'})).toBeHidden();
  const blank=sheet(page).getByRole('button',{name:/Start blank/});
@@ -56,7 +63,7 @@ test('the sheet keeps showing at start until it is turned off, and Settings turn
  await expect(sheet(page)).toBeVisible();
 });
 
-for(const [id,title] of [['game-title-screen','Game title screen'],['chipmaker','Chipmaker']]){
+for(const [id,title] of [['demo-screen','Intro screen'],['chipmaker','Chipmaker']]){
  test(`tapping ${title} opens that project and plays it`,async({page})=>{
   const expected=example(id);
   await gotoApp(page);
@@ -98,10 +105,10 @@ test('Commands → Open an example lists the examples and opens one',async({page
  await expect(commands.getByRole('button',{name:'Open an example'})).toHaveAttribute('aria-expanded','true');
  const list=commands.getByRole('group',{name:'Examples'});
  await expect(list.getByRole('button')).toHaveCount(EXAMPLE_IDS.length);
- await list.getByRole('button',{name:'Open the Checkerboard wipe example'}).click();
+ await list.getByRole('button',{name:'Open the Complex abstract example'}).click();
  await expect(commands).toBeHidden();
- await expectStatus(page,'exampleOpened',{title:'Checkerboard wipe'});
- await expect.poll(async()=>{const d=await readProjectAutosave(page);return [d.machine,d.animation.effect]}).toEqual(['c128','wipe']);
+ await expectStatus(page,'exampleOpened',{title:'Complex abstract'});
+ await expect.poll(async()=>{const d=await readProjectAutosave(page);return [d.machine,d.animation.effect]}).toEqual(['c128-80','parallax']);
 });
 
 test('an example that cannot be read leaves the drawing alone and says why',async({page})=>{

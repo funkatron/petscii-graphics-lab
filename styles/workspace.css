@@ -32,7 +32,6 @@ header .header-project{min-width:0;flex:0 1 auto}
 .project-subtitle .machine-short{display:none}
 .save-mark{display:inline-flex;align-items:center}
 .save-mark[data-state=failed]{color:var(--text-error);font-weight:600}
-.header-save-wrap{display:inline-flex;align-items:center}
 /* Message slot: every message lives here, so no words sit on the picture.
    Line 1 is the result of the last action; line 2 is the current tool and brush. Both start at the left. */
 .strip-view{position:relative;display:flex;align-items:center;gap:var(--space-2);flex:1 1 0;min-width:0;height:var(--control-h)}
@@ -40,6 +39,13 @@ header .header-project{min-width:0;flex:0 1 auto}
 .strip-messages>*{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
 .strip-messages #status{font-size:13px;color:var(--text-soft)}
 .strip-messages #status:empty{display:none}
+/* A cut-off message can be read in full: its group takes a tap (editor/read-whole.js). The popover floats; nothing moves. */
+[data-cut]{cursor:pointer}
+[data-cut]:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:var(--radius-sm)}
+.message-popover{position:fixed;z-index:40;box-sizing:border-box;max-width:min(440px,calc(100vw - 16px));padding:12px 14px;border-radius:var(--radius-xl);background:var(--bg-sheet);color:var(--text);box-shadow:0 10px 30px #0008;font-size:14px;line-height:1.4}
+.message-popover[hidden]{display:none}
+.message-popover p{margin:0}
+.message-popover p+p{margin-top:6px;color:var(--text-soft)}
 .strip-messages #stageHint{font-size:12px;color:var(--text-muted)}
 .strip-view .stage-canvas-view{flex:none;gap:var(--space-2)}
 /* Fit button: the zoom levels open as a short list under it. */
@@ -58,17 +64,27 @@ header .header-project{min-width:0;flex:0 1 auto}
 /* Animation and Play: one group, 2px apart, with a short rule before it. */
 header .header-actions.strip-segment{position:relative;gap:2px;margin-inline-start:var(--space-2)}
 header .header-actions.strip-segment::before{content:"";position:absolute;inset-inline-start:calc(var(--space-2)*-1);top:8px;width:1px;height:28px;background:var(--line)}
-#quickPlay{width:var(--control-h);min-width:var(--control-h);padding:0!important}
+/* One width for both words, so the keys beside it stay put when Play becomes Pause. */
+#quickPlay{width:96px;min-width:96px;padding:0!important;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500}
 /* Download: its own key after a short rule, so it does not read as part of Animation and Play. */
 #stripDownload{position:relative;flex:none;width:var(--control-h);min-width:var(--control-h);padding:0;display:grid;place-items:center;margin-inline-start:var(--space-2)}
 #stripDownload::before{content:"";position:absolute;inset-inline-start:calc(var(--space-2)*-1 - 4px);top:8px;width:1px;height:28px;background:var(--line);pointer-events:none}
 /* Below 1000px the view keys keep their pictures and lose their words; the subtitle drops the palette. */
 @media(max-width:999px){
  header .strip-word{display:none}
- header .stage-view-guides,#symmetryMenu>#symmetrySummary,#openAnimationSettings{width:var(--control-h);min-width:var(--control-h);padding:0;justify-content:center}
+ header .stage-view-guides,#symmetryMenu>#symmetrySummary{width:var(--control-h);min-width:var(--control-h);padding:0;justify-content:center}
+ /* No picture alone says "animation", so its word moves under the icon instead of leaving. */
+ #openAnimationSettings{flex-direction:column;justify-content:center;gap:2px;min-width:62px;padding:0 4px;font-size:11px;line-height:1}
+ #quickPlay{flex-direction:column;gap:2px;width:52px;min-width:52px;font-size:11px;line-height:1}
  .project-subtitle .machine-summary{display:none}
  .project-subtitle .machine-short{display:inline}
  .project-identity{max-width:min(220px,30vw)}
+}
+/* Upright iPads: Commands and the zoom also put their words under their pictures, so the message slot keeps its room. */
+@media(min-width:601px) and (max-width:899px){
+ #commandsButton,#zoomButton{flex-direction:column;justify-content:center;gap:2px;padding:0 4px;font-size:11px;line-height:1}
+ #commandsButton{min-width:66px}
+ #zoomButton{width:48px;min-width:48px}
 }
 /* Phones: two rows. Commands, project and Animation first; the view keys and the messages under them. */
 @media(max-width:600px){
@@ -101,6 +117,8 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 #toolRail .tool-keys{flex-direction:column;flex:none;gap:var(--space-2)}
 #toolRail .recovery-group{flex-direction:column;flex:none;margin:auto 0 0}
 #toolRail .recovery-group>button{width:68px;min-width:68px;height:var(--control-h);min-height:var(--control-h);padding:0 2px!important;font-size:12px;font-weight:500;border-radius:0}
+/* Rückgängig and Wiederholen are as wide as the key at 12px. */
+#toolRail .recovery-group>button:lang(de){font-size:11px}
 #toolRail .recovery-group>button:first-child{border-start-start-radius:var(--radius-lg);border-start-end-radius:var(--radius-lg)}
 #toolRail .recovery-group>button:last-child{border-end-start-radius:var(--radius-lg);border-end-end-radius:var(--radius-lg)}
 /* Short windows: smaller rail keys keep every tool, Undo and Redo on screen with the 8 px gap. */
@@ -115,8 +133,12 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 /* Stage: the picture takes everything. Messages live in the top strip. */
 .stage{position:relative;padding:4px;gap:2px;border-left:0}
 /* Selection actions float beside the selection. Text entry covers the view controls in the top strip while Text is active. */
-.selection-dock{position:absolute;z-index:4;left:0;top:0;height:auto;max-width:100%;overflow-x:auto;overflow-y:hidden;border-radius:9px;box-shadow:0 4px 14px #0007}
+.selection-dock{position:absolute;z-index:4;left:0;top:0;width:max-content;height:auto;max-width:100%;overflow-x:auto;overflow-y:hidden;border-radius:9px;box-shadow:0 4px 14px #0007}
 .selection-dock:has(>.selection-actions[hidden]){display:none}
+.selection-actions .flip-key{display:inline-flex;align-items:center;gap:6px}
+.selection-actions .flip-key[hidden]{display:none}
+/* Phones: the outline shows the size, and the actions need the room. */
+@media(max-width:600px){.selection-actions #selectionInfo{display:none}}
 .selection-actions{width:max-content;min-width:0;height:auto;flex-wrap:nowrap;gap:4px;padding:4px 6px;border-bottom:0}
 .strip-view>.text-entry{position:absolute;inset:0;z-index:3;max-height:none;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:2px 4px;overflow:hidden;border:0;border-radius:0}
 .strip-view>.text-entry[hidden]{display:none}
@@ -137,89 +159,124 @@ header .header-actions.strip-segment::before{content:"";position:absolute;inset-
 .layout.tray-pinned{grid-template-rows:minmax(0,1fr) var(--tray-height)}
 .layout.tray-pinned #toolRail{grid-row:1/3}
 .layout.tray-pinned .glyph-picker,.layout.tray-pinned .motion-tray{grid-row:2;box-shadow:none}
-/* Animation tray (docs/animation-tray-plan.md): tabs across the top with Pin and Close in the same row, then one
-   panel. A panel is a choice column, a rule, and that choice's options; it fits the tray without scrolling on iPad. */
-.layout.motion-open{--tray-height:min(312px,44vh)}
-.motion-panel.motion-tray{position:relative;inset:auto;grid-column:2;grid-row:1;justify-self:stretch;align-self:end;width:auto;height:var(--tray-height);min-height:0;margin:0;padding:0 10px 10px;box-sizing:border-box;border:0;border-radius:var(--radius-xl) var(--radius-xl) 0 0;z-index:7;box-shadow:0 -8px 30px #0008;display:flex;flex-direction:column;overflow:hidden;transition:none}
+/* Animation tray (docs/animation-tray-plan.md): the list of effects on the panel color, and the chosen effect's
+   settings or chooser on the sheet color. A background step parts the two; a line parts zones inside each. */
+.layout.motion-open{--tray-height:min(360px,48vh)}
+@media(orientation:portrait){.layout.motion-open{--tray-height:min(440px,48vh)}}
+.motion-panel.motion-tray{position:relative;inset:auto;grid-column:2;grid-row:1;justify-self:stretch;align-self:end;width:auto;height:var(--tray-height);min-height:0;margin:0;padding:0;box-sizing:border-box;border:0;border-radius:var(--radius-xl) var(--radius-xl) 0 0;z-index:7;box-shadow:0 -8px 30px #0008;display:flex;overflow:hidden;transition:none}
 .motion-panel.motion-tray[hidden]{display:none}
 .app.left-handed .motion-panel.motion-tray{grid-column:1}
-.motion-tray-bar{flex:none;height:60px;display:flex;align-items:center;gap:var(--space-1)}
-.motion-tabs{flex:1 1 0;min-width:0;display:flex;gap:var(--space-1);overflow-x:auto;scrollbar-width:none}
-.motion-panel .motion-tabs>button{flex:none;height:var(--control-h);padding:0 var(--space-3);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.2;border-radius:var(--radius-lg);background:transparent;color:var(--text)}
-.motion-tab-name{font-size:13px;font-weight:600}
-.motion-tab-value{font-size:12px;color:var(--text-muted);white-space:nowrap}
-.motion-panel .motion-tabs>button[aria-selected=true]{background:var(--accent);color:var(--on-accent)}
-.motion-tabs>button[aria-selected=true] .motion-tab-value{color:inherit}
-.motion-tray-bar>button{flex:none;width:44px;min-width:44px;height:44px;padding:0!important}
+.effect-list{flex:none;width:416px;box-sizing:border-box;padding:var(--space-3) var(--space-3) var(--space-2);display:flex;flex-direction:column;justify-content:space-between;gap:var(--space-2);background:var(--bg-panel);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.effect-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+.effect-column{min-width:0;display:flex;flex-direction:column;gap:2px}
+.effect-column h3{margin:0;padding:0 var(--space-2) var(--space-1);font-size:15px;line-height:20px;font-weight:600;color:var(--text)}
+.motion-panel .effect-row{flex:none;box-sizing:border-box;width:100%;min-width:0;height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-2);display:flex;align-items:center;gap:10px;text-align:start;font-size:14px;font-weight:500;line-height:1.15;color:var(--text);border-radius:var(--radius-lg);background-color:transparent}
+.motion-panel .effect-row:where(:hover:not(:disabled)){background-color:var(--bg-control)}
+.motion-panel .effect-row[aria-pressed=true]{background-color:var(--bg-control-on);font-weight:600}
+.motion-panel .effect-row.adds{padding-inline-start:var(--space-3);color:var(--text-muted)}
+.effect-row.spare{visibility:hidden}
+.effect-row-name{flex:1 1 0;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;hyphens:auto}
+.effect-row-value{display:block;font-size:13px;font-weight:400;color:var(--text-muted);white-space:nowrap}
+.effect-row:not(.used) .area-map{display:none}
+.area-map{flex:none;height:20px;width:auto;max-width:36px;background:#0b1228;border-radius:3px;image-rendering:pixelated}
+.effect-swatch{flex:none;display:block;box-sizing:border-box;width:32px;height:20px;border-radius:3px;box-shadow:var(--ring-edge)}
+.effect-foot{display:flex;align-items:center;gap:var(--space-2);padding-top:var(--space-2);border-top:1px solid var(--line)}
+.motion-panel .effect-foot .effect-row{flex:1 1 0;width:auto;height:48px}
+.motion-tray .loop-length{flex:none;display:flex;flex-direction:row;align-items:center;gap:var(--space-2);padding-inline-start:var(--space-2);border-inline-start:1px solid var(--line)}
+.motion-tray .loop-length .effect-row-name{flex:none;font-size:14px;line-height:18px;font-weight:500}
+.motion-tray .loop-length .motion-step,.motion-tray .loop-length .motion-stepper-value{background:var(--bg-sheet)}
+.effect-pane{flex:1 1 0;min-width:0;box-sizing:border-box;padding:var(--space-2) var(--space-3) var(--space-2) var(--space-6);display:flex;flex-direction:column;gap:var(--space-3)}
+.motion-tray-bar{flex:none;display:flex;align-items:center;gap:var(--space-1);padding-bottom:var(--space-2);border-bottom:1px solid var(--line)}
+.motion-tray-bar h2{flex:0 1 auto;min-width:0;margin:0 var(--space-2) 0 0;font-size:18px;line-height:22px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.motion-tray-bar>:is(#effectChange,#effectRemove){flex:none;height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-3);font-size:14px;font-weight:500;border-radius:var(--radius-lg)}
+/* Apart from Change, so a tap meant for one does not take the effect away. */
+.motion-tray-bar>#effectRemove{margin-inline-start:var(--space-3)}
+@media(max-width:700px){.motion-tray-bar>:is(#effectChange,#effectRemove){padding:0 var(--space-2)}.motion-tray-bar>#effectRemove{margin-inline-start:var(--space-1)}}
+.motion-tray-bar>.note{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline-start:var(--space-2)}
+.motion-tray-bar>:is(#effectBack,#motionPin,#motionTrayClose){flex:none;width:44px;min-width:44px;height:44px;padding:0!important;display:grid;place-items:center}
+.motion-tray-bar>[hidden]{display:none!important}
+.motion-tray-bar>.motion-help-anchor{margin-inline-start:auto}
+.motion-panel .motion-tray-bar>:is(#effectBack,#motionTrayClose),.motion-panel .motion-tray-bar>#motionPin:not([aria-pressed=true]),.motion-help-anchor .help-trigger:not([aria-expanded=true]){background-color:transparent}
+.motion-panel .motion-tray-bar>button:where(:hover){background-color:var(--bg-control)}
 .motion-help-anchor{flex:none;display:flex;align-items:center}
 .motion-help-anchor .help-trigger{width:44px;min-width:44px;height:44px;min-height:44px;border-radius:var(--radius-lg)}
-.motion-panels{flex:1 1 0;min-height:0;display:flex}
-.motion-tabpanel{flex:1 1 0;min-width:0;display:flex;gap:var(--space-6);padding:var(--space-1) var(--space-1) 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.motion-tabpanel[hidden]{display:none}
-.motion-col{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--space-3)}
-.motion-options{flex:1 1 0;min-width:0;display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:var(--space-3) var(--space-2);align-content:start;align-items:start;padding-inline-start:var(--space-6);border-inline-start:1px solid var(--line)}
+.motion-panels{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.effect-chooser:not([hidden]){display:flex;flex-direction:column;gap:var(--space-2)}
+/* Settings wrap in rows; a direction pad holds the end column beside them. */
+.motion-options:not([hidden]){position:relative;display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-4);align-items:flex-start;align-content:flex-start}
+.motion-options:has(.motion-option-group:not([hidden])>.field.pad:not([hidden])){padding-inline-end:160px;min-height:158px}
 .motion-option-group:not([hidden]){display:contents}
-.motion-inline-options:not([hidden]){display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-2)}
 .motion-tray .field{flex:none;min-width:0;margin:0;gap:var(--space-1)}
 .motion-tray .field+.field{margin-top:0}
-.motion-options>.field,.motion-option-group>.field{grid-column:1/3}
-.motion-options .field.half{grid-column:auto}
-.motion-options .field.pad{grid-column:3;grid-row:1/span 3;justify-self:end}
-.motion-options .field.side{grid-column:3;grid-row:1;justify-self:end}
-.motion-options #floorHorizonField{grid-row:2}
-.motion-options-note{grid-column:1/-1;margin:0;max-width:46ch}
-.motion-tray .field>label,.motion-tray .field>label[id]{font-size:11px;line-height:14px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);min-height:0;white-space:nowrap}
+.motion-options .field.pad{position:absolute;inset-block-start:0;inset-inline-end:0}
+.motion-options .cycle-rate{order:-1}
+.motion-options .field.waveform{order:1}
+.motion-options .field.after-wave{order:2}
+.motion-tray .motion-options .field{margin:0}
+.motion-tray .motion-options>.note{order:3;flex:1 1 100%;max-width:none;line-height:17px}
+.motion-tray .field>label,.motion-tray .field>label[id],.motion-tray .field-head>label,.motion-tray .field-name{font-size:13px;line-height:16px;font-weight:400;color:var(--text-muted);min-height:0;white-space:nowrap}
+.field-head{display:flex;gap:var(--space-2);font-size:13px;line-height:16px}
+.chosen-name{font-weight:600;color:var(--text);white-space:nowrap}
 .motion-tray .note{margin:0;max-width:52ch;font-size:13px;line-height:1.45}
-/* Recent movements keep eight fixed slots, four to a row; a long name wraps inside its key. */
-#animationEffectChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.motion-panel #animationEffectChoices .motion-choice{min-width:0;padding:0 6px;white-space:normal;line-height:1.15;text-align:center}
-/* The description takes the height that is left and scrolls on its own, so the panel never does. */
-.motion-tray #introMotionHelp{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.motion-tray>#animationWarning{flex:none;padding:var(--space-1)}
+.effect-pane>#animationWarning{flex:none}
+/* Choosers: a picture and a word on each tile, five to a row; a long name wraps under its picture. */
+.motion-choices.effect-tiles:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-1)}
+.motion-choices.effect-tiles[hidden]{display:none}
+#backdropEffectChoices.effect-tiles:not([hidden]),#animationColorChoices.effect-tiles:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+.motion-panel .effect-tiles .motion-choice{width:auto;min-width:0;height:88px;padding:0 var(--space-1);flex-direction:column;gap:6px;line-height:1.15;white-space:normal;text-align:center}
+.effect-tiles .effect-swatch{width:72px;height:36px}
 /* Choice rows: buttons drawn from the selects that animationSettings() reads. */
 .motion-choices{display:flex;flex-wrap:wrap;gap:var(--space-1)}
 .motion-choices:empty{display:none}
 .motion-panel .motion-choice{flex:0 0 auto;min-width:44px;min-height:44px;height:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:500;white-space:nowrap;border-radius:var(--radius-lg)}
 .motion-choice svg{flex:none}
-.field.waveform .motion-choices{max-width:270px}
-/* Stepper: − | value | + with 2 px gaps. Only the outer corners are rounded; the value has a fixed width. */
-.motion-stepper{flex-wrap:nowrap;gap:2px}
-.motion-panel .motion-step{flex:none;width:44px;min-width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:20px;line-height:1;background:var(--bg-control);border-radius:0}
+.motion-options .motion-choices:not(.motion-stepper){flex-wrap:nowrap;gap:0;border-radius:var(--radius-lg);background:var(--bg-panel)}
+.motion-panel .field.waveform .motion-choice{width:44px;padding:0}
+/* Stepper: − | value | + as one shape. Only the outer corners are rounded; the value has a fixed width. */
+.motion-stepper{flex-wrap:nowrap;gap:0}
+.motion-panel .motion-step{flex:none;width:44px;min-width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:20px;line-height:1;background:var(--bg-panel);border-radius:0}
 .motion-panel .motion-step:first-child{border-start-start-radius:var(--radius-lg);border-end-start-radius:var(--radius-lg)}
 .motion-panel .motion-step:last-child{border-start-end-radius:var(--radius-lg);border-end-end-radius:var(--radius-lg)}
-.motion-panel .motion-step:disabled{color:var(--text-faint);opacity:1}
-.motion-stepper-value{height:44px;box-sizing:border-box;padding:0 2px;display:grid;place-items:center;background:var(--bg-control);color:var(--text);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.motion-stepper-value{height:44px;box-sizing:border-box;padding:0 2px;display:grid;place-items:center;background:var(--bg-panel);color:var(--text);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* Direction pad: eight arrows where they point. Arrows a movement cannot use stay in place, dimmed. */
-.direction-pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;width:167px;height:167px;border-radius:var(--radius-lg);background:var(--bg-panel)}
+.direction-pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;width:140px;height:136px;border-radius:var(--radius-lg);background:var(--bg-panel)}
 .motion-panel .direction-pad .motion-choice{width:auto;min-width:0;height:auto;min-height:0;padding:0}
-.motion-panel .direction-pad .motion-choice:disabled{color:var(--line-strong);opacity:1}
 .direction-pad-hub{display:grid;place-items:center}
 .direction-pad-hub::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-strong)}
-/* All movements: the full list in kinds, in place of Recent movements; the movement's options stay beside it. */
-.motion-panel #allMovements,.motion-panel #movementBrowserBack{height:44px;padding:0 var(--space-3);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;background:var(--bg-control);border-radius:var(--radius-lg)}
-.motion-panel #allMovements[aria-expanded=true]{background:var(--bg-control-on);color:var(--text-on)}
-.motion-tabpanel.browsing>.motion-col{display:none}
-.movement-browser{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:var(--space-3)}
-.movement-browser[hidden]{display:none}
-.movement-browser-bar{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
 .movement-kinds{display:flex;flex-wrap:wrap;gap:var(--space-1);flex:1 1 auto}
-/* Narrow trays (portrait, phones): the options go under the choice and the panel scrolls. */
-@media(max-width:900px){
- .motion-tabpanel{flex-direction:column;gap:var(--space-3)}
- .motion-col,.motion-options{flex:none}
- .motion-tray #introMotionHelp{flex:none;overflow:visible}
- .motion-options{padding-inline-start:0;border-inline-start:0;padding-block-start:var(--space-3);border-block-start:1px solid var(--line)}
- .motion-options:not(:has(.field:not([hidden]))){display:none}
+/* Narrow landscape and iPad portrait: a narrower list; Loop goes under Backdrop. */
+@media(max-width:1100px){
+ .effect-list{width:336px}
+ .effect-columns{gap:var(--space-2)}
+ .effect-foot{flex-direction:column;align-items:stretch}
+ .motion-panel .effect-foot .effect-row{flex:none;width:100%}
+ .motion-tray .loop-length{justify-content:space-between;padding-top:var(--space-2);border-inline-start:0;border-top:1px solid var(--line)}
+ .effect-pane{padding-inline-start:var(--space-4)}
+ .motion-options:not([hidden]){column-gap:var(--space-2)}
+ .motion-options:has(.motion-option-group:not([hidden])>.field.pad:not([hidden])){padding-inline-end:148px}
 }
-/* Where an animation plays (docs/selective-animation-plan.md): a fixed group in the tab row, and a bar that covers
-   the top strip while an area is being marked, so the canvas never changes size. */
-.motion-where{flex:none;display:flex;align-items:center;gap:var(--space-2);margin-inline-end:var(--space-2)}
-.motion-where[inert]{opacity:.45}
-.motion-panel .motion-where button{height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-3);font-size:13px;font-weight:500;white-space:nowrap;background-color:var(--bg-control);border-radius:var(--radius-lg)}
-.motion-panel .motion-where .segmented>button:first-child{border-start-end-radius:0;border-end-end-radius:0}
-.motion-panel .motion-where .segmented>button:last-child{border-start-start-radius:0;border-end-start-radius:0}
-.motion-panel .motion-where button[aria-pressed=true],.area-bar button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
-.area-map{height:36px;width:auto;max-width:58px;background:#0b1228;border-radius:var(--radius-sm,4px);image-rendering:pixelated}
+@media(max-width:1000px){
+ .motion-tray-bar>.note{display:none}
+ /* The direction pad's column has room under it. */
+ .motion-options .field.after-wave{position:absolute;inset-block-start:170px;inset-inline-end:0}
+ .motion-choices.effect-tiles:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #backdropEffectChoices.effect-tiles:not([hidden]),#animationColorChoices.effect-tiles:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Phones: the header stays, and the list, settings and area scroll under it as one column. */
+@media(max-width:700px){
+ .motion-panel.motion-tray:not([hidden]){flex-direction:column;overflow:auto;background:var(--bg-sheet)}
+ .effect-pane{display:contents}
+ .motion-tray-bar{position:sticky;inset-block-start:0;z-index:1;order:-1;padding:var(--space-1) var(--space-2);background:var(--bg-sheet)}
+ .effect-list{width:auto;overflow:visible}
+ .motion-panels{flex:none;overflow:visible;padding:var(--space-3)}
+ .motion-panel .motion-where:not([hidden]){padding:0 var(--space-3) var(--space-3)}
+}
+/* Where an animation plays (docs/selective-animation-plan.md): the last row of the settings, and a bar that covers
+   the top strip while an area is marked. */
+.motion-where:not([hidden]){flex:none;display:flex;align-items:center;gap:var(--space-2)}
+.motion-panel .motion-where button{height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-3);font-size:13px;font-weight:500;white-space:nowrap;border-radius:var(--radius-lg)}
+.motion-where .segmented{gap:0;border-radius:var(--radius-lg);background:var(--bg-panel)}
+.motion-panel .motion-where .segmented>button:not([aria-pressed=true]){background-color:transparent}
 header{position:relative}
 .area-bar{position:absolute;inset:0;z-index:8;display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-2);box-sizing:border-box;background:var(--bg-panel)}
 .area-bar[hidden]{display:none}
@@ -228,22 +285,30 @@ header{position:relative}
 .area-bar-words b{font-size:14px;font-weight:600}
 .area-bar-words span{font-size:12px;color:var(--text-muted)}
 .area-bar #areaCopy{gap:4px}
-.area-bar .area-done{background:var(--accent);color:var(--on-accent)}
+#areaCopyPopover{width:max-content;max-width:calc(100vw - 16px)}
+#areaCopyPopover .zoom-choice{gap:var(--space-2);text-align:start}
+.area-bar .area-done{background:var(--text);color:var(--bg-sheet)}
+/* Choices that used to be native menus (Download, Symmetry): joined keys on one line, wrapping where they must. */
+.field-label{font-size:13px;line-height:16px;color:var(--text-muted)}
+.menu-choices{display:flex;flex-wrap:wrap;border-radius:var(--radius-lg);background:var(--bg-panel)}
+.menu-choices .motion-choice{flex:1 0 auto;min-width:44px;height:var(--control-h);min-height:var(--control-h);padding:0 var(--space-2);font-size:13px;font-weight:500;white-space:nowrap;border-radius:var(--radius-lg)}
+#downloadDialog .field+:is(button,[data-motion-format]){margin-top:var(--space-3)}
+.menu-choices-list{flex-direction:column;align-items:stretch}
+.menu-choices-list .motion-choice{justify-content:flex-start;text-align:start;padding:0 var(--space-3)}
+/* The Download dialog's start buttons, one per tab: the same fill as Done and Start blank. */
+#downloadDialog :is(#png,#svg,#exportGif,#exportVideo,#exportFrames,#exportC64){background:var(--text);color:var(--bg-sheet);font-weight:600}
 .app.marking-area .motion-monitor{visibility:hidden}
-.app.marking-area #brushDock{opacity:.45}
+.app.marking-area #brushDock{opacity:var(--unavailable)}
 .app.marking-area #frame canvas{cursor:crosshair}
-@media(max-width:900px){
- .layout.motion-open{--tray-height:min(360px,48vh)}
- .motion-tray-bar{height:auto;flex-wrap:wrap;padding-block:var(--space-2)}
- .motion-where{order:9;flex:1 0 100%;margin:0;padding-inline-start:var(--space-1);box-sizing:border-box}
-}
+.app.marking-area #frame canvas[data-area-label=move]{cursor:move}
+.app.marking-area #frame canvas[data-area-label=edit]{cursor:pointer}
 @media(max-width:600px){
  .area-bar{flex-wrap:wrap;gap:var(--space-1);align-content:center}
  .area-bar-words{flex-basis:calc(100% - 130px)}
  .area-bar button{padding:0 9px;font-size:13px}
  .area-bar #areaPlay{order:1}.area-bar .area-done{order:1}
  .area-bar .segmented,.area-bar #areaCopy,.area-bar #areaClear{order:2}
- .area-map,.copy-source{display:none}
+ .copy-source{display:none}
 }
 /* An overlay tray covers the bottom of the stage; the monitor rises above it so it stays in view. */
 .layout.tray-open:not(.tray-pinned) .motion-monitor{bottom:calc(var(--tray-height) + 10px);max-height:calc(100% - var(--tray-height) - 20px)}
@@ -274,6 +339,8 @@ header{position:relative}
 .brush-key .color-chip{width:40px;height:40px;margin:0;border:0;border-radius:var(--radius-sm);box-shadow:var(--ring-edge);flex:none}
 .brush-part-off #glyphPreview,.brush-part-off .color-chip{opacity:.3}
 .dock-key svg{width:26px;height:26px;flex:none}
+/* A longer translation of All glyphs breaks onto a second line instead of touching the key's edges. */
+#glyphToggle>span{max-width:calc(var(--dock-key-width) - 8px);white-space:normal;text-align:center;line-height:1.15}
 /* Recent glyphs: one row of 44px keys. The current glyph wears the swatch ring; an empty slot is a dashed outline. */
 .recent-strip{--recent-columns:5;flex:none;display:grid;grid-template-columns:repeat(var(--recent-columns),var(--dock-target));grid-auto-rows:var(--dock-target);gap:0;height:calc(var(--dock-target)*2);margin-block:-2px}
 .recent-glyph{width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;display:grid;place-items:center;border-radius:var(--radius-md)!important;background:transparent!important}
@@ -295,11 +362,11 @@ header{position:relative}
    Each target is 44px with no gap; a clear 2px border leaves a 40px swatch showing, 4px from its neighbours. */
 .color-grid.dock-inks{flex:none;height:calc(var(--dock-key-height) + 4px);grid-template-columns:repeat(8,var(--dock-target));grid-auto-rows:var(--dock-target);gap:0;margin:-2px;border:0;overflow:visible}
 .color-grid.dock-inks button{width:auto;height:auto;aspect-ratio:auto;font-size:11px;border:2px solid transparent;border-radius:var(--radius-lg);background-clip:padding-box!important;box-shadow:var(--ring-edge)}
-.color-grid.dock-inks button[aria-pressed=true]{box-shadow:var(--ring-edge),0 0 0 2px var(--accent)}
+.color-grid.dock-inks button[aria-pressed=true]{box-shadow:var(--ring-edge),0 0 0 2px var(--text)}
 .color-grid.dock-inks button[hidden]{display:none}
 .ted-luma{flex:none;height:calc(var(--dock-key-height) + 4px);display:grid;grid-template-columns:repeat(4,36px);grid-auto-rows:var(--dock-target);gap:0;margin:-2px}
 .ted-luma[hidden]{display:none}
-.ted-luma button{min-width:0;min-height:0;padding:0!important;border:2px solid transparent;border-radius:var(--radius-lg)!important;background-clip:padding-box;font-size:12px;font-weight:600}
+.ted-luma button{min-width:0;min-height:0;padding:0!important;border:2px solid transparent;border-radius:var(--radius-lg)!important;background-clip:padding-box;font-size:12px;font-weight:400}
 .dock-group-luma{margin-inline-start:calc(var(--space-2)*-1)}
 /* Background: the key is the colour, with its name at the foot. */
 #backgroundKey{position:relative;width:76px;min-width:76px;justify-content:flex-end;overflow:hidden;box-shadow:var(--ring-edge)}
@@ -391,7 +458,6 @@ header{position:relative}
  :root{--dock-key-width:50px}
  header{padding:var(--space-1) 2px;column-gap:2px}
  header .header-project{gap:2px}
- header .header-project .help-trigger,header .header-save-wrap .help-trigger{display:none}
  .strip-view{column-gap:2px}
  .strip-view .stage-canvas-view{gap:2px;flex-wrap:nowrap}
  #brushDock{gap:var(--space-1)}
@@ -409,28 +475,29 @@ header{position:relative}
 }
 
 /* Commands sheet (redesign phase 5): five columns of commands in words, no nested menus.
-   Rows are 40 px; every command shows at 1180 × 820 without scrolling while forms are closed. */
+   Rows are 44 px; every command shows at 1180 × 820 without scrolling while forms are closed. */
 .command-sheet{width:min(1240px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);height:auto;margin:auto;padding:0;box-sizing:border-box;border-radius:14px;overflow:hidden;display:none}
 .command-sheet[open]{display:flex;flex-direction:column}
 .command-sheet::backdrop{background:#0009}
 .command-sheet-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex:none}
 .command-sheet-bar h2{margin:0;font-size:1rem;flex:none}
-#commandFilter{flex:1 1 220px;min-width:0;max-width:360px;height:40px;min-height:40px;padding:0 10px;box-sizing:border-box;border-radius:9px;border:1px solid var(--select-border);background:var(--surface-field);color:var(--text);font-size:.9rem}
+#commandFilter{flex:1 1 220px;min-width:0;max-width:360px;height:var(--control-h);min-height:var(--control-h);padding:0 10px;box-sizing:border-box;border-radius:9px;border:1px solid var(--select-border);background:var(--surface-field);color:var(--text);font-size:.9rem}
 #commandFilterEmpty{margin:0;flex:1 1 auto}
 #commandSheetClose{margin-inline-start:auto;flex:none;font-weight:600}
-.command-columns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;overflow-y:auto;overscroll-behavior:contain;min-height:0}
-.command-column{min-width:0;padding:8px 10px 12px;border-inline-start:1px solid var(--line)}
+.command-columns{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.command-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.command-column{min-width:0;padding:4px 10px 6px;border-inline-start:1px solid var(--line)}
 .command-column:first-child{border-inline-start:0}
-.command-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;margin:0 0 4px}
-.command-heading h3{margin:0;font-size:13px;font-weight:600;letter-spacing:var(--overline-spacing);text-transform:uppercase;color:var(--accent-text)}
-.command-group{margin:6px 0 2px}
+.command-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;margin:0}
+.command-heading h3{margin:0;font-size:13px;font-weight:600;letter-spacing:var(--overline-spacing);text-transform:uppercase;color:var(--text-muted)}
+.command-group{margin:4px 0 0}
 .command-group[hidden]{display:none}
 /* A group heading is never smaller than the rows it heads: row size, bold, with a rule above. */
-.command-group h4{margin:10px 2px 4px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;line-height:20px;font-weight:700;color:var(--text)}
-.command-group-heading:has(h4){border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.command-group h4{margin:4px 2px 2px;padding-top:8px;border-top:1px solid var(--line);font-size:14px;line-height:20px;font-weight:700;color:var(--text)}
+.command-group-heading:has(h4){border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
 .command-group-heading h4{margin:0 2px;padding-top:0;border-top:0}
 .command-group-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.command-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:40px;min-height:40px;margin:0 0 2px;padding:0 8px!important;box-sizing:border-box;text-align:start;font-size:.84rem;border-radius:var(--radius-lg);justify-content:flex-start;cursor:pointer;background:transparent}
+.command-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:var(--control-h);min-height:var(--control-h);margin:0;padding:0 8px!important;box-sizing:border-box;text-align:start;font-size:.84rem;border-radius:var(--radius-lg);justify-content:flex-start;cursor:pointer;background:transparent}
 .command-row:where(:hover),.command-row[aria-expanded=true]{background:var(--bg-control)}
 .command-row[hidden]{display:none!important}
 /* With an icon in front, a long label takes a second line rather than losing its end. */
@@ -438,15 +505,20 @@ header{position:relative}
 .command-row .command-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .command-row:has(.command-icon) .command-label{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;padding-block:2px}
 .command-row .command-value{flex:0 1 auto;min-width:0;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.74rem;color:var(--text-muted)}
+/* The project's name gives way before the command's own name does. */
+#renameCommand .command-label{flex-shrink:0}
 .command-row .command-chevron{flex:none;font-size:1rem;line-height:1;opacity:.7;transition:transform .12s}
 .command-row[aria-expanded=true] .command-chevron{transform:rotate(90deg)}
-/* The chosen row in a list: a pale accent fill with an accent bar at its start edge, not solid accent. */
-.command-choice[aria-pressed=true]{position:relative;background:var(--bg-selected);color:var(--text);font-weight:600}
-.command-choice[aria-pressed=true]::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;border-start-start-radius:inherit;border-end-start-radius:inherit;background:var(--accent)}
-.command-choice[aria-pressed=true]:where(:hover:not(:disabled)){background:var(--bg-selected)}
-/* A choice that cannot be taken yet keeps its place with dimmed words and no fill (beats the dialog-wide disabled fill). */
-#commandSheet .command-choices .command-choice:disabled{background:transparent;cursor:default}
-.command-choice .command-state{flex:none;font-size:.7rem;font-weight:700;color:var(--accent-text);visibility:hidden}
+.command-choice[aria-pressed=true]{font-weight:600}
+/* A row that cannot be used yet keeps its place with dimmed words and no fill (beats the dialog-wide disabled fill). */
+#commandSheet :is(.command-group,.command-choices,.command-column) .command-row:disabled{background:transparent;cursor:default}
+/* Languages sit side by side: their names are short, and the Settings column has no room for a row each. */
+#commandSheet #languageChoices{display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr));gap:var(--space-1,4px)}
+/* No room for the On mark here; the chosen language keeps its fill and bold name. */
+#commandSheet #languageChoices .command-state{display:none}
+#commandSheet #languageChoices .command-row{padding-inline:6px!important}
+#commandSheet #languageChoices .command-icon{margin-inline-end:0}
+.command-choice .command-state{flex:none;font-size:.7rem;font-weight:700;color:var(--text);visibility:hidden}
 .command-choice[aria-pressed=true] .command-state{visibility:visible}
 .command-toggle{color:var(--text)}
 .command-toggle input{order:2}
@@ -456,13 +528,13 @@ header{position:relative}
 /* The shortcut that opens the sheet, as a key cap beside the search field. */
 .command-shortcut{flex:none;min-width:32px;padding:3px 7px;box-sizing:border-box;border-radius:6px;border:1px solid var(--line-strong);border-bottom-width:2px;background:var(--bg-sheet);color:var(--text);font:600 .78rem/1.2 var(--font-ui);text-align:center}
 .command-search-focus{display:flex;align-items:center;gap:6px;min-height:44px;flex:none;font-size:.78rem;color:var(--text-muted);cursor:pointer}
-.command-search-focus input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.command-search-focus input{width:18px;height:18px;margin:0;accent-color:var(--text)}
 /* Help in the sheet: a bold 15 px mark in a 30 px circle, still a 44 px target. */
 .command-sheet .help-trigger{width:30px;min-width:30px;height:30px;min-height:30px;font-size:15px;font-weight:700}
 .command-sheet .help-trigger::after{inset:-7px}
 .command-toggle input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;flex:none;display:grid;place-items:center;border:2px solid var(--line-strong);border-radius:5px;background:var(--bg-sheet)}
-.command-toggle input:checked{background:var(--accent);border-color:var(--accent)}
-.command-toggle input:checked::after{content:"";width:6px;height:11px;margin-top:-2px;border:solid var(--text-on-accent);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.command-toggle input:checked{background:var(--text);border-color:var(--text)}
+.command-toggle input:checked::after{content:"";width:6px;height:11px;margin-top:-2px;border:solid var(--bg-sheet);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .command-toggle input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .command-form{margin:2px 0 8px;padding:8px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel)}
 .command-form[hidden]{display:none}
@@ -471,19 +543,29 @@ header{position:relative}
 .command-form .field{display:grid;gap:3px;min-width:0;flex:1 1 0}
 .command-form .full-width{width:100%;margin-top:6px}
 .command-form .project-name{display:flex;align-items:center;gap:4px}
-.command-form .project-name input{flex:1 1 auto;min-width:0;height:40px}
+.command-form .project-name input{flex:1 1 auto;min-width:0;height:var(--control-h)}
 .command-form .project-name>button{width:44px;min-width:44px;flex:0 0 44px}
 .command-form #resizePreview{max-width:100%}
 .command-column .save-hint,.command-column>.note{margin:0 0 6px;font-size:.72rem;color:var(--text-muted)}
 .help-topic-list{display:grid;gap:2px}
-.help-topic{width:100%;min-height:40px;text-align:start;justify-content:flex-start;font-size:.84rem}
+.help-topic{width:100%;min-height:var(--control-h);text-align:start;justify-content:flex-start;font-size:.84rem}
 .about-title{margin:0 0 4px;font-weight:700}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 @media(prefers-reduced-motion:reduce){.command-row .command-chevron{transition:none}}
 /* Narrow and portrait: three columns, then two, then one; the column area scrolls. */
-@media(max-width:1000px){.command-columns{grid-template-columns:repeat(3,minmax(0,1fr))}.command-column:nth-child(3n+1){border-inline-start:0}}
-@media(max-width:700px){.command-columns{grid-template-columns:repeat(2,minmax(0,1fr))}.command-column{border-inline-start:0}}
-@media(max-width:480px){.command-sheet{width:100vw;max-height:100dvh;border-radius:0}.command-columns{grid-template-columns:1fr}.command-sheet-bar{flex-wrap:wrap}#commandFilter{order:9;flex:1 0 100%;max-width:none}}
+@media(max-width:1000px){.command-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.command-column:nth-child(3n+1){border-inline-start:0}}
+/* Three packed columns (iPad portrait): Project over Machine, Picture over Download, Settings alone.
+   Project sets the first row and Download the last; the flexible middle row takes up the difference in height. */
+@media(min-width:701px) and (max-width:1000px){
+ .command-grid{grid-template-rows:auto 1fr auto}
+ .command-column[data-column=project]{grid-area:1/1}
+ .command-column[data-column=machine]{grid-area:2/1/span 2/auto;border-inline-start:0}
+ .command-column[data-column=picture]{grid-area:1/2/span 2/auto}
+ .command-column[data-column=download]{grid-area:3/2;border-inline-start:1px solid var(--line)}
+ .command-column[data-column=settings]{grid-area:1/3/-1/auto}
+}
+@media(max-width:700px){.command-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.command-column{border-inline-start:0}}
+@media(max-width:480px){.command-sheet{width:100vw;max-height:100dvh;border-radius:0}.command-grid{grid-template-columns:1fr}.command-sheet-bar{flex-wrap:wrap}#commandFilter{order:9;flex:1 0 100%;max-width:none}}
 /* Replace one ink inside a narrow column: 16 inks as two rows of eight. TED keeps its own brightness grid. */
 #replaceInkForm .replace-ink-grid:not(.ted-grid){grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:auto}
 #replaceInkForm .replace-ink-grid:not(.ted-grid) button{aspect-ratio:1;min-height:0;font-size:.62rem}
@@ -493,20 +575,61 @@ header{position:relative}
 #replaceInkForm .note{margin:6px 0 0}
 /* Motion monitor: the animation plays in the stage's lower corner while the canvas stays editable.
    It floats over the stage (never takes layout width), above the canvas and below Animation settings (z-index 9). */
-.motion-monitor{position:absolute;right:8px;bottom:10px;z-index:6;width:min(260px,32%);display:grid;grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;gap:4px;max-height:calc(100% - 20px);box-sizing:border-box;padding:6px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel);color:var(--text);box-shadow:0 6px 20px #0008}
+.motion-monitor{--picture-shape:1.6;position:absolute;right:8px;bottom:10px;z-index:6;width:min(260px,32%);display:grid;grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;gap:4px;max-height:calc(100% - 20px);box-sizing:border-box;padding:6px;border:0;border-radius:var(--radius-lg);background:var(--bg-panel);color:var(--text);box-shadow:0 6px 20px #0008}
 .motion-monitor[hidden]{display:none}
-#motionMonitorButton{display:block;width:100%;min-height:0;overflow:hidden;padding:0!important;border:0;border-radius:4px;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
-/* The picture shrinks, keeping its shape, when the stage above an open tray is shorter than the monitor. */
-#motionMonitorCanvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:4px}
+#motionMonitorButton{position:relative;display:block;width:100%;min-height:0;overflow:hidden;padding:0!important;border:0;border-radius:4px;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
+/* Gives the button the picture's own height; the button may still shrink. It is separate from the frame because WebKit
+   gives a grid item that is itself a size container no height. */
+#motionMonitorButton::before{content:"";display:block;aspect-ratio:var(--picture-shape)}
+.motion-monitor-frame{position:absolute;inset:0;display:grid;place-items:center;container-type:size}
+/* The largest picture that fits the frame in the Cell shape (--picture-shape, width over height, from sizeMonitor).
+   object-fit:contain cannot do this: it keeps the shape of the canvas's own pixels, which are always square cells. */
+#motionMonitorCanvas{display:block;width:min(100cqw,100cqh*var(--picture-shape));aspect-ratio:var(--picture-shape);image-rendering:pixelated;border-radius:4px}
 .motion-monitor-keys{display:flex;gap:4px}
-.motion-monitor-keys button{flex:1 1 0;min-height:44px;padding:0 4px!important;font-size:.72rem}
+.motion-monitor-keys button{flex:1 1 0;min-height:44px;padding:0 4px!important;font-size:13px}
 .motion-monitor-keys #motionStop{flex:0 0 44px}
 .motion-monitor-warning{margin:0;max-width:100%;font-size:.75rem;line-height:1.3;color:var(--text)}
-.motion-monitor.blocked canvas{opacity:.45}
+.motion-monitor.blocked canvas{opacity:var(--unavailable)}
+/* The expand key: a 44 px target over the picture's top corner, drawn as a smaller,
+   see-through plate so it hides less. 65% keeps the icon at 3:1 over both black and white pictures. */
+.motion-monitor #monitorExpand{position:absolute;inset-block-start:6px;inset-inline-end:6px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;background:transparent;display:flex;align-items:flex-start;justify-content:flex-end}
+#monitorExpand>span{display:grid;place-items:center;width:30px;height:30px;margin:3px;border-radius:var(--radius-lg);background:color-mix(in srgb,var(--bg-panel) 65%,transparent);color:var(--text)}
+#monitorExpand .shrink-icon,.monitor-dialog #monitorExpand .expand-icon{display:none}
+.monitor-dialog #monitorExpand .shrink-icon{display:block}
+/* Expanded: the same monitor in a modal dialog, 12 px from every edge of the screen. */
+.monitor-dialog{width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-width:none;max-height:none;padding:0;overflow:hidden;background:var(--bg-panel)}
+.monitor-dialog .motion-monitor{position:relative;right:auto;bottom:auto;width:100%;height:100%;max-height:none;box-shadow:none}
+.monitor-dialog #motionMonitorButton{height:100%;cursor:default}
+.monitor-dialog #motionMonitor #motionMonitorButton:disabled{opacity:1;background:transparent}
+.monitor-dialog #monitorExpand>span{width:44px;height:44px;margin:0;background:var(--bg-panel);box-shadow:0 1px 4px #0008}
+.monitor-dialog .motion-monitor-keys{justify-content:center}
+.monitor-dialog .motion-monitor-keys #motionPause{flex:0 1 200px;font-size:14px}
 /* Commands → Touch and keyboard shortcuts: gesture or key, then its result. */
 .shortcut-list{display:grid;grid-template-columns:minmax(9em,auto) 1fr;gap:6px 12px;margin:0;font-size:.9rem;line-height:1.4}
 .shortcut-list dt{font-weight:650}
 .shortcut-list dd{margin:0}
+
+/* An unpinned tray lies over the picture, so the picture shows through its surfaces; a pinned one has its own row and
+   stays solid. Keys keep their solid fills. At 88% the main text color is over 4.5:1 above black or white artwork in
+   every theme, but the muted ones are not, so words here use the main color. Bars that content scrolls under stay solid. */
+.layout:not(.tray-pinned) :is(.motion-panel.motion-tray,.glyph-picker){
+ --tray-sheet:color-mix(in srgb,var(--bg-sheet) 88%,transparent);--tray-panel:color-mix(in srgb,var(--bg-panel) 88%,transparent);
+ --text-muted:var(--text);--text-soft:var(--text);--text-faint:var(--text);--ui-heading:var(--text);--chrome-label:var(--text);
+ background:var(--tray-sheet);
+}
+@media(min-width:701px){
+ .layout:not(.tray-pinned) .motion-panel.motion-tray{background:transparent;overflow:hidden}
+ .layout:not(.tray-pinned) .effect-list{background:var(--tray-panel)}
+ .layout:not(.tray-pinned) .effect-pane{background:var(--tray-sheet)}
+}
+@media(max-width:700px){
+ /* One scrolling column over the tray's own surface: the list only shades it. */
+ .layout:not(.tray-pinned) .motion-panel.motion-tray:not([hidden]){background:var(--tray-sheet)}
+ .layout:not(.tray-pinned) .effect-list{background:color-mix(in srgb,var(--text) 5%,transparent)}
+}
+@media(prefers-reduced-transparency:reduce){
+ .layout:not(.tray-pinned) :is(.motion-panel.motion-tray,.glyph-picker){--tray-sheet:var(--bg-sheet);--tray-panel:var(--bg-panel)}
+}
 
 /* The guide covers the editor without resizing the stage. */
 #fieldGuide{width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;border-radius:0;margin:0}

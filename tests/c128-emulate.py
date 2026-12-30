@@ -13,22 +13,25 @@ It does not emulate the VIC-II, CIA, IRQ latency, real ROM, the 1571 or physical
 
 - VDC (80 columns): $D600 select/status (always ready), $D601 data; registers 18/19 (update
   address) and 31 (data with auto-increment) into 64 KB of VDC RAM; other registers stored.
-  SWAPPER $FF5F toggles MODE ($D7) bit 7; CLEAR (CHROUT 147) in 80-column mode fills the VDC
+  SWAPPER $FF5F toggles MODE ($D7) bit 7; DLCHR $FF62 puts the ROM character sets back at $2000; CLEAR (CHROUT 147) in 80-column mode fills the VDC
   screen with spaces. $D030 bit 0 (FAST) halves the time each cycle takes. Every $D600 register
   select must happen with IRQs masked (the screen editor's IRQ also selects VDC registers).
 It does not emulate VDC timing, the VDC block copy, or the VDC display itself.
 
 Input: {prg, files:{name:[PRG bytes]}, stopAfterTicks, clockHz, maxSteps, expectClears, display:'vic'|'vdc', mode80,
-        marks:{copy, drawn}} (optional addresses; drawCycles then lists the CPU cycles of each picture draw).
+        customCharacters, marks:{copy, drawn}} (optional addresses; drawCycles then lists the CPU cycles of each picture draw).
 Output: {snapshots:[{tick,screen,colors}], printed, loads, exitTick, cycles, maxIrqMaskCycles, fastCycles}.
-For display 'vdc', snapshots hold 2000 VDC screen bytes (from $0000) and 2000 attribute bytes (from $0800).
+For display 'vdc', snapshots hold 2000 VDC screen bytes (from $0000) and 2000 attribute bytes (from $0800);
+with customCharacters also the 4096 character bytes at $2000 and register 28.
 """
 import json, sys
 from py65.devices.mpu6502 import MPU
 
 p = json.load(sys.stdin)
-TRAPS = (0xff68, 0xffba, 0xffbd, 0xffd5, 0xffe1, 0xffd2, 0xff5f)
+TRAPS = (0xff68, 0xffba, 0xffbd, 0xffd5, 0xffe1, 0xffd2, 0xff5f, 0xff62)
 VDC_DISPLAY = p.get('display') == 'vdc'
+# Stands in for the two ROM character sets the KERNAL keeps in VDC RAM.
+ROM_CHARACTERS = bytes(range(256)) * 32
 
 
 class Memory:
@@ -139,7 +142,8 @@ mem.vregs[10] = 0x47  # cursor: blink, start line 7
 mem.vregs[26] = 0xf0  # white foreground, black background
 mem.vram[0:2000] = bytes([0x2a] * 2000)
 mem.vram[0x800:0x800 + 2000] = bytes([0x07] * 2000)
-mem.vram[0x2000:0x4000] = bytes(range(256)) * 32  # character sets stay untouched
+mem.vregs[28] = 0x3f  # character sets at $2000
+mem.vram[0x2000:0x4000] = ROM_CHARACTERS
 for a, v in io_registers.items():
     io[a - 0xd000] = v
 for a, v in ram_registers.items():
@@ -203,6 +207,9 @@ for step in range(p.get('maxSteps', 6000000)):
                 colors = bytes(io[0x800:0xbe8])
             if (screen, colors) != last:
                 snapshots.append({'tick': tick, 'screen': list(screen), 'colors': list(colors) if VDC_DISPLAY else [c & 15 for c in colors]})
+                if p.get('customCharacters'):
+                    snapshots[-1]['characters'] = list(mem.vram[0x2000:0x3000])
+                    snapshots[-1]['characterPointer'] = mem.vregs[28]
                 last = (screen, colors)
             m.p = (m.p | 2) if tick >= p.get('stopAfterTicks', 120) else (m.p & ~2)
         elif pc == 0xffd2:
@@ -214,6 +221,9 @@ for step in range(p.get('maxSteps', 6000000)):
                 printed.append(m.a)
         elif pc == 0xff5f:
             bank0[0xd7] ^= 0x80
+        elif pc == 0xff62:
+            assert m.p & 4, 'DLCHR called with IRQs enabled: the screen editor would move its VDC address'
+            mem.vram[0x2000:0x4000] = ROM_CHARACTERS
         elif pc == 0xff68:
             state['loadBank'] = m.a
             state['nameBank'] = m.x
@@ -228,13 +238,16 @@ for step in range(p.get('maxSteps', 6000000)):
             if data is None:
                 m.p |= 1
                 m.a = 4
+            elif data[0] + data[1] * 256 + len(data) - 2 >= 0xff00:
+                m.p |= 1  # The KERNAL's LOAD stops with an error when the end address reaches $FF00.
+                m.a = 16
             else:
                 target = (m.x + m.y * 256) if state['sa'] == 0 else data[0] + data[1] * 256
                 body = data[2:]
                 assert state['loadBank'] in (0, 1), 'Only banks 0 and 1 are expected'
                 end = target + len(body)
                 if state['loadBank'] == 1 or target >= 0x4000:
-                    assert 0x4000 <= target and end <= 0xff00, 'Frame data load outside $4000-$FEFF'
+                    assert 0x4000 <= target, 'Frame data load below $4000'
                 mem.ram[state['loadBank']][target:end] = body
                 m.x = end & 255
                 m.y = end >> 8
@@ -259,7 +272,8 @@ for a, v in ram_registers.items():
 assert [bank0[a] for a in range(0xfb, 0xff)] == list(range(0xfb, 0xff)), 'Scratch memory was not restored'
 assert m.sp == 0xff, 'Stack was not balanced'
 assert mem.vregs[10] == 0x47 and mem.vregs[26] == 0xf0, 'VDC cursor or colors were not restored'
-assert mem.vram[0x2000:0x4000] == bytes(range(256)) * 32, 'VDC character sets changed'
+assert mem.vregs[28] == 0x3f, 'VDC character pointer was not restored'
+assert mem.vram[0x2000:0x4000] == ROM_CHARACTERS, 'VDC character sets were not restored'
 assert not m.p & 4, 'Exited with IRQs masked'
 assert clears == p.get('expectClears', 1), 'Unexpected number of clear-screen requests'
 print(json.dumps({'snapshots': snapshots, 'exitTick': tick, 'cycles': m.processorCycles, 'printed': bytes(printed).decode('latin-1'),

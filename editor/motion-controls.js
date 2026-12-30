@@ -5,6 +5,7 @@
  * select's value and dispatches `change`, so animationSettings(), snapshots and project validation
  * run unchanged. Code that replaces a select's options or sets its value directly calls sync().
  */
+import { t } from '../i18n/catalog.js';
 
 /** Waveform pictures for choice buttons (SVG path data in a 20 × 14 box). */
 export const WAVEFORM_ICONS = Object.freeze({
@@ -18,10 +19,9 @@ export const WAVEFORM_ICONS = Object.freeze({
 const STRINGS = Object.freeze({
   lower: 'lower',
   higher: 'higher',
-  directions: Object.freeze({
-    'up-left': 'Up left', up: 'Up', 'up-right': 'Up right', left: 'Left', right: 'Right',
-    'down-left': 'Down left', down: 'Down', 'down-right': 'Down right',
-  }),
+  directions: Object.freeze(Object.fromEntries(
+    ['up-left', 'up', 'up-right', 'left', 'right', 'down-left', 'down', 'down-right'].map((value) => [value, t('ui', 'pad.' + value)]),
+  )),
 });
 
 /** Pad cells in reading order, with each arrow's rotation; null is the centre. */
@@ -43,10 +43,11 @@ function choose(select, value) {
  * @param {HTMLSelectElement} select
  * @param {HTMLElement} container  Its aria-label names the setting.
  * @param {object} [options]
+ * @param {(option: HTMLOptionElement) => string} [options.format]  Shorter text for the shown value.
  * @param {boolean} [options.wrap]  Step past the last value to the first (angles).
  * @returns {{sync: () => void}}
  */
-export function initStepper(select, container, { wrap = false } = {}) {
+export function initStepper(select, container, { wrap = false, format = (option) => option.textContent } = {}) {
   const fallbackName = container.getAttribute('aria-label') ?? '';
   const output = document.createElement('output');
   output.className = 'motion-stepper-value';
@@ -80,10 +81,10 @@ export function initStepper(select, container, { wrap = false } = {}) {
     // Some settings are renamed per movement (Height, Stagger, Travel); the select's own name leads.
     const name = select.getAttribute('aria-label') || fallbackName;
     container.setAttribute('aria-label', name);
-    for (const button of [lower, higher]) button.setAttribute('aria-label', name + ': ' + button.dataset.word);
+    for (const button of [lower, higher]) button.setAttribute('aria-label', t('ui', 'stepper.' + button.dataset.word, { name }));
     // A fixed width, from the longest value, keeps the buttons still while the value changes.
-    output.style.minWidth = Math.max(...options.map((option) => option.textContent.length), 3) + 1 + 'ch';
-    output.textContent = select.selectedOptions[0]?.textContent ?? '';
+    output.style.minWidth = Math.max(...options.map((option) => format(option).length), 3) + 1 + 'ch';
+    output.textContent = select.selectedOptions[0] ? format(select.selectedOptions[0]) : '';
     lower.disabled = select.disabled || (!wrap && select.selectedIndex <= 0);
     higher.disabled = select.disabled || (!wrap && select.selectedIndex >= options.length - 1);
   }
@@ -146,9 +147,10 @@ export function initDirectionPad(select, container) {
  * @param {() => string} config.onValue  The on value for the current machine.
  * @param {string} config.stillLabel
  * @param {Record<string,string>} [config.labels]  Shorter visible words per ramp value.
+ * @param {() => Element} config.picture  Makes the decorative picture shown before the word.
  * @returns {{sync: () => void}}
  */
-export function initBackdropChoices({ effectSelect, rampSelect, container, onValue, stillLabel, labels = {} }) {
+export function initBackdropChoices({ effectSelect, rampSelect, container, onValue, stillLabel, picture, labels = {} }) {
   const OFF = 'none';
   let signature = null;
 
@@ -158,7 +160,7 @@ export function initBackdropChoices({ effectSelect, rampSelect, container, onVal
     button.className = 'motion-choice';
     button.dataset.choiceFor = forSelect.id;
     button.dataset.value = value;
-    button.textContent = text;
+    button.append(picture(), text);
     if (title && title !== text) button.title = title;
     button.addEventListener('click', () => { onClick(); sync(); });
     return button;

@@ -1,4 +1,4 @@
-import {AREA_KEYS, validateArea} from './animation-areas.js';
+import {AREA_KEYS, areaHasCells, validateArea} from './animation-areas.js';
 import {isDisplayPaletteId} from './c64-colors.js';
 import {MACHINE, isMachineId, isValidInkForMachine, maxColumnsForMachine} from './machine-modes.js';
 import {sanitizeProjectStem} from './project-naming.js';
@@ -9,6 +9,7 @@ import {LIFE_EFFECT, LIFE_RULES} from './life.js';
 import {FLIP_AXES, FLIP_BACKS, PAGE_FLIP_EFFECT} from './page-flip.js';
 import {KALEIDO_LAYOUTS, KALEIDOSCOPE_EFFECT} from './kaleidoscope.js';
 import {SCREEN_LOOKS} from './screen-look.js';
+import {reason} from './i18n/catalog.js';
 
 export const ANIMATION_CYCLES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16];
 export const DEPTH_EFFECTS = ['space-warp', 'perspective-floor', 'curved-road', 'tunnel-flight'];
@@ -20,14 +21,6 @@ export const WIPE_PATTERNS = ['diagonal', 'checkerboard', 'blinds'];
 export const FIELD_RAMPS = [
   'cycle', 'glow', 'color-wave', 'raster-bars', 'plasma', 'bonfire',
 ];
-export const FIELD_RAMP_LABELS = {
-  cycle: 'Color cycle',
-  glow: 'Warm glow',
-  'color-wave': 'Rainbow wave',
-  'raster-bars': 'Raster-style bars',
-  plasma: 'Plasma field',
-  bonfire: 'Bonfire colors',
-};
 export const FIELD_DIRECTIONS = ['forward', 'reverse'];
 export const FIELD_LEADS = [0, 1, 2, 4];
 export const PARALLAX_GROUPS = ['ink', 'glyph'];
@@ -48,6 +41,22 @@ export const SOLID_CAMERA_VALUES = {
   cameraElevation: [0, -60, -30, 30, 60],
   cameraMotion: [0, 1, 2, 3],
 };
+/** Movements 2 to 4 are saved in `animation.motionExtras` (docs/area-effects-plan.md). */
+export const MAX_EXTRA_EFFECTS = 3;
+/** The settings that belong to one movement. Each `motionExtras` entry holds these and its `area`. */
+export const MOVEMENT_FIELDS = Object.freeze([
+  'effect', 'motionCycles', 'waveLength', 'waveAmplitude', 'waveShape', 'waveDirection', 'scrollDirection',
+  'wipePattern', 'meltPattern', 'kaleidoLayout', 'reassembleStyle', 'lifeRule', 'flipAxis', 'flipBack',
+  'parallaxGroup', 'parallaxSpread', 'parallaxTravel', 'depthTravel', 'depthWaveShape', 'floorHorizon',
+  ...Object.keys(SOLID_CAMERA_VALUES),
+]);
+/** Effects a further movement cannot use: nothing to play, or strokes that belong to the whole picture. */
+const NOT_AN_EXTRA_MOVEMENT = ['none', 'replay', 'inverse'];
+/** The settings that belong to one color effect. Each `colorExtras` entry holds these and its `area`. */
+export const COLOR_FIELDS = Object.freeze([
+  'colorEffect', 'colorCycles', 'colorWaveLength', 'colorWaveAmplitude', 'colorWaveShape', 'colorWaveDirection',
+]);
+
 /** Research spike only — not exposed in the Movement menu until native export is designed. */
 export const COLUMN_WAVE_EFFECT = 'column-wave';
 export const FLD_BLINDS_EFFECT = 'fld-blinds';
@@ -143,10 +152,10 @@ function isValidGlyphId(value) {
 
 function validateMachineFields(data) {
   if (data.machine !== undefined && !isMachineId(data.machine)) {
-    throw Error('Invalid machine');
+    throw Error(reason('invalidMachine'));
   }
   if (data.palette !== undefined && !isDisplayPaletteId(data.palette)) {
-    throw Error('Invalid palette');
+    throw Error(reason('invalidPalette'));
   }
 }
 
@@ -156,39 +165,39 @@ function validateColorsField(data) {
   }
   const colors = data.colors;
   if (!colors) {
-    throw Error('Invalid C64 colors');
+    throw Error(reason('invalidColors'));
   }
   const machine = projectMachine(data);
   for (const key of ['ink', 'background']) {
     if (!isValidProjectColor(colors[key], machine)) {
-      throw Error('Invalid C64 colors');
+      throw Error(reason('invalidColors'));
     }
   }
 }
 
 function validateGrid(data) {
   if (!Number.isInteger(data.columns) || !Number.isInteger(data.rows)) {
-    throw Error('Invalid dimensions');
+    throw Error(reason('invalidDimensions'));
   }
   const machine = projectMachine(data);
   const maxColumns = maxColumnsForMachine(machine);
   if (data.columns < 1 || data.columns > maxColumns || data.rows < 1 || data.rows > 40) {
-    throw Error('Invalid dimensions');
+    throw Error(reason('invalidDimensions'));
   }
   const cellCount = data.columns * data.rows;
   if (!Array.isArray(data.grid) || data.grid.length !== cellCount) {
-    throw Error('Invalid glyph grid: use numeric atlas glyph IDs or empty cells');
+    throw Error(reason('invalidGrid'));
   }
   if (data.grid.some((g) => g !== '' && !isValidGlyphId(g))) {
-    throw Error('Invalid glyph grid: use numeric atlas glyph IDs or empty cells');
+    throw Error(reason('invalidGrid'));
   }
   if (data.cellColors !== undefined) {
     if (!Array.isArray(data.cellColors) || data.cellColors.length !== cellCount) {
-      throw Error('Invalid cell colors');
+      throw Error(reason('invalidCellColors'));
     }
     const machine = projectMachine(data);
     if (!data.cellColors.every((ink) => isValidProjectColor(ink, machine))) {
-      throw Error('Invalid cell colors');
+      throw Error(reason('invalidCellColors'));
     }
   }
 }
@@ -200,21 +209,21 @@ function validateDrawingReplay(data) {
   const replay = data.drawingReplay;
   const cellCount = data.grid.length;
   if (!replay || !Array.isArray(replay.base) || replay.base.length !== cellCount) {
-    throw Error('Invalid drawing replay');
+    throw Error(reason('invalidReplay'));
   }
   if (replay.base.some((g) => !isValidGlyphId(g))) {
-    throw Error('Invalid drawing replay');
+    throw Error(reason('invalidReplay'));
   }
   if (!Array.isArray(replay.events) || replay.events.length > 20000) {
-    throw Error('Invalid drawing replay');
+    throw Error(reason('invalidReplay'));
   }
   for (const event of replay.events) {
     if (!Array.isArray(event) || event.length !== 2) {
-      throw Error('Invalid drawing replay');
+      throw Error(reason('invalidReplay'));
     }
     const [index, glyph] = event;
     if (!Number.isInteger(index) || index < 0 || index >= cellCount || !isValidGlyphId(glyph)) {
-      throw Error('Invalid drawing replay');
+      throw Error(reason('invalidReplay'));
     }
   }
   const reconstructed = replay.base.slice();
@@ -222,25 +231,25 @@ function validateDrawingReplay(data) {
     reconstructed[index] = glyph;
   }
   if (reconstructed.some((g, i) => g !== data.grid[i])) {
-    throw Error('Replay does not match drawing');
+    throw Error(reason('replayMismatch'));
   }
 
   const machine = projectMachine(data);
   const defaultInk = data.colors?.ink ?? 14;
   if (replay.baseColors !== undefined) {
     if (!Array.isArray(replay.baseColors) || replay.baseColors.length !== cellCount) {
-      throw Error('Invalid replay colors');
+      throw Error(reason('invalidReplayColors'));
     }
     if (!replay.baseColors.every((ink) => isValidProjectColor(ink, machine))) {
-      throw Error('Invalid replay colors');
+      throw Error(reason('invalidReplayColors'));
     }
   }
   if (replay.eventColors !== undefined) {
     if (!Array.isArray(replay.eventColors) || replay.eventColors.length !== replay.events.length) {
-      throw Error('Invalid replay colors');
+      throw Error(reason('invalidReplayColors'));
     }
     if (!replay.eventColors.every((ink) => isValidProjectColor(ink, machine))) {
-      throw Error('Invalid replay colors');
+      throw Error(reason('invalidReplayColors'));
     }
   }
   const inkTrail = replay.baseColors?.slice() ?? Array(cellCount).fill(defaultInk);
@@ -248,7 +257,7 @@ function validateDrawingReplay(data) {
     inkTrail[index] = replay.eventColors?.[eventIndex] ?? defaultInk;
   });
   if (inkTrail.some((ink, i) => ink !== (data.cellColors?.[i] ?? defaultInk))) {
-    throw Error('Replay colors do not match drawing');
+    throw Error(reason('replayColorsMismatch'));
   }
 }
 
@@ -259,7 +268,8 @@ function waveDirectionChoices(effect) {
   if (effect === DIAGONAL_WAVE_EFFECT) {
     return DIAGONAL_DIRECTIONS;
   }
-  return WAVE_DIRECTIONS;
+  // Other movements ignore this setting, and the editor saves whatever Wave last used.
+  return COLOR_WAVE_DIRECTIONS;
 }
 
 function scrollDirectionChoices(effect) {
@@ -283,76 +293,130 @@ function validateAnimationField(data) {
     return;
   }
   if (!data.animation) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   const animation = normalizeAnimation(data.animation);
+  validateAnimationValues(animation, data);
+  validateExtras(animation, data, {
+    extras: animation.motionExtras, first: animation.effect, effectKey: 'effect', fieldNames: MOVEMENT_FIELDS,
+    notAllowed: NOT_AN_EXTRA_MOVEMENT, shared: withoutMovement(animation),
+  });
+  validateExtras(animation, data, {
+    extras: animation.colorExtras, first: animation.colorEffect ?? 'none', effectKey: 'colorEffect', fieldNames: COLOR_FIELDS,
+    notAllowed: ['none'], shared: withoutColor(animation),
+  });
+}
 
+/** A project's further movements or color effects: each is checked as if it were the only one. */
+function validateExtras(animation, data, {extras, first, effectKey, fieldNames, notAllowed, shared}) {
+  if (extras === undefined) {
+    return;
+  }
+  if (!Array.isArray(extras) || extras.length > MAX_EXTRA_EFFECTS || first === 'none') {
+    throw Error(reason('invalidAnimation'));
+  }
+  for (const entry of extras) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw Error(reason('invalidAnimation'));
+    }
+    const {area, ...fields} = entry;
+    const known = Object.keys(fields).every((key) => fieldNames.includes(key));
+    if (!known || typeof fields[effectKey] !== 'string' || notAllowed.includes(fields[effectKey])) {
+      throw Error(reason('invalidAnimation'));
+    }
+    validateArea(area, data.columns, data.rows);
+    if (!area?.on || !areaHasCells(area)) {
+      throw Error(reason('invalidArea'));
+    }
+    validateAnimationValues({...shared, ...fields}, data);
+  }
+}
+
+/** Animation settings with the first movement's own settings and the further movements taken out. */
+export function withoutMovement(animation) {
+  const shared = {...animation};
+  for (const key of [...MOVEMENT_FIELDS, 'motionArea', 'motionExtras']) {
+    delete shared[key];
+  }
+  return shared;
+}
+
+/** Animation settings with the first color effect's own settings and the further color effects taken out. */
+export function withoutColor(animation) {
+  const shared = {...animation};
+  for (const key of [...COLOR_FIELDS, 'colorArea', 'colorExtras']) {
+    delete shared[key];
+  }
+  return shared;
+}
+
+function validateAnimationValues(animation, data) {
   for (const [key, allowed] of Object.entries(SOLID_CAMERA_VALUES)) {
     if (animation[key] !== undefined && !allowed.includes(animation[key])) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
   if (animation.depthWaveShape !== undefined && !WAVE_SHAPES.includes(animation.depthWaveShape)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.depthTravel !== undefined && !['toward', 'away'].includes(animation.depthTravel)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.floorHorizon !== undefined && !FLOOR_HORIZONS.includes(animation.floorHorizon)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   for (const key of ['waveLength', 'colorWaveLength', 'fieldWaveLength']) {
     if (animation[key] !== undefined && !WAVE_LENGTHS.includes(animation[key])) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
   if (animation.wipePattern !== undefined && !WIPE_PATTERNS.includes(animation.wipePattern)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.meltPattern !== undefined && !MELT_PATTERNS.includes(animation.meltPattern)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.reassembleStyle !== undefined && !REASSEMBLE_STYLES.includes(animation.reassembleStyle)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.lifeRule !== undefined && !LIFE_RULES.includes(animation.lifeRule)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.flipAxis !== undefined && !FLIP_AXES.includes(animation.flipAxis)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.flipBack !== undefined && !FLIP_BACKS.includes(animation.flipBack)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.kaleidoLayout !== undefined && !KALEIDO_LAYOUTS.includes(animation.kaleidoLayout)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.fieldRamp !== undefined && !FIELD_RAMPS.includes(animation.fieldRamp)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.fieldDirection !== undefined && !FIELD_DIRECTIONS.includes(animation.fieldDirection)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.fieldLead !== undefined && !FIELD_LEADS.includes(animation.fieldLead)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.parallaxGroup !== undefined && !PARALLAX_GROUPS.includes(animation.parallaxGroup)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.parallaxSpread !== undefined && !PARALLAX_SPREADS.includes(animation.parallaxSpread)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.parallaxTravel !== undefined && !PARALLAX_TRAVELS.includes(animation.parallaxTravel)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   for (const key of ['waveAmplitude', 'colorWaveAmplitude', 'fieldWaveAmplitude', 'fieldBrightness']) {
     if (animation[key] !== undefined && !WAVE_AMPLITUDES.includes(animation[key])) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
   for (const key of ['motionCycles', 'colorCycles', 'backgroundCycles']) {
     if (animation[key] !== undefined && !ANIMATION_CYCLES.includes(animation[key])) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
 
@@ -367,30 +431,30 @@ function validateAnimationField(data) {
   };
   for (const [key, allowed] of Object.entries(directionFields)) {
     if (animation[key] !== undefined && !allowed.includes(animation[key])) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
 
   if (!MOTION_EFFECTS.includes(animation.effect)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.backgroundEffect !== undefined && !BACKGROUND_EFFECTS.includes(animation.backgroundEffect)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.colorEffect !== undefined && !COLOR_EFFECTS.includes(animation.colorEffect)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (animation.colorEffect === 'field' || animation.colorEffect === 'plus4-field') {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (!ALLOWED_SECONDS.includes(animation.seconds)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (!ALLOWED_SCALE.includes(animation.scale)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   if (!ALLOWED_BACKGROUNDS.includes(animation.background)) {
-    throw Error('Invalid animation settings');
+    throw Error(reason('invalidAnimation'));
   }
   for (const key of Object.values(AREA_KEYS)) {
     validateArea(animation[key], data.columns, data.rows);
@@ -398,7 +462,7 @@ function validateAnimationField(data) {
   if (animation.videoRepeats !== undefined) {
     const repeats = animation.videoRepeats;
     if (!Number.isInteger(repeats) || repeats < 1 || repeats > 100) {
-      throw Error('Invalid animation settings');
+      throw Error(reason('invalidAnimation'));
     }
   }
 }
@@ -410,32 +474,32 @@ function validateAnimationField(data) {
  */
 export function validateProject(data, {fallbackMachine = MACHINE.C64} = {}) {
   if (!data || data.format !== 'petscii-stencil-lab' || data.version !== 3) {
-    throw Error('Only version 3 unified glyph projects are supported');
+    throw Error(reason('onlyVersion3'));
   }
   validateMachineFields(data);
   const effectiveMachine = projectMachine(data, fallbackMachine);
   const view = data.machine !== undefined ? data : {...data, machine: effectiveMachine};
   validateColorsField(view);
   if (data.glyphSource !== undefined && data.glyphSource !== 'builtin') {
-    throw Error('Only built-in C64 glyph projects are supported');
+    throw Error(reason('onlyBuiltIn'));
   }
   if (data.selectedGlyph !== undefined) {
     const id = data.selectedGlyph;
     if (!Number.isInteger(id) || id < 0 || id > 511) {
-      throw Error('Invalid selected C64 glyph');
+      throw Error(reason('invalidSelectedGlyph'));
     }
   }
   if (data.mirrorGlyphs !== undefined && typeof data.mirrorGlyphs !== 'boolean') {
-    throw Error('Invalid mirror glyph setting');
+    throw Error(reason('invalidMirror'));
   }
   if (data.charset !== undefined) {
-    throw Error('Whole-drawing character sets are no longer supported');
+    throw Error(reason('noCharsets'));
   }
   validateGrid(view);
   validateDrawingReplay(view);
   validateAnimationField(data);
   if (data.screen !== undefined && !SCREEN_LOOKS.includes(data.screen)) {
-    throw Error('Invalid screen look');
+    throw Error(reason('invalidScreenLook'));
   }
   validateProjectNameField(data);
 }
@@ -445,10 +509,10 @@ function validateProjectNameField(data) {
     return;
   }
   if (typeof data.projectName !== 'string') {
-    throw Error('Invalid project name');
+    throw Error(reason('invalidProjectName'));
   }
   const stem = sanitizeProjectStem(data.projectName);
   if (!stem || stem.length > 100) {
-    throw Error('Invalid project name');
+    throw Error(reason('invalidProjectName'));
   }
 }

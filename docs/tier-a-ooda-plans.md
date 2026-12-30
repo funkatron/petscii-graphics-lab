@@ -163,7 +163,7 @@ Use a definition list (`<dl>`) for screen-reader-friendly pairs. **Draft v1 copy
 | Replay drawing | **Replay drawing** follows the order you painted, erased, and repainted. It is not a hand-timed cel strip like a frame bar in some editors. |
 | Loop duration and cycles | **Loop duration** (under **Timeline & preview**) is the full loop in seconds. **Movement cycles**, **Color cycles**, and **Backdrop cycles** run at their own rates inside that loop (up to 16× per loop). |
 | Glyph, ink, and background | Each cell has a **glyph** and **ink** color. **Background** under **Colors** is the shared canvas brush color behind empty cells. |
-| Backdrop effect | **Backdrop effect** animates empty-cell paper (and optional border lead on VIC). It is separate from the brush **Background** color. |
+| Backdrop effect | **Backdrop effect** animates empty-cell paper. It is separate from the brush **Background** color. |
 | Preview vs drawing | **Play** / **Return to drawing** and the preview banner lock the canvas while you watch. **Return to drawing** restores painting without changing your art. |
 | Exports | **GIF**, **Video**, and **PNG frames (.zip)** match the preview timeline. **Native program (PRG)** and disk images run the same animation on real hardware when export succeeds. |
 | Frame ZIP | **Download frame ZIP** saves numbered PNGs plus timing data for other tools. There is no in-editor cel timeline yet (planned separately). |

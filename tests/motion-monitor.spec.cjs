@@ -1,4 +1,5 @@
 // Phase 6a: header ▶ plays in the Motion monitor while the canvas stays editable (decision D6).
+const {PNG}=require('pngjs');
 const {ui,test,expect,download,loadProject,project}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 const grid=async page=>JSON.parse(await download(page,'#saveProject')).grid;
@@ -83,19 +84,19 @@ test('playing keeps Play level with its neighbours: no pressed shift or shadow',
  const [p,a]=await Promise.all([play.boundingBox(),page.locator('#openAnimationSettings').boundingBox()]);
  expect(p.y).toBeCloseTo(a.y,1);expect(p.height).toBeCloseTo(a.height,1);
 });
-// Design system phase 4: Animation and Play are one joined group, and Play is a picture with a name.
-test('Play is a picture with a name, joined to Animation with a 2px gap',async({page})=>{
+// Design system phase 4: Animation and Play are one joined group. Since 0.59.0 Play shows a picture and a word.
+test('Play is a picture and a word, joined to Animation with a 2px gap',async({page})=>{
  await scrollingProject(page);
  const play=page.locator('#quickPlay'),animation=page.locator('#openAnimationSettings');
  await expect(page.getByRole('group',{name:'Animation'}).getByRole('button',{name:'Play animation'})).toBeVisible();
  await ui(page,'#quickPlay');
  await expect(play).toHaveAccessibleName('Pause animation');
- await expect(play).toHaveText('');
+ await expect(play).toHaveText('Pause');
  await expect(play.locator('svg')).toBeVisible();
  const [p,a]=await Promise.all([play.boundingBox(),animation.boundingBox()]);
  expect(p.y).toBeCloseTo(a.y,1);
  expect(p.x-(a.x+a.width)).toBeCloseTo(2,1);
- expect(p.width).toBeCloseTo(44,1);expect(p.height).toBeCloseTo(44,1);
+ expect(p.width).toBeGreaterThanOrEqual(44);expect(p.height).toBeCloseTo(44,1);
 });
 test('the monitor stays inside the stage when a short window leaves little room above the animation tray',async({page})=>{
  await page.setViewportSize({width:1024,height:650});
@@ -110,4 +111,81 @@ test('the monitor stays inside the stage when a short window leaves little room 
  expect(picture.height).toBeGreaterThan(40);
  // The monitor's own keys still work at the smaller size.
  await page.locator('#motionPause').click();await expect(page.locator('#motionPause')).toHaveAttribute('aria-pressed','true');
+});
+test('the Animation key keeps its word where the other view keys show only a picture',async({page})=>{
+ for(const width of [1180,820,768,390]){
+  await page.setViewportSize({width,height:844});
+  const key=page.getByRole('button',{name:'Animation',exact:true}),word=key.getByText('Animation',{exact:true});
+  await expect(word).toBeVisible();
+  const [k,w]=[await key.boundingBox(),await word.boundingBox()];
+  expect(w.x).toBeGreaterThanOrEqual(k.x);expect(w.x+w.width).toBeLessThanOrEqual(k.x+k.width);
+  expect(k.height).toBeGreaterThanOrEqual(44);
+ }
+});
+test('the expand key makes the playing preview nearly fill the screen, and the same key shrinks it',async({page})=>{
+ await scrollingProject(page);await page.locator('#quickPlay').click();
+ const monitor=page.locator('#motionMonitor'),small=await monitor.boundingBox(),screen=page.viewportSize();
+ const expand=page.getByRole('button',{name:'Expand the preview',exact:true}),key=await expand.boundingBox(),picture=await page.locator('#motionMonitorButton').boundingBox();
+ expect(key.width).toBeGreaterThanOrEqual(44);expect(key.height).toBeGreaterThanOrEqual(44);
+ expect(key.x+key.width).toBeCloseTo(picture.x+picture.width,0);expect(key.y).toBeCloseTo(picture.y,0);
+ await expand.click();
+ const dialog=page.getByRole('dialog',{name:'Animation preview'}),shrink=dialog.getByRole('button',{name:'Shrink the preview',exact:true});
+ await expect(shrink).toBeFocused();
+ const big=await monitor.boundingBox();
+ expect(big.width).toBeGreaterThan(screen.width*.9);expect(big.height).toBeGreaterThan(screen.height*.9);
+ expect(big.x).toBeGreaterThan(0);expect(big.x+big.width).toBeLessThan(screen.width);expect(big.y+big.height).toBeLessThan(screen.height);
+ // It is still playing, and Pause works in place.
+ const frame=await monitorPixels(page);await expect.poll(()=>monitorPixels(page)).not.toBe(frame);
+ await dialog.getByRole('button',{name:'Pause',exact:true}).click();await expect(page.locator('#motionPause')).toHaveAttribute('aria-pressed','true');
+ await shrink.click();await expect(dialog).toBeHidden();
+ await expect(expand).toBeFocused();expect(await monitor.boundingBox()).toEqual(small);
+});
+test('Escape only shrinks the expanded preview, and its keys never reach the picture or an open tray',async({page})=>{
+ await scrollingProject(page);await page.locator('#openAnimationSettings').click();await page.locator('#quickPlay').click();
+ await page.getByRole('button',{name:'Expand the preview',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Animation preview'});await expect(dialog).toBeVisible();
+ for(const press of ['ControlOrMeta+z','e','Escape'])await page.keyboard.press(press);
+ await expect(dialog).toBeHidden();await expect(page.locator('#commandSheet')).toBeHidden();
+ await expect(page.locator('#motionTray')).toBeVisible();await expect(page.locator('#motionMonitor')).toBeVisible();
+ await expect(page.locator('#paint')).toHaveAttribute('aria-pressed','true');
+ expect(await grid(page)).toEqual([160,'','','']);
+});
+test('stopping the expanded preview returns to the picture',async({page})=>{
+ await scrollingProject(page);await page.locator('#quickPlay').click();
+ await page.getByRole('button',{name:'Expand the preview',exact:true}).click();
+ await page.getByRole('button',{name:'Stop the animation',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'Animation preview'})).toBeHidden();await expect(page.locator('#motionMonitor')).toBeHidden();
+ await expect(page.locator('#quickPlay')).toBeFocused();
+ await page.locator('#quickPlay').click();await expect(page.getByRole('button',{name:'Expand the preview',exact:true})).toBeVisible();
+});
+// Width over height of the picture as it is seen: the extent of the ink in a screenshot of a drawing filled with
+// one ink. The canvas element's own box is not enough, because the picture can be drawn smaller inside it.
+async function shownPictureShape(page){
+ const ink=await page.locator('#motionMonitorCanvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,1,1).data));
+ const shot=PNG.sync.read(await page.locator('#motionMonitorButton').screenshot());
+ let left=shot.width,right=-1,top=shot.height,bottom=-1;
+ for(let y=0;y<shot.height;y++)for(let x=0;x<shot.width;x++){
+  const i=(y*shot.width+x)*4;
+  if([0,1,2].some(n=>Math.abs(shot.data[i+n]-ink[n])>8))continue;
+  left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+ }
+ return (right-left+1)/(bottom-top+1);
+}
+for(const {machine,columns,cellShape,shape} of [
+ {machine:'c128-80',columns:80,cellShape:'crt',shape:4/3},
+ {machine:'c64',columns:40,cellShape:'crt',shape:4/3},
+ {machine:'c128-80',columns:80,cellShape:'square',shape:80/25},
+])test(`the monitor shows a full ${machine} screen in the ${cellShape} cell shape at every size`,async({page})=>{
+ const expectShape=async()=>expect.poll(async()=>Math.abs(await shownPictureShape(page)/shape-1)).toBeLessThan(.03);
+ await loadProject(page,project(Array(columns*25).fill(160),columns,25,{machine,selectedGlyph:160,cellColors:Array(columns*25).fill(6),colors:{ink:6,background:0},animation:{effect:'scroll-x',seconds:1,scale:1,background:'dark'}}));
+ await ui(page,'#workspaceCellAspect','selectOption',cellShape);
+ await ui(page,'#quickPlay');await expect(page.locator('#motionMonitor')).toBeVisible();
+ await expectShape();
+ await page.getByRole('button',{name:'Expand the preview',exact:true}).click();
+ await expectShape();
+ await page.getByRole('button',{name:'Shrink the preview',exact:true}).click();
+ // A short window with the tray open leaves the monitor less height than its picture wants.
+ await page.setViewportSize({width:1024,height:650});
+ await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionTray')).toBeVisible();
+ await expectShape();
 });

@@ -1,4 +1,4 @@
-const {gotoApp,regions,test,expect,ui,project,loadProject,download,openMotionPanel}=require('./helpers.cjs');
+const {gotoApp,regions,test,expect,ui,project,loadProject,download,openMotionPanel,chooseFrom}=require('./helpers.cjs');
 const {PNG}=require('pngjs');
 
 test.beforeEach(async({page})=>{
@@ -105,11 +105,11 @@ test('animation derived frame summary appears when movement is enabled',async({p
   await openAnimationGroup(page);
   await ui(page,'#animationEffect','selectOption','wave');
   const summary=page.locator('#animationDerivedSummary');
-  await ui(page,'#motionTabTiming');
+  await ui(page,'#motionPreview','focus');
   await expect(summary).toBeVisible();
   await expect(summary).toContainText(/derived frames per loop/);
   await ui(page,'#animationEffect','selectOption','none');
-  await ui(page,'#motionTabTiming');
+  await ui(page,'#motionPreview','focus');
   await expect(summary).toBeHidden();
 });
 
@@ -149,7 +149,7 @@ test('Symmetry opens a popover under its key without moving the top strip',async
   const k=await key.boundingBox(),p=await pop.boundingBox();
   expect(p.y).toBeGreaterThanOrEqual(k.y+k.height);expect(p.x+p.width).toBeLessThanOrEqual(1180);
   expect(await strip.boundingBox()).toEqual(before);
-  await page.locator('#sym').selectOption('horizontal');
+  await chooseFrom(page,'sym','horizontal');
   await expect(pop).toBeHidden();await expect(key).toHaveClass(/symmetry-on/);await expect(key).toHaveAttribute('aria-expanded','false');
   // Escape closes it too.
   await key.click();await expect(pop).toBeVisible();await page.keyboard.press('Escape');await expect(pop).toBeHidden();

@@ -1,4 +1,4 @@
-const {test,expect,loadProject,project,download,setTrayPinned,ui}=require('./helpers.cjs');
+const {test,expect,loadProject,project,download,setTrayPinned,ui,chooseFrom}=require('./helpers.cjs');
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 test('Commands → About shows the release version and build',async({page})=>{
  const {APP_VERSION}=await import('../app-version.js');
@@ -17,10 +17,10 @@ test('compact disclosures and export tabs expose every format without changing a
  await ui(page,'#downloadOpen');await expect(page.locator('#export-still')).toBeVisible();await expect(page.locator('#export-motion')).toBeHidden();
  await page.locator('#export-tab-still').focus();await page.keyboard.press('ArrowRight');await expect(page.locator('#export-tab-motion')).toBeFocused();await expect(page.locator('#export-tab-motion')).toHaveAttribute('aria-selected','true');
  for(const [format,id] of [['video','exportVideo'],['frames','exportFrames'],['gif','exportGif']]){
-  await page.locator('#animationFormat').selectOption(format);await expect(page.locator('#'+id)).toBeVisible();
+  await chooseFrom(page,'animationFormat',format);await expect(page.locator('#'+id)).toBeVisible();
   for(const other of ['exportGif','exportFrames','exportVideo'].filter(x=>x!==id))await expect(page.locator('#'+other)).toBeHidden();
  }
- await page.locator('#editAnimation').click();await expect(page.getByRole('tab',{selected:true})).toBeFocused();await ui(page,'#animationSeconds','selectOption','0.5');await expect(page.locator('#motionSummary')).toContainText('0.5 s / loop');
+ await page.locator('#editAnimation').click();await expect(page.locator('#effectList [aria-pressed=true]')).toBeFocused();await ui(page,'#animationSeconds','selectOption','0.5');await expect(page.locator('#motionSummary')).toContainText('0.5 s / loop');
  await ui(page,'#downloadOpen');await page.locator('#export-tab-motion').focus();await page.keyboard.press('End');await expect(page.locator('#export-data')).toBeVisible();await page.keyboard.press('Home');await expect(page.locator('#export-still')).toBeVisible();
  expect(await page.locator('#output').inputValue()).toBe(before);await page.locator('#downloadClose').click();await page.locator('#undo').click();expect(JSON.parse(await download(page,'#saveProject')).grid.every(g=>g==='')).toBe(true);await expect(page.locator('#undo')).toBeDisabled();await expect(page.locator('#quickPlay')).toHaveAttribute('aria-pressed','false');
 });
@@ -48,7 +48,7 @@ test('export remains cancelable when its sheet is closed and previous completed 
  await loadProject(page,project([160]));await download(page,'#exportGif');await expect(page.locator('#exportBadge')).toHaveText('GIF ready');const old=await page.locator('#exportGif').getAttribute('data-download-url');
  await page.locator('#export-tab-data').click();await page.locator('#export-tab-motion').click();await expect(page.locator('#exportGif')).toBeVisible();expect(await page.locator('#exportGif').getAttribute('data-download-url')).toBe(old);
  let release,started;const gate=new Promise(r=>release=r),requested=new Promise(r=>started=r);await page.route('**/video-export.js',async route=>{started();await gate;await route.continue()});
- await page.locator('#animationFormat').selectOption('video');await page.locator('#exportVideo').click();await requested;await page.locator('#downloadClose').click();await expect(page.locator('#cancelAnimationExport')).toBeVisible();await page.locator('#cancelAnimationExport').click();release();await expect(page.locator('#exportBadge')).toHaveText('Canceled');await expect(page.locator('#cancelAnimationExport')).toBeHidden();expect(await page.locator('#exportGif').getAttribute('data-download-url')).toBe(old);
+ await chooseFrom(page,'animationFormat','video');await page.locator('#exportVideo').click();await requested;await page.locator('#downloadClose').click();await expect(page.locator('#cancelAnimationExport')).toBeVisible();await page.locator('#cancelAnimationExport').click();release();await expect(page.locator('#exportBadge')).toHaveText('Canceled');await expect(page.locator('#cancelAnimationExport')).toBeHidden();expect(await page.locator('#exportGif').getAttribute('data-download-url')).toBe(old);
 });
 
 test('repeated project and artwork downloads survive panel navigation with identical contents',async({page})=>{
@@ -74,7 +74,7 @@ test('capture Commands sheet and Download artwork export states',async({page},te
  await page.locator('#commandSheetClose').click();
  await ui(page,'#downloadOpen');
  await page.locator('#export-tab-motion').click();
- await page.locator('#animationFormat').selectOption('video');
+ await chooseFrom(page,'animationFormat','video');
  await capture('download-artwork-video-idle');
  let release,started;
  const gate=new Promise(resolve=>release=resolve);

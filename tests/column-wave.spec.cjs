@@ -184,6 +184,7 @@ test('column-wave is selectable from Movement menu with horizontal scroll only',
  await ui(page,'#animationEffect','selectOption','column-wave');
  await expect(page.locator('#animationEffect')).toHaveValue('column-wave');
  await expect(page.locator('#scrollDirection option')).toHaveText(['Left','Right']);
+ await page.getByRole('button',{name:'Back to settings'}).click();
  await expect(page.locator('#scrollOptions')).toBeVisible();
  await expect(page.locator('#waveOptions')).toBeVisible();
 });

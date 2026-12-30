@@ -19,7 +19,7 @@ The standard players keep the program and all frame data below BASIC ROM: 38,911
 |---|---|---|---|
 | **C64 + REU** | C64 or C128 in C64 mode, with a 1700/1764/1750 RAM Expansion Unit (or compatible: Ultimate, Turbo Chameleon, VICE) | 128 KB to 16 MB | REU DMA copies each frame straight into screen and color RAM |
 | **C128 (40-col) + REU** | C128 in native mode with an REU | Same | Same DMA, with I/O banked in |
-| **C128 (40-col) extra RAM** (menu value `c128-bank1`) | Any C128, no expansion | 97,792 bytes: `$4000`–`$FEFF` of bank 1, then of bank 0 under the ROMs | CPU copies through MMU banking, running from common RAM (phase 3, implemented) |
+| **C128 (40-col) extra RAM** (menu value `c128-bank1`) | Any C128, no expansion | 97,790 bytes: `$4000`–`$FEFE` of bank 1, then of bank 0 under the ROMs | CPU copies through MMU banking, running from common RAM (phase 3, implemented) |
 
 C128 80-column (VDC) and Plus/4 are out of scope for the first phases; see [Later](#later).
 
@@ -67,7 +67,7 @@ The extra memory is empty at power-on, so frame data must come from disk. Both t
 |---|---|---|
 | REU 128 KB (1700) | 65 | about 2 ms (DMA) |
 | REU 512 KB (1750) | 262 | about 2 ms |
-| C128 extra RAM (97,792 bytes) | 48 | about 50 ms at 1 MHz (measured estimate: 44 cycles per cell plus 200 per row); frames shorter than 3 jiffies play late on a full screen |
+| C128 extra RAM (97,790 bytes) | 48 | about 50 ms at 1 MHz (measured estimate: 44 cycles per cell plus 200 per row); frames shorter than 3 jiffies play late on a full screen |
 | Disk (D64) | about 84 | Loading time dominates; a 1541 loads about 400 bytes/s with the KERNAL |
 
 Phase 3 measured raw pictures against the standard delta stream; see [Phase 3 status](#phase-3-status-2026-12-10).
@@ -96,7 +96,7 @@ Implemented in `c64-reu-export.js` (`encodeReuPictures`, `createC64ReuProgram`, 
 | Sparse (one column moves), 40 frames | 6,802 B — fits | 80,000 B |
 | Kaleidoscope, 4 s (MCP measurement) | **does not fit** | 80,000 B (40 pictures) |
 
-Decision: keep raw pictures (fixed copy time, simple player) and store them in **bank 1 and bank 0 above `$4000`** (the bank-0 RAM under the BASIC and KERNAL ROMs). That doubles capacity to 97,792 bytes (48 full-screen pictures), so dense movements that no standard player holds now play on a stock C128. Sparse animations should keep **None**; the standard player is smaller for them. Storing delta streams in banks 0/1 would hold more, but needs the standard decoder to run banked with IRQs masked for a whole frame; left for later.
+Decision: keep raw pictures (fixed copy time, simple player) and store them in **bank 1 and bank 0 above `$4000`** (the bank-0 RAM under the BASIC and KERNAL ROMs). That doubles capacity to 97,790 bytes (48 full-screen pictures), so dense movements that no standard player holds now play on a stock C128. Sparse animations should keep **None**; the standard player is smaller for them. Storing delta streams in banks 0/1 would hold more, but needs the standard decoder to run banked with IRQs masked for a whole frame; left for later.
 
 **Player** (`createC128Bank1Program` / `createC128Bank1Disk` in `c64-reu-export.js`; shares the REU player's frame loop, wait, repetitions and exit; the C64 REU output is byte-identical to phase 2):
 
@@ -114,7 +114,7 @@ Decision: keep raw pictures (fixed copy time, simple player) and store them in *
 - Pressing RESTORE (NMI) during a row copy reads the NMI vector from the mapped bank; this is unverified and may crash. RUN/STOP is the supported exit.
 - Copy time is fixed by canvas size. The readiness panel warns when a frame is shorter than the copy.
 
-**Tests.** `tests/c128-emulate.py` runs the PRG in py65 with MMU banking (`$FF00`, `$D506` common RAM, I/O and ROM areas, `SETBNK` loads). It checks that any non-caller MMU setup runs only with IRQs masked and only from common RAM, that RAM outside `$4000`–`$FEFF` is untouched, and that registers, `$FF00`, `$D506` and the stack are restored. `tests/c128-bank1-export.unit.mjs` (7 tests): full-screen playback across both banks with steady timing, deduplication and held last frame, RUN/STOP, missing file, capacity errors, short-frame warning, disk layout. The editor spec `tests/c64-reu.spec.cjs` downloads an extra RAM disk, runs it and compares every frame with the editor's planned frames. Editor/MCP parity compares the disk byte for byte. No VICE `x128` or hardware run yet (phase 4).
+**Tests.** `tests/c128-emulate.py` runs the PRG in py65 with MMU banking (`$FF00`, `$D506` common RAM, I/O and ROM areas, `SETBNK` loads). It checks that any non-caller MMU setup runs only with IRQs masked and only from common RAM, that RAM outside `$4000`–`$FEFF` is untouched, that a file ending at `$FF00` fails to load as it does in the KERNAL, and that registers, `$FF00`, `$D506` and the stack are restored. `tests/c128-bank1-export.unit.mjs` (7 tests): full-screen playback across both banks with steady timing, deduplication and held last frame, RUN/STOP, missing file, capacity errors, short-frame warning, disk layout. The editor spec `tests/c64-reu.spec.cjs` downloads an extra RAM disk, runs it and compares every frame with the editor's planned frames. Editor/MCP parity compares the disk byte for byte. No VICE `x128` or hardware run yet (phase 4).
 
 ## Phase 4 status (2026-12-10)
 
@@ -124,7 +124,7 @@ Still open: physical C64 + REU and C128, real RUN/STOP and RESTORE keys.
 
 ## Phase 5 status (2026-12-11): C128 80-column
 
-**Expanded memory → C128 extra RAM** now also works on **Machine → C128 80-col**. Pictures are stored raw in banks 1 and 0 above `$4000` (the same 97,792 bytes as the 40-column player) and copied to the VDC (the C128's 80-column video chip) with the CPU at 2 MHz.
+**Expanded memory → C128 extra RAM** now also works on **Machine → C128 80-col**. Pictures are stored raw in banks 1 and 0 above `$4000` (the same 97,790 bytes as the 40-column player) and copied to the VDC (the C128's 80-column video chip) with the CPU at 2 MHz.
 
 ### Why this design
 
@@ -167,6 +167,55 @@ VICE 3.7.1 `x128` (FAST, 40 copies per size): the CPU spends most of each byte w
 | Real drive load, every frame in VDC RAM, PAL and NTSC timing, restore, `READY.`; color-only change copies within one jiffy | `tests/vice-expanded.integration.mjs` (`x128 -80col`) |
 
 Still open: physical C128 timing (the estimate is VICE-based), 64 KB VDC block-copy storage, run-length fills (VDC fill mode) for uniform rows.
+
+### Shared row changes (in the app since 0.61.0)
+
+A second 80-column format stores only the rows that change, each different change once, as numbers of short phrases of cells. It brings its own characters, so both character sets can be mixed. The encoder is `encodeVdcShared()` in `c128-vdc-shared.js`, which describes the row records; the placement and the player are in `c64-reu-export.js`. `createC128VdcExtraProgram()` and `createC128VdcExtraDisk()` choose between it and whole pictures when they get `glyphBits`; the app and the MCP server always pass it.
+
+| Step | Code | Detail |
+| --- | --- | --- |
+| Place records | `layoutVdcShared()` | Frame records first, in bank 1 from `$4000`: the start picture, frame 1 to the last, then frame 0. The player goes back to frame 1 after frame 0. A frame record is ticks (2 bytes), changed-row mask (4), bank mask (4, 1 = bank 0) and one address for each changed row. Row records follow in bank 1, then bank 0; none crosses banks. The first byte of a stored row record is its length, in place of the encoder's segment count. |
+| Keep one byte free | `REGION_BYTES` | The KERNAL's `LOAD` fails when a file's end address reaches `$FF00`, so each bank holds 48,895 bytes: 97,790 in all. |
+| Start | `emitVdcSharedSetup()` | Paints the screen in the background color, writes the characters to VDC `$2000`, points register 28 there, then clears to blank cells in the start color. |
+| Draw a frame | `emitVdcShared()` | For each changed row: copy its record to common RAM, write all its cells, then the colors of the segments that change them. IRQs are masked for one of these at a time. |
+| Exit | `emitVdcSharedExit()` | Hides the picture, restores register 28, and calls the KERNAL's `DLCHR` (`$FF62`), which copies the ROM characters back to VDC RAM. IRQs stay masked for that call: it sets the VDC address only once. |
+
+Draw times in VICE 3.7.1 `x128`, FAST, measured with the CIA 2 timers over two loops of the 80 × 25 fern (8 seconds):
+
+| Frames a second | Extra RAM | Average draw, PAL | Average draw, NTSC | Time for a frame | Keeps time |
+| --- | --- | --- | --- | --- | --- |
+| 40 | 62,538 bytes | 34.6 ms | 36.2 ms | 25 ms | No |
+| 30 | 57,619 | 42.6 ms | 44.9 ms | 33.3 ms | No |
+| 20 | 49,924 | 51.4 ms | 54.6 ms | 50 ms | No, by up to 9% |
+| 15 | 37,291 | 58.4 ms | 62.0 ms | 66.7 ms | Yes |
+
+At 15 frames a second the first picture takes about 150 ms on NTSC. The frames after it start up to 8 jiffies (0.13 s) late and catch up; in the second loop none starts more than 5 jiffies late. The delay does not build up.
+
+`vdcSharedMs({bytesWritten, phrases, segments, rows})` fits the NTSC figures (0.0269 ms a byte, 0.0201 ms a phrase, 0.0639 ms a segment, 0.252 ms a row) plus 5%. A phrase or segment that writes cells and colors counts twice. Diagnostics `copyMs` (slowest picture) and `averageCopyMs` (the loop) come from it. By this estimate a full-screen Kaleidoscope needs 86 to 98 ms a frame. It keeps time when its frames last 100 ms, as in an 8-second loop (measured in VICE: 78.1 ms PAL, 83.6 ms NTSC), and not in a 4-second loop at any rate.
+
+**Which player, and at which rate**
+
+| Step | Code | Detail |
+| --- | --- | --- |
+| Delay | `mostLateMs()` | Walks the start picture and two loops: a frame starts at its time or when the one before is drawn. Diagnostics `lateMs`. It uses the fitted times without the 5% margin, which would add up from frame to frame. |
+| Keeps time | `copyTooSlow` | True when the average draw, with the margin, is longer than the average frame, or `lateMs` is over 150 (owner decision, 29 December 2026). |
+| Player | `bestVdcProgram()` | Of the players that fit, one that keeps time; if both do, fewer disk blocks; if neither, the lower `averageCopyMs`. More than 256 different cells (`VdcSharedIneligible`) means shared row changes do not fit. |
+| Rate | `firstFrameRateThatFits(source, attempt, C128_80_EXTRA_RAM_FRAME_RATES)` | The editor's, 30, 20, then 15. A late result counts as not fitting (`{ok: false, late: true}`). If every rate is late, the lowest is used, with a warning. |
+
+The delay estimate against VICE, in the most any frame started late:
+
+| Animation | Estimate | PAL | NTSC |
+| --- | --- | --- | --- |
+| Fern, 15 frames a second | 129 ms | 4 jiffies (67 ms) | 8 jiffies (133 ms) |
+| Kaleidoscope, 8 seconds | 125 ms | 3 jiffies (50 ms) | 9 jiffies (150 ms) |
+
+| Check | Where |
+| --- | --- |
+| Records read back through address and bank bit; every frame through two loops; one frame; blank frames; narrow canvas; both banks; 40-column start; RUN/STOP; repetitions; restored registers and characters | `tests/c128-vdc-shared-export.unit.mjs` |
+| Player choice, delay, rates and limits | `tests/c128-vdc-choice.unit.mjs`; in the app, `tests/c64-reu.spec.cjs` |
+| The fern and a Kaleidoscope from a real drive load, PAL and NTSC: every cell's shape and ink over two loops, draw time, delay, VDC registers 10, 26 and 28 and the ROM characters after RUN/STOP | `tests/vice-expanded.integration.mjs` |
+
+Still open: a physical C128; using the VDC's fill for runs of one color; reading row records without the copy to common RAM.
 
 ## Phase 6 (in progress): smaller frames at full frame rate
 
@@ -256,7 +305,7 @@ Each step leaves the tests passing.
 2. **C64 REU player (done; in the editor since 0.46.0).** `createC64ReuProgram` builds both players and keeps the one that needs fewer disk blocks (`layouts: true` or `false` forces one). The player keeps a working copy in the load buffer. For each frame it fetches whole layouts or applies change records (`emitLayoutPrepare`), stashes the result after the data in the REU, waits out the frame before, then shows it with the existing row copy. Frame records hold the wait for the frame before, so the last frame of a loop gets its full time. RUN/STOP is read during the wait, so it can take up to one frame to respond.
 3. **Calibrate (done).** Costs measured in the py65 harness replaced the estimates; the table above was re-run.
 4. **C128 extra RAM player (done 0.47.0, 40-column).** `buildC128Bank1Layouts` stores each layout as a screen-width strip (rows × 40), so changes apply straight to the screen and no working copy is needed. `fetch` copies banked bytes to common RAM a page at a time with interrupts masked; whole glyphs go straight to screen memory, and whole colors and every change record pass through a buffer just below `$4000`, because color memory is hidden while a RAM bank is mapped. A frame may cost at most what a whole picture costs today. `createC128Bank1Program` keeps whole pictures unless smaller frames are needed or better: when whole pictures do not fit, when only smaller frames keep time, or when they are smaller on disk and no frame draws more slowly. Measured on a 48-frame full-screen color effect: 96,000 bytes and 386 disk blocks as whole pictures, 9,535 bytes and 46 blocks as smaller frames. A narrow canvas that changes everywhere stays on whole pictures, because padded strips would draw more slowly. The 80-column player is unchanged.
-5. **Frame-rate rule (done: 0.48.0 for the extra-memory players, 0.50.0 for the standard players).** `firstFrameRateThatFits(source, attempt)` in `animation-frames.js` builds the download at the editor's timing first. Only if that cannot be built does it re-plan the frames with a shortest frame of 1/30 s, and only if that fails too, 1/20 s (`NATIVE_FRAME_RATES`, passed as the transient `minFrameMs`, never saved). A lower rate that would not remove a frame is skipped. The rate is lowered only when the animation does not fit; frames that merely draw late on the C128 keep their warning and the full rate. The Download panel states the rate when it was lowered. The standard programs apply it when the program is too large or the frames change too much to draw in time; the suggested longer loop is offered only if no lower rate fits.
+5. **Frame-rate rule (done: 0.48.0 for the extra-memory players, 0.50.0 for the standard players).** `firstFrameRateThatFits(source, attempt)` in `animation-frames.js` builds the download at the editor's timing first. Only if that cannot be built does it re-plan the frames with a shortest frame of 1/30 s, and only if that fails too, 1/20 s (`NATIVE_FRAME_RATES`, passed as the transient `minFrameMs`, never saved). A lower rate that would not remove a frame is skipped. The rate is lowered only when the animation does not fit; frames that merely draw late on the C128 in 40 columns keep their warning and the full rate. In 80 columns with extra RAM, late frames lower the rate too (0.61.0). The Download panel states the rate when it was lowered. The standard programs apply it when the program is too large or the frames change too much to draw in time; the suggested longer loop is offered only if no lower rate fits.
 6. **Readiness and diagnostics (done).** Report whole layouts, change bytes and the frame rate used. Mirror in `agents/petscii-preview/pgl-shared.mjs`; run `smoke/editor_parity.py`.
 7. **Player information and limits in the Download dialog (done 0.50.0: a table with bars, `editor/readiness-panel.js`; the panel is not a live region, so a screen reader reads it when focused, not on every update).** For each native format, the panel states, in plain words and before the download starts:
    - which player the file contains and what hardware it needs (for example a 512 KB REU, or a C128 in 40-column mode);

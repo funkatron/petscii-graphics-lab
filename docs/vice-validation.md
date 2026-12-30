@@ -48,6 +48,10 @@ These steps were run on Ubuntu 24.04 on 2026-12-16. Nothing they download goes i
 
 **Result with this setup (2026-12-16, main at 0.45.0):** `test:vice:hosts` 3 of 3 passed; `test:vice:expanded` 8 of 8 passed; `test:vice` 16 of 20 passed. The four failures are the procedural-v2 cases (column-wave and fld-blinds, PAL and NTSC): the player left BASIC's text around a small canvas and skipped the last frame of each loop. Both are fixed in 0.45.1 (branch `claude/procedural-clear-screen`), after which `test:vice` passes 20 of 20. One standard-player timing case (NTSC, full-screen fragmented runs) failed once in five runs and passed on every rerun; treat it as intermittent until explained.
 
+**Result on 2026-12-25 (main after #333):** `test:vice:hosts` 3 of 3 passed; `test:vice` 30 of 30 passed; `test:vice:expanded` 22 of 22 passed. `test:vice` now includes a program with two movements and two color effects in their own areas, on PAL and NTSC.
+
+**Claude Code cloud sessions.** The `petscii-graphics-lab` cloud environment's setup script installs `vice` and `xvfb` and unpacks the data folder to `/opt/vice-data`, outside the repository. It also sets `VICE_EXECUTABLE` and `VICE_DATA_DIR`. In such a session, run `xvfb-run -a npm run test:vice` with no other setup. (Saved 2026-12-25; not yet proven in a fresh session.)
+
 **Rule: never commit ROM files** (owner decision, restated 2026-12-16). The ROM images are Commodore's code. They are not open source, although VICE distributes them. They stay outside the repository for any reason: not as fixtures, not in a branch, not in a pull request. `.gitignore` blocks the usual folder names as a backstop.
 
 The open-source [MEGA65 Open ROMs](https://github.com/MEGA65/open-roms) start a C64, but cannot replace these files here: they redraw the character set (these tests check the original's fingerprint), and they do not cover the 1541 drive, the C128 or the Plus/4.
@@ -175,6 +179,8 @@ Each scenario writes the D64, attaches it at start-up (`-8`), waits for BASIC, a
 | C64 PAL and NTSC, `-reu -reusize 512`, 12 full-screen pictures | Player loaded byte-exactly; all 1,000 screen codes and every artwork color after each of 26 copies (two loops plus two); no timing drift; RUN/STOP; display registers, scratch bytes and SYS stack restored; `READY.` |
 | C64 PAL, `+reu` | `REU NOT FOUND` on screen, no clear, stack balanced, `READY.` |
 | C128 PAL and NTSC (`x128 -80col`), 24 full 80 × 25 pictures, 200 ms frames | Frame files byte-exactly in `ram01`/`ram00`; VDC screen codes and attributes (monitor bank `vdc`) after each of 50 copies; at most one jiffy of jitter, no drift; 2 MHz during playback; RUN/STOP; `$D030`, `$D506`, `$D7` (80-column mode), `$FF00`, scratch and stack restored; `READY.` on the VDC screen |
+| C128 PAL and NTSC (`x128 -80col`), shared row changes: the 80 × 25 fern at 15 frames a second, and a full-screen Kaleidoscope | Shape and ink of every cell after each of 242 and 162 draws; average draw time against the estimate; no frame more than 0.15 s late and no growing delay; after RUN/STOP, VDC registers 10, 26 and 28 and the ROM characters in VDC RAM |
+| C128 PAL and NTSC (`x128 -80col`), standard program with 250 characters of its own | Shape and ink of every cell; after RUN/STOP, VDC registers 10, 26 and 28 and the ROM characters in VDC RAM |
 | C128 PAL `x128 -80col`, one color row changing per frame | Each later copy finishes within the jiffy it starts (attribute row only); every picture in VDC RAM |
 | C128 PAL and NTSC (`x128 -40col`), 30 full-screen pictures | Player loaded at `$1C01`; frame files found byte-exactly in bank 1 (`ram01`) and in bank-0 RAM under the ROMs (`ram00`); every picture after each of 62 copies; no timing drift; RUN/STOP; display registers, `$D506`, `$D8`, `$0A2C`, `$FF00`, scratch and stack restored; `READY.` |
 

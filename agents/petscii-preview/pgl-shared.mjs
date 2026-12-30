@@ -14,8 +14,8 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const load = (name) => import(pathToFileURL(join(ROOT, name)).href);
 
 const { validateProject, normalizeAnimation } = await load('project-validation.js');
-const { animationCells, animationCount, animationPlan, animationDelay, firstFrameRateThatFits } = await load('animation-frames.js');
-const { activeArea } = await load('animation-areas.js');
+const { animationCells, animationCount, animationPlan, animationDelay, firstFrameRateThatFits, NATIVE_FRAME_RATES, C128_80_EXTRA_RAM_FRAME_RATES } = await load('animation-frames.js');
+const { movesWholePicture } = await load('animation-areas.js');
 const { paletteColors, isDisplayPaletteId } = await load('c64-colors.js');
 const { PLUS4_COLORS, isPlus4ColorEffect } = await load('plus4-colors.js');
 const { VDC_COLORS } = await load('vdc-colors.js');
@@ -261,16 +261,18 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
     if (!reu && source.machine !== MACHINE.C128 && source.machine !== MACHINE.C128_80) throw Error('C128 extra RAM export needs Machine C128 (40-col or 80-col).');
     const reuMod = await load('c64-reu-export.js');
     // Full frame rate first; 30 then 20 frames a second only if the animation cannot be built otherwise.
+    // C128 80 columns also needs its frames drawn in time, and may drop to 15.
+    const vdc = source.machine === MACHINE.C128_80;
     const build = (from) => {
       const input = { columns: source.W, rows: source.H, background: source.colors.background, frames: framesFor(from), repetitions: reps };
-      return {
-        ok: true,
-        out: reu ? reuMod.createC64ReuDisk(input)
-          : source.machine === MACHINE.C128_80 ? reuMod.createC128VdcExtraDisk({ ...input, ink: source.colors.ink })
-          : reuMod.createC128Bank1Disk(input),
-      };
+      const out = reu ? reuMod.createC64ReuDisk(input)
+        : vdc ? reuMod.createC128VdcExtraDisk({ ...input, ink: source.colors.ink, glyphBits: glyphBits(glyphSheet(source.machine)) })
+        : reuMod.createC128Bank1Disk(input);
+      const late = vdc && out.diagnostics.copyTooSlow;
+      return { ok: !late, late, out };
     };
-    const { out, framesPerSecond } = moving ? firstFrameRateThatFits(source, build) : { ...build(source), framesPerSecond: null };
+    const rates = vdc ? C128_80_EXTRA_RAM_FRAME_RATES : NATIVE_FRAME_RATES;
+    const { out, framesPerSecond } = moving ? firstFrameRateThatFits(source, build, rates) : { ...build(source), framesPerSecond: null };
     return { machine: source.machine, result: { bytes: out.bytes, frameCount: out.diagnostics.frames, diagnostics: out.diagnostics, framesPerSecond }, disk: out.disk, moving };
   }
   if (expandedMemory === 'plus4-hannes') {
@@ -332,7 +334,7 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
 /** index.html motionSourceForExport(): procedural VIC playback for column-wave / FLD blinds. */
 function motionSourceForExport(s) {
   const effect = s.effect;
-  if ((effect !== 'column-wave' && effect !== 'fld-blinds') || s.colorEffect !== 'none' || (s.backgroundEffect ?? 'none') !== 'none' || activeArea(s.motionArea, s.W, s.H)) {
+  if ((effect !== 'column-wave' && effect !== 'fld-blinds') || s.colorEffect !== 'none' || (s.backgroundEffect ?? 'none') !== 'none' || !movesWholePicture(s)) {
     return null;
   }
   return {

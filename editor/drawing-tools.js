@@ -100,20 +100,54 @@ export function applyToolPreview(drag, pointer, ctx) {
 }
 
 /**
- * Dashed marquee in backing-store pixels (not exported).
+ * A rectangle of cells turned over in place. Each cell keeps its ink, and its glyph becomes the one drawn as
+ * its reflection; a glyph without one, such as most letters, keeps its shape.
+ * @param {object} options
+ * @param {readonly (number | '')[]} options.cells The whole picture
+ * @param {readonly unknown[]} options.inks
+ * @param {number} options.columns
+ * @param {{ x: number, y: number, w: number, h: number }} options.rect
+ * @param {'x' | 'y'} options.axis `x` swaps left and right, `y` swaps top and bottom
+ * @param {ArrayLike<number>} options.partners Reflected glyph by glyph ID, or -1 (glyph-mirror.js, one table per axis)
+ * @returns {{ cells: (number | '')[], inks: unknown[], kept: number }} New arrays; `kept` counts the glyphs without a reflection
+ */
+export function flipCells({ cells, inks, columns, rect, axis, partners }) {
+  const flipped = { cells: cells.slice(), inks: inks.slice(), kept: 0 };
+  for (let y = 0; y < rect.h; y++) {
+    for (let x = 0; x < rect.w; x++) {
+      const fromX = axis === 'x' ? rect.w - 1 - x : x;
+      const fromY = axis === 'y' ? rect.h - 1 - y : y;
+      const from = (rect.y + fromY) * columns + rect.x + fromX;
+      const to = (rect.y + y) * columns + rect.x + x;
+      const glyph = cells[from];
+      const partner = glyph === '' ? '' : partners[glyph];
+      if (partner === -1) flipped.kept += 1;
+      flipped.cells[to] = partner === -1 ? glyph : partner;
+      flipped.inks[to] = inks[from];
+    }
+  }
+  return flipped;
+}
+
+/**
+ * Dashed marquee in backing-store pixels (not exported). White dashes lie on a black line, so the
+ * outline shows on artwork of any color.
  */
 export function strokeToolOutline(ctx, canvas, rect, columns, rows) {
   if (!rect) return;
-  ctx.save();
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([5, 3]);
-  ctx.strokeRect(
+  const box = [
     rect.x * (canvas.width / columns) + 1,
     rect.y * (canvas.height / rows) + 1,
     rect.w * (canvas.width / columns) - 2,
     rect.h * (canvas.height / rows) - 2,
-  );
+  ];
+  ctx.save();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#000';
+  ctx.strokeRect(...box);
+  ctx.strokeStyle = '#fff';
+  ctx.setLineDash([5, 3]);
+  ctx.strokeRect(...box);
   ctx.restore();
 }
 

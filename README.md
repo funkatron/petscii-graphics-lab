@@ -4,7 +4,7 @@ Draw with Commodore 64 character graphics using a finger or mouse.
 
 **[Open the editor](https://funkatron.github.io/petscii-graphics-lab/)** — it runs in your browser. No installation or extra glyph download is needed.
 
-**Explore the illustrated field guide** in **Commands → Settings and help → Help topics → Field guide**. Choose **Inside a cell** to inspect your current drawing. The other chapters use examples. Select **Original plate** for the full illustration or **Back to help** to return without changing your work.
+**Explore the illustrated field guide** in **Commands → Settings and help → Help topics → Field guide**. Choose **Inside a cell** to inspect your current drawing. The other chapters use examples. The guide is in English. Select **Original plate** for the full illustration or **Back to help** to return without changing your work.
 
 ## Verified on real Commodore hardware
 
@@ -30,9 +30,9 @@ When the Lab opens, a welcome sheet offers four example projects and **Start bla
 
 | Example | Machine | What moves |
 | --- | --- | --- |
-| **Game title screen** | C64 | A wave rolls through a loader screen |
+| **Intro screen** | C64 | A logo waves, stars rush past and letters scatter, each in its own area |
 | **Bonfire** | C64 | Glyphs rise and flicker as flames |
-| **Checkerboard wipe** | C128 | The picture wipes in while the backdrop glows |
+| **Complex abstract** | C128, 80 columns | Four movements stacked in one picture. The animation is too busy for the standard C128 program; it downloads as a disk with [C128 extra RAM](#use-the-c128s-extra-ram), at 15 frames a second |
 | **Chipmaker** | Plus/4 | Ripples roll through the Plus/4's colors |
 
 To stop the sheet appearing, tick **Don't show this when the app starts**. To bring it back, turn on **Commands → Welcome sheet at start**. The examples are always in **Commands → Open an example**.
@@ -68,7 +68,7 @@ Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every o
 | **Picture** | **Canvas size**, **Clear picture**, **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, **Swap ink and background**, **Screen look** |
 | **Machine** | **Computer**, **Display palette** and **Cell shape**. **Black and white** under Display palette shows the picture as a black-and-white monitor or TV would. |
 | **Download** | **Download artwork**, then a shortcut for each format: **PNG image**, **SVG vector**, **Animated GIF**, **Video**, **PNG frames**, **Program**, **Disk image** |
-| **Settings and help** | **Cell lines**, **Welcome sheet at start**, **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Help topics**, **About** |
+| **Settings and help** | **Cell lines**, **Welcome sheet at start**, **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Language**, **Help topics**, **About** |
 
 - A command runs when you tap it, and the sheet closes so you see the result.
 - A choice (a machine, a palette, a screen look, a theme) applies at once. The chosen row turns pale orange with a bar at its start and shows **On**. The sheet stays open.
@@ -133,7 +133,7 @@ Choose a shape family tab, **Recent**, or **Favorites** to narrow the view. Use 
 
 | Tray | What happens |
 | --- | --- |
-| Unpinned | It covers the bottom of the picture, and the picture stays where it is. It closes after you choose a glyph, or when you tap anywhere outside it. A tap on the picture only closes the tray; it does not paint. |
+| Unpinned | It covers the bottom of the picture, which shows faintly through it, and the picture stays where it is. It closes after you choose a glyph, or when you tap anywhere outside it. A tap on the picture only closes the tray; it does not paint. |
 | Pinned (pin button) | It takes its own space under the picture, and the picture shrinks to fit above it. It stays open after you choose, so you can keep drawing. |
 
 Portrait starts pinned, because there is spare height under the picture. Your Pin choice is then kept on this device. Close the tray with **✕**, **Escape**, or **All glyphs**.
@@ -152,7 +152,7 @@ Glyph codes are hidden by default. Turn on **Commands → Show glyph codes** to 
 
 ### Drawing tools
 
-The rail shows every tool as a picture and a word. The selected tool is highlighted. Undo and Redo stay together at the end of the rail. Tap the question mark in the top strip for drawing instructions.
+The rail shows every tool as a picture and a word. The selected tool is highlighted. Undo and Redo stay together at the end of the rail. Tap the question mark in the top strip for help with drawing and saving.
 
 **Brush keys.** The **Glyph** key and the **Ink** key are the first two keys in the dock. Each shows the current glyph or ink; tap a key to switch it on or off. A key that is on is lit; a key that is off is dimmed. They say what the brush changes, and Draw, Fill, Pick, Line and Rect all follow them.
 
@@ -177,6 +177,7 @@ The top strip shows two lines of messages, so no words cover your picture. The f
 | Select | Drag a rectangular marquee, then drag inside it to move the region |
 | Text | Tap a starting cell, type, then choose Apply text |
 | Duplicate | Select a region, choose Duplicate, then drag inside it to place a copy |
+| Flip (two keys) | Turn the selected region over, left to right or top to bottom. It stays selected, so you can flip it again or move it. Glyphs without a mirror image, such as most letters, keep their shape |
 | Delete | Remove the selected region |
 
 Each completed drawing operation is one Undo step. Escape or an interrupted pointer gesture cancels a shape preview. Deselect clears the marquee. Moves preserve empty cells as well as artwork; duplicates and stamps treat empty cells as transparent. Placement stays within the canvas.
@@ -185,7 +186,7 @@ Stamps have been removed; use Select and Duplicate to repeat artwork. Old device
 
 For lines, rectangles and selections, enable **Tap endpoints** to mark two points instead of dragging. Move and Duplicate accept a tap on the destination. On a focused canvas, use arrow keys to position the cursor and Enter to draw or mark endpoints. Cancel and Escape abandon unfinished operations. Undo preserves the active tool.
 
-Optional explanations are available through compact question marks beside section headings. Help closes when you tap anywhere outside it, press Escape, or tap its ✕. A tap on the picture only closes help; it never paints. Selection actions (**Move**, **Duplicate**, **Delete**, **Deselect**) float just above the selection, or below it when there is no room above. Help supports keyboard activation, Close and Escape. Editor settings start closed on every screen.
+Optional explanations are available through compact question marks beside section headings. Help closes when you tap anywhere outside it, press Escape, or tap its ✕. A tap on the picture only closes help; it never paints. Selection actions (**Move**, **Duplicate**, two **Flip** keys, **Delete**, **Deselect**) float just above the selection, or below it when there is no room above. Help supports keyboard activation, Close and Escape. Editor settings start closed on every screen.
 
 The C64 download panel checks readiness before downloading: dimensions, distinct patterns, program memory and estimated update time. PRG and D64 share the same limits. When the animation does not fit or changes too much at the editor’s timing, the editor tries 30 frames a second and then 20, and the panel shows a **Frame rate:** line when it does. If that is not enough, a longer loop is offered only after the exporter accepts that candidate. Applying it is undoable. When needed, the exporter tries a faster row renderer while preserving the sampled frames and requested speed. If timing is the remaining blocker, check **Download despite timing warning** to try the animation anyway. The warning stays visible; memory and artwork limits still apply. Changing the artwork or animation settings clears this choice. These estimates do not guarantee smooth physical-hardware playback; broader capacity validation remains on the roadmap.
 
@@ -196,11 +197,11 @@ The C64 download panel checks readiness before downloading: dimensions, distinct
 | C64, standard | 38,911 bytes | One PRG or D64. |
 | C64 + REU | One disk, 664 blocks (about 165 KB) | Needs the REU size the panel names. |
 | C128 (40-col), standard | 58,109 bytes | One PRG or D64. |
-| C128 extra RAM | 97,792 bytes in banks 0 and 1 | 40 columns; 80 columns copies whole pictures to the VDC. |
+| C128 extra RAM | 97,790 bytes in banks 0 and 1 | 40 or 80 columns. |
 | Plus/4, standard | 60,671 bytes | One PRG or D64. |
 | Plus/4 256 KB expansion (Hannes) | 193,536 bytes of frames | One disk limits it to about 165 KB. |
 
-Every option plays at the editor's frame rate first. It drops to 30, then 20 frames a second only when the animation would not play otherwise, and the panel says so.
+Every option plays at the editor's frame rate first. It drops to 30, then 20 frames a second only when the animation would not play otherwise, and the panel says so. C128 extra RAM in 80 columns can also drop to 15.
 
 **Reading the readiness panel.** Since 0.50.0 the panel is a short table. Its heading says **Ready**, **Timing warning** or **Needs adjustment**. Under it, each row names one fact: the machine, the canvas, the program or frame memory, the disk blocks, and how much of its time budget the slowest update uses. Rows that have a limit also draw a bar, and every bar has its numbers written beside it. **Player** says how the frames are stored. **Limits** lists what the check cannot promise, such as hardware that was only tested in an emulator. Notices (such as a lowered frame rate) and problems come last.
 
@@ -286,6 +287,8 @@ Only one **Save a copy** appears: it opens the share sheet when native file shar
 
 **Commands → New project** starts a blank 40 × 25 drawing (the full screen) with default colors and animation settings. If you have artwork, replay or unplaced text, confirm before replacing the automatic draft. Save an editable project first to keep a separate copy. **Undo** restores the previous drawing and settings; names stay outside drawing history.
 
+If a saved drawing cannot be opened when the editor starts, it is kept. Choose **Commands → Download kept draft** to save it as a file.
+
 **Commands → Rename** shows the project name. It starts with two words: an adjective followed by a noun, such as `electric-raven`, picked from a large built-in word pool so casual regeneration is unlikely to repeat. Edit it freely, or tap the refresh icon beside it to generate another name without changing your drawing. The name is saved in editable JSON project files and in this browser’s autosave draft; opening a project restores its name. Every download uses this name: editable JSON, SVG, PNG, text, binary data, GIF, video, frame ZIP and C64 PRG/D64. Animation downloads append movement, color, and backdrop effect ids (for example `scroll-x_color-wave` with `_` between effect ids), then pixel dimensions. A cycle count above one trip is added on that effect, as in `scroll-y-4x_color-cycle-8x`. One trip is left unmarked. Native programs and disks also include the machine slug (`c64`, `c128`, `c128-80`, `plus4`) and grid size. Characters unsuitable for filenames are replaced with underscores; trailing dots and spaces are removed. An empty name must be corrected before exporting.
 
 Names are an export preference for the current page session, not part of the v3 drawing file or automatic draft. Renaming affects subsequent downloads; an export already running keeps the name captured when it started. A frame ZIP keeps its standard internal `project.json`, `timing.json` and numbered frame paths.
@@ -306,31 +309,32 @@ The editor opens version 3 projects containing numeric glyph IDs across both sou
 
 ## Preview an animation
 
-The animation tray has four tabs: **Timing**, **Movement**, **Color**, and **Backdrop**. Each tab shows its current value under its name, so you can read the whole animation at a glance. **Movement**, **Color**, and **Backdrop** stack: glyphs move, cell inks change, and the shared background can step independently.
+The animation tray has two sides. The left side lists everything that animates: your **Movement** effects, your **Color** effects, the **Backdrop**, and the length of the **Loop**. The right side shows the settings of the one you tapped. Movement, Color and Backdrop stack: glyphs move, cell inks change, and the shared background can step independently.
 
 No setting opens a menu. Every choice applies at once and the tray stays open.
 
 | Control | What it sets | How to use it |
 |---|---|---|
 | Buttons | A choice in words, such as a movement or a waveform | Tap the one you want |
-| **− value +** | An amount, such as cycles, wavelength or an angle | Tap **−** or **+** to step through the values |
+| **− value +** | An amount, such as speed, wavelength or an angle | Tap **−** or **+** to step through the values |
 | Arrow pad | A direction | Tap the arrow that points the way you want. Arrows a movement cannot use are dimmed |
 
 1. Tap **Animation** beside **Play** in the top strip. The animation tray rises from the bottom of the picture. Tap **Animation** again, **✕**, or the picture to close it. A tap on the picture only closes the tray; it does not paint.
 2. Tap **?** in the tray for the **Animation timing** help, which includes a glossary of generated frames, cycles, and exports.
-3. On the **Movement** tab, tap one of the eight **Recent movements**, or tap **All movements** to see all of them in four kinds (Basics, Waves, Effects, 3D). A movement you pick from **All movements** takes the place of the recent movement you used longest ago; the other keys stay where they are. The full list stays open so you can try several, and the options for the movement you picked appear beside it; tap **Back** to return.
-4. Set the options that appear beside the movement. They change with the movement.
-5. On the **Color** tab, choose a **Color animation**. For example, combine **Scroll** with **Rainbow wave**. Use **Still drawing** for color alone, or **Still** on the Color tab for movement alone.
-6. On the **Backdrop** tab, choose a **Backdrop animation**, or **Still** for a plain background.
-7. On the **Timing** tab, choose **Loop duration**, the length of the complete timeline: half a second to 12 seconds.
-8. Also on **Timing**, set **Movement cycles**, **Color cycles** and **Backdrop cycles** independently from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). More cycles make that part faster without changing the overall loop duration. A part that is still has no cycles.
+3. Under **Movement**, tap **+ Add** and choose a movement. **Recent** shows eight; **Basics**, **Waves**, **Effects** and **3D** show the rest. The choices stay open so you can try several.
+4. Tap **←** to see the movement's settings. **Change** brings the choices back, and **Remove** takes the movement away.
+5. Under **Color**, tap **+ Add** and choose a color effect. For example, combine **Scroll** with **Rainbow wave**. Either one also works alone.
+6. Tap **Backdrop** to animate the background behind the picture.
+7. Set **Loop**, the length of the complete timeline: half a second to 12 seconds. It covers all effects, not only the backdrop beside it.
+8. Set **Speed** for each effect from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). It is how often the effect repeats in one loop. A higher speed does not change the length of the loop.
 9. Press **▶** in the header to play.
 
 The animation plays in a small **monitor** in the lower-right corner of the picture. You can keep drawing while it plays: every tool works, and new strokes appear in the monitor within one loop.
 
 | To | Do this |
 | --- | --- |
-| See the animation full size | Hold your finger (or the mouse button) on the monitor. Let go to return to your picture. With a keyboard, focus the monitor and hold Space. |
+| Make the preview nearly fill the screen | Tap the arrows in the monitor's top-right corner. Tap them again, or press Escape, to shrink it. |
+| See the animation over your picture | Hold your finger (or the mouse button) on the monitor. Let go to return to your picture. With a keyboard, focus the monitor and hold Space. |
 | Pause or resume | Tap **❚❚** in the header, or **Pause** under the monitor. |
 | Stop and put the monitor away | Tap **✕** under the monitor. |
 | Keep the tray open while you draw | Tap the pin in the tray. The picture moves up to make room. Tap the pin again to let the tray close when you tap elsewhere. |
@@ -376,41 +380,65 @@ The animation never changes your picture. Playback pauses when the browser tab i
 | **Bonfire** | Build rising, tapering flames using the drawing’s glyphs and inks as texture. Even one painted cell supplies the texture; empty drawings stay empty. Pair with Bonfire colors for a fire palette. |
 | **Bonfire colors** | Apply flickering brown/red/orange tips and yellow-white cores to occupied cells. Works independently of movement; the shared background stays fixed. |
 | **Warm glow** | Ink moves through brown, orange, red, light red, yellow, and white, then back. |
-| **Backdrop** | Paints the paper behind glyphs with any ramp except Backdrop and Inverse pulse: color cycle, warm glow, rainbow wave, raster-style bars, plasma field, or bonfire colors. **Wave direction**, **Waveform**, **Wavelength**, and **Wave height** shape those bands and are independent of **Color** wave controls, so stacked cell and backdrop waves do not share one knob. **Play direction** is forward or reverse along the ramp. **Border lead** can match the background or sit 1, 2, or 4 steps ahead of the hardware background register on VIC and TED. On a C64 or C128 40-column animation, the border and the background can change in eight bands down the screen. If that program does not fit, the download keeps the whole-frame player. On C128 80-column the border matches the background. Cell glyphs and inks stay as the movement effect left them. |
+| **Backdrop** | Paints the paper behind glyphs with any ramp except Backdrop and Inverse pulse: color cycle, warm glow, rainbow wave, raster-style bars, plasma field, or bonfire colors. **Direction**, **Waveform**, **Wavelength**, and **Height** shape those bands and are independent of **Color** wave controls, so stacked cell and backdrop waves do not share one knob. **Play direction** is forward or reverse along the ramp. On a C64 or C128 40-column animation, the border and the background can change in eight bands down the screen. If that program does not fit, the download keeps the whole-frame player. On C128 80-column the border matches the background. Cell glyphs and inks stay as the movement effect left them. |
 
-Movement carries each cell’s ink with its glyph. Color animation then changes the resulting ink; Rainbow wave uses the cell’s new position. **Backdrop** steps the shared background (and border lead on VIC) on its own cycle rate, and can run together with movement and cell color. Still-image downloads use the original drawing, even when an animation is paused.
+Movement carries each cell’s ink with its glyph. Color animation then changes the resulting ink; Rainbow wave uses the cell’s new position. **Backdrop** steps the shared background on its own cycle rate, and can run together with movement and cell color. Still-image downloads use the original drawing, even when an animation is paused.
 
 For example, an **8-second loop** with **4× movement** and **8× color** repeats movement every 2 seconds and color every 1 second. Both return to their starting phase at the loop boundary. Video repetitions still count complete 8-second loops.
 
-Faster rates use fewer intermediate positions or colors per cycle. Increase loop duration for more detail. Very short loops cannot represent every high cycle rate reliably. If a warning appears, increase **Loop duration** or reduce cycles. Preview and animation downloads wait for a supported combination instead of silently skipping whole cycles. Repeated replay completes and holds the finished drawing within each cycle.
+Faster rates use fewer intermediate positions or colors per cycle. Increase loop duration for more detail. Very short loops cannot represent every high cycle rate reliably. If a warning appears, increase **Loop** or lower **Speed**. Preview and animation downloads wait for a supported combination instead of silently skipping whole cycles. Repeated replay completes and holds the finished drawing within each cycle.
 
 ### Animate part of the picture
 
 Movement and color can each play in their own part of the picture. For example, scroll the credits line, cycle the colors of the logo, and leave the rest still.
 
-1. Tap **Animation**, then the **Movement** or **Color** tab, and choose an effect.
-2. Tap **Part of it**. The tray closes, and a marking bar covers the top strip.
+1. Tap **Animation**, then tap an effect under **Movement** or **Color**.
+2. Beside **Plays in**, tap **Marked area**. The tray closes, and a marking bar covers the top strip.
 3. Drag a box over the cells to animate. They play in place as soon as you let go.
-4. Tap **Done**. The tray returns, and the tab says **part** after the effect's name.
+4. Tap **Done**. The tray returns, and the small map beside the effect's name shows its area.
 
 If you already have a selection from **Select**, step 2 uses it as the area straight away.
 
 | Control | What it does |
 | --- | --- |
-| **Whole picture** / **Part of it** | Switches between the two. **Whole picture** keeps your marks for later. |
-| **Change area** | Opens the marking bar again. |
+| **Whole picture** / **Marked area** | Switches between the two. **Whole picture** keeps your marks for later. |
+| **Edit area** | Opens the marking bar again. |
 | **Box** / **Brush** | Mark with a rectangle, or paint cells one by one. |
 | **Add** / **Remove** | Choose whether a drag marks cells or unmarks them. |
-| **Copy from Color** / **Copy from Movement** | Uses the other tab's area. Narrow screens show **Copy**. |
+| **Copy from…** | Lists your other areas. Tap one to use the same cells here. Narrow screens show **Copy**. |
 | **Clear** | Removes every mark. |
 | **Pause** / **Play** | Stops or starts the animation while you mark. |
 
 - **Edges.** Movement wraps inside its area. Marked places that do not touch each move on their own. A color effect runs across the whole picture and shows only in the marked cells.
-- **Outlines.** While the tray is open, a solid line shows the movement area and a dashed line shows the color area. They are never part of your artwork or downloads.
-- **One effect each.** There is one movement and one color effect, in any number of places. **Backdrop** always covers the whole screen.
-- **Undo.** Each mark is one step.
-- **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Escape cancels a drag, then closes the bar.
+- **Outlines.** While the tray is open, a line shows the area of the effect you tapped. While you mark, the area you are marking is bright with a white line and a white label, and the rest of the picture dims. Every other area shows as a see-through fill in its effect's color, the same as the small map on its row. The line is solid for movement, dashed for color. The lines are never part of your artwork or downloads.
+- **Move an area.** Drag its white label. The area stops at the edge of the picture.
+- **Edit another area.** Tap its label. You do not need to tap **Done** first.
+- **Backdrop** always covers the whole screen.
+- **Undo.** Each mark, move or copy is one step.
+- **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Shift and an arrow key move the whole area by one cell. Escape cancels a drag, then closes the bar.
 - **C64 programs.** **Scroll** in an area moves one character at a time, as in the preview. Smooth scrolling needs the whole picture.
+
+### Use different effects in different areas
+
+A picture can hold up to four movements and up to four color effects. For example, wave the logo, scroll the credits line, and leave the rest still.
+
+1. Tap **Animation**. Choose the first movement as usual.
+2. Under **Movement**, tap **+ Add**.
+3. Choose a movement. The marking bar opens. Drag a box over the cells for it, then tap **Done**.
+4. Tap **+ Add** again for more, up to four. Each row shows the movement's name and a small map of its area.
+
+- **Each movement keeps its own settings.** Tap its row to see and change it. **Edit area** marks its cells again.
+- **Where areas overlap,** the movement lower in the list shows.
+- **Added movements always play in an area.** Only the first can play on the **Whole picture**, and only the first offers **Replay drawing**.
+- **To remove a movement,** tap its row, then **Remove**. Later rows move up to fill the gap.
+- **Programs for a real computer.** With more than one movement, **Scroll** moves one character at a time, as in the preview.
+
+Color effects work the same way, with **+ Add** under **Color**.
+
+- **Added color effects always play in an area.** Only the first can cover the **Whole picture**.
+- **Where color areas overlap,** the color effect lower in the list shows.
+- **Movement and color are separate.** A cell can be in a movement area and a color area at once.
+- **Changing the computer** removes color effects the new computer does not have. Undo brings them back.
 
 ### Try the intro effects
 
@@ -430,11 +458,11 @@ Use **Camera distance** to move closer or farther away, **Camera orbit** to circ
 
 The drawing becomes the surface texture; glyphs remain whole and keep their inks. The nearest surface hides the back, even where the texture is empty. Empty texture cells show the background. Fine details may disappear as the surface turns. No shading changes your chosen colors.
 
-Use **Loop duration** and **Movement cycles per loop** to set speed, and combine with any **Color animation**. Each movement cycle returns to its starting orientation. These effects share the preview and animation download frames, including C64 output subject to its existing memory and timing limits. Your original artwork never changes.
+Use **Loop** and **Speed** to set the pace, and combine with any **Color animation**. Each movement cycle returns to its starting orientation. These effects share the preview and animation download frames, including C64 output subject to its existing memory and timing limits. Your original artwork never changes.
 
 ### Shape a wave
 
-Wave controls appear only when their effect is selected. Sine scroller uses a fixed sine curve and exposes travel direction, movement height and wavelength. Raster-style bars and Plasma field expose the same color direction, waveform, height and wavelength controls as Rainbow wave. Movement, Color, and Backdrop each have their own wave direction and waveform when relevant; Color waves recolor glyph inks, Backdrop waves pattern the paper. **Wave direction** is the direction the pattern travels. For **Wave rows / columns**, Up/Down shifts rows sideways and Left/Right shifts columns vertically. **Diagonal wave** uses only the four corner directions, and cells slide along that corner.
+Wave controls appear only when their effect is selected. Sine scroller uses a fixed sine curve and exposes travel direction, movement height and wavelength. Raster-style bars and Plasma field expose the same color direction, waveform, height and wavelength controls as Rainbow wave. Movement, Color, and Backdrop each have their own wave direction and waveform when relevant; Color waves recolor glyph inks, Backdrop waves pattern the paper. **Direction** is where the pattern travels. For **Wave rows / columns**, Up/Down shifts rows sideways and Left/Right shifts columns vertically. **Diagonal wave** uses only the four corner directions, and cells slide along that corner.
 
 | Waveform | How it changes |
 | --- | --- |
@@ -446,7 +474,7 @@ Wave controls appear only when their effect is selected. Sine scroller uses a fi
 
 **Wavelength** changes the spacing between waves. Movement, Color, and Backdrop each have their own setting where wave controls appear: **10%, 25%, 50%, 75%, or 100%**. **50% matches the original appearance; 100% is twice as long**, and 25% is half as long. Shorter wavelengths fit more waves into the same area. This changes spacing independently of height and cycles per loop. Movement wavelength applies to Wave rows / columns, Diagonal wave, Column wave, Row blinds, Sine scroller and Ripple; color wavelength applies to Rainbow wave, Raster-style bars and Plasma field; backdrop wavelength applies to backdrop ramps on the paper. Existing projects start at 50%.
 
-**Movement → Height** sets movement distance to **10%, 25%, 50%, 75%, or 100%** of the expanded movement range. At 100%, the maximum distance is twice the previous range; 50% matches the previous range. Height changes distance independently of direction, waveform, loop duration and cycles. **Color → Height** offers the same percentages for **Rainbow wave** and **Raster-style bars**, independently of movement and backdrop. **Backdrop → Wave height** does the same for paper bands behind glyphs. At 100% it uses the full ramp excursion; lower heights narrow it. Color cycle and Warm glow do not use waveforms and have no height control. Low color heights may hold a single color.
+**Movement → Height** sets movement distance to **10%, 25%, 50%, 75%, or 100%** of the expanded movement range. At 100%, the maximum distance is twice the previous range; 50% matches the previous range. Height changes distance independently of direction, waveform, loop duration and cycles. **Color → Height** offers the same percentages for **Rainbow wave** and **Raster-style bars**, independently of movement and backdrop. **Backdrop → Height** does the same for paper bands behind glyphs. At 100% it uses the full ramp excursion; lower heights narrow it. Color cycle and Warm glow do not use waveforms and have no height control. Low color heights may hold a single color.
 
 Character movement uses whole cells, so even smooth waveforms appear stepped on a small grid. Low heights can round to no movement on small canvases. Short wavelengths can repeat the same sampled phase on small grids, producing stripes or little visible variation. Color waveforms choose from eight palette inks. A square color wave switches between two ramp positions.
 
@@ -568,7 +596,21 @@ The editor picks the player. You do not choose it.
 
 Keep **None** for animations that already fit: the standard program is smaller for them. Same limits as the REU option, and the same testing status (VICE PAL and NTSC; real hardware still to come). See [C64 output](docs/c64-output.md#use-the-c128s-extra-ram).
 
-**In 80 columns:** on **Commands → Machine → Commodore 128 (80-col)**, the same option stores up to 24 different 80 × 25 pictures and copies changed rows to the 80-column screen. A full-screen copy takes about 160 ms, so full-screen movement needs slow frames; the readiness panel warns when frames are shorter. Color-only changes copy much faster. Type `DLOAD "ANIMATION"` and `RUN`; the player switches to 80 columns if needed and back at exit.
+**In 80 columns:** on **Commands → Machine → Commodore 128 (80-col)**, the same option plays full-screen animations, such as the **Complex abstract** example. Both character sets can be mixed. The editor again picks the player:
+
+| Readiness panel says | What the disk holds |
+| --- | --- |
+| **Player → Smaller frames.** | Each different row change once. Used for most animations. |
+| **Player → Whole pictures.** | Up to 24 different 80 × 25 pictures. Used when the animation has more than 256 different pairs of character and color, or when this makes the smaller disk. |
+
+The 80-column screen is slow to draw: a busy full screen takes about 60 to 90 ms. Two lines in the panel tell you what that means for your animation:
+
+- **Frame rate:** the editor lowered the rate, to as few as 15 frames a second, so that the frames are drawn in time.
+- **Timing:** some frames appear a little late, never by more than about 0.15 seconds. The animation catches up.
+
+If the animation is too busy even then, the panel warns that frames play late. You can still download it, but it plays more slowly than in the editor. Use a longer loop or a smaller canvas.
+
+To play it, type `DLOAD "ANIMATION"` and `RUN`. The player switches to 80 columns if needed, and back at exit.
 
 ### Use a Plus/4 memory expansion
 
@@ -663,7 +705,7 @@ Physical iPad finger gestures and Files/Photos handoffs still need testing on a 
 
 ## Develop or maintain the editor
 
-Start with [AGENTS.md](AGENTS.md) for project rules and the [maintainer reference](docs/maintainer-reference.md) for file formats, rendering, timing, glyph provenance, and export requirements.
+Start with [agents/project.md](agents/project.md) for project rules, [AGENTS.md](AGENTS.md) for how work is done here, and the [maintainer reference](docs/maintainer-reference.md) for file formats, rendering, timing, glyph provenance, and export requirements.
 
 Tests need Node.js/npm, Python 3 with the py65 CPU emulator, and FFmpeg with `ffprobe`. GitHub Actions uses Node.js 22.
 
@@ -694,11 +736,13 @@ Playwright tests desktop Chromium and Chromium at iPad landscape and portrait si
 
 - [C64 output guide](docs/c64-output.md): raw binary files and runnable still/animation programs.
 - [Maintainer reference](docs/maintainer-reference.md): implementation contracts and source references.
+- [Interface languages](docs/localization.md): how to see the German draft and how translations are stored.
 - [Set up the tests](docs/test-setup.md): what to install and which command runs each check.
 - [Architecture overview](docs/architecture.md): module map and data flow.
 - [Physical device checklist](docs/physical-device-checklist.md): manual phone/iPad verification steps.
 - [UI review](docs/ui-review.md): layout decisions, implemented changes, and follow-ups.
 - [Raskin UI review, November 2026](docs/ui-review-raskin-2026-11.md): current findings and proposed fixes.
 - [Audit history](AUDIT.md): earlier findings and results from each development stage.
+- [Credits](CREDITS.md): the people and projects the editor builds on.
 - [Bundled dependencies](vendor/README.md): versions, build fingerprints, and licenses.
 - [Project license](LICENSE): BSD 3-Clause terms for the project code.

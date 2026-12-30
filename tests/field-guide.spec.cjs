@@ -66,3 +66,15 @@ test('Cell inspector distinguishes empty cells, glyph IDs and screen codes', asy
   await expect(fields.first()).toHaveText('0');
   await expect(fields.last()).toHaveText('$00');
 });
+
+test('German Help topics identifies the English guide and returns to the translated editor', async ({ page }) => {
+  await page.goto('/?lang=de');
+  await page.locator('.app[data-ready=true]').waitFor();
+  await page.locator('#commandsButton').click();
+  await page.locator('#helpTopicsCommand').click();
+  const open = page.getByRole('button', { name: 'Bildhandbuch (Englisch)', exact: true });
+  await open.click();
+  await page.frameLocator('#guideFrame').getByRole('button', { name: 'Back to help' }).click();
+  await expect(open).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+});

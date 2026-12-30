@@ -161,7 +161,7 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   if (changed(/^editor\/readiness-panel\.js$/)) {
     set.add('tests/readiness-panel.spec.cjs');
   }
-  if (changed(/^(c64-reu-export|c64-export|c64-player-asm|c128-vdc-export|plus4-export|plus4-extra-export)\.js$|^tests\/(c64|c128|plus4)-emulate\.py$/)) {
+  if (changed(/^(c64-reu-export|c64-export|c64-player-asm|c128-vdc-export|c128-vdc-shared|plus4-export|plus4-extra-export)\.js$|^tests\/(c64|c128|plus4)-emulate\.py$/)) {
     set.add('tests/c64-reu.spec.cjs');
   }
   if (changed(/^c64-(fine-scroll|backdrop-bands|playback|player-asm)\.js$/)) {
@@ -193,6 +193,8 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   }
   if (changed(/^(typed-text|text-grid|glyph-families|c64-colors)\.js$/))
     set.add('tests/c64-only.spec.cjs');
+  // Interface languages: every piece of markup text needs a message in each catalog.
+  if (changed(/^(index\.html$|i18n\/)/)) set.add('tests/i18n.spec.cjs');
   if (changed(/^bonfire\.js$/)) set.add('tests/bonfire.spec.cjs');
   if (changed(/^(solid-motion\.js|depth-)/)) set.add('tests/solid-motion.spec.cjs');
   if (changed(/^space-warp\.js$/)) set.add('tests/space-warp.spec.cjs');
@@ -235,6 +237,7 @@ const WEBKIT_SPECS = [
   'tests/layout.spec.cjs',
   'tests/design-tokens.spec.cjs',
   'tests/target-spacing.spec.cjs',
+  'tests/kept-draft.spec.cjs',
   'tests/project-panel.spec.cjs',
   'tests/welcome.spec.cjs',
   'tests/interaction.spec.cjs',
@@ -268,7 +271,7 @@ const WEBKIT_SPECS = [
   'tests/field-guide.spec.cjs',
   'tests/motion-monitor.spec.cjs',
   'tests/motion-tray.spec.cjs',
-  'tests/motion-tabs.spec.cjs',
+  'tests/effect-list.spec.cjs',
   'tests/animation-areas.spec.cjs',
   'tests/touch-gestures.spec.cjs',
   'tests/zoom-choices.spec.cjs',

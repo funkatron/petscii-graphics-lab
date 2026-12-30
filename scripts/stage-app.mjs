@@ -14,7 +14,7 @@ import {fileURLToPath} from 'node:url';
 import {SHORT_SHA_PATTERN, buildInfoSource, utcStamp} from './build-info-file.mjs';
 
 /** Files and folders the editor loads at run time, relative to the repository root. */
-export const APP_ENTRIES = Object.freeze(['index.html', 'LICENSE', 'editor', 'platform', 'styles', 'assets', 'vendor']);
+export const APP_ENTRIES = Object.freeze(['index.html', 'LICENSE', 'editor', 'i18n', 'platform', 'styles', 'assets', 'vendor']);
 /** Plus every ES module in the repository root (app-version.js, c64-export.js, …). */
 export const ROOT_MODULE_PATTERN = /^[a-z0-9-]+\.js$/;
 /** Which build this is. The build stamp names desktop and iPad builds. */

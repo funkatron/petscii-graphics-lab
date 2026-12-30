@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {
-  BANK1_BYTES, BANK1_LAYOUT_CYCLES, BANK1_START, REU_LOAD_ERROR_TEXT, createC128Bank1Disk, createC128Bank1Program,
+  BANK1_BYTES, BANK1_END, BANK1_LAYOUT_CYCLES, BANK1_START, REU_LOAD_ERROR_TEXT, createC128Bank1Disk, createC128Bank1Program,
 } from '../c64-reu-export.js';
 
 function frames(W, H, count, {durationMs = 100} = {}) {
@@ -95,9 +95,9 @@ test('more pictures than banks 0 and 1 hold is reported before download', () => 
   assert.throws(() => createC128Bank1Program(input), /needs 98,000 bytes of pictures; C128 extra RAM holds 96,000 \(48 different 40 × 25 pictures\)/);
   const analysis = createC128Bank1Program({...input, analyze: true}).diagnostics;
   assert.equal(analysis.bank1Bytes, 98000);
-  assert.equal(BANK1_BYTES, 97792);
-  // Small pictures pack both banks almost completely.
-  assert.equal(createC128Bank1Program({...input, columns: 1, rows: 1, frames: frames(1, 1, 3), analyze: true}).diagnostics.bank1Limit, 97792);
+  assert.equal(BANK1_BYTES, 97790);
+  // Small pictures pack both banks almost completely: 24,447 of 2 bytes in each.
+  assert.equal(createC128Bank1Program({...input, columns: 1, rows: 1, frames: frames(1, 1, 3), analyze: true}).diagnostics.bank1Limit, 97788);
   assert.throws(() => createC128Bank1Program({...input, frames: [{cells: [1, 257], inks: [1, 1], durationMs: 100}], columns: 2, rows: 1}), /mixing the two character sets/);
 });
 
@@ -213,4 +213,42 @@ test('an animation too big for either player is reported before download', () =>
   const input = {columns: 40, rows: 25, background: 0, frames: frames(40, 25, 120), repetitions: 0};
   assert.throws(() => createC128Bank1Program(input), /C128 extra RAM holds/);
   assert.ok(createC128Bank1Program({...input, analyze: true}).diagnostics.bank1Bytes > BANK1_BYTES);
+});
+
+// Every file must end below $FF00: the KERNAL's LOAD fails at that address, and the emulator does the same.
+function expectLoadsAndPlays(program, planned, W, H) {
+  for (const {bytes} of program.files.slice(1)) assert.ok(bytes[0] + bytes[1] * 256 + bytes.length - 2 < BANK1_END);
+  assert.deepEqual(program.diagnostics.banksUsed, [1, 0]);
+  const ticks = planned.reduce((sum, {durationMs}) => sum + durationMs, 0) * 60 / 1000;
+  const out = emulate(program, {stopAfterTicks: ticks, maxSteps: 60000000});
+  assert.doesNotMatch(out.printed, /LOAD ERROR/);
+  assert.ok(out.snapshots.length >= planned.length);
+  out.snapshots.slice(0, planned.length).forEach((shot, k) => expectPicture(shot, planned[k], W, H, `frame ${k}`));
+}
+
+test('whole pictures that would fill bank 1 exactly leave its last byte free, and load', () => {
+  // 256 bytes a picture: 191 of them are all of $4000-$FEFF.
+  const planned = frames(32, 4, 200, {durationMs: 50});
+  const program = createC128Bank1Program({columns: 32, rows: 4, background: 0, frames: planned, repetitions: 1, layouts: false});
+  assert.equal(program.diagnostics.maxPictures, 190 * 2);
+  expectLoadsAndPlays(program, planned, 32, 4);
+});
+
+test('smaller frames whose short records would fill bank 1 exactly leave its last byte free, and load', () => {
+  let seed = 7919;
+  const next = (limit) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor(seed / 65536) % limit;
+  };
+  const inks = Array(1000).fill(1);
+  let cells = Array(1000).fill(1);
+  // Busy frames nearly fill the bank; then frames of one to three changed cells fill the gap that is left.
+  const planned = Array.from({length: 400}, (_, f) => {
+    cells = [...cells];
+    for (let change = 0; change < (f < 330 ? 90 : 1 + f % 3); change++) cells[next(1000)] = 1 + next(200);
+    return {cells, inks, durationMs: 100};
+  });
+  const program = createC128Bank1Program({columns: 40, rows: 25, background: 0, frames: planned, repetitions: 1, layouts: true});
+  for (const {bytes} of program.files.slice(1)) assert.ok(bytes[0] + bytes[1] * 256 + bytes.length - 2 < BANK1_END);
+  assert.doesNotMatch(emulate(program, {stopAfterTicks: 30}).printed, /LOAD ERROR/);
 });

@@ -90,3 +90,10 @@ test('symmetry and zoom extend the hint with the same separator', () => {
   const text = buildDrawingHintText(baseState({ inkLabelText: 'Cyan', symmetryValue: 'horizontal', symmetryOptionText: 'Left/right', mirrorGlyphs: true, editorZoomed: true }));
   assert.equal(text, 'Draw · Glyph and ink · Cyan · Drag to draw · Symmetry: Left/right, mirrored glyphs · Two-finger drag pans');
 });
+
+test('Select says that a selection can be dragged, but not while a new one is being drawn', () => {
+  const select = (state) => buildDrawingHintText(baseState({ drawingTool: 'select', toolNames: { select: 'Select' }, ...state }));
+  assert.equal(select({}), 'Select · Drag');
+  assert.equal(select({ hasSelection: true }), 'Select · Drag inside to move');
+  assert.equal(select({ hasSelection: true, toolDrag: { kind: 'select' } }), 'Select · Drag · Cancel to abandon');
+});

@@ -3,6 +3,8 @@
 // (extra RAM) under py65 with MMU banking (c128-emulate.py), in 40 columns (VIC) and 80 columns (VDC model),
 // and the Plus/4 256 KB expansion under py65 with its bank register (plus4-emulate.py).
 const {expectStatus,test,expect,ui,download,contents,loadProject,project}=require('./helpers.cjs');
+const {glyphRows}=require('./glyph-reference.cjs');
+const fern=require('../assets/examples/gentle-fern.json');
 const {spawnSync}=require('node:child_process');
 
 // Test-only bridge to the editor's native frame builder (module scope is not global).
@@ -37,6 +39,17 @@ function expectVdcPicture(shot,frame,W,H,label){
   const at=offset+Math.floor(i/W)*80+i%W,glyph=frame.cells[i],code=glyph===''?32:glyph&255;
   got.push([shot.screen[at],glyph===''?null:shot.colors[at]]);
   want.push([code&127,glyph===''?null:(glyph>255?128:0)|(code>=128?64:0)|frame.inks[i]]);
+ }
+ expect(got,label).toEqual(want);
+}
+
+// 80 columns with characters of its own: the shape and ink each cell shows, not its character number.
+function expectVdcShapes(shot,frame,W,H,label){
+ const blank='0,0,0,0,0,0,0,0',offset=Math.floor((25-H)/2)*80+Math.floor((80-W)/2),got=[],want=[];
+ for(let i=0;i<W*H;i++){
+  const at=offset+Math.floor(i/W)*80+i%W,slot=shot.screen[at],glyph=frame.cells[i];
+  const shown=shot.characters.slice(slot*16,slot*16+8).join(','),shape=glyph===''?blank:[...glyphRows(glyph)].join(',');
+  got.push([shown,shown===blank?null:shot.colors[at]]);want.push([shape,shape===blank?null:frame.inks[i]]);
  }
  expect(got,label).toEqual(want);
 }
@@ -220,7 +233,7 @@ test('Expanded memory C128 extra RAM downloads a disk whose player shows the pla
  const dense=Array.from({length:40*25},(_,i)=>(i*7)%128);
  await loadProject(page,project(dense,40,25,{machine:'c128',animation:{effect:'scroll-x',motionCycles:2,seconds:8,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
- await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('40 glyph layouts and 1 color layout stored whole');await expect(page.locator('#c64Readiness')).toContainText('Smaller frames.');await expect(page.locator('#c64Readiness')).toContainText('41,000 of 97,792 bytes');
+ await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('40 glyph layouts and 1 color layout stored whole');await expect(page.locator('#c64Readiness')).toContainText('Smaller frames.');await expect(page.locator('#c64Readiness')).toContainText('41,000 of 97,790 bytes');
  // A color wave that does not line up with the scroll makes 78 different pictures with 78 different color layouts: too many for either player.
  // Its frames already last 100 ms, so no lower frame rate removes any. Wait for this case's own text; the panel still shows the last case until the check finishes.
  await loadProject(page,project(dense,40,25,{machine:'c128',cellColors:dense.map((_,i)=>i%16),animation:{effect:'scroll-x',colorEffect:'color-wave',motionCycles:2,colorCycles:3,seconds:8,scale:1,background:'dark'}}));
@@ -228,32 +241,76 @@ test('Expanded memory C128 extra RAM downloads a disk whose player shows the pla
  await expect(page.locator('#c64Readiness')).toContainText('Needs adjustment');await expect(page.locator('#c64Readiness')).toContainText(/Frames78(?!\d)/);await expect(page.locator('#c64Readiness')).toContainText('C128 extra RAM holds 96,000');await expect(page.locator('#c64Readiness')).not.toContainText('Frame rate:');
 });
 
-test('C128 80-col extra RAM downloads a disk whose player copies the planned frames to the VDC',async({page})=>{
- test.setTimeout(60000);
- const W=60,H=6,grid=Array.from({length:W*H},(_,i)=>i%7===0?'':[160,102,81,87,90,78,77][i%7]),cellColors=grid.map((_,i)=>(i*5)%16);
- await loadProject(page,project(grid,W,H,{machine:'c128-80',cellColors,animation:{effect:'scroll-x',colorEffect:'color-wave',motionCycles:1,colorCycles:1,seconds:2,scale:1,background:'dark'}}));
- await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','1');
- await ui(page,'#c64Memory','selectOption','c128-bank1');
- await expect(page.locator('#c64Format')).toHaveValue('d64');await expect(page.locator('#c64Format')).toBeDisabled();
- await expect(page.locator('#c64MemoryHelp')).toContainText('80-column screen at 2 MHz');
- await expect(page.locator('#exportC64')).toHaveText('Download C128 80-col extra RAM disk (.d64)');
- await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');
- const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;const stem=await page.locator('#projectFilename').inputValue();
- expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-c128-80-ram-.*-'+W+'x'+H+'\\.d64$'));
+// Downloads the C128 80-column disk of the open project and plays it. Returns the pictures shown and the ones planned.
+async function playVdcDisk(page,stopAfterTicks,options={}){
+ const wait=page.waitForEvent('download');await ui(page,'#exportC64');const file=await wait;
  await expectStatus(page,'nativeExtraRamReady',{host:'C128 80-col'});
  const files=readFiles(await contents(file));
  expect(files[0].name).toBe('ANIMATION');expect([...files[0].bytes.subarray(0,2)]).toEqual([0x01,0x1c]);
  const planned=await page.evaluate(()=>window.reuPlannedFrames(true));expect(planned.length).toBeGreaterThan(2);
  const changes=planned.filter((f,k)=>k===0||JSON.stringify([f.cells,f.inks])!==JSON.stringify([planned[k-1].cells,planned[k-1].inks]));
  const data=Object.fromEntries(files.slice(1).map(f=>[f.name,[...f.bytes]]));
- const run=spawnSync('python3',['tests/c128-emulate.py'],{input:JSON.stringify({prg:[...files[0].bytes],files:data,stopAfterTicks:150,display:'vdc',mode80:true,expectClears:2}),encoding:'utf8',maxBuffer:1e9});
+ const run=spawnSync('python3',['tests/c128-emulate.py'],{input:JSON.stringify({prg:[...files[0].bytes],files:data,stopAfterTicks,display:'vdc',mode80:true,expectClears:2,maxSteps:60000000,...options}),encoding:'utf8',maxBuffer:1e9});
  expect(run.status,run.stderr).toBe(0);const out=JSON.parse(run.stdout);
  expect(out.snapshots.length).toBeGreaterThanOrEqual(changes.length);
- changes.forEach((frame,k)=>expectVdcPicture(out.snapshots[k],frame,W,H,'frame '+k));
- expectVdcPicture(out.snapshots.at(-1),planned.at(-1),W,H,'held frame');
- // A full-screen 80 × 25 scroll needs more than 24 different pictures.
- const dense=Array.from({length:80*25},(_,i)=>(i*7)%128);
- await loadProject(page,project(dense,80,25,{machine:'c128-80',animation:{effect:'scroll-x',motionCycles:2,seconds:8,scale:1,background:'dark'}}));
+ return {file,shots:out.snapshots,changes};
+}
+
+test('C128 80-col extra RAM downloads a disk whose player draws the planned frames on the VDC, with both character sets',async({page})=>{
+ test.setTimeout(60000);
+ const W=60,H=6,grid=Array.from({length:W*H},(_,i)=>i%7===0?'':[160,102,81,87,256+90,256+1,77][i%7]),cellColors=grid.map((_,i)=>(i*5)%16);
+ await loadProject(page,project(grid,W,H,{machine:'c128-80',cellColors,animation:{effect:'scroll-x',colorEffect:'color-wave',motionCycles:1,colorCycles:1,seconds:2,scale:1,background:'dark'}}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','1');
+ await ui(page,'#c64Memory','selectOption','c128-bank1');
+ await expect(page.locator('#c64Format')).toHaveValue('d64');await expect(page.locator('#c64Format')).toBeDisabled();
+ await expect(page.locator('#c64MemoryHelp')).toContainText('80-column screen at 2 MHz');
+ await expect(page.locator('#exportC64')).toHaveText('Download C128 80-col extra RAM disk (.d64)');
+ const readiness=page.locator('#c64Readiness');
+ await expect(readiness).toContainText('Ready — C128 extra RAM exporter checks passed');
+ await expect(readiness).toContainText('Smaller frames.');await expect(readiness).toContainText('different row changes');
+ const {file,shots,changes}=await playVdcDisk(page,150,{customCharacters:true});const stem=await page.locator('#projectFilename').inputValue();
+ expect(file.suggestedFilename()).toMatch(new RegExp('^'+stem+'-c128-80-ram-.*-'+W+'x'+H+'\\.d64$'));
+ changes.forEach((frame,k)=>expectVdcShapes(shots[k],frame,W,H,'frame '+k));
+ expectVdcShapes(shots.at(-1),changes.at(-1),W,H,'held frame');
+});
+
+test('C128 80-col extra RAM uses whole pictures when there are too many characters and colors for row changes',async({page})=>{
+ test.setTimeout(60000);
+ // 400 cells, each a different pair of character and color; the row-change player can name 256.
+ const W=40,H=10,grid=Array.from({length:W*H},(_,i)=>1+i%25),cellColors=grid.map((_,i)=>Math.floor(i/25));
+ await loadProject(page,project(grid,W,H,{machine:'c128-80',cellColors,animation:{effect:'scroll-x',motionCycles:1,seconds:4,scale:1,background:'dark'}}));
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','1');await ui(page,'#c64Memory','selectOption','c128-bank1');
+ const readiness=page.locator('#c64Readiness');
+ await expect(readiness).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(readiness).toContainText('Whole pictures.');
+ const {shots,changes}=await playVdcDisk(page,300);
+ changes.forEach((frame,k)=>expectVdcPicture(shots[k],frame,W,H,'frame '+k));
+});
+
+test('the 80-column example downloads as a disk at 15 frames a second, and the panel says what that costs',async({page})=>{
+ test.setTimeout(60000);
+ await loadProject(page,fern);
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Repeats','fill','0');await ui(page,'#c64Memory','selectOption','c128-bank1');
+ const readiness=page.locator('#c64Readiness');
+ await expect(readiness).toContainText('Ready — C128 extra RAM exporter checks passed');
+ await expect(readiness).toContainText('Frame rate: 15 frames a second, lower than in the editor.');
+ await expect(readiness).toContainText('changes more than the 80-column screen can show in time');
+ await expect(readiness).toContainText(/some frames appear up to about 0\.1\d? seconds late/);
+ const wait=page.waitForEvent('download');await ui(page,'#exportC64');const files=readFiles(await contents(await wait));
+ expect(files.map(f=>f.name)).toEqual(['ANIMATION','F00','F01','F02']);
+ await expectStatus(page,'nativeExtraRamReady',{host:'C128 80-col',frames:120,framesPerSecond:15});
+});
+
+test('C128 80-col extra RAM: an animation too busy to keep time downloads with a warning; one that does not fit is refused',async({page})=>{
+ test.setTimeout(60000);
+ const readiness=page.locator('#c64Readiness');
+ await loadProject(page,{...fern,animation:{effect:'kaleidoscope',motionCycles:1,seconds:4,scale:1,background:'dark'}});
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
- await expect(page.locator('#c64Readiness')).toContainText('Needs adjustment');await expect(page.locator('#c64Readiness')).toContainText('C128 extra RAM holds 96,000');
+ await expect(readiness).toContainText(/Drawing an average frame takes about \d+ ms; shorter frames play late\./);
+ await expect(readiness).toContainText('Frame rate: 15 frames a second');await expect(readiness).not.toContainText('Needs adjustment');
+ await expect(readiness).not.toContainText('does not build up');
+ // Stars move in most cells on every frame, in three layers: more than 97,790 bytes at every rate.
+ await loadProject(page,{...fern,animation:{effect:'starfield',motionCycles:1,seconds:8,scale:1,background:'dark'}});
+ await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
+ await expect(readiness).toContainText('Needs adjustment');await expect(readiness).toContainText('C128 extra RAM holds 97,790');
+ await expect(readiness).not.toContainText('Frame rate:');
 });

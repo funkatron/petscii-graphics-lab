@@ -1,5 +1,7 @@
 // The Download dialog's readiness panel: a status line, a table of facts (some with a bar), the player
 // in use, the limits that apply, and any notices or problems. Callers pass plain data; this builds the markup.
+import { t } from '../i18n/catalog.js';
+
 const STATUS_MARKS = {ready: '✓', warning: '!', blocked: '✕'};
 const PERCENT = 100;
 
@@ -54,14 +56,14 @@ export function renderReadiness(panel, model) {
     const section = element(doc, 'section', 'readiness-section');
     const paragraph = element(doc, 'p');
     paragraph.append(element(doc, 'strong', '', model.player.name), doc.createTextNode(' ' + model.player.description));
-    section.append(element(doc, 'h4', '', 'Player'), paragraph);
+    section.append(element(doc, 'h4', '', t('ui', 'readiness.player')), paragraph);
     panel.append(section);
   }
   if (model.limits?.length) {
     const section = element(doc, 'section', 'readiness-section');
     const list = element(doc, 'ul', 'readiness-limits');
     for (const limit of model.limits) list.append(element(doc, 'li', '', limit));
-    section.append(element(doc, 'h4', '', 'Limits'), list);
+    section.append(element(doc, 'h4', '', t('ui', 'readiness.limits')), list);
     panel.append(section);
   }
   for (const notice of model.notices ?? []) panel.append(element(doc, 'p', 'readiness-notice', notice));

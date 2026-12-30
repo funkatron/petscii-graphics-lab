@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const plates = Array.from({ length: 14 }, (_, i) => 'plate-' + (i + 1) + '.png');
 const photos = {
   0: ['real'],
-  1: ['projectPanel', 'commandSheet', 'glyphPicker'],
+  1: ['projectPanel', 'commandSheet', 'glyphPicker', 'tray'],
   5: ['c64', 'c128', 'c128-80', 'plus4'],
   6: ['monitor', 'tv', 'green', 'amber'],
   8: ['Colorcycle', 'Rainbowwave', 'Warmglow', 'Plasmafield'],
@@ -92,7 +92,7 @@ const namesGuide = [
   'Download artwork',
   'Trace a reference',
   'Movement studies',
-  'Animation regions',
+  'Animation areas',
   'Native memory',
 ];
 const keywords = [
@@ -146,11 +146,12 @@ function chapter() {
     ],
     1: [
       'UNDER THE HOOD',
-      ['Project', 'Commands', 'Glyph picker'],
+      ['Project', 'Commands', 'Glyph picker', 'Animation'],
       [
         'Save a project copy to keep editing later. Download artwork produces output for viewing or playback.',
         'Find a setting by typing its name in the search field. Try “canvas size” or “zoom”.',
         'Pick a glyph by shape. The same bitmap can appear in different ink colors.',
+        'Choose an effect in Animation, then Change to try another. Use + Add to layer up to four movements and four color effects in separate areas.',
       ],
     ],
     2: [
@@ -168,7 +169,7 @@ function chapter() {
       [
         'Commodore 64. This example uses 40 columns and 25 rows.',
         'Commodore 128 in 40-column mode. Compare the same drawing across the four editor captures.',
-        'In Commands, find Computer and choose Commodore 128 (80-col). This 40 × 25 drawing stays 40 × 25. To widen it, open Canvas size and set Columns to 80.',
+        'In Commands, find Computer and choose Commodore 128 (80-col). This 40 × 25 drawing stays 40 × 25. To widen it, open Canvas size, set Columns to 80 and apply the resize.',
         'Plus/4 uses a different palette. Switching computers can remap colors and glyphs, and a narrower limit can crop a wide drawing.',
       ],
     ],
@@ -178,7 +179,7 @@ function chapter() {
       [
         'Choose Image for a PNG or SVG. Save a separate project copy if you want to keep editing.',
         'Choose Animation to render a sequence. Check the preview and duration before downloading.',
-        'Choose Native export (PRG) for a runnable program. Check the target computer and memory report before downloading.',
+        'Choose Native program (PRG) for a runnable program. Check the target computer and memory report before downloading.',
       ],
     ],
     10: [
@@ -396,7 +397,7 @@ function reel(region) {
     (region ? 'LOCAL MOTION' : 'THE LOOP') +
     '</h2><div class="duo"><canvas id="film" width="640" height="400"></canvas><div><div id="frameNo"></div><div id="frames"></div><div id="transport"></div></div></div><p>' +
     (region
-      ? 'Tap the drawing to move the 12 × 8 window. Only the ink inside it cycles. The outline marks the boundary.'
+      ? 'Tap the drawing to move the 12 × 8 window. Only the ink inside it cycles. In Animation, choose an effect and tap Edit area to change its boundary.'
       : 'Follow one stripe through eight frames. Each step moves the color sequence one column. Frame 8 leads back to frame 1.') +
     ' This preview leaves your drawing unchanged.</p></div>';
   let t = 0,
@@ -575,13 +576,13 @@ function render() {
     8: [
       'scene',
       'Color in motion',
-      'Four still frames from the Motion monitor. Try Animation → Color, then press Play.',
+      'In Animation, tap + Add under Color to choose an effect. To replace one, select its row and tap Change. Press Play to preview.',
       ['Color cycle', 'Rainbow wave', 'Warm glow', 'Plasma field'],
     ],
     11: [
       'pink',
       'Make it move',
-      'The same glyphs, four movements. Choose Animation → Movement to try one.',
+      'In Animation, select a movement and tap Change to try another. Use + Add for a movement in a separate area.',
       ['Scroll', 'Parallax', 'Rotating cube', 'Wave rows / columns'],
     ],
     13: [

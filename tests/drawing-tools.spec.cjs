@@ -1,4 +1,5 @@
-const {test,expect,ui,project,loadProject,download,setBrush}=require('./helpers.cjs');
+const {PNG}=require('pngjs');
+const {test,expect,ui,project,loadProject,download,setBrush,expectStatus}=require('./helpers.cjs');
 async function drag(page,a,b,cancel=false){await page.locator('#canvas').evaluate((c,{a,b,cancel})=>{const r=c.getBoundingClientRect(),fire=(type,p)=>c.dispatchEvent(new PointerEvent(type,{pointerId:42,pointerType:'pen',isPrimary:true,bubbles:true,cancelable:true,clientX:r.left+(p[0]+.5)*r.width/4,clientY:r.top+(p[1]+.5)*r.height/4}));fire('pointerdown',a);fire('pointermove',b);fire(cancel?'pointercancel':'pointerup',b)},{a,b,cancel})}
 async function saved(page){return JSON.parse(await download(page,'#saveProject'))}
 async function armFill(page,mode='both'){await page.locator('#tool-fill').click();await setBrush(page,mode)}
@@ -118,4 +119,59 @@ test('line, rectangle and selection corner taps only enter two-tap mode when exp
  await ui(page,'#tapPoints','uncheck');
  await tap(0,0);await tap(3,3);
  await expect(page.locator('#tapPoints')).not.toBeChecked();
+});
+// The darkest and lightest pixels along the top edge of a tool outline, from a screenshot of the canvas.
+// The outline must show on any artwork, so it needs both a dark and a light part.
+async function outlineEdgeTones(page,{x,y,w},columns,rows){
+ const shot=PNG.sync.read(await page.locator('#canvas').screenshot()),cellW=shot.width/columns,cellH=shot.height/rows;
+ let darkest=255,lightest=0;
+ for(let py=Math.round(y*cellH);py<Math.round(y*cellH)+4;py++)for(let px=Math.round(x*cellW+cellW/4);px<Math.round((x+w)*cellW-cellW/4);px++){
+  const i=(py*shot.width+px)*4,tone=.2126*shot.data[i]+.7152*shot.data[i+1]+.0722*shot.data[i+2];
+  darkest=Math.min(darkest,tone);lightest=Math.max(lightest,tone);
+ }
+ return {darkest,lightest};
+}
+for(const {name,ink} of [{name:'white',ink:1},{name:'black',ink:0}])test(`the selection outline and the text cursor show on ${name} artwork`,async({page})=>{
+ await loadProject(page,project(Array(16).fill(160),4,4,{selectedGlyph:160,cellColors:Array(16).fill(ink),colors:{ink,background:ink}}));
+ const expectVisible=async rect=>{const tones=await outlineEdgeTones(page,rect,4,4);expect(tones.darkest).toBeLessThan(80);expect(tones.lightest).toBeGreaterThan(175)};
+ await ui(page,'#tool-select');await drag(page,[1,1],[2,2]);await expect(page.locator('#deselect')).toBeVisible();
+ await expectVisible({x:1,y:1,w:2});
+ await ui(page,'#tool-text');await drag(page,[1,2],[1,2]);await expect(page.locator('#typedText')).toBeFocused();
+ await expectVisible({x:1,y:2,w:1});
+});
+test('Flip turns the selection over in place, one Undo step each, and keeps it selected',async({page})=>{
+ // 233 and 223 are mirrored corner triangles left to right; 233 and 95 top to bottom. 2 is the letter B, which has no mirror image.
+ const grid=[233,2,'',160,...Array(12).fill('')],inks=[2,3,4,5,...Array(12).fill(14)];
+ const flipX=page.getByRole('button',{name:'Flip left to right'}),flipY=page.getByRole('button',{name:'Flip top to bottom'});
+ await loadProject(page,project(grid,4,4,{cellColors:inks}));await ui(page,'#tool-select');await drag(page,[0,0],[2,1]);
+ await flipX.click();await expectStatus(page,'selectionFlipped',{kept:1});
+ let p=await saved(page);expect(p.grid.slice(0,4)).toEqual(['',2,223,160]);expect(p.cellColors.slice(0,4)).toEqual([4,3,2,5]);
+ await flipX.click();expect((await saved(page)).grid).toEqual(grid);
+ await flipY.click();p=await saved(page);expect(p.grid.slice(0,8)).toEqual(['','','',160,95,2,'','']);
+ await expect(page.locator('#selectionInfo')).toHaveText('3 × 2 selected');
+ await ui(page,'#undo');expect((await saved(page)).grid).toEqual(grid);await ui(page,'#undo');expect((await saved(page)).grid).toEqual(['',2,223,160,...grid.slice(4)]);
+});
+test('a flip that changes nothing adds no Undo step',async({page})=>{
+ await loadProject(page,project([160,'','',160,...Array(12).fill('')],4,4,{cellColors:Array(16).fill(2)}));
+ await ui(page,'#tool-select');await drag(page,[0,0],[0,0]);await ui(page,'#deleteSelection');
+ await drag(page,[1,0],[2,0]);await page.getByRole('button',{name:'Flip left to right'}).click();await expectStatus(page,'selectionFlipSame');
+ // The one step to undo is still the delete.
+ await ui(page,'#undo');expect((await saved(page)).grid.slice(0,4)).toEqual([160,'','',160]);
+});
+test('Flip keeps the keyboard on its key, so it can be pressed again',async({page})=>{
+ await loadProject(page,project([233,...Array(15).fill('')],4,4));await ui(page,'#tool-select');await drag(page,[0,0],[1,0]);
+ const flipX=page.getByRole('button',{name:'Flip left to right'});await flipX.focus();
+ await page.keyboard.press('Enter');await expect(flipX).toBeFocused();
+ await page.keyboard.press('Enter');await expect(flipX).toBeFocused();await page.keyboard.press('Enter');
+ expect((await saved(page)).grid.slice(0,2)).toEqual(['',223]);
+});
+test('the words about a selection follow it, and the Move instruction leaves when the move is done or canceled',async({page})=>{
+ await loadProject(page,project([160,...Array(15).fill('')],4,4));await ui(page,'#tool-select');
+ const hint=page.locator('#stageHint'),status=page.locator('#status'),plain=await hint.textContent();
+ await drag(page,[0,0],[0,0]);await expect(hint).not.toHaveText(plain);const inside=await hint.textContent();
+ await ui(page,'#moveSelection');await expectStatus(page,'tapDestination',{action:'move'});
+ await drag(page,[2,2],[2,2]);await expect(status).not.toHaveAttribute('data-status-key','tapDestination');await expect(hint).toHaveText(inside);
+ await ui(page,'#duplicateSelection');await expectStatus(page,'tapDestination',{action:'duplicate'});
+ await ui(page,'#cancelTool');await expect(status).not.toHaveAttribute('data-status-key','tapDestination');
+ await ui(page,'#deleteSelection');await expect(hint).toHaveText(plain);
 });

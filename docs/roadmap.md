@@ -190,6 +190,23 @@ See the [audit findings and remaining work](test-reliability-audit.md).
 - [x] Fix short landscape (568 × 320, e.g. iPhone SE sideways): hide the title, show Machine as an icon, move Project into ☰, and keep Download, ▶, and the drawing strip on one row so the canvas keeps its height. `tests/phone-workspace.spec.cjs` is on again (**0.37.0**).
 - [x] Phone cut order when the header wraps (app-like UI question 9): hide the title first, collapse Machine to an icon, move Project into ☰, keep Download, ▶ and the drawing strip.
 
+## An iPhone version — assess (proposed)
+
+Requested by Edward on 25 December 2026. The question is whether the Lab could be released for iPhone, not yet a decision to build it.
+
+**What is known.** A first check on 17 December 2026 (version 0.52.6, Chrome's phone emulation, not a real iPhone) found that the editor fits every iPhone size tried and nothing breaks, but it was not ready to sell. One blocker has since been fixed: two fingers now pinch to zoom.
+
+- [ ] Repeat the check on the current version at iPhone SE, standard, Pro and Pro Max sizes, upright and sideways.
+- [ ] Confirm pinch zoom makes a 40 × 25 picture comfortable to draw. At **Fit** its cells were 8.6 to 12.1 px, and about 27 px at 300%; decide whether phones need a closer zoom.
+- [ ] Sideways: see whether every ink is still reachable and controls are at least 44 px. Inks 8 to F ran off the screen, and 28 of 39 visible controls were smaller.
+- [ ] Upright: see whether it is clear that more tools and inks exist. Four tools and seven inks were off screen with no cue.
+- [ ] Try the parts the first check skipped: the glyph and animation trays, **Commands**, the Download dialog, the Text tool with the on-screen keyboard, and the share sheet.
+- [ ] Draw, animate, save and export on a real iPhone in Safari, then in the app shell.
+- [ ] Decide: no iPhone version, or one app for both iPad and iPhone (`apps/ipad/`), after the iPad app ships. Check App Store Connect's rules first: iPhone support is reported to be hard to withdraw once released.
+- [ ] If it goes ahead, list the fixes above as their own items, with iPhone screenshots for the store page.
+
+**Done when** the findings are written here with the device and version tested, and Edward has chosen yes or no.
+
 ## Canvas space — released
 
 - [x] Reclaim the empty selection dock for idle drawing tools at every screen size; PR #54.
@@ -313,7 +330,7 @@ See the [depth-effects plan](depth-effects.md) for artwork mapping, projection, 
 - [x] Add movement-wave amplitude (the waveform’s “height”) choices of **10%, 25%, 50%, 75%, and 100%**. Scale displacement only; keep direction, waveform, timing and canvas dimensions independent. At 100%, use twice the earlier displacement range; 50% matches that earlier range.
 - [x] Add independent Color wave height percentages to Rainbow wave for every waveform; preserve the full color sequence at 100%.
 - [x] Save both amplitude settings with the project and share it across preview and supported animation downloads.
-- [x] Backdrop steps the shared background along the color-cycle or warm-glow ramp. Ramp, direction, and border lead are selects. VIC and TED can lead the border; C128 80-col keeps the border equal to the background. Preview, GIF, video, and ZIP use the animated fill. Native PRG/D64 still write one background.
+- [x] Backdrop steps the shared background along the color-cycle or warm-glow ramp. Ramp and direction are controls; border lead is kept in projects but has had no control since 0.54.0. VIC and TED can lead the border; C128 80-col keeps the border equal to the background. Preview, GIF, video, and ZIP use the animated fill. Native PRG/D64 still write one background.
 - [x] Parallax moves ink groups or glyph groups. Direction, spread, and same/opposite travel are selects. Spread 1 is the two-speed drift (moiré with two line glyphs, chessboard with two inks). Source art stays still for Undo and still exports.
 
 Wave height shipped in PR #24; doubled movement range and independent color-wave height shipped in PR #25. Grouped animation controls shipped in PR #26. Sine scroller and Raster-style bars shipped in PR #27 after Chromium and both iPad WebKit layouts passed. Plasma field shipped in PR #28. Bouncing/stretching logos, Starfield and Patterned wipe shipped in PR #29 after all three browser jobs passed. Independent wavelength controls shipped in PR #30 after all three browser jobs passed. The sidebar grouping pass shipped in PR #31 and Ripple in PR #32. Existing animation optimization and C64 validation remain lower-priority follow-ups.
@@ -352,7 +369,7 @@ Requested by Edward on 13 December 2026, after the canvas-first redesign (phases
 2. **White space.** Set one spacing rule (a minimum gap between separate targets and a padding scale for groups, from the existing spacing tokens) and apply it. Deliberately joined controls (Undo/Redo, the ink grid) stay joined, but each group needs a clear outer edge. Note any place where more space would cost canvas width, and keep the canvas rule below.
 3. **Toggle states.** Give every toggle one pressed look, defined once in CSS (for example `button[aria-pressed=true]` across the shell), and make sure each toggle sets `aria-pressed` (or is a checkbox or switch). The state must not rely on color alone (WCAG 1.4.1); the pressed edge needs at least 3:1 contrast (WCAG 1.4.11) **in every theme**.
 4. **Icons.** Decide which buttons get an icon (picture and word, as for tools) and which stay text-only by design (for example rows in the Commands sheet). Draw new icons in the existing inline-SVG style; every icon button keeps a visible word or an accessible name.
-5. **Layout stability.** Keep every control in its fixed slot (AGENTS.md) and keep canvas size unchanged: a 40 × 25 canvas stays at least 1000 px wide at 1180 × 820.
+5. **Layout stability.** Keep every control in its fixed slot ([project rules](../agents/project.md)) and keep canvas size unchanged: a 40 × 25 canvas stays at least 1000 px wide at 1180 × 820.
 6. **Tests, for each theme.** Add Playwright checks that loop over all four themes: no two separate targets in the shell closer than the chosen gap; every `[aria-pressed]` button looks different pressed and unpressed (compare computed styles); pressed-state contrast meets 3:1. Screenshots for review at the three sizes in each theme.
 
 **To consider: choose the theme without changing the machine**
@@ -445,17 +462,15 @@ Requested by Edward on 19 December 2026.
 - [ ] Keep the source artwork unchanged, and keep native PRG and D64 still output as it is.
 - [ ] Tests: a still at 0% equals today's still; a still at a chosen moment equals the same frame from GIF and ZIP; the PNG file has the right size and pixels for a movement effect, a color effect and a backdrop.
 
-## A website for the app (proposed)
+## The product website
 
-Requested by Edward on 19 December 2026.
+Requested by Edward on 19 December 2026. It is live at https://petsciigraphicslab.com/ and lives in its own repository, so site work happens there. The editor stays at https://funkatron.github.io/petscii-graphics-lab/.
 
-**Today.** The editor itself is the website: https://funkatron.github.io/petscii-graphics-lab/ opens straight into the canvas. There is no page that explains what the Lab is, shows examples, or offers the desktop and iPad apps.
-
-- [ ] Decide where the site lives (its own address, or a page beside the editor on GitHub Pages) and keep the editor's address working.
-- [ ] Plan the pages: what the Lab is, a gallery of artwork and animations, a **Start drawing** link to the editor, downloads for the desktop and iPad apps, and the itch.io page.
-- [ ] Use art made in the Lab (for example the cover in `docs/media/itch-cover/`), not screenshots of other editors or the Commodore logo.
-- [ ] Keep it fast and accessible (WCAG 2.2 AA), readable on phones, and free of a backend, like the editor.
-- [ ] Decide how download links follow releases from `apps.yml`, so the site never points at an old version.
+- [x] Its own address, with a **Try it free** link to the editor.
+- [x] What the Lab does, art made in the Lab, the machines it exports for, a photo of an export on a real Commodore 128, prices, and a sign-up for launch news.
+- [ ] Add download or store links when the apps go on sale, and decide how they follow releases from `apps.yml`, so the site never points at an old version.
+- [ ] Say which languages the editor speaks (suggested by Edward on 25 December 2026): name each language in its own language, show how to change it (**Commands → Settings and help → Language**), and link to the editor in that language, for example `?lang=de`. List a language only after a fluent speaker has reviewed it.
+- [ ] Decide whether the site itself is translated, starting with German, and keep its language list in step with [Interface languages](#interface-languages--in-progress).
 
 ## Choose which areas animate
 
@@ -465,7 +480,7 @@ Requested by Edward on 19 December 2026; built as described in the [selective an
 - [x] Movement wraps inside each marked place; areas are saved in the project, follow a resize, and use Undo.
 - [x] Show the areas while editing without changing the artwork or any download.
 - [x] Play areas in PRG and D64 programs. Checked in CPU emulators only, not in VICE or on hardware.
-- [ ] Give different areas different effects.
+- [x] Give different areas different effects, following the [area effects plan](area-effects-plan.md): keys **1** to **4** in the **Movement** and **Color** tabs.
 - [ ] Glide **Scroll** one pixel at a time inside an area on the C64.
 
 ## Sidebar follow-up — in progress
@@ -587,7 +602,7 @@ See the [C64 output guide](c64-output.md) for loading instructions, timing, memo
 
 - [x] Remove legacy approximate shapes, their renderers and stencil checker, v1 projects, Unicode/mixed text imports, and obsolete single-effect color settings. The later unified-alphabet change replaces numeric v2 projects with v3.
 
-The [UI review](ui-review.md#follow-ups-to-evaluate) tracks layout experiments. [AGENTS.md](../AGENTS.md#future-features-to-explore) lists other possible editing features.
+The [UI review](ui-review.md#follow-ups-to-evaluate) tracks layout experiments. [agents/project.md](../agents/project.md#future-features-to-explore) lists other possible editing features.
 
 ## C64 memory expansion / REU support — priority #2
 
@@ -598,7 +613,7 @@ Design: [Expanded memory: REU and C128 bank 1](expanded-memory.md). The owner as
 - [x] Design note: targets, frame format, multi-file D64, player flow, capacity, phases.
 - [x] Phase 1: REU player core for C64 (multi-file D64, raw-picture encoder, detect/load/DMA player, py65 REU emulation). Single-bank artwork; not in the UI yet.
 - [x] Phase 2: editor and MCP option **Expanded memory** (None / REU; C128 bank 1 shown disabled). REU on Machine C64; forces D64.
-- [x] Phase 3: C128 extra RAM player (banks 1 and 0 above `$4000`, 97,792 bytes; MMU banking, `SETBNK` loading, common-RAM copier). Raw pictures chosen after measuring against the delta stream.
+- [x] Phase 3: C128 extra RAM player (banks 1 and 0 above `$4000`, 97,790 bytes; MMU banking, `SETBNK` loading, common-RAM copier). Raw pictures chosen after measuring against the delta stream.
 - [x] Phase 4: VICE PAL/NTSC validation (`npm run test:vice:expanded`, 2026-12-10). The owner accepted VICE as done; physical hardware stays optional.
 - [x] **C128 80-column expanded memory** (owner request 2026-12-10; done 0.37.16): frames in banks 1 and 0, changed screen/attribute rows copied to the VDC at 2 MHz; VICE `x128 -80col` PAL/NTSC checks pass ([phase 5](expanded-memory.md#phase-5-status-2026-12-11-c128-80-column)). Follow-ups: 64 KB VDC block-copy storage, VDC fill mode for uniform rows, physical C128 timing.
 
@@ -609,3 +624,22 @@ Design: [Expanded memory: REU and C128 bank 1](expanded-memory.md). The owner as
 - [x] Validate capacity, timing, glyph/color accuracy and RUN/STOP behavior in VICE with REU emulation before physical-hardware testing.
 - [x] Keep standard C64 / C128 bank-0 / Plus/4 exports available. Extra RAM does not automatically extend the current player or remove every playback-speed limit.
 - [ ] Optional case frame on PNG, SVG, GIF, and video: one export-cell thick, default off, square corners, using the editor highlight color. ZIP and PRG/D64 stay artwork pixels only. The editor bezel stays on-screen chrome.
+
+## Interface languages — in progress
+
+German first, then Dutch. See [interface languages](localization.md).
+
+| Step | State |
+| --- | --- |
+| Translation runtime (`i18n/`) and German for the text in the page markup, shown with `?lang=de` | Done (draft, not reviewed) |
+| Text scripts write, part 1: status messages, tool names, the canvas hint, strip keys, color names in messages | Done (draft, not reviewed) |
+| Text scripts write, part 2: ink keys, glyph families, animation choices, area marking, text entry, welcome examples, Download preview lines | Done (draft, not reviewed) |
+| Text scripts write, part 3: help popovers and Help topics, movement notes, machine notes, the readiness panel, project questions | Done (draft, not reviewed) |
+| Text scripts write, part 4: reasons from the exporters, project checking and the animation timing check | Done (draft, not reviewed) |
+| Fit of the longer German text at iPad and desktop sizes (1024 × 768, 1180 × 820 and both portraits measured; phones not checked) | Done |
+| Fit on landscape phones: "Rückgängig" and "Wiederholen" are wider than their 50 px keys | Open; needs shorter words from the reviewer |
+| **Language** row in **Commands → Settings and help** | Done |
+| German chosen from the browser's settings | Planned |
+| Review by a German speaker | The [review sheet](localization.md#have-a-translation-reviewed) is ready; needs a reviewer |
+| Name the available languages on the [website](#the-product-website) | Planned, after the review |
+| Dutch | After German |

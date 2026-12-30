@@ -326,3 +326,25 @@ for(const model of ['c64','ntsc'])for(const [pattern,direction] of [['drips','do
   await stopAndReturn(m,p,before);
  });
 }
+
+// Several movements and several color effects, each in its own area (docs/area-effects-plan.md).
+for(const model of ['c64','ntsc'])test(`${model}: two movements and two color effects in their own areas, every frame on the real screen`,{timeout:90000},async t=>{
+ const {monitor:m,dir}=await launch(t,model),W=12,H=6;
+ const rows=marked=>({on:true,rows:Array.from({length:H},(_,y)=>(marked.includes(y)?'#':'.').repeat(W))});
+ const grid=Array.from({length:W*H},(_,i)=>1+i%26),inks=Array.from({length:W*H},(_,i)=>1+i%7);
+ const source={W,H,grid,inks,base:Array(W*H).fill(''),baseColors:Array(W*H).fill(1),events:[],eventColors:[],colors:{ink:1,background:0},machine:'c64',palette:'pepto',mirrorTables:buildMirrorTables(new Uint8Array(4096)),
+  seconds:2,backgroundEffect:'none',
+  effect:'scroll-x',scrollDirection:'left',motionArea:rows([0]),motionExtras:[{effect:'scroll-x',scrollDirection:'right',area:rows([2])}],
+  colorEffect:'color-cycle',colorArea:rows([3]),colorExtras:[{colorEffect:'inverse',area:rows([5])}]};
+ const count=animationCount(source),frames=Array.from({length:count},(_,f)=>{const {cells,inks}=animationCells(f,source);return {cells,inks,durationMs:animationDelay(f,source)}});
+ const still=[1,4].flatMap(y=>Array.from({length:W},(_,x)=>y*W+x));
+ for(const frame of frames)for(const i of still)assert.ok(frame.cells[i]===grid[i]&&frame.inks[i]===inks[i],'Unmarked rows keep the drawing');
+ for(const y of [0,2,3,5])assert.ok(frames.some(frame=>Array.from({length:W},(_,x)=>y*W+x).some(i=>frame.cells[i]!==grid[i]||frame.inks[i]!==inks[i])),'Row '+y+' animates');
+ const p=createC64Program({columns:W,rows:H,charset:0,background:0,ink:1,frames,repetitions:0});
+ const before=await load(m,dir,p,'prg');
+ for(let i=0;i<count+2;i++){
+  await m.checkpoint(p.debugSymbols.frameReady);await m.resume(p.debugSymbols.frameReady);
+  await picture(m,frames[i%count],W,H,1);
+ }
+ await stopAndReturn(m,p,before);
+});
