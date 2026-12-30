@@ -1,0 +1,10 @@
+{
+  // The editor as static files at https://app.petsciigraphicslab.com (docs/cloudflare-app-hosting.md).
+  // .github/workflows/pages.yml stages them into _site with scripts/stage-app.mjs.
+  "name": "petsciigraphicslab-app",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{"pattern": "app.petsciigraphicslab.com", "custom_domain": true}],
+  "assets": {"directory": "../../_site"}
+}

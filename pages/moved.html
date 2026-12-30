@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<!-- The page at https://funkatron.github.io/petscii-graphics-lab/ once the editor is on Cloudflare
+     (docs/cloudflare-app-hosting.md, "The old address"). It sends the browser to app.petsciigraphicslab.com.
+     The editor itself is beside it, as lab.html: a browser that autosaved a drawing at this address can still
+     get it, and is told so until it has opened the new address from here once. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="canonical" href="https://app.petsciigraphicslab.com/">
+<title>PETSCII Graphics Lab has moved</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f1ea;color:#23211d;font:17px/1.5 system-ui,sans-serif}
+main{box-sizing:border-box;max-width:34rem;padding:2rem 1.5rem}
+h1{margin:0 0 1rem;font-size:1.6rem;line-height:1.2}
+p,ol{margin:0 0 1.25rem}
+a{display:block;box-sizing:border-box;min-height:44px;margin:0 0 .75rem;padding:.8rem 1rem;border:2px solid #23211d;border-radius:6px;color:#23211d;font-weight:600;text-decoration:none}
+a.primary{background:#23211d;color:#f3f1ea}
+a:focus-visible{outline:3px solid #2a5fa0;outline-offset:3px}
+</style>
+</head>
+<body>
+<main id="moved" hidden>
+<h1>PETSCII Graphics Lab has moved</h1>
+<p>The editor is now at app.petsciigraphicslab.com. The drawing you saved in this browser is still at the old address. To take it along:</p>
+<ol>
+<li>Open the old address and choose <strong>Commands → Save a copy</strong>.</li>
+<li>Open the new address and choose <strong>Commands → Open project</strong>, then pick that file.</li>
+</ol>
+<a class="primary" id="openOld" href="./lab.html">Open the old address to save my drawing</a>
+<a id="openNew" href="https://app.petsciigraphicslab.com/">Open app.petsciigraphicslab.com</a>
+</main>
+<noscript><p><a href="https://app.petsciigraphicslab.com/">PETSCII Graphics Lab has moved to app.petsciigraphicslab.com</a></p></noscript>
+<script>
+(function(){
+ var NEW_ADDRESS='https://app.petsciigraphicslab.com/',SEEN_KEY='petscii-moved-seen';
+ // The autosaved drawing (index.html) and a draft that could not be opened (editor/kept-draft.js).
+ var DRAWINGS=['petscii-graphics-project-v3','petscii-graphics-kept-draft'];
+ var target=NEW_ADDRESS+location.search+location.hash;
+ var tell=false;
+ // Storage can be blocked: then nothing was saved here either.
+ try{
+  if(!localStorage.getItem(SEEN_KEY))
+   for(var i=0;i<DRAWINGS.length;i++)if(localStorage.getItem(DRAWINGS[i])!==null)tell=true;
+ }catch(error){}
+ if(!tell){location.replace(target);return}
+ var open=document.getElementById('openNew');
+ open.href=target;
+ open.addEventListener('click',function(){try{localStorage.setItem(SEEN_KEY,'1')}catch(error){}});
+ document.getElementById('moved').hidden=false;
+})();
+</script>
+</body>
+</html>
