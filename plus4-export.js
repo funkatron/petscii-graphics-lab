@@ -4,6 +4,7 @@
  * Mixed-bank artwork installs a RAM charset built from TED glyphBits at $F000.
  */
 import {basicSysStub, createD64Disk, nativeMemoryLimit} from './c64-export.js';
+import {PLUS4_VIEWS, buildWithView} from './native-memory.js';
 import {MACHINE} from './machine-modes.js';
 import {tedToAttr} from './plus4-colors.js';
 import {reason} from './i18n/catalog.js';
@@ -11,9 +12,8 @@ import {reason} from './i18n/catalog.js';
 export {createD64Disk};
 
 const ORIGIN = 0x1001;
-// Plus/4 boot screen: 60671 BYTES FREE ($FD00 − $1001). RAM charset at $F000 sits above that top.
-const MEMORY_LIMIT = nativeMemoryLimit(MACHINE.PLUS4);
 const CHARSET_RAM = 0xf000;
+const RUN_READS = 4; // an address, a count and a value or length
 const SCREEN = 0x0c00;
 const ATTRS = 0x0800;
 // App ZP: pointer + temps. Do not use $FB–$FE (CURBNK / OS).
@@ -98,8 +98,9 @@ function prepareFrames(frames, glyphBits) {
  * Frames as change runs. Each block holds the runs that turn the previous picture into this one, and `loop`
  * turns the last picture back into the first. The first block also carries the RAM charset when there is one.
  * A run is `[address low, high, count, value]` or `[address low, high, 0, count, ...values]`.
+ * `readCycles` is what mapping the data adds to each separate read; the bytes of a run are one read.
  */
-export function encodePlus4Frames({columns, rows, background, ink, frames, glyphBits, charsetAddress = CHARSET_RAM}) {
+export function encodePlus4Frames({columns, rows, background, ink, frames, glyphBits, charsetAddress = CHARSET_RAM, readCycles = 0}) {
   if (!Number.isInteger(columns) || columns < 1 || columns > 40 || !Number.isInteger(rows) || rows < 1 || rows > 25) {
     throw Error(reason('canvasTooLarge', {host: 'Plus/4', columns: 40, rows: 25}));
   }
@@ -149,7 +150,7 @@ export function encodePlus4Frames({columns, rows, background, ink, frames, glyph
       const target = address + i;
       if (count >= 3) {
         stream.push(target & 255, target >> 8, count, values[i]);
-        cost += count * 13 + 160;
+        cost += count * 13 + 160 + RUN_READS * readCycles;
       } else {
         count = 1;
         while (
@@ -162,10 +163,10 @@ export function encodePlus4Frames({columns, rows, background, ink, frames, glyph
         }
         if (count <= 2 && values[i] === values[i + count - 1]) {
           stream.push(target & 255, target >> 8, count, values[i]);
-          cost += count * 13 + 160;
+          cost += count * 13 + 160 + RUN_READS * readCycles;
         } else {
           stream.push(target & 255, target >> 8, 0, count, ...values.slice(i, i + count));
-          cost += count * 20 + 220;
+          cost += count * 20 + 220 + (RUN_READS + 1) * readCycles;
         }
       }
       i += count;
@@ -244,7 +245,22 @@ export function plus4UpdateRatio(cycles, ticks) {
   return cycles / ((ticks * 985248) / 60);
 }
 
-function compilePlus4Program({
+function compilePlus4Program(input) {
+  const program = buildWithView(PLUS4_VIEWS, (view) => assemblePlus4Program(input, view), ORIGIN);
+  const {worstUpdateRatio, programBytes, memoryLimit} = program.diagnostics;
+  if (!input.analyze) {
+    if (worstUpdateRatio > 1 && !input.allowTimingOverrun) {
+      throw Error(reason('tooFast', {host: 'Plus/4'}));
+    }
+    if (programBytes > memoryLimit) {
+      throw Error(reason('memoryBudget', {host: 'Plus/4'}));
+    }
+  }
+  return program;
+}
+
+// `view` says how the program reaches its data (native-memory.js).
+function assemblePlus4Program({
   columns,
   rows,
   background,
@@ -252,13 +268,11 @@ function compilePlus4Program({
   frames,
   repetitions = 0,
   glyphBits,
-  analyze = false,
-  allowTimingOverrun = false,
-}) {
+}, view) {
   if (!Number.isInteger(repetitions) || repetitions < 0 || repetitions > 100) {
     throw Error(reason('repetitions', {host: 'Plus/4'}));
   }
-  const encoded = encodePlus4Frames({columns, rows, background, ink, frames, glyphBits});
+  const encoded = encodePlus4Frames({columns, rows, background, ink, frames, glyphBits, readCycles: view.readCycles});
   const {custom, charset, streamBytes} = encoded;
   const bgAttr = tedToAttr(background);
   const previousTick = encoded.durationTicks;
@@ -324,6 +338,8 @@ function compilePlus4Program({
     fixups.push({at: bytes.length, target, byte: true, high});
     emit(0);
   };
+
+  const readData = () => view.readByte(() => emit(0xb1, ZP_PTR), {emit, abs});
 
   // Save app ZP $D8–$DF and TED display regs.
   for (let z = 0xd8; z <= 0xdf; z++) {
@@ -459,7 +475,9 @@ function compilePlus4Program({
   emit(0x60);
 
   label('get');
-  emit(0xa0, 0, 0xb1, ZP_PTR, 0xe6, ZP_PTR);
+  emit(0xa0, 0);
+  readData();
+  emit(0xe6, ZP_PTR);
   branch(0xd0, 'got');
   emit(0xe6, ZP_PTR + 1);
   label('got');
@@ -485,9 +503,12 @@ function compilePlus4Program({
   label('literal');
   abs(0x20, 'get');
   emit(0xaa);
-  label('literalByte');
-  emit(0xb1, ZP_PTR, 0x91, ZP_PTR + 2, 0xc8, 0xca);
-  branch(0xd0, 'literalByte');
+  // A run is at most 255 bytes, about 5 ms, so the data stays mapped for all of it.
+  view.readRun(() => {
+    label('literalByte');
+    emit(0xb1, ZP_PTR, 0x91, ZP_PTR + 2, 0xc8, 0xca);
+    branch(0xd0, 'literalByte');
+  }, {emit, abs});
   emit(0x98, 0x18, 0x65, ZP_PTR, 0x85, ZP_PTR);
   branch(0x90, 'literalDone');
   emit(0xe6, ZP_PTR + 1);
@@ -530,7 +551,7 @@ function compilePlus4Program({
     machine: MACHINE.PLUS4,
     renderer: 'generic',
     programBytes,
-    memoryLimit: MEMORY_LIMIT,
+    memoryLimit: nativeMemoryLimit(MACHINE.PLUS4, {custom}),
     worstUpdateRatio,
     playerBytes: labels.data - ORIGIN,
     customCharset: custom,
@@ -540,15 +561,6 @@ function compilePlus4Program({
       framing: stream.length - streamBytes.characters - streamBytes.screen - streamBytes.color,
     },
   };
-
-  if (!analyze) {
-    if (worstUpdateRatio > 1 && !allowTimingOverrun) {
-      throw Error(reason('tooFast', {host: 'Plus/4'}));
-    }
-    if (programBytes > MEMORY_LIMIT) {
-      throw Error(reason('memoryBudget', {host: 'Plus/4'}));
-    }
-  }
 
   return {
     bytes: Uint8Array.from([ORIGIN & 255, ORIGIN >> 8, ...bytes]),

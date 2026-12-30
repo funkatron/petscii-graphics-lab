@@ -6,6 +6,7 @@
  * rest of the blank is long enough to finish it. Scroll-register writes also stay in the blank.
  */
 
+import {C128_VIEWS} from './native-memory.js';
 import {MACHINE} from './machine-modes.js';
 import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from './c64-player-asm.js';
 
@@ -256,6 +257,8 @@ function pictureOf(frame, columns, rows) {
   return {glyphs, colors};
 }
 
+// The player reads its spare screen at $8400, which is under ROM when a C128 program starts. Programs end before it.
+const C128_VIEW = C128_VIEWS[1];
 function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetitions, columns, rows, offset, steps, picture, pixelStep}) {
   const {emit, label, abs, branch, immLabel} = asm;
   const lowScreen = 0x400 + offset;
@@ -465,6 +468,7 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   }
   emit(0xd8);
   if (c128) {
+    C128_VIEW.enter({emit, abs});
     emit(0xa9, 255);
     abs(0x8d, 0xd8);
   }
@@ -910,7 +914,7 @@ export function createFineScrollProgram(input) {
   const origin = c128 ? 0x1c01 : 0x0801;
   const {stub, entry} = basicSysStub(origin);
   const registers = [0xdd00, 0xdd02, 0xd011, 0xd016, 0xd018, 0xd020, 0xd021, 0x00cc, 0x0288];
-  if (c128) registers.push(0x00d8, 0x0a2c);
+  if (c128) registers.push(0x00d8, 0x0a2c, ...C128_VIEW.saved);
   const vicMem = charset ? 0x17 : 0x15;
   const offset = centeredScreenOffset(columns, rows);
   const program = assemble(entry, (asm) => emitFinePlayer({
