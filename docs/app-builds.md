@@ -95,6 +95,24 @@ The icon `apps/desktop/build/icon.png` is a placeholder until the real icon exis
 5. Quit, open the app again, and check that the drawing is back.
 6. Remove it afterwards, if you like: `sudo apt remove petscii-graphics-lab-desktop`
 
+### Open an unsigned Mac build
+
+macOS refuses to open a Mac build that is not signed with an Apple developer certificate. Since macOS 15, right-clicking the app and choosing **Open** no longer helps. Use the script that comes with the build, `open-petscii-graphics-lab.sh` (source: `apps/desktop/mac/`).
+
+1. Open the `.dmg` and drag **PETSCII Graphics Lab** into **Applications**.
+2. Put `open-petscii-graphics-lab.sh` in **Downloads**.
+3. Open **Terminal**, paste this line and press Return:
+
+   ```sh
+   bash ~/Downloads/open-petscii-graphics-lab.sh
+   ```
+
+4. The app opens. From then on, open it like any other app. Run the script again after installing a new test build.
+
+Do not double-click the script: macOS blocks that too. If Terminal is not allowed to change the app, the script says which setting to turn on.
+
+The script changes only this app. It clears the download mark and signs the app for that Mac (an *ad-hoc* signature), because an unsigned build has no usable signature and Apple silicon Macs refuse such apps. The `apps` workflow runs it on every unsigned Mac build. A signed and notarized release does not need it.
+
 ## The iPad app
 
 The iPad app is `apps/ipad/`: a Capacitor 8 shell around the staged editor. Its Xcode project, `apps/ipad/ios/`, is committed. Building it needs a Mac, so GitHub's Mac runners build it in the `apps` workflow, and no Mac of your own is needed.
