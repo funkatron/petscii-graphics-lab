@@ -111,7 +111,7 @@ macOS refuses to open a Mac build that is not signed with an Apple developer cer
 
 Do not double-click the script: macOS blocks that too. If Terminal is not allowed to change the app, the script says which setting to turn on.
 
-The script changes only this app. It clears the download mark and signs the app for that Mac (an *ad-hoc* signature), because packaging leaves Electron's own signature broken and Apple silicon Macs refuse such apps. The `apps` workflow runs it on every unsigned Mac build. A signed and notarized release does not need it.
+The script changes only this app. It clears the download mark and signs the app for that Mac (an *ad-hoc* signature), because an unsigned build has no usable signature and Apple silicon Macs refuse such apps. The `apps` workflow runs it on every unsigned Mac build. A signed and notarized release does not need it.
 
 ## The iPad app
 
