@@ -184,7 +184,7 @@ Each scenario writes the D64, attaches it at start-up (`-8`), waits for BASIC, a
 | C128 PAL `x128 -80col`, one color row changing per frame | Each later copy finishes within the jiffy it starts (attribute row only); every picture in VDC RAM |
 | C128 PAL and NTSC (`x128 -40col`), 30 full-screen pictures | Player loaded at `$1C01`; frame files found byte-exactly in bank 1 (`ram01`) and in bank-0 RAM under the ROMs (`ram00`); every picture after each of 62 copies; no timing drift; RUN/STOP; display registers, `$D506`, `$D8`, `$0A2C`, `$FF00`, scratch and stack restored; `READY.` |
 
-`x128` loads every national KERNAL and character ROM at start-up, so the suite points those options at the international images. Two VICE 3.7.1 monitor details are handled in `at()`: creating a checkpoint resumes the machine, and a second resume would restart a machine that has already stopped, so the suite waits for the hit and confirms the PC.
+`x128` loads every national KERNAL and character ROM at start-up and exits if one is missing, so `c128RomOptions()` in `tests/vice-c128-roms.mjs` points those options at the international images. Both C128 suites use it. Two VICE 3.7.1 monitor details are handled in `at()`: creating a checkpoint resumes the machine, and a second resume would restart a machine that has already stopped, so the suite waits for the hit and confirms the PC.
 
 **Result (2026-12-10, VICE 3.7.1 console mode, Ubuntu `vice` package with ROMs from the VICE source tree):** 5 of 5 passed in about 28 s. Every picture was complete within the same jiffy offset of its schedule on every frame (no drift). A deliberate mutation (expecting the next frame) failed at frame 0 on both machines.
 

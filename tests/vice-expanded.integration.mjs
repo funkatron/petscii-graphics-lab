@@ -8,6 +8,7 @@ import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
 import {ViceMonitor,freePort} from './vice-monitor.mjs';
+import {c128RomOptions} from './vice-c128-roms.mjs';
 
 const {createC64ReuDisk,createC128Bank1Disk,createC128VdcExtraDisk,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
 const {createC128VdcProgram,createD64Disk}=await import(new URL('../c128-vdc-export.js',import.meta.url));
@@ -26,11 +27,7 @@ const PAL_TICK_HZ=60;
 const drive=['-dos1541II',join(data,'DRIVES/dos1541ii-251968-03.bin'),'-drive8type','1542','-drive8truedrive','+virtualdev8'];
 const machines={
  c64:model=>[executable,['-model',model,'-kernal',join(data,'C64/kernal-901227-03.bin'),'-basic',join(data,'C64/basic-901226-01.bin'),'-chargen',join(data,'C64/chargen-901225-01.bin')]],
- c128:(model,columns=40)=>[x128,['-model',model,'-'+columns+'col','-kernal',join(data,'C128/kernal-318020-05.bin'),'-basiclo',join(data,'C128/basiclo-318018-04.bin'),'-basichi',join(data,'C128/basichi-318019-04.bin'),
-  '-chargen',join(data,'C128/chargen-390059-01.bin'),'-kernal64',join(data,'C128/kernal64-901227-03.bin'),'-basic64',join(data,'C128/basic64-901226-01.bin'),
-  // x128 loads every national ROM at start-up; point them at the international images (only those run here).
-  ...['de','fi','fr','it','no','se','ch'].flatMap(n=>['-kernal'+n,join(data,'C128/kernal-318020-05.bin')]),
-  ...['de','fr','se','ch','no'].flatMap(n=>['-charg'+n,join(data,'C128/chargen-390059-01.bin')])]],
+ c128:(model,columns=40)=>[x128,['-model',model,'-'+columns+'col',...c128RomOptions(data)]],
 };
 
 // The disk is attached at launch and LOAD/RUN are typed through the monitor's keyboard feed.
