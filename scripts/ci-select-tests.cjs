@@ -74,6 +74,17 @@ function desktopNeeded(files, {full=false}={}) {
     || file.startsWith('platform/')
     || /^(package(-lock)?\.json|tests\/helpers\.cjs|\.github\/workflows\/ci\.yml)$/.test(file));
 }
+// Native players on emulated machines (npm run test:vice…) have their own job. It runs when an exporter, a player, what
+// they share or an emulator test changes, and in full runs.
+function viceNeeded(files, {full=false}={}) {
+  if (full) return true;
+  return files.some(file =>
+    /^(c64|c128|plus4|vdc|native)-[a-z0-9-]+\.js$/.test(file)
+    || /^(animation-frames|kaleidoscope|screen-melt|glyph-mirror)\.js$/.test(file)
+    || /^tests\/vice[a-z0-9.-]*\.mjs$/.test(file)
+    || file === MCP_DIR + 'pgl-shared.mjs'
+    || /^(package\.json|\.github\/workflows\/ci\.yml)$/.test(file));
+}
 function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   if (full) return {mode:'full', specs:[]};
   // MCP-only changes do not need browser checks.
@@ -296,7 +307,7 @@ function browserMatrix(result, {webkit=false}={}) {
   return jobs;
 }
 
-module.exports = {select, toolNeeds, mcpNeeded, desktopNeeded, browserMatrix, FFMPEG_SPECS, PY65_SPECS, WEBKIT_SPECS};
+module.exports = {select, toolNeeds, mcpNeeded, desktopNeeded, viceNeeded, browserMatrix, FFMPEG_SPECS, PY65_SPECS, WEBKIT_SPECS};
 if (require.main === module) {
   const files = fs.readFileSync(0,'utf8').split('\n').filter(Boolean);
   const result = select(files,{
@@ -313,8 +324,9 @@ if (require.main === module) {
   }
   const mcp = mcpNeeded(files, {full:process.env.FULL_REQUEST==='true'});
   const desktop = desktopNeeded(files, {full:process.env.FULL_REQUEST==='true'});
+  const vice = viceNeeded(files, {full:process.env.FULL_REQUEST==='true'});
   const out = process.env.GITHUB_OUTPUT;
   if (!out) throw new Error('GITHUB_OUTPUT is required');
   const matrix = browserMatrix(result, {webkit});
-  fs.appendFileSync(out,`mode=${result.mode}\nspecs=${result.specs.join(' ')}\nffmpeg=${tools.ffmpeg}\npy65=${tools.py65}\nmcp=${mcp}\ndesktop=${desktop}\nmatrix=${JSON.stringify(matrix)}\n`);
+  fs.appendFileSync(out,`mode=${result.mode}\nspecs=${result.specs.join(' ')}\nffmpeg=${tools.ffmpeg}\npy65=${tools.py65}\nmcp=${mcp}\ndesktop=${desktop}\nvice=${vice}\nmatrix=${JSON.stringify(matrix)}\n`);
 }

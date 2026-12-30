@@ -36,6 +36,7 @@ jobs:
       py65: ${{ steps.choose.outputs.py65 }}
       mcp: ${{ steps.choose.outputs.mcp }}
       desktop: ${{ steps.choose.outputs.desktop }}
+      vice: ${{ steps.choose.outputs.vice }}
       matrix: ${{ steps.choose.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
@@ -134,6 +135,42 @@ jobs:
         env:
           PGL_DESKTOP_EXECUTABLE: ${{ github.workspace }}/apps/desktop/dist/linux-unpacked/petscii-graphics-lab
         run: xvfb-run -a npm run test:desktop
+  # Native programs on emulated machines. The ROM images are not in this repository (owner decision); each run
+  # fetches them from the VICE source mirror into a folder outside the checkout.
+  vice:
+    name: emulated machines (${{ matrix.suite }})
+    needs: select
+    if: needs.select.outputs.vice == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ['vice', 'vice:hosts', 'vice:standard', 'vice:expanded']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      VICE_SOURCE_COMMIT: 6dab92f1876372341766a205a01423cefd4ae2b5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install VICE
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends vice xvfb
+      - name: Fetch the ROM images VICE's source tree holds
+        run: |
+          mkdir "$RUNNER_TEMP/vice-source"
+          cd "$RUNNER_TEMP/vice-source"
+          git init -q
+          git remote add origin https://github.com/VICE-Team/svn-mirror.git
+          git sparse-checkout set vice/data/C64 vice/data/C128 vice/data/DRIVES vice/data/PLUS4
+          git fetch -q --depth 1 --filter=blob:none origin "$VICE_SOURCE_COMMIT"
+          git checkout -q FETCH_HEAD
+      - name: Play the programs
+        env:
+          VICE_EXECUTABLE: /usr/bin/x64sc
+        run: VICE_DATA_DIR="$RUNNER_TEMP/vice-source/vice/data" xvfb-run -a npm run test:${{ matrix.suite }}
   playwright:
     name: playwright (${{ matrix.project }}, ${{ matrix.shard }}/${{ matrix.total }})
     needs: select
@@ -198,7 +235,7 @@ jobs:
   validation:
     name: Validation gate
     if: always()
-    needs: [select, unit, playwright, mcp, desktop]
+    needs: [select, unit, playwright, mcp, desktop, vice]
     runs-on: ubuntu-latest
     steps:
       - name: Require selected checks to pass
@@ -211,9 +248,12 @@ jobs:
           MCP: ${{ needs.mcp.result }}
           DESKTOP_NEEDED: ${{ needs.select.outputs.desktop }}
           DESKTOP: ${{ needs.desktop.result }}
+          VICE_NEEDED: ${{ needs.select.outputs.vice }}
+          VICE: ${{ needs.vice.result }}
         run: |
           [[ "$SELECTION" == success ]] || exit 1
           if [[ "$MCP_NEEDED" == true && "$MCP" != success ]]; then exit 1; fi
           if [[ "$DESKTOP_NEEDED" == true && "$DESKTOP" != success ]]; then exit 1; fi
+          if [[ "$VICE_NEEDED" == true && "$VICE" != success ]]; then exit 1; fi
           if [[ "$MODE" == none ]]; then exit 0; fi
           [[ "$UNIT" == success && "$BROWSER" == success ]]

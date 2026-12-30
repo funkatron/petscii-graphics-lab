@@ -212,6 +212,7 @@ for(const model of ['c64','ntsc'])for(const fixture of proceduralV2Fixtures){
   const p=compileProceduralVicProgram({
    columns,rows,background:6,ink,charset:0,repetitions:1,motionSource,
   });
+  assert.equal(p.diagnostics.renderer,'procedural-v2');
   const frameCount=animationCount(motionSource);
   const before=await load(m,dir,p,'prg');
   for(let i=0;i<frameCount;i++){

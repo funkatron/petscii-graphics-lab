@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {launch,at,ioRead,start,play,expectPicture,expectVdcPicture,expectTedPicture,shapeCheck,vdcShapeCheck,stopAndReturn,ready} from './vice-session.mjs';
-import {createC64Program,createC128Program,createD64Disk} from '../c64-export.js';
+import {createC64Program,createC64RowProgram,createC128Program,createD64Disk} from '../c64-export.js';
 import {createC128VdcProgram} from '../c128-vdc-export.js';
 import {createPlus4Program} from '../plus4-export.js';
 import {animationCells} from '../animation-frames.js';
@@ -20,7 +20,7 @@ const glyphBits=readGlyphBits('c64');
 const HOSTS={
  c64:{machine:'c64',create:createC64Program,origin:0x0801,models:['c64','ntsc'],screen:40,expect:expectPicture,own:shapeCheck(glyphBits,0xc400,0xc800),text:[0x400,'ram']},
  c128:{machine:'c128',create:createC128Program,origin:0x1c01,models:['c128','ntsc'],screen:40,expect:expectPicture,own:shapeCheck(glyphBits,0xc400,0xc800),text:[0x400,'ram']},
- 'c128-80':{machine:'c128',create:createC128VdcProgram,origin:0x1c01,models:['c128','ntsc'],screen:80,expect:expectVdcPicture,own:vdcShapeCheck(glyphBits),text:[0,'vdc']},
+ 'c128-80':{machine:'c128',create:createC128VdcProgram,origin:0x1c01,models:['c128','ntsc'],screen:80,player:'vdc',expect:expectVdcPicture,own:vdcShapeCheck(glyphBits),text:[0,'vdc']},
  plus4:{machine:'plus4',create:createPlus4Program,origin:0x1001,models:['plus4pal','plus4ntsc'],screen:40,expect:expectTedPicture,own:shapeCheck(glyphBits,0x0c00,0xf000),text:[0xc00,'ram']},
 };
 /** Every cell changes in every picture, so a byte read from the wrong memory always shows. */
@@ -50,6 +50,7 @@ for(const [name,address,mixed=false] of CASES){
  const host=HOSTS[name];
  for(const model of host.models)test(`${name} (${model}) standard program ${address?'with data past $'+address.toString(16):'that is small'}${mixed?', own characters':''}: every picture of the loop is right and on time, and RUN/STOP returns to BASIC`,{timeout:900000},async t=>{
   const {planned,program}=programReaching(host,address,mixed);
+  assert.equal(program.diagnostics.renderer,host.player??'generic');
   const {monitor:m}=await launch(t,host.machine,model,createD64Disk(program.bytes,'ANIMATION'),[],host.screen);
   const before=await start(m,program.debugSymbols,host.origin,program.bytes);
   const symbols={...program.debugSymbols,drawn:program.debugSymbols.frameReady};
@@ -162,6 +163,27 @@ for(const effect of ['column-wave','fld-blinds'])test(`c128: ${effect} downloads
  const before=await start(m,program.debugSymbols,host.origin,program.bytes);
  const symbols={...program.debugSymbols,drawn:program.debugSymbols.frameReady};
  await play(m,planned,source.W,source.H,symbols,planned.length+2,expectPicture,JITTER);
+ await at(m,0xffe1);
+ await stopAndReturn(m,symbols,before,[]);
+ await ready(m,...host.text);
+});
+
+// Row kernels: a busy full-screen wave with moving colors, the kind of animation this player exists for.
+const WAVE_COLUMNS=40,WAVE_ROWS=24,WAVE_GLYPHS=[489,361,192,160,66].map(glyph=>glyph%256);
+const WAVE={...example('bonfire'),columns:WAVE_COLUMNS,rows:WAVE_ROWS,animation:undefined,drawingReplay:undefined,animationAreas:undefined,
+ grid:Array.from({length:WAVE_COLUMNS*WAVE_ROWS},(_,i)=>WAVE_GLYPHS[(Math.floor(i%40/4)+Math.floor(Math.floor(i/40)%8/3))%5]),cellColors:Array(WAVE_COLUMNS*WAVE_ROWS).fill(1)};
+const WAVE_SETTINGS={effect:'wave',waveAmplitude:100,waveLength:50,colorWaveLength:50,colorWaveAmplitude:100,waveDirection:'up',waveShape:'sine',
+ colorEffect:'color-wave',motionCycles:2,colorCycles:1,seconds:4,colorWaveDirection:'up-left',colorWaveShape:'reverse-sawtooth'};
+for(const machine of ['c64','c128'])test(`${machine}: the native-row player shows every picture of a full-screen wave`,{timeout:600000},async t=>{
+ const host=HOSTS[machine],source=animationSource({...WAVE,machine},WAVE_SETTINGS);
+ const planned=exportFrameTimes(source).map(({index,durationMs})=>({...animationCells(index,source),durationMs}));
+ const program=createC64RowProgram({machine,columns:WAVE_COLUMNS,rows:WAVE_ROWS,background:0,ink:1,charset:0,frames:planned,repetitions:0});
+ assert.equal(program.diagnostics.renderer,'native-rows');
+ const {monitor:m}=await launch(t,host.machine,machine,createD64Disk(program.bytes,'ANIMATION'));
+ const before=await start(m,program.debugSymbols,host.origin,program.bytes);
+ const symbols={...program.debugSymbols,drawn:program.debugSymbols.frameReady};
+ const timing=await play(m,planned,WAVE_COLUMNS,WAVE_ROWS,symbols,planned.length+2,expectPicture,JITTER);
+ t.diagnostic(`${program.diagnostics.programBytes} bytes, ${planned.length} pictures; ready ${timing.lateMin}..${timing.lateMax} jiffies after their time`);
  await at(m,0xffe1);
  await stopAndReturn(m,symbols,before,[]);
  await ready(m,...host.text);

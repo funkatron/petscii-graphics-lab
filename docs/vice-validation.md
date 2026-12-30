@@ -4,6 +4,12 @@ Run this optional integration suite when changing the C64 player or disk writer.
 
 The ordinary browser tests still use py65 for faster CPU checks. This suite adds machine-level coverage; it is not part of the default browser CI job.
 
+## In CI
+
+The **emulated machines** job in `.github/workflows/ci.yml` runs all four suites (`test:vice`, `test:vice:hosts`, `test:vice:standard`, `test:vice:expanded`) when an exporter, a player or an emulator test changes, every week, and for release tags. The Validation gate requires it. It installs Ubuntu's `vice` package and fetches the ROM images from the VICE source mirror, at a fixed commit, into a folder outside the checkout.
+
+A new native player needs an emulator test that asserts its `diagnostics.renderer`; `tests/vice-coverage.unit.mjs` fails without one.
+
 ## Prepare the emulator
 
 You need Node.js 22 or later and **VICE x64sc**. These checks passed with **VICE 3.7.1**, in console mode, without a desktop display.
@@ -177,10 +183,10 @@ VICE_EXECUTABLE=/path/to/x64sc VICE_DATA_DIR=/path/to/vice/data npm run test:vic
 | C64, C128 (40 and 80 columns) and Plus/4, PAL and NTSC; small programs and programs that reach under BASIC ROM, the KERNAL and I/O; ROM characters and characters of their own | Player loaded byte-exactly from the 1541-II; every picture of the loop in screen memory; at most 3 jiffies late, not building up; RUN/STOP; scratch bytes and stack restored; `READY.` |
 | Bonfire and Intro screen on C64 and C128, through the MCP server's copy of the editor's export | The paired player is chosen; the same checks |
 | Backdrop field with movement on C64 and C128, PAL and NTSC, small and large | Every picture; the background and border color of all eight bands, each at most 5 raster lines after its own; the same timing and exit checks |
-| Column wave and FLD blinds on the C128 | Every picture; the same exit checks |
+| The native-row player on C64 and C128; Column wave and FLD blinds on the C128 | Every picture; the same exit checks |
 | Fine scroll on C64 and C128, PAL and NTSC | The row on screen is always the drawing's, moved one cell at a time through the loop; the same exit checks |
 
-**Result (2026-12-30, VICE 3.7.1, Ubuntu):** 46 of 46 passed in about 5 minutes. Before 0.61.4 every C128 case past `$4000`, every Plus/4 case past `$8000` and fine scroll on the C128 failed; before 0.61.5 the backdrop field froze on both machines, and the C128 had no Column wave or FLD blinds download.
+**Result (2026-12-30, VICE 3.7.1, Ubuntu):** 48 of 48 passed in about 5 minutes. Before 0.61.4 every C128 case past `$4000`, every Plus/4 case past `$8000` and fine scroll on the C128 failed; before 0.61.5 the backdrop field froze on both machines, and the C128 had no Column wave or FLD blinds download.
 
 ## Expanded memory: C64 + REU and C128 extra RAM
 
