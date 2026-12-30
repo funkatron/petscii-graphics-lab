@@ -162,6 +162,35 @@ jobs:
           export PGL_DESKTOP_EXECUTABLE="$app/Contents/MacOS/$program"
           echo "Testing $PGL_DESKTOP_EXECUTABLE"
           npm run test:desktop
+      # Do what a tester does: unpack the download, which macOS marks, and open it with the script that goes with it.
+      - name: Check that the script opens a downloaded unsigned build
+        if: env.MAC_SIGNED != 'true'
+        run: |
+          script=apps/desktop/mac/open-petscii-graphics-lab.sh
+          folder="$RUNNER_TEMP/downloaded app"
+          mkdir -p "$folder"
+          ditto -x -k apps/desktop/dist/*.zip "$folder"
+          app="$folder/PETSCII Graphics Lab.app"
+          xattr -w -r com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$app"
+          echo "--- as downloaded"
+          sw_vers
+          codesign --verify --deep --strict "$app" 2>&1 || true
+          spctl -a -vv "$app" 2>&1 || true
+          echo "--- the script"
+          bash "$script" "$app"
+          running=no
+          for _ in $(seq 1 30); do
+            if pgrep -f "$app/Contents/MacOS/" >/dev/null; then running=yes; break; fi
+            sleep 1
+          done
+          [ $running = yes ] || { echo "::error::The app did not start."; exit 1; }
+          sleep 5
+          pgrep -f "$app/Contents/MacOS/" >/dev/null || { echo "::error::The app started and then stopped."; exit 1; }
+          echo "The app is running."
+          if bash "$script" "$app"; then echo "::error::The script changed a running app."; exit 1; fi
+          pkill -f "$app/Contents/MacOS/"
+          if bash "$script" /System/Applications/Calculator.app; then echo "::error::The script accepted another app."; exit 1; fi
+          cp "$script" apps/desktop/dist/
       - name: Remove the API key file
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
@@ -172,6 +201,7 @@ jobs:
           path: |
             apps/desktop/dist/*.zip
             apps/desktop/dist/*.dmg
+            apps/desktop/dist/*.sh
 
   ipad:
     name: iPad
