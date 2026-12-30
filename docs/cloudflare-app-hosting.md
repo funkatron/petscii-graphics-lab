@@ -1,12 +1,14 @@
 # The editor on Cloudflare (app.petsciigraphicslab.com)
 
-Status: **ready, switched off.** Turn it on with the steps below.
+Status: **live since 30 December 2026.**
 
-Once on, a Cloudflare Worker with static files (`workers/app/`) serves the editor at https://app.petsciigraphicslab.com. The product website at https://petsciigraphicslab.com/ is a different repository and is not touched.
+A Cloudflare Worker with static files (`workers/app/`) serves the editor at https://app.petsciigraphicslab.com. The product website at https://petsciigraphicslab.com/ is a different repository and is not touched.
 
-## Turn it on
+## Set it up
 
-1. In Cloudflare, open **My Profile → API Tokens → Create Token** and use the template **Edit Cloudflare Workers**. Limit it to the account and to the zone `petsciigraphicslab.com`.
+Done on 30 December 2026. Kept for a new account, token or repository.
+
+1. In Cloudflare, open **My Profile → API Tokens → Create Token** and use the template **Edit Cloudflare Workers**. Limit it to the account and to the zone `petsciigraphicslab.com`. The token needs three permissions: **Workers Scripts: Edit** and **Account Settings: Read** on the account, and **Workers Routes: Edit** on the zone. Without the account ones, the deploy fails with "Authentication error [code: 10000]".
 2. In this repository, open **Settings → Secrets and variables → Actions → Secrets**. Add `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID`.
 3. On the **Variables** tab, add `CLOUDFLARE_APP_DEPLOY` with the value `on`.
 4. Run the **Publish site** workflow, or merge anything to `main`.
