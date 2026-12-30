@@ -1,10 +1,10 @@
 # Architecture overview
 
-This page maps how [PETSCII Graphics Lab](https://funkatron.github.io/petscii-graphics-lab/) is put together. For behavioral contracts, see [agents/project.md](../agents/project.md) and the [maintainer reference](maintainer-reference.md).
+This page maps how [PETSCII Graphics Lab](https://app.petsciigraphicslab.com/) is put together. For behavioral contracts, see [agents/project.md](../agents/project.md) and the [maintainer reference](maintainer-reference.md).
 
 ## Deployment model
 
-The editor is a **static site**: `index.html`, ES modules, `assets/c64-glyphs.svg`, and vendored encoders. GitHub Pages serves it with no backend; [Cloudflare hosting](cloudflare-app-hosting.md) at app.petsciigraphicslab.com is ready to switch on. Autosave uses `localStorage` (`petscii-graphics-project-v3`).
+The editor is a **static site**: `index.html`, ES modules, `assets/c64-glyphs.svg`, and vendored encoders. Cloudflare serves it with no backend at app.petsciigraphicslab.com ([hosting](cloudflare-app-hosting.md)). The old GitHub Pages address shows a page that says it has moved. Autosave uses `localStorage` (`petscii-graphics-project-v3`).
 
 ## Module map
 
