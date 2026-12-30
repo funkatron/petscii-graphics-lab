@@ -9,6 +9,7 @@ import {tmpdir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
 import {ViceMonitor,freePort} from './vice-monitor.mjs';
 import {c128RomOptions} from './vice-c128-roms.mjs';
+import {vdcHardwareInk} from '../vdc-colors.js';
 
 const {createC64ReuDisk,createC128Bank1Disk,createC128VdcExtraDisk,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
 const {createC128VdcProgram,createD64Disk}=await import(new URL('../c128-vdc-export.js',import.meta.url));
@@ -97,7 +98,7 @@ async function expectVdcPicture(m,frame,W,H,label){
  for(let i=0;i<W*H;i++){
   const at=offset+Math.floor(i/W)*80+i%W,glyph=frame.cells[i];
   if(glyph==='')continue;
-  screen[at]=glyph&127;attrs[at]=(glyph>255?128:0)|((glyph&255)>=128?64:0)|frame.inks[i];inside[at]=1;
+  screen[at]=glyph&127;attrs[at]=(glyph>255?128:0)|((glyph&255)>=128?64:0)|vdcHardwareInk(frame.inks[i]);inside[at]=1;
  }
  const shown=await m.memory(0,1999,m.bank('vdc')),attr=await m.memory(0x800,0x800+1999,m.bank('vdc'));
  assert.deepEqual(shown,screen,label+': VDC screen codes');
@@ -112,7 +113,7 @@ function vdcShapeCheck(glyphBits){
   for(let at=0;at<2000;at++){
    const x=at%80-left,y=Math.floor(at/80)-top,inside=x>=0&&x<W&&y>=0&&y<H,shape=shapeOf(inside?frame.cells[y*W+x]:'');
    assert.equal(characters.subarray(shown[at]*16,shown[at]*16+8).toString('hex'),shape,`${label}: shape at cell ${at}`);
-   if(shape!==blank)assert.equal(attr[at],frame.inks[y*W+x],`${label}: ink at cell ${at}`);
+   if(shape!==blank)assert.equal(attr[at],vdcHardwareInk(frame.inks[y*W+x]),`${label}: ink at cell ${at}`);
   }
  };
 }
