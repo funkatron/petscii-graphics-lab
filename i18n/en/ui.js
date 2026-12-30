@@ -1,6 +1,7 @@
 // English text that scripts write outside the status line: tool names, the canvas hint, the top
 // strip, the animation tray tabs and color names.
 export const UI_EN = Object.freeze({
+  'fieldGuide.loadError': 'The guide could not load. Close it and try again.',
   // Tool names: the word on each rail key, and the first part of the canvas hint
   'tool.paint': 'Draw',
   'tool.erase': 'Erase',

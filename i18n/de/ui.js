@@ -2,6 +2,7 @@
 // Translator notes: see the top of ./page.js. Tool names sit under small pictures in the rail,
 // so they must stay short.
 export const UI_DE = Object.freeze({
+  'fieldGuide.loadError': 'Das Handbuch konnte nicht geladen werden. Schließe es und versuche es erneut.',
   // Tool names: the word on each rail key, and the first part of the canvas hint
   'tool.paint': 'Zeichnen',
   'tool.erase': 'Radieren',

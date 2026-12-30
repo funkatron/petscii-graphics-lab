@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Field guide</title>
+    <link rel="stylesheet" href="guide.css" />
+  </head>
+  <body>
+    <div id="book" hidden role="dialog" aria-label="Illustrated guide" aria-modal="true">
+      <div id="mast">
+        <button id="toggleIndex">Contents</button><strong>PETSCII / FIELD GUIDE</strong
+        ><button id="plateBtn">Original plate</button><button id="return">Back to help ×</button>
+      </div>
+      <div id="list">
+        <input id="search" type="search" placeholder="Find a topic" aria-label="Find a topic" />
+        <div id="links"></div>
+      </div>
+      <div id="spread"></div>
+      <div id="pagebar">
+        <button id="prev">← Previous</button><span id="caption" aria-live="polite"></span
+        ><button id="next">Next →</button>
+      </div>
+    </div>
+    <script src="guide.js"></script>
+  </body>
+</html>

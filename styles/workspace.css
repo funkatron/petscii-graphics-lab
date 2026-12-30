@@ -630,3 +630,9 @@ header{position:relative}
 @media(prefers-reduced-transparency:reduce){
  .layout:not(.tray-pinned) :is(.motion-panel.motion-tray,.glyph-picker){--tray-sheet:var(--bg-sheet);--tray-panel:var(--bg-panel)}
 }
+
+/* The guide covers the editor without resizing the stage. */
+#fieldGuide{width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;border-radius:0;margin:0}
+#guideFrame{width:100%;height:100%;border:0;display:block}
+#guideFrame[hidden],#fieldGuide:has(#guideFrame:not([hidden])) #guideCancel{display:none}
+#openGuide{min-height:44px}
