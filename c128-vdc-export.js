@@ -20,7 +20,7 @@
  */
 import {basicSysStub, createD64Disk, nativeMemoryLimit} from './c64-export.js';
 import {MACHINE} from './machine-modes.js';
-import {atlasIdToVdcCell, vdcAttr} from './vdc-colors.js';
+import {atlasIdToVdcCell, vdcAttr, withVdcHardwareInks} from './vdc-colors.js';
 import {reason} from './i18n/catalog.js';
 
 export {createD64Disk};
@@ -178,6 +178,7 @@ function compileC128VdcProgram({
     }
   }
 
+  ({background, ink, frames} = withVdcHardwareInks({background, ink, frames}));
   const prepared = prepareFrames(frames, glyphBits, ink);
   frames = prepared.frames;
   const custom = prepared.custom;
@@ -375,7 +376,7 @@ function compileC128VdcProgram({
   abs(0x8d, 'savedCursor');
   emit(0x29, 0x1f, 0x09, 0x20);
   vdcWriteReg(10);
-  // Background RGBI: reg 26 low nibble (high nibble = default foreground, kept).
+  // Background color: reg 26 low nibble (high nibble = default foreground, kept).
   vdcReadReg(26);
   abs(0x8d, 'savedColors');
   emit(0x29, 0xf0, 0x09, background & 0x0f);

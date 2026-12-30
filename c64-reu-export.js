@@ -26,6 +26,7 @@ import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from '.
 import {createD64Files} from './c64-export.js';
 import {prepareVdcFrames} from './c128-vdc-export.js';
 import {VdcSharedIneligible, encodeVdcShared} from './c128-vdc-shared.js';
+import {withVdcHardwareInks} from './vdc-colors.js';
 import {reason} from './i18n/catalog.js';
 
 const ORIGIN = 0x0801;
@@ -2064,8 +2065,9 @@ function validateVdcInput({columns, rows, background, ink, frames, repetitions})
  * the frame before it in the loop, so only changed rows are copied after the first picture.
  */
 function createC128VdcPicturesProgram(input) {
-  const {columns, rows, background, ink = 15, frames, repetitions = 0} = input;
-  validateVdcInput({columns, rows, background, ink, frames, repetitions});
+  const {columns, rows, repetitions = 0} = input;
+  validateVdcInput({ink: 15, repetitions, ...input});
+  const {background, ink, frames} = withVdcHardwareInks({ink: 15, ...input});
   const prepared = prepareVdcFrames(frames, undefined, ink);
   const ticks = cumulativeJiffies(frames, reason('extraName'));
   const cellCount = columns * rows;
@@ -2208,8 +2210,9 @@ export function createC128VdcExtraDisk(input) {
  * its own, so both character sets can be mixed.
  */
 export function createC128VdcSharedProgram(input) {
-  const {columns, rows, background, ink = 15, frames, repetitions = 0, glyphBits} = input;
-  validateVdcInput({columns, rows, background, ink, frames, repetitions});
+  const {columns, rows, repetitions = 0, glyphBits} = input;
+  validateVdcInput({ink: 15, repetitions, ...input});
+  const {background, ink, frames} = withVdcHardwareInks({ink: 15, ...input});
   const encoded = encodeVdcShared({columns, rows, frames, glyphBits, ink});
   const layout = layoutVdcShared(encoded);
   const limit = REGION_BYTES * C128_REGIONS.length;

@@ -1,11 +1,11 @@
 /**
  * VDC 8563/8568 RGBI drawing palette (16 colors).
  *
- * Attribute low nibble is the foreground RGBI index. Background is global.
+ * Attribute low nibble is the foreground color. Background is global.
  * Hex values follow a CGA-like RGBI presentation for the editor (not Pepto).
  *
- * Bit packing in the attribute byte (bits 3–0): typically I/R/G/B family;
- * we treat the index 0–15 as the hardware color number used in attr & $0F.
+ * The index 0–15 is the editor's own order (CGA: intensity, red, green, blue). The chip counts
+ * red, green, blue, intensity. vdcHardwareInk() converts, and every native program goes through it.
  */
 
 const VDC_COLOR_NAMES = Object.freeze([
@@ -141,7 +141,27 @@ export function atlasIdToVdcCell(glyphId) {
   return {screen, attrHi};
 }
 
-/** Combine RGBI ink with reverse/bank bits into a full attribute byte. */
+/**
+ * The VDC's own number for a drawing color: intensity moves from the highest bit to the lowest.
+ * For example, Blue is 1 in a drawing and 2 on the chip, where 1 is dark gray.
+ */
+export function vdcHardwareInk(ink) {
+  if (!Number.isInteger(ink) || ink < 0 || ink > 15) {
+    throw Error('Invalid VDC ink');
+  }
+  return ((ink & 7) << 1) | (ink >> 3);
+}
+
+/** A native program's background, ink and frames with every color as the chip numbers it. */
+export function withVdcHardwareInks({background, ink, frames}) {
+  return {
+    background: vdcHardwareInk(background),
+    ink: vdcHardwareInk(ink),
+    frames: frames.map((frame) => ({...frame, inks: frame.inks.map(vdcHardwareInk)})),
+  };
+}
+
+/** Combine a hardware color number (vdcHardwareInk) with reverse/bank bits into a full attribute byte. */
 export function vdcAttr(ink, attrHi = 0) {
   if (!Number.isInteger(ink) || ink < 0 || ink > 15) {
     throw Error('Invalid VDC ink');
