@@ -14,7 +14,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_2.outputs.page_url || steps.deployment_3.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,5 +25,22 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      # deploy-pages looks for the upload once, sometimes before GitHub lists it, and fails with 'No artifacts named
+      # "github-pages"' (actions/deploy-pages issue 451). So deploy up to three times. Never upload again: with two
+      # uploads the lookup fails as well. Only the last try can fail the run.
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait before the second try
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment_2
+        if: steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait before the third try
+        if: steps.deployment_2.outcome == 'failure'
+        run: sleep 60
+      - id: deployment_3
+        if: steps.deployment_2.outcome == 'failure'
         uses: actions/deploy-pages@v4
