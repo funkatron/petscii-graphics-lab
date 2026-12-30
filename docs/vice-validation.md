@@ -178,7 +178,7 @@ VICE_EXECUTABLE=/path/to/x64sc VICE_DATA_DIR=/path/to/vice/data npm run test:vic
 | Bonfire and Intro screen on C64 and C128, through the MCP server's copy of the editor's export | The paired player is chosen; the same checks |
 | Fine scroll on C64 and C128, PAL and NTSC | The row on screen is always the drawing's, moved one cell at a time through the loop; the same exit checks |
 
-**Result (2026-12-30, VICE 3.7.1, Ubuntu):** 36 of 36 passed in about 4 minutes. Before 0.61.4 every C128 case past `$4000`, every Plus/4 case past `$8000` and fine scroll on the C128 failed.
+**Result (2026-12-30, VICE 3.7.1, Ubuntu):** 36 of 36 passed in about 4 minutes. Before 0.61.6 every C128 case past `$4000`, every Plus/4 case past `$8000` and fine scroll on the C128 failed.
 
 ## Expanded memory: C64 + REU and C128 extra RAM
 
