@@ -26,6 +26,8 @@ Export readiness compares program payload size (excluding the 2-byte PRG load he
 
 BASIC starts a program with ROM mapped over the upper memory: from `$4000` on a C128 and from `$8000` on a Plus/4. Since 0.63.1 a program that reaches that far maps the RAM below the ROM to read its data (`native-memory.js`). Before, C128 programs above about 9 KB and Plus/4 programs above about 28 KB showed wrong characters or stopped. Smaller programs are unchanged.
 
+**C128 80 columns, two players (since 0.63.3).** When the plain player cannot hold or draw an animation, the editor tries the one from C128 extra RAM that stores each different row change once. Here its data is part of the program, in bank 0 from `$4000`, so it needs no data files. It is tried at each frame rate before the rate is lowered. The readiness panel names it **Smaller frames.** The welcome sheet's **Complex abstract** example becomes one program of 46,506 bytes at 15 frames a second.
+
 The C128 power-on banner **`122365 BYTES FREE`** is a static total of bank 0 + bank 1. Bank 1 (`FRE(1)` ≈ 64,256) holds BASIC variables and needs MMU banking; today’s linear player does not use it. Optional C128 bank-1 and REU capacity is planned in [Expanded memory](expanded-memory.md).
 
 The program includes a small 6502 player (tiny BASIC `SYS` stub) and your character/color data.
@@ -126,7 +128,7 @@ Use it when the standard program reports that the animation does not fit, for ex
 
 #### In 80 columns
 
-On **Machine → C128 80-col**, **Expanded memory → C128 extra RAM** uses the same banks and draws each frame on the VDC screen at 2 MHz. The welcome sheet's **Complex abstract** example (80 × 25, four stacked movements) downloads this way: 120 frames at 15 frames a second, 37,291 bytes of extra RAM.
+On **Machine → C128 80-col**, **Expanded memory → C128 extra RAM** uses the same banks and draws each frame on the VDC screen at 2 MHz. The welcome sheet's **Complex abstract** example (80 × 25, four stacked movements) downloads this way too: 120 frames at 15 frames a second, 37,291 bytes of extra RAM.
 
 1. Download the disk and attach it as device 8 (VICE: `x128 -80col`).
 2. Type `DLOAD "ANIMATION"`, press Return, then `RUN`. From 40 columns the player switches to 80 columns and back at exit.

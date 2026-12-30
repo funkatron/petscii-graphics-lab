@@ -23,7 +23,8 @@
  * a character set of the animation's own in VDC RAM. Nothing in the app chooses it yet.
  */
 import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from './c64-player-asm.js';
-import {createD64Files} from './c64-export.js';
+import {createD64Files, nativeMemoryLimit} from './c64-export.js';
+import {MACHINE} from './machine-modes.js';
 import {prepareVdcFrames} from './c128-vdc-export.js';
 import {VdcSharedIneligible, encodeVdcShared} from './c128-vdc-shared.js';
 import {withVdcHardwareInks} from './vdc-colors.js';
@@ -619,7 +620,7 @@ function emitPlayer(asm, plan) {
   sta('leftHigh');
 
   label('frame');
-  if (shared) emitSharedFrameRead(asm, {sta});
+  if (shared) emitSharedFrameRead(asm, plan, {sta});
   else emit(0xa0, 0);
   const recordTargets = layouts ? ['delay', 'delayHigh', ...layoutNames] : ['delay', 'delayHigh', 'source', 'sourceMid', 'sourceHigh'];
   if (host.kind === 'vdc') {
@@ -1378,9 +1379,9 @@ function emitVdcSharedExit({emit, abs}, plan, {lda}) {
   emit(0x58);
 }
 
-// Copy the frame record at $FB/$FC out of bank 1. Always the longest size: its own length follows from its rows.
-function emitSharedFrameRead({emit, abs, label, branch}, {sta}) {
-  emit(0x78, 0xa9, C128_REGIONS[0].mmu);
+// Copy the frame record at $FB/$FC out of the bank that holds them. Always the longest size: its own length follows from its rows.
+function emitSharedFrameRead({emit, abs, label, branch}, plan, {sta}) {
+  emit(0x78, 0xa9, plan.shared.frameMmu);
   sta(0xff00);
   emit(0xa0, SHARED_FRAME_BYTES - 1);
   label('frameByte');
@@ -1933,7 +1934,7 @@ function layoutC128Pictures(pictures, size) {
  * crosses banks. A row record starts with its own length in place of the encoder's segment count, so the
  * player copies no more than it needs and stops there.
  */
-export function layoutVdcShared({records, start, frameTable}) {
+export function layoutVdcShared({records, start, frameTable}, available = C128_REGIONS) {
   const drawings = [{...start, ticks: frameTable[0].ticks}, ...frameTable.slice(1), frameTable[0]];
   const recordBytes = ({recordIndexes}) => SHARED_ADDRESSES_AT + recordIndexes.length * 2;
   const frameBytes = drawings.reduce((sum, drawing) => sum + recordBytes(drawing), 0);
@@ -1941,7 +1942,7 @@ export function layoutVdcShared({records, start, frameTable}) {
   const startAddress = BANK1_START;
   const addresses = {startAddress, loopAddress: startAddress + recordBytes(drawings[0]), endAddress: startAddress + frameBytes};
   const framesFit = frameBytes <= REGION_BYTES;
-  const regions = C128_REGIONS.map((region) => ({...region, bytes: new Uint8Array(REGION_BYTES), used: 0}));
+  const regions = available.map((region) => ({...region, bytes: new Uint8Array(REGION_BYTES), used: 0}));
   regions[0].used = Math.min(frameBytes, REGION_BYTES);
   const places = framesFit ? records.map((record) => {
     const region = regions.find(({used}) => used + record.length <= REGION_BYTES);
@@ -1970,7 +1971,7 @@ export function layoutVdcShared({records, start, frameTable}) {
     at += record.length;
   }
   return {
-    chunks: bank1Chunks(regions), ...addresses,
+    chunks: bank1Chunks(regions), frameMmu: available[0].mmu, ...addresses,
     banksUsed: regions.filter(({used}) => used).map(({bank}) => bank), usedBytes, framesFit, fits: true,
   };
 }
@@ -2210,17 +2211,22 @@ export function createC128VdcExtraDisk(input) {
  * its own, so both character sets can be mixed.
  */
 export function createC128VdcSharedProgram(input) {
+  return buildVdcSharedProgram(input, C128_REGIONS);
+}
+
+/** `available` are the banks its frame and row records may use, in order. */
+function buildVdcSharedProgram(input, available) {
   const {columns, rows, repetitions = 0, glyphBits} = input;
   validateVdcInput({ink: 15, repetitions, ...input});
   const {background, ink, frames} = withVdcHardwareInks({ink: 15, ...input});
   const encoded = encodeVdcShared({columns, rows, frames, glyphBits, ink});
-  const layout = layoutVdcShared(encoded);
-  const limit = REGION_BYTES * C128_REGIONS.length;
+  const layout = layoutVdcShared(encoded, available);
+  const limit = REGION_BYTES * available.length;
   const slotCount = 1 + encoded.phrases.reduce((most, {slots}) => Math.max(most, ...slots), 0);
   const characters = Array.from({length: slotCount}, (_, slot) => encoded.characterBytes.subarray(slot * 16, slot * 16 + 8));
   const stub = basicSysStub(C128_ORIGIN);
   const program = assemble(stub.entry, (asm) => emitPlayer(asm, {
-    host: VDC_SHARED_HOST, background, repetitions, chunks: layout.chunks, buffer: BANK1_START, columns, rows,
+    host: VDC_SHARED_HOST, background, repetitions, chunks: input.singleFile ? [] : layout.chunks, buffer: BANK1_START, columns, rows,
     screenOffset: Math.floor((VDC_ROWS - rows) / 2) * VDC_COLUMNS + Math.floor((VDC_COLUMNS - columns) / 2),
     cellCount: columns * rows, frameCount: frames.length, ticks: [], frameSlots: [], pictureBytes: 0,
     shared: {...layout, background, ink, phrases: encoded.phrases, characters},
@@ -2258,7 +2264,34 @@ export function createC128VdcSharedProgram(input) {
     copyTooSlow: averageMs > averageOf(frameTicks) * JIFFY_MS || lateMs > VDC_MOST_LATE_MS,
     problem,
   };
-  return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels)};
+  return {bytes: prg, files, chunks: layout.chunks, ticks: frameTicks, averageMs, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels)};
+}
+
+const BANK_0 = C128_REGIONS.filter(({bank}) => bank === 0);
+
+/**
+ * The same player as one program, without data files: the records are part of the program, at $4000 and
+ * up in bank 0, where LOAD puts them. Diagnostics follow the standard exporters (c128-vdc-export.js).
+ */
+export function createC128VdcSharedPrg(input) {
+  const {bytes, chunks, ticks, averageMs, diagnostics, debugSymbols: symbols} = buildVdcSharedProgram({...input, singleFile: true}, BANK_0);
+  const {sharedRecords, averageCopyMs, lateMs, copyTooSlow, problem} = diagnostics;
+  const last = chunks.at(-1);
+  const end = last ? last.address + last.bytes.length : diagnostics.programEnd;
+  // From the load address to the end of the records; what lies between the player and $4000 is zeros.
+  const program = new Uint8Array(end - C128_ORIGIN + 2);
+  program.set(bytes);
+  for (const {address, bytes: records} of chunks) program.set(records, address - C128_ORIGIN + 2);
+  return {
+    bytes: program,
+    diagnostics: {
+      machine: MACHINE.C128_80, renderer: 'c128-vdc-shared-prg', programBytes: program.length - 2, memoryLimit: nativeMemoryLimit(MACHINE.C128_80),
+      worstUpdateRatio: averageMs / (averageOf(ticks) * JIFFY_MS), customCharset: true, sharedRecords, averageCopyMs, lateMs, copyTooSlow, problem,
+    },
+    durationTicks: ticks.reduce((sum, count) => sum + count, 0),
+    frameCount: input.frames.length,
+    debugSymbols: {...symbols, frameStart: symbols.copy, frameReady: symbols.drawn},
+  };
 }
 
 /** D64 with the C128 80-column shared-record player and its data files. */

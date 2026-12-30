@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {spawnSync} from 'node:child_process';
-import {createC128VdcAdaptiveProgram, createC128VdcProgram, createD64Disk} from '../c128-vdc-export.js';
+import {createC128VdcProgram, createD64Disk} from '../c128-vdc-export.js';
+import {createC128VdcAdaptiveProgram} from '../c128-vdc-standard.js';
 import {vdcHardwareInk} from '../vdc-colors.js';
 
 const ORIGIN = 0x1c01;

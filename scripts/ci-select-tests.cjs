@@ -159,7 +159,7 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   // writer, the VDC frame mapping they share, and the emulators.
   // The frame-rate rule is shared by every native download and readiness check.
   // The exporters' limits and timing estimates decide which rate that is.
-  if (changed(/^(animation-frames|native-memory|c64-export|c128-vdc-export|plus4-export)\.js$/)) {
+  if (changed(/^(animation-frames|native-memory|c64-export|c128-vdc-export|c128-vdc-standard|c128-vdc-shared|c64-reu-export|plus4-export)\.js$/)) {
     set.add('tests/frame-rate-standard.spec.cjs');
   }
   // The Kaleidoscope player, and the exporter and playback inputs that choose and feed it.
