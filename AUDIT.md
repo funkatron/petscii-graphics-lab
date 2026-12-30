@@ -29,7 +29,7 @@ These are results from different versions, not a single combined test run.
 | Video and speed | 156 | 3 | 1.9 minutes |
 | Workspace redesign, 21 October | 264 | 3 | 9.7 minutes in GitHub Actions |
 
-The workspace result is [run 39683583817](https://github.com/funkatron/petscii-graphics-lab/actions/runs/39683583817), at commit `8f66caabf724600f62f654c385bb7182037f51d5`. It tested desktop Chromium and iPad WebKit in both orientations. The later repository rename did not change that commit.
+The workspace result is [run 39683583817](https://github.com/meadestreet/petscii-graphics-lab/actions/runs/39683583817), at commit `8f66caabf724600f62f654c385bb7182037f51d5`. It tested desktop Chromium and iPad WebKit in both orientations. The later repository rename did not change that commit.
 
 ## Reading the technical notes
 
@@ -39,7 +39,7 @@ A **fixture** is test data. **Charset** means character set; **row-major** means
 
 Reviewed AGENTS.md in full, index.html, both existing test files, Playwright configuration, and GitHub Actions. Opened the published application in the cloud browser and reproduced `ReferenceError: rom is not defined` during initial redraw and a Border operation. The ROM and character set variables were referenced but never declared. This also prevented successful ROM import and broke text synchronization.
 
-Baseline GitHub Actions run [39143331159](https://github.com/funkatron/petscii-graphics-lab/actions/runs/39143331159): **10 failed, 8 passed**. Pages deployment had succeeded despite the browser test failure.
+Baseline GitHub Actions run [39143331159](https://github.com/meadestreet/petscii-graphics-lab/actions/runs/39143331159): **10 failed, 8 passed**. Pages deployment had succeeded despite the browser test failure.
 
 ### Corrections at that stage
 

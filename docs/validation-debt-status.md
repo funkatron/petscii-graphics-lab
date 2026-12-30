@@ -32,7 +32,7 @@ Full export/native matrix remains opt-in (`ci: full` / workflow_dispatch).
 
 ## Status: automated matrix closed (2026-11-27)
 
-The full suite (`ci: full`) passed on all nine Playwright jobs, Chromium plus both iPad WebKit projects (3 shards each), with no failures or flaky retries: [CI run](https://github.com/funkatron/petscii-graphics-lab/actions/runs/45685633113) for PR #212 head `8bcce2f`. Its file tree is identical to the merge commit on `main` (`822aa2d`), so this counts as a run on `main`. It covers every spec in the matrix above.
+The full suite (`ci: full`) passed on all nine Playwright jobs, Chromium plus both iPad WebKit projects (3 shards each), with no failures or flaky retries: [CI run](https://github.com/meadestreet/petscii-graphics-lab/actions/runs/45685633113) for PR #212 head `8bcce2f`. Its file tree is identical to the merge commit on `main` (`822aa2d`), so this counts as a run on `main`. It covers every spec in the matrix above.
 
 Physical iPad and C64 hardware checks remain open (see **Still manual**).
 
