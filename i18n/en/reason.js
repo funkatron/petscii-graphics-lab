@@ -51,7 +51,6 @@ export const REASON_EN = Object.freeze({
   invalidSelectedGlyph: 'Invalid selected C64 glyph',
   invalidMirror: 'Invalid mirror glyph setting',
   noCharsets: 'Whole-drawing character sets are no longer supported',
-  invalidScreenLook: 'Invalid screen look',
   invalidProjectName: 'Invalid project name',
   // Opening a text grid. The line that starts the file is always English.
   gridHeader: 'Use PETSCII-GLYPHS 1, version 2 with a background ink, or version 3 with a two-digit TED ink',

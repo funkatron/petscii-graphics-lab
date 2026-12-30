@@ -4,6 +4,7 @@ import {
   VDC_COLORS,
   atlasIdToVdcCell,
   vdcAttr,
+  vdcHardwareInk,
   vdcHex,
   vdcInkToVic,
   vdcName,
@@ -36,4 +37,16 @@ test('atlasIdToVdcCell packs reverse and bank bits', () => {
   assert.equal(vdcAttr(14, 0x40), 0x4e);
   assert.throws(() => atlasIdToVdcCell(512), /Invalid/);
   assert.throws(() => vdcAttr(16), /Invalid/);
+});
+
+// The chip's own color numbers 0-15, from VICE (data/C128/vdc_deft.vpl and src/vdc/vdc-color.c). Intensity is the
+// lowest bit, so each color sits beside its bright version. The names match https://c128lib.github.io/Reference/Vdc.
+const VICE_VDC_COLORS = [
+  '#000000', '#555555', '#0000aa', '#5555ff', '#00aa00', '#55ff55', '#00aaaa', '#55ffff',
+  '#aa0000', '#ff5555', '#aa00aa', '#ff55ff', '#aa5500', '#ffff55', '#aaaaaa', '#ffffff',
+];
+
+test('each drawing color becomes the VDC color number that shows it', () => {
+  for (let ink = 0; ink < 16; ink++) assert.equal(VICE_VDC_COLORS[vdcHardwareInk(ink)], vdcHex(ink), vdcName(ink));
+  for (const ink of [-1, 16, 1.5]) assert.throws(() => vdcHardwareInk(ink), /Invalid/);
 });

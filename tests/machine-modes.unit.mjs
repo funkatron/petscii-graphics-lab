@@ -19,9 +19,9 @@ import {
   writeWorkspacePrefs,
   tedInkToC64,
 } from '../machine-modes.js';
-import {c64InkToTed, tedIndex} from '../plus4-colors.js';
+import {TED_PALETTES, c64InkToTed, plus4Hex, tedIndex} from '../plus4-colors.js';
 import {validateProject} from '../project-validation.js';
-import {vicInkToVdc, vdcInkToVic} from '../vdc-colors.js';
+import {VDC_PALETTES, vdcHex, vicInkToVdc, vdcInkToVic} from '../vdc-colors.js';
 
 const base = {
   format: 'petscii-stencil-lab',
@@ -153,7 +153,7 @@ test('workspace prefs round-trip cellAspect with square default', () => {
     assert.equal(readWorkspacePrefs().cellAspect, CELL_ASPECT.SQUARE);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true});
     // Brush keys default to on when they were never saved.
-    assert.deepEqual(readWorkspacePrefs(), {machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true, cellLines: true, brushGlyph: true, brushInk: true, rectFilled: false, leftHanded: false, motionPinned: false, tapEndpoints: false, interfaceTheme: 'machine', commandSearchFocus: null});
+    assert.deepEqual(readWorkspacePrefs(), {machine: MACHINE.C64, palette: 'pepto', vdcPalette: 'brown', tedPalette: 'colodore', cellAspect: CELL_ASPECT.SQUARE, canvasZoom: 2, centerGuides: true, cellLines: true, brushGlyph: true, brushInk: true, rectFilled: false, leftHanded: false, motionPinned: false, tapEndpoints: false, interfaceTheme: 'machine', commandSearchFocus: null});
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, brushGlyph: false, brushInk: true});
     assert.equal(readWorkspacePrefs().brushGlyph, false);
     assert.equal(readWorkspacePrefs().brushInk, true);
@@ -238,4 +238,42 @@ test('validation accepts Plus/4 TED inks and rejects them on C64', () => {
   );
   assert.throws(() => validateProject({...base, machine: 'vic20'}), /machine/);
   assert.throws(() => validateProject({...base, palette: 'neon'}), /palette/);
+});
+
+test('C128 80-column display palettes follow the ones VICE offers, plus a green monitor', () => {
+  assert.deepEqual(Object.keys(VDC_PALETTES), ['brown', 'yellow', 'mono', 'green']);
+  assert.equal(vdcHex(6), '#aa5500');
+  assert.equal(vdcHex(6, 'yellow'), '#aaaa00');
+  for (let ink = 0; ink < 16; ink++) if (ink !== 6) assert.equal(vdcHex(ink, 'yellow'), vdcHex(ink));
+  // VICE data/C128/vdc_comp.vpl: black and dark gray are black, the other dark colors grey, the bright ones white.
+  assert.deepEqual([0, 8, 1, 7, 9, 15].map((ink) => vdcHex(ink, 'mono')), ['#000000', '#000000', '#a0a0a0', '#a0a0a0', '#ffffff', '#ffffff']);
+  assert.equal(vdcHex(0, 'green'), '#000000');
+  assert.equal(vdcHex(15, 'green'), '#78ff5a');
+  assert.equal(vdcHex(3, 'no such palette'), vdcHex(3));
+});
+
+test('Plus/4 display palettes: YAPE PAL and NTSC match VICE within 1, and black and white has one grey per brightness', () => {
+  assert.deepEqual(Object.keys(TED_PALETTES), ['colodore', 'yape-pal', 'yape-ntsc', 'mono']);
+  const near = (hex, expected) => [1, 3, 5].forEach((at) => assert.ok(
+    Math.abs(parseInt(hex.slice(at, at + 2), 16) - parseInt(expected.slice(at, at + 2), 16)) <= 1, `${hex} is not ${expected}`));
+  // A few colors from VICE data/PLUS4/yape-pal.vpl and yape-ntsc.vpl.
+  for (const [chroma, luma, pal, ntsc] of [
+    [1, 0, '#272727', '#272727'], [2, 0, '#600f10', '#600f10'], [6, 0, '#1a1a8c', '#1a1a8c'], [8, 0, '#531e00', '#581a00'],
+    [9, 1, '#563800', '#563800'], [14, 0, '#28138f', '#3e0987'], [15, 1, '#175800', '#175800'], [2, 2, '#7c2b2c', '#7c2b2c'],
+  ]) {
+    near(plus4Hex(tedIndex(chroma, luma), 'yape-pal'), pal);
+    near(plus4Hex(tedIndex(chroma, luma), 'yape-ntsc'), ntsc);
+  }
+  for (let luma = 0; luma < 8; luma++) {
+    const greys = new Set(Array.from({length: 15}, (_, i) => plus4Hex(tedIndex(i + 1, luma), 'mono')));
+    assert.deepEqual([...greys], [plus4Hex(tedIndex(1, luma))]);
+  }
+  for (const id of Object.keys(TED_PALETTES)) assert.equal(plus4Hex(0, id), '#000000');
+});
+
+test('the summary names a palette other than the usual one', () => {
+  assert.equal(machineSummary('c128-80', 'brown'), 'C128-80 · RGBI');
+  assert.equal(machineSummary('c128-80', 'mono'), 'C128-80 · B&W');
+  assert.equal(machineSummary('plus4', 'colodore'), 'Plus/4 · TED');
+  assert.equal(machineSummary('plus4', 'yape-ntsc'), 'Plus/4 · YAPE NTSC');
 });

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {createC128VdcAdaptiveProgram, createC128VdcProgram, createD64Disk} from '../c128-vdc-export.js';
+import {vdcHardwareInk} from '../vdc-colors.js';
 
 const ORIGIN = 0x1c01;
 
@@ -85,7 +86,7 @@ test('C128 VDC centers artwork in the 80x25 plane', () => {
   const offset = 12 * 80 + 39;
   assert.equal(ram.get(0x0000 + offset), 1);
   assert.equal(ram.get(0x0000 + offset + 1), 32);
-  assert.equal(ram.get(0x0800 + offset), 14);
+  assert.equal(ram.get(0x0800 + offset), vdcHardwareInk(14));
   assert.equal(ram.get(0x0800 + offset + 1), 15);
   // Margin: blank screen code with the default ink.
   assert.equal(ram.get(0x0000), 32);
@@ -126,8 +127,8 @@ test('C128 VDC custom charset uses 16-byte glyphs with ink-only attributes', () 
   }
   assert.deepEqual(slotBytes, [1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 0, 0, 0, 0]);
   // Attributes are plain ink: no reverse (bit 6) or alternate bank (bit 7).
-  assert.equal(ram.get(0x0800 + offset), 9);
-  assert.equal(ram.get(0x0800 + offset + 1), 10);
+  assert.equal(ram.get(0x0800 + offset), vdcHardwareInk(9));
+  assert.equal(ram.get(0x0800 + offset + 1), vdcHardwareInk(10));
 });
 
 test('C128 VDC analyze mode returns diagnostics when timing is too high', () => {
@@ -163,8 +164,8 @@ test('C128 VDC ROM path maps atlas glyphs 128+ to hardware reverse', () => {
   // Same screen code, reverse (attr bit 6) only on the 128+ glyph.
   assert.equal(ram.get(offset), 1);
   assert.equal(ram.get(offset + 1), 1);
-  assert.equal(ram.get(0x0800 + offset), 0x40 | 7);
-  assert.equal(ram.get(0x0800 + offset + 1), 7);
+  assert.equal(ram.get(0x0800 + offset), 0x40 | vdcHardwareInk(7));
+  assert.equal(ram.get(0x0800 + offset + 1), vdcHardwareInk(7));
 });
 
 test('C128 VDC ROM path selects the alternate charset bank via attribute bit 7', () => {
@@ -173,7 +174,7 @@ test('C128 VDC ROM path selects the alternate charset bank via attribute bit 7',
   });
   const {ram} = firstFrameVdcRam(createC128VdcProgram(input));
   const offset = 12 * 80 + 39;
-  assert.equal(ram.get(0x0800 + offset), 0x80 | 7);
+  assert.equal(ram.get(0x0800 + offset), 0x80 | vdcHardwareInk(7));
   assert.equal(createC128VdcProgram(input).diagnostics.charset, 1);
 });
 
@@ -201,3 +202,11 @@ for (const mode80 of [true, false]) {
     assert.equal(finalMode80, mode80);
   });
 }
+
+test('C128 VDC player sets the background color by the chip\'s number', () => {
+  // Blue is 1 in a drawing and 2 on the VDC: AND #$F0, ORA #$02 before register 26 is written.
+  const {bytes} = createC128VdcProgram(stillInput({background: 1}));
+  const at = [...bytes].findIndex((byte, i) => byte === 0x29 && bytes[i + 1] === 0xf0 && bytes[i + 2] === 0x09);
+  assert.ok(at > 0);
+  assert.equal(bytes[at + 3], 2);
+});

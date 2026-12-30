@@ -1,5 +1,7 @@
 # Algorithmic VIC-II tricks — feasibility for PETSCII Graphics Lab
 
+> The Screen look named below was removed on 30 December 2026 ([roadmap](roadmap.md#canvas-shaders--removed)).
+
 **Status:** Research (2026-11-16). Companion to [animation types research](animation-types-research.md). Answers whether classic **hardware algorithmic** demo tricks are reasonable in a **browser character-grid editor** with **C64 PRG/D64** export on real hardware.
 
 **Product gate:** Shipped animation types must have a **native path** ([animation research — real hardware](animation-types-research.md#product-gate--real-hardware)). Ratings below separate **spike** value from **ship** value.
@@ -9,7 +11,7 @@
 | Rating | Meaning |
 | --- | --- |
 | **Grid animation** | New or extended **movement/color** effect via `animation-frames.js` (derived cell/ink arrays). |
-| **Screen look** | Fits [canvas shaders](roadmap.md#canvas-shaders--exploration) / `screen-look.js` post-process, not glyph motion. |
+| **Screen look** | Fits [canvas shaders](roadmap.md#canvas-shaders--removed) / `screen-look.js` post-process, not glyph motion. |
 | **Research only** | Worth a spike, doc, or fixture; no product promise. |
 | **Poor fit** | Conflicts with product model or cost; document and stop. |
 
@@ -77,7 +79,7 @@ Hardware tricks that **move the display window without updating screen RAM** (VS
 | **Hardware** | Change border/background per raster line via stable IRQ ([Codebase64 rasterbars](https://codebase64.c64.org/doku.php?id=base%3Arasterbars_source)). |
 | **Shipped** | **Raster-style bars** animates **inks/background** on the grid; **Backdrop** field ramps. |
 | **Grid animation** | **Poor fit** per scanline on a **40×25 cell** canvas (cells are 8×8 logical pixels tall in export). |
-| **Screen look** | **Reasonable (high).** Post-process in `screen-look.js` or future shader pass: draw horizontal colour bands on **rasterized canvas**, export in PNG/GIF/video only ([roadmap shaders](roadmap.md#canvas-shaders--exploration)). |
+| **Screen look** | **Reasonable (high).** Post-process in `screen-look.js` or future shader pass: draw horizontal colour bands on **rasterized canvas**, export in PNG/GIF/video only ([roadmap shaders](roadmap.md#canvas-shaders--removed)). |
 | **C64 export** | IRQ border/background ramps are feasible in a [**procedural player**](native-player-rewrite.md) for **backdrop-only** motion; still not per-scanline cell ink. |
 | **Verdict** | **Hardware excitement = backdrop / raster-bars on grid (native block path).** True scanline IRQ bars = **shader track only**—not a shipped animation type. |
 

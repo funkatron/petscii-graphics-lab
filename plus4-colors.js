@@ -102,12 +102,28 @@ export function tedIndex(chroma, luma) {
   return 1 + (chroma - 1) * 8 + luma;
 }
 
-function buildPlus4Colors() {
+const toHex = (channels) => `#${channels.map((n) => clampByte(n).toString(16).padStart(2, '0')).join('')}`;
+
+// How the YAPE emulator shows the TED: one grey per brightness step, and a red, green and blue offset per hue
+// (chroma 2-15). Worked out from its colors as listed in VICE (data/PLUS4/yape-pal.vpl and yape-ntsc.vpl); every
+// color comes out within 1 of 255. NTSC differs in three hues: 8 orange, 9 brown and 14 dark blue.
+const YAPE_LUMA = [39, 55, 67, 85, 121, 169, 199, 250];
+const YAPE_PAL_HUES = [
+  [57, -24, -23], [-56, 24, 23], [46, -36, 62], [-51, 36, -50], [-13, -13, 101], [13, 13, -101], [44, -9, -68],
+  [32, 1, -87], [-15, 27, -100], [58, -32, 13], [-58, 31, -9], [-35, 2, 83], [1, -20, 104], [-31, 33, -87],
+];
+const YAPE_NTSC_HUES = YAPE_PAL_HUES.map((hue, i) => ({6: [49, -14, -56], 7: [31, 2, -88], 12: [23, -30, 95]}[i] ?? hue));
+const yapeHex = (hues) => (chroma, luma) => toHex((hues[chroma - 2] ?? [0, 0, 0]).map((offset) => YAPE_LUMA[luma] + offset));
+
+/** Black and white: a TED color's brightness is its luma step, so every hue of a step is the same grey. */
+const tedGreyHex = (chroma, luma) => toHex([TED_LUMA[luma], TED_LUMA[luma], TED_LUMA[luma]]);
+
+function buildPlus4Colors(hexOf = tedHex) {
   const colors = [['Black', '#000000']];
   for (let chroma = 1; chroma <= 15; chroma++) {
     for (let luma = 0; luma < 8; luma++) {
       const name = `${CHROMA_NAMES[chroma]} L${luma}`;
-      colors.push([name, tedHex(chroma, luma)]);
+      colors.push([name, hexOf(chroma, luma)]);
     }
   }
   return colors;
@@ -122,8 +138,25 @@ export const PLUS4_BONFIRE_RAMP = Object.freeze([
   tedIndex(7, 7), tedIndex(8, 7), tedIndex(1, 7),
 ]);
 
-export function plus4Hex(index) {
-  return PLUS4_COLORS[index][1];
+/** How the 121 colors look on screen. Only the display changes: drawings and programs keep the same numbers. */
+export const TED_PALETTES = Object.freeze({
+  colodore: PLUS4_COLORS,
+  'yape-pal': buildPlus4Colors(yapeHex(YAPE_PAL_HUES)),
+  'yape-ntsc': buildPlus4Colors(yapeHex(YAPE_NTSC_HUES)),
+  mono: buildPlus4Colors(tedGreyHex),
+});
+export const DEFAULT_TED_PALETTE = 'colodore';
+
+export function isTedPaletteId(value) {
+  return typeof value === 'string' && Object.hasOwn(TED_PALETTES, value);
+}
+
+export function tedPaletteColors(paletteId) {
+  return TED_PALETTES[isTedPaletteId(paletteId) ? paletteId : DEFAULT_TED_PALETTE];
+}
+
+export function plus4Hex(index, paletteId = DEFAULT_TED_PALETTE) {
+  return tedPaletteColors(paletteId)[index][1];
 }
 
 export function plus4RGB(index) {

@@ -13,7 +13,7 @@ Add application-level **Machine** and **Display palette** controls for:
 | --- | --- | --- |
 | Commodore 64 | VIC indices `0–15` | C64 atlas (`assets/c64-glyphs.svg`) |
 | Commodore 128 (40-col) | VIC indices `0–15` | Same C64 atlas |
-| Commodore 128 (80-col) | VDC RGBI indices `0–15` (`vdc-colors.js`) | Same C64 atlas (KERNAL copies VIC patterns into VDC) |
+| Commodore 128 (80-col) | RGBI indices `0–15` in CGA order (`vdc-colors.js`); native programs convert them to the chip's order with `vdcHardwareInk()` | Same C64 atlas (KERNAL copies VIC patterns into VDC) |
 | Commodore Plus/4 | TED indices `0–120` (full 121-color palette) | TED atlas (`assets/ted-glyphs.svg`; hardware-inverse high halves) |
 
 **Still follow-ups:** extra VIC display palettes. A case frame around image exports is deferred under REU on the roadmap; downloads stay artwork pixels only. Production host checks use `MACHINE` / `isTedMachine` / `isVdcMachine`. Saved ids stay `'c64'`, `'c128'`, `'c128-80'`, and `'plus4'`.
@@ -35,13 +35,14 @@ Exploratory MCP chrome demos live under `agents/petscii-preview/` and are **not*
 - **Plus/4:** cell inks and shared background are TED indices `0–120` (black + chroma 1–15 × luma 0–7), using `plus4-colors.js` (RGB from measured TED parameters; see the maintainer reference, *TED palette*).
 - VIC **Display palette** (Pepto, Colodore, VICE, RGB, Black and white) remaps RGB for the same `0–15` indices. It does not rewrite cells.
 - **Black and white** (`mono`, added 20 December 2026) simulates a black-and-white monitor or TV: each ink is the grey of its Pepto brightness, so inks that share a VIC-II luminance level look the same. The VIC-II colors were chosen to read well on a black-and-white TV: every ink has a luminance as well as a hue, with nine levels on later chips (five on the earliest), so most inks stay apart in grey. Native PRG/D64 output is unchanged; the machine still gets the color index.
-- In Plus/4 mode the VIC display-palette control is hidden or disabled; drawing and still/animation RGB use the TED table.
+- Each video chip has display palettes of its own (30 December 2026), and the Commands sheet shows the ones for the machine in use. **VDC** (`VDC_PALETTES`): `brown` (default), `yellow` and `mono` follow VICE's `vdc_deft`, `vdc_scart` and `vdc_comp`; `green` is each color's brightness on a green phosphor. **TED** (`TED_PALETTES`): `colodore` (default), `yape-pal` and `yape-ntsc` (a brightness list and one offset per hue, within 1 of VICE's `yape-pal` and `yape-ntsc`), and `mono`, one grey per brightness step. Like the VIC ones, they change RGB only: cells, native programs and backdrop brightness steps do not change.
 
 ### Persistence
 
-- Optional v3 project fields: `machine` (`c64` | `c128` | `c128-80` | `plus4`) and `palette` (`pepto` | `colodore` | `vice` | `rgb` | `mono`).
+- Optional v3 project fields: `machine` (`c64` | `c128` | `c128-80` | `plus4`), `palette` for the VIC (`pepto` | `colodore` | `vice` | `rgb` | `mono`), `vdcPalette` (`brown` | `yellow` | `mono` | `green`) and `tedPalette` (`colodore` | `yape-pal` | `yape-ntsc` | `mono`).
 - **When present**, project `machine` / `palette` are authoritative on open (with existing VIC↔TED↔VDC remap / confirm / Undo rules).
 - **When `machine` is missing**, keep the **current** workspace machine (do not force `c64`). Same for a missing `palette`: keep the current display palette.
+- **New drawings fill the machine's full text screen:** 80 × 25 on the C128 in 80 columns, 40 × 25 on the others. Switching to 80 columns also widens a blank 40 × 25 canvas, in the same undo step; a canvas with anything on it keeps its size.
 - **New Project** keeps the current machine and writes `machine` / `palette` into the new project JSON.
 - Device preference key `petscii-workspace-prefs` seeds Machine + Palette on a **fresh session**; changing Machine in the UI still updates those prefs.
 - Reject unknown `machine` / `palette` values atomically. Color range validation **depends on** the effective machine (VIC/VDC `0–15` vs TED `0–120`).
@@ -79,7 +80,7 @@ Exploratory MCP chrome demos live under `agents/petscii-preview/` and are **not*
 | Control | Choices |
 | --- | --- |
 | Machine | Commodore 64 · Commodore 128 (40-col) · Commodore Plus/4 |
-| Display palette | Pepto PAL · Colodore · VICE · RGB · Black and white (VIC machines only) |
+| Display palette | VIC: Pepto PAL · Colodore · VICE · RGB · Black and white. VDC: RGB, brown · RGB, dark yellow · Monochrome output · Green monitor. TED: Colodore · YAPE PAL · YAPE NTSC · Black and white |
 
 Summary examples: `C64 · Pepto`, `Plus/4 · TED`.
 
@@ -166,7 +167,7 @@ Product owns the JS source of truth. Do not dual-write Python MCP machine tables
 
 ## Shipped behavior
 
-- Header **Machine** menu with C64 / C128 (40-col) / C128 (80-col) / Plus/4 and VIC **Display palette** (Pepto / Colodore / VICE / RGB; hidden for TED and VDC).
+- Header **Machine** menu with C64 / C128 (40-col) / C128 (80-col) / Plus/4 and **Display palette**, with choices for each video chip.
 - Shell paints via CSS `data-ui-theme` scopes; Plus/4 shell is charcoal with light text (drawing defaults remain TED paper indices); C128 80-col reuses the C128 shell theme with RGBI drawing colors.
 - Plus/4 drawing uses TED indices `0–120` and TED glyph atlas; C128 80-col uses RGBI `0–15` and the C64 glyph atlas up to **80 × 25**; crossing VIC / TED / VDC remaps inks (and glyphs for TED) undoably.
 - Contextual color-animation lists; native PRG/D64 for all four machines; color RAM `.bin` VIC-only; color text on every machine. Plus/4 writes `PETSCII-GLYPHS` v3 (`00`–`78`). VIC and VDC stay on v2.

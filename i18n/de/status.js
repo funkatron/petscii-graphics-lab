@@ -34,7 +34,6 @@ export const STATUS_DE = Object.freeze({
   readyToDraw: 'Bereit zum Zeichnen',
   interfaceMatchesMachine: 'Oberfläche passt zum Rechner',
   interfaceTheme: 'Design der Oberfläche: {theme}',
-  screenLook: '{look, select, monitor {Monitor-Bild} tv {Fernseher-Bild} green {Grüner Monitor} amber {Bernstein-Monitor} other {Bildschirm-Look aus}}',
   displayPalette: 'Farbpalette: {palette}',
   cellShapeCrt: 'Zellenform: Röhren-Proportion',
   cellShapeSquare: 'Zellenform: Quadratische Zellen',
