@@ -1,11 +1,11 @@
 {
   "name": "petscii-graphics-lab-desktop",
   "private": true,
-  "version": "0.61.3",
+  "version": "0.61.4",
   "description": "PETSCII Graphics Lab as a desktop app (Electron). See docs/app-builds.md.",
   "license": "BSD-3-Clause",
   "author": "Ed Finkler",
-  "homepage": "https://funkatron.github.io/petscii-graphics-lab/",
+  "homepage": "https://app.petsciigraphicslab.com/",
   "desktopName": "petscii-graphics-lab.desktop",
   "main": "main.cjs",
   "scripts": {

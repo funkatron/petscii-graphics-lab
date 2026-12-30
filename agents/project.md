@@ -18,7 +18,7 @@ Build an enjoyable **Commodore 64 character-graphics editor** for touch and mous
 The main task is choosing authentic glyphs and painting pictures, patterns, and screens. Digital drawing comes first. Physical stencil experiments are secondary.
 
 Repository: [funkatron/petscii-graphics-lab](https://github.com/funkatron/petscii-graphics-lab)
-Published app: https://funkatron.github.io/petscii-graphics-lab/
+Published app: https://app.petsciigraphicslab.com/
 
 ## Start here
 
