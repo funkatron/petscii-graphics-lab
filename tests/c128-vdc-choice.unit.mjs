@@ -6,6 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {C128_80_FRAME_RATES, animationCells, firstFrameRateThatFits} from '../animation-frames.js';
 import {animationSource, exportFrameTimes, glyphBits as readGlyphBits, loadProject, nativeProgram} from '../agents/petscii-preview/pgl-shared.mjs';
 import {createC128VdcExtraProgram, createC128VdcSharedProgram} from '../c64-reu-export.js';
+import {createC128VdcProgram} from '../c128-vdc-export.js';
+import {createC128VdcAdaptiveProgram} from '../c128-vdc-standard.js';
 
 const glyphBits = readGlyphBits('c64');
 const SHARED = 'c128-vdc-shared';
@@ -117,13 +119,40 @@ test('15 frames a second is tried last, and only with the C128 80-column rates',
   assert.deepEqual(triedWith(C128_80_FRAME_RATES), [null, 30, 20, 15]);
 });
 
-test('the standard 80-column program drops to 15 frames a second when 20 is too busy', async () => {
+test('one program: an animation the plain player holds keeps its bytes', () => {
+  const calm = input(20, 5, busyFrames(20, 5, Array(4).fill(200)));
+  const chosen = createC128VdcAdaptiveProgram({...calm, glyphSheet: glyphBits});
+  assert.equal(chosen.diagnostics.renderer, 'vdc');
+  assert.deepEqual(chosen.bytes, createC128VdcProgram(calm).bytes);
+});
+
+test('one program: row changes take over when the plain player is too slow, before the frame rate drops', async () => {
   const cellCount = 40 * 9;
   const busy = {
     ...fern, columns: 40, rows: 9, animation: undefined, drawingReplay: undefined, animationAreas: undefined,
     grid: Array.from({length: cellCount}, (_, i) => (i * 7) % 128), cellColors: Array.from({length: cellCount}, (_, i) => i % 16),
   };
-  const wide = await nativeProgram(busy, {mode: 'animation', settings: {effect: 'scroll-x', seconds: 2, motionCycles: 2}});
-  assert.equal(wide.framesPerSecond, 15);
-  assert.ok(wide.result.diagnostics.worstUpdateRatio <= 1);
+  const {result, framesPerSecond} = await nativeProgram(busy, {mode: 'animation', settings: {effect: 'scroll-x', seconds: 2, motionCycles: 2}});
+  assert.equal(result.diagnostics.renderer, 'c128-vdc-shared-prg');
+  assert.equal(result.diagnostics.copyTooSlow, false);
+  assert.ok(framesPerSecond === null || framesPerSecond > 15, `${framesPerSecond} frames a second`);
+});
+
+test('one program: the fern fits at 15 frames a second without extra RAM', async () => {
+  const {result, framesPerSecond} = await nativeProgram(fern, {mode: 'animation', repetitions: 0});
+  const {renderer, programBytes, memoryLimit, lateMs} = result.diagnostics;
+  assert.deepEqual([renderer, framesPerSecond], ['c128-vdc-shared-prg', 15]);
+  assert.equal(result.bytes.length, programBytes + 2);
+  assert.ok(programBytes <= memoryLimit, `${programBytes} bytes`);
+  assert.ok(lateMs <= 150, `${lateMs} ms late`);
+});
+
+test('one program: without the glyph sheet, for a still, and for too many different cells, the plain player answers', () => {
+  const tooFast = input(80, 25, busyFrames(80, 25, Array(4).fill(1000 / 30)));
+  assert.equal(createC128VdcAdaptiveProgram({...tooFast, analyze: true}).diagnostics.renderer, 'vdc');
+  assert.throws(() => createC128VdcAdaptiveProgram(tooFast), /changes too much/);
+  const manyCells = input(80, 25, busyFrames(80, 25, Array(30).fill(100), {glyphs: 100, inks: 16}));
+  assert.throws(() => createC128VdcAdaptiveProgram({...manyCells, glyphSheet: glyphBits}), /changes too much|memory budget/);
+  const still = input(80, 25, busyFrames(80, 25, [1000]));
+  assert.equal(createC128VdcAdaptiveProgram({...still, glyphSheet: glyphBits}).diagnostics.renderer, 'vdc');
 });

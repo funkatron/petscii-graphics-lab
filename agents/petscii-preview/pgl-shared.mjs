@@ -298,7 +298,7 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
   // (then 15 in C128 80 columns) only if it cannot be built otherwise.
   const modules = {
     [MACHINE.PLUS4]: await load('plus4-export.js'),
-    [MACHINE.C128_80]: await load('c128-vdc-export.js'),
+    [MACHINE.C128_80]: await load('c128-vdc-standard.js'),
   };
   const c64Mod = await load('c64-export.js');
   const playbackMod = await load('c64-playback.js');
@@ -317,7 +317,7 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
       result = mod.createPlus4AdaptiveProgram(common);
     } else if (from.machine === MACHINE.C128_80) {
       mod = modules[MACHINE.C128_80];
-      result = mod.createC128VdcAdaptiveProgram(common);
+      result = mod.createC128VdcAdaptiveProgram({ ...common, glyphSheet: glyphBits(glyphSheet(from.machine)) });
     } else {
       mod = c64Mod;
       const motionSource = needsGlyphBits ? null : motionSourceForExport(from);

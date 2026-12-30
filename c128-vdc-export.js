@@ -673,8 +673,3 @@ function assembleC128VdcProgram({
 export function createC128VdcProgram(input) {
   return compileC128VdcProgram(input);
 }
-
-export function createC128VdcAdaptiveProgram(input) {
-  // v1: single generic VDC player (no paired/native-row variants yet).
-  return compileC128VdcProgram(input);
-}

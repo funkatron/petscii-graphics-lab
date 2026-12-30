@@ -1,6 +1,7 @@
 // The frame-rate rule on the standard native programs: the editor's timing first; 30 then 20 frames
 // a second (then 15 in C128 80 columns) only when the animation cannot be built any other way, and the panel and status say so.
 const {expectStatus,test,expect,ui,download,loadProject,project}=require('./helpers.cjs');
+const fern=require('../assets/examples/gentle-fern.json');
 
 const dense=Array.from({length:40*25},(_,i)=>(i*7)%128);
 const scroll=(machine,seconds)=>project(dense,40,25,{machine,animation:{effect:'scroll-x',motionCycles:1,seconds,scale:1,background:'dark'}});
@@ -20,16 +21,27 @@ for(const [machine,host,limit] of [['c64','C64',38911],['c128','C128',58109],['p
  });
 }
 
-// 360 cells that all change: at 20 frames a second the 80-column screen needs about a quarter more time than there is.
+// 360 cells that all change, 20 times a second: too much for the plain 80-column player, not for the one that stores row changes.
 const busy=machine=>project(dense.slice(0,40*9),40,9,{machine,cellColors:Array.from({length:40*9},(_,i)=>i%16),animation:{effect:'scroll-x',motionCycles:2,seconds:2,scale:1,background:'dark'}});
 
-test('C128 80-col: a program too busy at 20 frames a second is built at 15, and says so',async({page})=>{
+test('C128 80-col: a program too busy for the plain player stores row changes, and keeps the higher frame rate',async({page})=>{
  await loadProject(page,busy('c128-80'));await ui(page,'#c64Mode','selectOption','animation');
  const panel=page.locator('#c64Readiness');
  await expect(panel).toContainText('Ready — exporter checks passed');
- await expect(panel).toContainText('Frame rate: 15 frames a second, lower than in the editor');
+ await expect(panel).toContainText('Smaller frames.');
+ await expect(panel).not.toContainText('Frame rate: 15');
  const bytes=await download(page,'#exportC64');expect(bytes.length).toBeLessThanOrEqual(58109+2);
- await expectStatus(page,'nativeReady',{host:'C128 80-col',format:'prg',frames:30,framesPerSecond:15});
+});
+
+test('C128 80-col: the Complex abstract example downloads as one program at 15 frames a second, and says so',async({page})=>{
+ await loadProject(page,fern);await ui(page,'#c64Mode','selectOption','animation');
+ const panel=page.locator('#c64Readiness');
+ await expect(panel).toContainText('Ready — exporter checks passed',{timeout:30000});
+ await expect(panel).toContainText('Smaller frames.');
+ await expect(panel).toContainText('Frame rate: 15 frames a second, lower than in the editor');
+ await expect(panel).toContainText('some frames appear up to about');
+ const bytes=await download(page,'#exportC64');expect(bytes.length).toBeLessThanOrEqual(58109+2);
+ await expectStatus(page,'nativeReady',{host:'C128 80-col',format:'prg',frames:120,framesPerSecond:15});
 });
 
 test('no lower rate is offered when the editor timing plays, or when a lower rate would not help',async({page})=>{

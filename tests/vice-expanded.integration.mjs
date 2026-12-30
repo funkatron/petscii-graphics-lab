@@ -5,10 +5,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {x128,PAL_TICK_HZ,drive,launch,at,resource,tick,CPU_HZ,startCycleTimer,cycles,ioRead,frames,expectPicture,expectVdcPicture,vdcShapeCheck,vdcRegister,start,play,stopAndReturn,ready} from './vice-session.mjs';
 
-const {createC64ReuDisk,createC128Bank1Disk,createC128VdcExtraDisk,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
+const {createC64ReuDisk,createC128Bank1Disk,createC128VdcExtraDisk,createC128VdcSharedPrg,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
 const {createC128VdcProgram,createD64Disk}=await import(new URL('../c128-vdc-export.js',import.meta.url));
 const {animationCells}=await import(new URL('../animation-frames.js',import.meta.url));
-const {animationSource,exportFrameTimes,glyphBits:readGlyphBits,loadProject,nativeProgram}=await import(new URL('../agents/petscii-preview/pgl-shared.mjs',import.meta.url));
+const {animationSource,exportFrameTimes,glyphBits:readGlyphBits,loadProject}=await import(new URL('../agents/petscii-preview/pgl-shared.mjs',import.meta.url));
 
 for(const model of ['c64','ntsc']){
  test(`C64 ${model} + 512 KB REU: full-screen D64 loads through the 1541-II, plays every frame, RUN/STOP returns to BASIC`,{timeout:600000},async t=>{
@@ -158,13 +158,15 @@ const VDC_ANIMATIONS=[
  {name:'the fern at 15 frames a second',project:FERN,minFrameMs:1000/15},
  {name:'a full-screen Kaleidoscope at the editor\'s rate',project:{...FERN,animation:{effect:'kaleidoscope',colorEffect:'none',motionCycles:1,seconds:8,scale:1}}},
 ];
-for(const model of ['c128','ntsc'])for(const {name,project,minFrameMs} of VDC_ANIMATIONS){
- test(`C128 ${model} 80-col shared row changes: ${name} plays two loops and keeps time, and RUN/STOP puts the ROM characters back`,{timeout:900000},async t=>{
+for(const model of ['c128','ntsc'])for(const {name,project,minFrameMs,oneProgram} of [...VDC_ANIMATIONS,{...VDC_ANIMATIONS[0],oneProgram:true}]){
+ test(`C128 ${model} 80-col shared row changes${oneProgram?' in one program, no extra RAM':''}: ${name} plays two loops and keeps time, and RUN/STOP puts the ROM characters back`,{timeout:900000},async t=>{
   const glyphBits=readGlyphBits('c64');
   const source={...animationSource(project,{}),minFrameMs};
   const planned=exportFrameTimes(source).map(({index,durationMs})=>({...animationCells(index,source),durationMs}));
-  const out=createC128VdcExtraDisk({columns:source.W,rows:source.H,background:0,ink:15,glyphBits,frames:planned,repetitions:0});
-  assert.equal(out.diagnostics.renderer,'c128-vdc-shared');assert.equal(out.diagnostics.copyTooSlow,false);
+  const input={columns:source.W,rows:source.H,background:0,ink:15,glyphBits,frames:planned,repetitions:0};
+  const out=oneProgram?createC128VdcSharedPrg(input):createC128VdcExtraDisk(input);
+  if(oneProgram)out.disk=createD64Disk(out.bytes,'ANIMATION');
+  assert.equal(out.diagnostics.renderer,oneProgram?'c128-vdc-shared-prg':'c128-vdc-shared');assert.equal(out.diagnostics.copyTooSlow,false);
   const {monitor:m}=await launch(t,'c128',model,out.disk,[],80);
   const registers=[10,26,28],registersBefore=[];
   for(const register of registers)registersBefore.push(await vdcRegister(m,register));
@@ -218,18 +220,15 @@ for(const model of ['c128','ntsc']){
 }
 
 // The busiest kind of animation the standard program accepts: every cell of 40 x 9 changes, 15 times a second.
-// The rate rule's unit test (tests/c128-vdc-choice.unit.mjs) uses the same drawing.
 const BUSY_CELLS=40*9;
 const BUSY={...FERN,columns:40,rows:9,animation:undefined,drawingReplay:undefined,animationAreas:undefined,
  grid:Array.from({length:BUSY_CELLS},(_,i)=>(i*7)%128),cellColors:Array.from({length:BUSY_CELLS},(_,i)=>i%16)};
 for(const model of ['c128','ntsc']){
  test(`C128 ${model} 80-col standard program at 15 frames a second: every picture of two loops matches and none is late`,{timeout:600000},async t=>{
   const settings={effect:'scroll-x',seconds:2,motionCycles:2};
-  const {result:program,framesPerSecond}=await nativeProgram(BUSY,{mode:'animation',repetitions:0,settings});
-  assert.equal(framesPerSecond,15);
   const source={...animationSource(BUSY,settings),minFrameMs:1000/15};
   const planned=exportFrameTimes(source).map(({index,durationMs})=>({...animationCells(index,source),durationMs}));
-  assert.equal(planned.length,program.frameCount);
+  const program=createC128VdcProgram({columns:source.W,rows:source.H,background:0,ink:15,frames:planned,repetitions:0});
   const {monitor:m}=await launch(t,'c128',model,createD64Disk(program.bytes,'ANIMATION'),[],80);
   const before=await start(m,program.debugSymbols,0x1c01,program.bytes);
   await startCycleTimer(m);

@@ -30,7 +30,7 @@ When the Lab opens, a welcome sheet offers four example projects and **Start bla
 | --- | --- | --- |
 | **Intro screen** | C64 | A logo waves, stars rush past and letters scatter, each in its own area |
 | **Bonfire** | C64 | Glyphs rise and flicker as flames |
-| **Complex abstract** | C128, 80 columns | Four movements stacked in one picture. The animation is too busy for the standard C128 program; it downloads as a disk with [C128 extra RAM](#use-the-c128s-extra-ram), at 15 frames a second |
+| **Complex abstract** | C128, 80 columns | Four movements stacked in one picture. It downloads as one program, at 15 frames a second |
 | **Chipmaker** | Plus/4 | Ripples roll through the Plus/4's colors |
 
 To stop the sheet appearing, tick **Don't show this when the app starts**. To bring it back, turn on **Commands → Welcome sheet at start**. The examples are always in **Commands → Open an example**.
