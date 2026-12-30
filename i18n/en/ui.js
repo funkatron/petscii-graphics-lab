@@ -91,7 +91,6 @@ export const UI_EN = Object.freeze({
   'keywords.machine': 'machine computer host',
   'keywords.palette': 'display palette colors',
   'keywords.cellShape': 'cell shape aspect',
-  'keywords.screenLook': 'screen look scanlines phosphor',
   'keywords.theme': 'interface theme appearance',
   'commands.shortcutHint': 'Press {shortcut} anywhere to open Commands and search',
   'commands.buttonTitle': 'Commands ({shortcut})',
@@ -169,8 +168,6 @@ export const UI_EN = Object.freeze({
   'preview.moving': 'Use Play preview to watch the selected animation here.',
   'preview.native': 'Still drawing as the native program shows it{centered, select, true {, centered on the {columns} × 25 screen} other {}}.',
   'preview.still': 'Original drawing, without editing grid lines.',
-  'preview.look': '{look, select, monitor {Monitor screen: thin scanlines, a little phosphor, and a slight color edge.} tv {Television screen: softer glow and a little more color bleed.} green {Green monitor: one phosphor. Bright inks stay bright, and the original hues are gone.} other {Amber monitor: one phosphor. Bright inks stay bright, and the original hues are gone.}}',
-  'preview.svgClean': 'SVG stays the clean drawing.',
   // Canvas size
   'resize.summary': '{columns} × {rows} cells · {cropped, plural, =0 {Existing artwork stays in the top-left corner.} one {# painted cell will be cropped. Undo restores it.} other {# painted cells will be cropped. Undo restores them.}}',
   // Animation tray: the amount stepper and direction pad change their names with the movement
@@ -478,8 +475,6 @@ export const UI_EN = Object.freeze({
   'help.picture.clear.text': 'Removes all glyphs. Painted cells reset to brush ink.',
   'help.picture.swap.label': 'Swap ink and background',
   'help.picture.swap.text': 'Exchanges the brush ink and the background color.',
-  'help.picture.screenLook.label': 'Screen look',
-  'help.picture.screenLook.text': 'Adds scanlines and phosphor to the canvas and raster downloads. SVG and native programs stay clean.',
   'help.projects.title': 'Projects',
   'help.projects.intro': 'Keep editable artwork and animation settings together.',
   'help.projects.files.label': 'Project files',
@@ -546,7 +541,6 @@ export const UI_EN = Object.freeze({
   'help.machine.palette.text': 'Changes VIC RGB look only (Pepto, Colodore, VICE, RGB, or Black and white for a black-and-white monitor). Hidden on Plus/4 and 80-col.',
   'help.machine.cellShape.label': 'Cell shape',
   'help.machine.cellShape.text': 'Square or CRT proportion for the editor and raster exports. Native programs stay hardware-true.',
-  'help.screenLook.title': 'Screen look',
   'help.glyphArtwork.title': 'Glyph artwork',
   'help.download.title': 'Download artwork',
   'help.download.intro': 'Preview on the right matches still and animation exports.',

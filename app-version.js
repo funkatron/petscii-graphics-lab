@@ -1,2 +1,2 @@
 /** Editor release version (semver). Bump when shipping user-visible behavior. */
-export const APP_VERSION = '0.61.4';
+export const APP_VERSION = '0.62.0';

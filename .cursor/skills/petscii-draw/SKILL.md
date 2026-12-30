@@ -142,7 +142,6 @@ Strands follow the form: one diagonal direction per side, falling down and outwa
 - `create_canvas` (pick `machine`: c64, c128, c128-80, plus4; colours default to its boot screen), then `set_tool_state`, then `paint_cells` (`runs` paint a row segment in one entry), `draw_line`, `draw_rect`, `fill`, or `place_text`.
 - `undo` if a pass goes wrong.
 
-Screen look stays off while drawing.
 
 ## Symmetry and mirror glyphs
 

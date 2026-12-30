@@ -91,7 +91,6 @@ export const UI_DE = Object.freeze({
   'keywords.machine': 'rechner computer maschine host',
   'keywords.palette': 'farbpalette anzeige farben palette',
   'keywords.cellShape': 'zellenform seitenverhältnis proportion',
-  'keywords.screenLook': 'bildschirm look scanlines zeilen phosphor',
   'keywords.theme': 'design oberfläche aussehen thema',
   'commands.shortcutHint': 'Drücke {shortcut} an beliebiger Stelle, um Befehle zu öffnen und zu suchen',
   'commands.buttonTitle': 'Befehle ({shortcut})',
@@ -169,8 +168,6 @@ export const UI_DE = Object.freeze({
   'preview.moving': 'Nutze Vorschau abspielen, um die gewählte Animation hier zu sehen.',
   'preview.native': 'Standbild, wie das native Programm es zeigt{centered, select, true {, zentriert auf dem Bildschirm mit {columns} × 25} other {}}.',
   'preview.still': 'Originalzeichnung, ohne die Rasterlinien des Editors.',
-  'preview.look': '{look, select, monitor {Monitor-Bild: feine Scanlines, etwas Phosphor und ein leichter Farbsaum.} tv {Fernseher-Bild: weicheres Glühen und etwas mehr Farbsaum.} green {Grüner Monitor: einfarbiger Phosphor. Helle Farben bleiben hell, die ursprünglichen Farbtöne sind weg.} other {Bernstein-Monitor: einfarbiger Phosphor. Helle Farben bleiben hell, die ursprünglichen Farbtöne sind weg.}}',
-  'preview.svgClean': 'SVG bleibt die saubere Zeichnung.',
   // Canvas size
   'resize.summary': '{columns} × {rows} Zellen · {cropped, plural, =0 {Das vorhandene Bild bleibt in der linken oberen Ecke.} one {# gemalte Zelle wird abgeschnitten. Rückgängig stellt sie wieder her.} other {# gemalte Zellen werden abgeschnitten. Rückgängig stellt sie wieder her.}}',
   // Animation tray: the amount stepper and direction pad change their names with the movement
@@ -478,8 +475,6 @@ export const UI_DE = Object.freeze({
   'help.picture.clear.text': 'Entfernt alle Zeichen. Bemalte Zellen bekommen wieder die Pinselfarbe.',
   'help.picture.swap.label': 'Zeichenfarbe und Hintergrund tauschen',
   'help.picture.swap.text': 'Tauscht die Pinselfarbe mit der Hintergrundfarbe.',
-  'help.picture.screenLook.label': 'Bildschirm-Look',
-  'help.picture.screenLook.text': 'Fügt der Zeichenfläche und den Pixel-Downloads Bildzeilen und Phosphor hinzu. SVG und native Programme bleiben sauber.',
   'help.projects.title': 'Projekte',
   'help.projects.intro': 'Halte bearbeitbare Bilder und Animations-Einstellungen zusammen.',
   'help.projects.files.label': 'Projektdateien',
@@ -546,7 +541,6 @@ export const UI_DE = Object.freeze({
   'help.machine.palette.text': 'Ändert nur das RGB-Aussehen des VIC (Pepto, Colodore, VICE, RGB oder Schwarzweiß für einen Schwarzweiß-Monitor). Beim Plus/4 und bei 80 Spalten ausgeblendet.',
   'help.machine.cellShape.label': 'Zellenform',
   'help.machine.cellShape.text': 'Quadratisch oder Röhren-Proportion für den Editor und Pixel-Exporte. Native Programme bleiben hardwaregetreu.',
-  'help.screenLook.title': 'Bildschirm-Look',
   'help.glyphArtwork.title': 'Zeichensatz',
   'help.download.title': 'Bild herunterladen',
   'help.download.intro': 'Die Vorschau rechts entspricht den Exporten von Standbild und Animation.',
