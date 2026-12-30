@@ -24,7 +24,7 @@ Export readiness compares program payload size (excluding the 2-byte PRG load he
 | Commodore Plus/4, ROM glyphs | **60,671** | Boot: `60671 BYTES FREE` |
 | Commodore Plus/4, mixed-bank / custom charset | **57,343** | Stays below the characters at `$F000` |
 
-BASIC starts a program with ROM mapped over the upper memory: from `$4000` on a C128 and from `$8000` on a Plus/4. Since 0.61.4 a program that reaches that far maps the RAM below the ROM to read its data (`native-memory.js`). Before, C128 programs above about 9 KB and Plus/4 programs above about 28 KB showed wrong characters or stopped. Smaller programs are unchanged.
+BASIC starts a program with ROM mapped over the upper memory: from `$4000` on a C128 and from `$8000` on a Plus/4. Since 0.61.6 a program that reaches that far maps the RAM below the ROM to read its data (`native-memory.js`). Before, C128 programs above about 9 KB and Plus/4 programs above about 28 KB showed wrong characters or stopped. Smaller programs are unchanged.
 
 The C128 power-on banner **`122365 BYTES FREE`** is a static total of bank 0 + bank 1. Bank 1 (`FRE(1)` ≈ 64,256) holds BASIC variables and needs MMU banking; today’s linear player does not use it. Optional C128 bank-1 and REU capacity is planned in [Expanded memory](expanded-memory.md).
 

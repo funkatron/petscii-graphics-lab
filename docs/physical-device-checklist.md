@@ -6,7 +6,7 @@ Record the device, OS version, browser, and date at the top of your notes.
 
 ## Before you start
 
-1. Open https://funkatron.github.io/petscii-graphics-lab/ (or your local build URL).
+1. Open https://app.petsciigraphicslab.com/ (or your local build URL).
 2. Confirm **Saved on this device** appears after a short edit (autosave).
 3. Hide settings with **☰** so the canvas is as large as possible.
 
@@ -49,7 +49,7 @@ Note screen size, orientation, which control failed, and whether autosave still 
 
 This test decided whether the redesign keeps the read-only animation preview or replaces it with a small monitor that plays while you draw ([plan](ui-redesign-plan.md#phase-6-motion-tray-and-monitor), decision D6).
 
-1. Open https://funkatron.github.io/petscii-graphics-lab/?monitorSpike=1 in Safari. A monitor with three lines of numbers appears in the lower right of the picture.
+1. Open https://app.petsciigraphicslab.com/?monitorSpike=1 in Safari. A monitor with three lines of numbers appears in the lower right of the picture.
 2. Choose **Commands → Canvas size → Full screen · 40 × 25**, then **Apply size**.
 3. Draw something across most of the picture (a few minutes of scribbles is fine).
 4. For each effect below, tap **Animation** (beside **Play** in the top strip), choose it, close the panel with **✕**, then draw for about 30 seconds while the monitor plays:
@@ -73,7 +73,7 @@ Tap **✕** on the monitor to put it away (it keeps measuring); **Monitor** brin
 
 ## Phase 7 touch gestures (iPad)
 
-**Current (0.42.0).** Open https://funkatron.github.io/petscii-graphics-lab/ in Safari and choose **Draw**.
+**Current (0.42.0).** Open https://app.petsciigraphicslab.com/ in Safari and choose **Draw**.
 
 1. Tap one empty cell. It should paint when your finger lifts.
 2. Drag a finger across a row. Every cell you cross should paint, starting with the first one.

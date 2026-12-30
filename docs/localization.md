@@ -4,7 +4,7 @@ The editor's interface can be shown in more than one language. English is comple
 
 ## See the German draft
 
-1. Open the editor with `?lang=de` at the end of the address, for example `https://funkatron.github.io/petscii-graphics-lab/?lang=de`.
+1. Open the editor with `?lang=de` at the end of the address, for example `https://app.petsciigraphicslab.com/?lang=de`.
 2. The editor remembers the choice on this device.
 3. To go back, open the editor with `?lang=en`.
 
