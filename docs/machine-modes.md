@@ -13,7 +13,7 @@ Add application-level **Machine** and **Display palette** controls for:
 | --- | --- | --- |
 | Commodore 64 | VIC indices `0–15` | C64 atlas (`assets/c64-glyphs.svg`) |
 | Commodore 128 (40-col) | VIC indices `0–15` | Same C64 atlas |
-| Commodore 128 (80-col) | VDC RGBI indices `0–15` (`vdc-colors.js`) | Same C64 atlas (KERNAL copies VIC patterns into VDC) |
+| Commodore 128 (80-col) | RGBI indices `0–15` in CGA order (`vdc-colors.js`); native programs convert them to the chip's order with `vdcHardwareInk()` | Same C64 atlas (KERNAL copies VIC patterns into VDC) |
 | Commodore Plus/4 | TED indices `0–120` (full 121-color palette) | TED atlas (`assets/ted-glyphs.svg`; hardware-inverse high halves) |
 
 **Still follow-ups:** extra VIC display palettes. A case frame around image exports is deferred under REU on the roadmap; downloads stay artwork pixels only. Production host checks use `MACHINE` / `isTedMachine` / `isVdcMachine`. Saved ids stay `'c64'`, `'c128'`, `'c128-80'`, and `'plus4'`.
