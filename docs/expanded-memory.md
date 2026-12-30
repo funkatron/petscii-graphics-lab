@@ -202,7 +202,7 @@ At 15 frames a second the first picture takes about 150 ms on NTSC. The frames a
 | Player | `bestVdcProgram()` | Of the players that fit, one that keeps time; if both do, fewer disk blocks; if neither, the lower `averageCopyMs`. More than 256 different cells (`VdcSharedIneligible`) means shared row changes do not fit. |
 | Rate | `firstFrameRateThatFits(source, attempt, C128_80_FRAME_RATES)` | The editor's, 30, 20, then 15. A late result counts as not fitting (`{ok: false, late: true}`). If every rate is late, the lowest is used, with a warning. |
 
-**Without extra RAM (0.61.8).** `createC128VdcSharedPrg()` builds the same player as one program: `layoutVdcShared()` places every record in bank 0 (48,895 bytes from `$4000`), nothing is loaded, and the space between the player and `$4000` is zeros. `c128-vdc-standard.js` chooses it for a standard download only when the plain player does not fit or is too slow, and only if it keeps time by the rules above. In VICE the fern at 15 frames a second draws as fast as from extra RAM: 59.0 ms PAL and 62.1 ms NTSC on average, at most 5 and 8 jiffies late.
+**Without extra RAM (0.63.3).** `createC128VdcSharedPrg()` builds the same player as one program: `layoutVdcShared()` places every record in bank 0 (48,895 bytes from `$4000`), nothing is loaded, and the space between the player and `$4000` is zeros. `c128-vdc-standard.js` chooses it for a standard download only when the plain player does not fit or is too slow, and only if it keeps time by the rules above. In VICE the fern at 15 frames a second draws as fast as from extra RAM: 59.0 ms PAL and 62.1 ms NTSC on average, at most 5 and 8 jiffies late.
 
 The delay estimate against VICE, in the most any frame started late:
 

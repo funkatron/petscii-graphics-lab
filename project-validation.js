@@ -1,5 +1,7 @@
 import {AREA_KEYS, areaHasCells, validateArea} from './animation-areas.js';
 import {isDisplayPaletteId} from './c64-colors.js';
+import {isTedPaletteId} from './plus4-colors.js';
+import {isVdcPaletteId} from './vdc-colors.js';
 import {MACHINE, isMachineId, isValidInkForMachine, maxColumnsForMachine} from './machine-modes.js';
 import {sanitizeProjectStem} from './project-naming.js';
 import {SOLID_EFFECTS} from './solid-motion.js';
@@ -8,7 +10,6 @@ import {REASSEMBLE_EFFECT, REASSEMBLE_STYLES} from './reassemble.js';
 import {LIFE_EFFECT, LIFE_RULES} from './life.js';
 import {FLIP_AXES, FLIP_BACKS, PAGE_FLIP_EFFECT} from './page-flip.js';
 import {KALEIDO_LAYOUTS, KALEIDOSCOPE_EFFECT} from './kaleidoscope.js';
-import {SCREEN_LOOKS} from './screen-look.js';
 import {reason} from './i18n/catalog.js';
 
 export const ANIMATION_CYCLES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16];
@@ -154,8 +155,10 @@ function validateMachineFields(data) {
   if (data.machine !== undefined && !isMachineId(data.machine)) {
     throw Error(reason('invalidMachine'));
   }
-  if (data.palette !== undefined && !isDisplayPaletteId(data.palette)) {
-    throw Error(reason('invalidPalette'));
+  for (const [field, isValid] of [['palette', isDisplayPaletteId], ['vdcPalette', isVdcPaletteId], ['tedPalette', isTedPaletteId]]) {
+    if (data[field] !== undefined && !isValid(data[field])) {
+      throw Error(reason('invalidPalette'));
+    }
   }
 }
 
@@ -498,9 +501,7 @@ export function validateProject(data, {fallbackMachine = MACHINE.C64} = {}) {
   validateGrid(view);
   validateDrawingReplay(view);
   validateAnimationField(data);
-  if (data.screen !== undefined && !SCREEN_LOOKS.includes(data.screen)) {
-    throw Error(reason('invalidScreenLook'));
-  }
+  // Projects saved before 0.62.0 can name a screen look in `screen`. The looks are gone, so it is ignored.
   validateProjectNameField(data);
 }
 

@@ -17,8 +17,8 @@ const { validateProject, normalizeAnimation } = await load('project-validation.j
 const { animationCells, animationCount, animationPlan, animationDelay, firstFrameRateThatFits, NATIVE_FRAME_RATES, C128_80_FRAME_RATES } = await load('animation-frames.js');
 const { movesWholePicture } = await load('animation-areas.js');
 const { paletteColors, isDisplayPaletteId } = await load('c64-colors.js');
-const { PLUS4_COLORS, isPlus4ColorEffect } = await load('plus4-colors.js');
-const { VDC_COLORS } = await load('vdc-colors.js');
+const { isPlus4ColorEffect, tedPaletteColors } = await load('plus4-colors.js');
+const { vdcPaletteColors } = await load('vdc-colors.js');
 const {
   MACHINE, CELL_ASPECT, getMachine, isTedMachine, isVdcMachine, cellAspectUnits, isCellAspectId,
 } = await load('machine-modes.js');
@@ -125,6 +125,8 @@ export function animationSource(data, settings = {}) {
     colors,
     machine: machine.id,
     palette: projectPalette(data),
+    vdcPalette: data.vdcPalette,
+    tedPalette: data.tedPalette,
     ...anim,
     // index.html animationSource(): mirrored partners for the machine's glyph sheet (Kaleidoscope).
     mirrorTables: mirrorTablesFor(glyphSheet(machine.id)),
@@ -132,12 +134,12 @@ export function animationSource(data, settings = {}) {
 }
 
 /** index.html animationRaster(): the colour table every ink index is looked up in. */
-export function colorTable(machineId, paletteId, colorEffect = 'none') {
+export function colorTable(machineId, paletteId, colorEffect = 'none', { vdcPalette, tedPalette } = {}) {
   if (isTedMachine(machineId) || isPlus4ColorEffect(colorEffect)) {
-    return { id: 'ted', colors: PLUS4_COLORS };
+    return { id: 'ted', colors: tedPaletteColors(tedPalette) };
   }
   if (isVdcMachine(machineId)) {
-    return { id: 'vdc', colors: VDC_COLORS };
+    return { id: 'vdc', colors: vdcPaletteColors(vdcPalette) };
   }
   const palette = isDisplayPaletteId(paletteId) ? paletteId : 'pepto';
   return { id: palette, colors: paletteColors(palette) };
@@ -193,7 +195,7 @@ export function renderPlan(data, { mode = 'still', settings = {}, cellAspect = '
   const source = animationSource(data, settings);
   const moving = mode === 'animation';
   const plan = moving ? animationPlan(source) : { count: 1, warning: '' };
-  const table = colorTable(source.machine, source.palette, moving ? source.colorEffect : 'none');
+  const table = colorTable(source.machine, source.palette, moving ? source.colorEffect : 'none', source);
   let frames;
   if (moving) {
     frames = exportFrameTimes(source).map(({ index, startMs, durationMs }) => {

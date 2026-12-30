@@ -63,18 +63,17 @@ Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every o
 | Column | Holds |
 | --- | --- |
 | **Project** | **New project**, **Open project**, **Open text grid**, **Open an example**, **Rename**, **Save a copy**, **Trace a reference image** |
-| **Picture** | **Canvas size**, **Clear picture**, **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, **Swap ink and background**, **Screen look** |
-| **Machine** | **Computer**, **Display palette** and **Cell shape**. **Black and white** under Display palette shows the picture as a black-and-white monitor or TV would. |
+| **Picture** | **Canvas size**, **Clear picture**, **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, **Swap ink and background** |
+| **Machine** | **Computer**, **Display palette** and **Cell shape**. Each computer has its own display palettes (see [Display palettes](#display-palettes)). |
 | **Download** | **Download artwork**, then a shortcut for each format: **PNG image**, **SVG vector**, **Animated GIF**, **Video**, **PNG frames**, **Program**, **Disk image** |
 | **Settings and help** | **Cell lines**, **Welcome sheet at start**, **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Language**, **Help topics**, **About** |
 
 - A command runs when you tap it, and the sheet closes so you see the result.
-- A choice (a machine, a palette, a screen look, a theme) applies at once. The chosen row turns pale orange with a bar at its start and shows **On**. The sheet stays open.
+- A choice (a machine, a palette, a theme) applies at once. The chosen row turns pale orange with a bar at its start and shows **On**. The sheet stays open.
 - Every command has a small picture in front of its words. **Recolor picture with brush ink** also shows the current brush ink.
 - **Canvas size**, **Replace one ink**, **Replace glyph** and **Rename** open a small form under their row.
 - With a mouse or trackpad, the sheet opens with the cursor in **Find a command**, so you can type at once. On a touch screen it does not, so the on-screen keyboard stays down. The key beside it (**⌘K** on Mac and iPad, **Ctrl+K** elsewhere) opens the sheet from anywhere. Type to narrow the list; **Enter** runs the first match.
 - To change this, tick or clear **Start typing to search** beside the field. This device remembers the choice. **⌘K** / **Ctrl+K** still starts in search.
-- **Screen look** starts off. Check **Show a screen look** to turn it on, then choose **Monitor**, **Television**, **Green** or **Amber**; the looks stay dimmed until it is on. A screen look makes drawing slower. PNG, GIF, video and frames show it; SVG, programs and disks stay clean.
 - Tap **Back to drawing**, press **Esc**, or tap outside the sheet to close it.
 
 ### Project panel
@@ -255,6 +254,16 @@ The **Background** color is shared by the whole canvas.
 
 The 16 colors use the [Pepto PAL palette](https://www.pepto.de/projects/colorvic/2001/), an RGB approximation of C64 color. The default is Light blue ink on Blue. Glyph thumbnails stay white on black so their shapes remain visible at any brush color.
 
+### Display palettes
+
+**Commands → Machine → Display palette** changes how the colors look on the canvas and in PNG, SVG, GIF, video and frames. It never changes the drawing, and downloaded programs stay the same.
+
+| Computer | Choices |
+| --- | --- |
+| C64, C128 (40-col) | **Pepto PAL**, **Colodore**, **VICE**, **RGB**, **Black and white** |
+| C128 (80-col) | **RGB, brown**; **RGB, dark yellow** (screens without the brown correction); **Monochrome output** (the C128's black, grey and white signal); **Green monitor** |
+| Plus/4 | **Colodore**, **YAPE PAL**, **YAPE NTSC** (as the YAPE emulator shows them), **Black and white** |
+
 ### Repeat a stroke or change the whole drawing
 
 **Symmetry** lives in the top strip (with zoom and **Grid**). It places the selected glyph in matching cell positions across the chosen axis. Symmetry is available when **Draw** or **Erase** is active.
@@ -266,7 +275,7 @@ By default every copy repeats the same glyph. To make copies look truly reflecte
 
 Each copy now uses the glyph whose pixels are the reflection of your brush glyph. For example, a lower-right triangle becomes a lower-left triangle in the left/right copy. Glyphs without a reflected partner, such as most letters, stay as they are. The checkbox is dimmed while Symmetry is **Off**, and the setting is saved with the project.
 
-**Commands → Canvas size** holds dimensions and staged resizing. **Commands → Picture** holds the whole-grid commands. The top strip offers the **Fit** button for editor zoom (tap it to choose Fit through 300%; the button then shows the zoom you chose) and **Grid** (center guides) for the middle column and row when working with symmetry. **Commands → Cell lines** shows or hides the outline around every cell; it starts on and stays as you left it on this device. **Commands → Tap endpoints** is a saved setting for Line, Rect and Select; zoom, guides and cell lines affect the editor only, not PNG/SVG/animation exports. **Pinch** with two fingers, on the screen or a trackpad, to zoom smoothly; the button then shows the exact zoom, such as **137%**. Hold **Ctrl** or **⌘** and turn a mouse wheel on the canvas to step through the listed levels. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases. **Colors** keeps swap and screen look only.
+**Commands → Canvas size** holds dimensions and staged resizing. **Commands → Picture** holds the whole-grid commands. The top strip offers the **Fit** button for editor zoom (tap it to choose Fit through 300%; the button then shows the zoom you chose) and **Grid** (center guides) for the middle column and row when working with symmetry. **Commands → Cell lines** shows or hides the outline around every cell; it starts on and stays as you left it on this device. **Commands → Tap endpoints** is a saved setting for Line, Rect and Select; zoom, guides and cell lines affect the editor only, not PNG/SVG/animation exports. **Pinch** with two fingers, on the screen or a trackpad, to zoom smoothly; the button then shows the exact zoom, such as **137%**. Hold **Ctrl** or **⌘** and turn a mouse wheel on the canvas to step through the listed levels. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases.
 
 ### Resize the canvas
 
@@ -507,8 +516,6 @@ In **Animation**, use **Play preview** to watch the selected animation directly 
 Image backgrounds can use the canvas color, white, black, or transparency. Animation backgrounds can use the canvas color, white, or transparency. **Video uses the canvas color when Transparent is selected.**
 
 GIF, video, and frame ZIP share resolution choices of 8, 16, or 32 pixels per cell. PNG frames preserve exact pixels; video compression may slightly change colors and edges.
-
-**Colors → Screen** can show the picture on a monitor, a television, a green monitor, or an amber monitor. Monitor and television keep the painted colors, with thin scanlines, a little phosphor, and a slight color edge. Green and amber are one phosphor: a bright ink stays bright and a dark ink stays dark, and the original hues are gone. None leaves the picture alone. PNG, GIF, video, and frame ZIP match that choice. SVG, PRG, and disk images stay the clean drawing.
 
 ### Video repetitions
 
