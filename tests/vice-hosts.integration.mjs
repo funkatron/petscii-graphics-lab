@@ -7,6 +7,7 @@ import {access,mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
 import {ViceMonitor,freePort} from './vice-monitor.mjs';
+import {c128RomOptions} from './vice-c128-roms.mjs';
 import {tedIndex,tedToAttr} from '../plus4-colors.js';
 import {atlasIdToVdcCell,vdcAttr} from '../vdc-colors.js';
 
@@ -257,13 +258,7 @@ test('Plus/4: still PRG paints TED screen, attributes, and border, then BASIC pr
 
 test('C128 80-col: still PRG paints VDC screen and attributes, stays in 80-col, then BASIC prints READY.',{timeout:60000},async t=>{
  const {monitor,dir}=await launch(t,c128Executable,[
-  '-80col',
-  '-kernal',join(data,'C128/kernal-318020-05.bin'),
-  '-basiclo',join(data,'C128/basiclo-318018-04.bin'),
-  '-basichi',join(data,'C128/basichi-318019-04.bin'),
-  '-chargen',join(data,'C128/chargen-390059-01.bin'),
-  '-kernal64',join(data,'C128/kernal64-901227-03.bin'),
-  '-basic64',join(data,'C128/basic64-901226-01.bin'),
+  '-80col',...c128RomOptions(data),
  ]);
  const cells=[1,''];
  const inks=[2,14];
