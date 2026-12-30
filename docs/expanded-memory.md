@@ -168,6 +168,38 @@ VICE 3.7.1 `x128` (FAST, 40 copies per size): the CPU spends most of each byte w
 
 Still open: physical C128 timing (the estimate is VICE-based), 64 KB VDC block-copy storage, run-length fills (VDC fill mode) for uniform rows.
 
+### Shared row changes (player built, not in the app yet)
+
+A second 80-column format stores only the rows that change, each different change once, as numbers of short phrases of cells. It brings its own characters, so both character sets can be mixed. The encoder is `encodeVdcShared()` in `c128-vdc-shared.js`, which describes the row records; the placement and the player are in `c64-reu-export.js`. `createC128VdcSharedDisk()` takes the input of `createC128VdcExtraDisk()` plus `glyphBits`. No menu and no MCP call reaches it yet.
+
+| Step | Code | Detail |
+| --- | --- | --- |
+| Place records | `layoutVdcShared()` | Frame records first, in bank 1 from `$4000`: the start picture, frame 1 to the last, then frame 0. The player goes back to frame 1 after frame 0. A frame record is ticks (2 bytes), changed-row mask (4), bank mask (4, 1 = bank 0) and one address for each changed row. Row records follow in bank 1, then bank 0; none crosses banks. The first byte of a stored row record is its length, in place of the encoder's segment count. |
+| Keep one byte free | `SHARED_BANK_BYTES` | The KERNAL's `LOAD` fails when a file's end address reaches `$FF00`, so each bank holds 48,895 bytes: 97,790 in all. |
+| Start | `emitVdcSharedSetup()` | Paints the screen in the background color, writes the characters to VDC `$2000`, points register 28 there, then clears to blank cells in the start color. |
+| Draw a frame | `emitVdcShared()` | For each changed row: copy its record to common RAM, write all its cells, then the colors of the segments that change them. IRQs are masked for one of these at a time. |
+| Exit | `emitVdcSharedExit()` | Hides the picture, restores register 28, and calls the KERNAL's `DLCHR` (`$FF62`), which copies the ROM characters back to VDC RAM. IRQs stay masked for that call: it sets the VDC address only once. |
+
+Draw times in VICE 3.7.1 `x128`, FAST, measured with the CIA 2 timers over two loops of the 80 × 25 fern (8 seconds):
+
+| Frames a second | Extra RAM | Average draw, PAL | Average draw, NTSC | Time for a frame | Keeps time |
+| --- | --- | --- | --- | --- | --- |
+| 40 | 62,538 bytes | 34.6 ms | 36.2 ms | 25 ms | No |
+| 30 | 57,619 | 42.6 ms | 44.9 ms | 33.3 ms | No |
+| 20 | 49,924 | 51.4 ms | 54.6 ms | 50 ms | No, by up to 9% |
+| 15 | 37,291 | 58.4 ms | 62.0 ms | 66.7 ms | Yes |
+
+At 15 frames a second the first picture takes about 150 ms on NTSC. The frames after it start up to 8 jiffies (0.13 s) late and catch up; in the second loop none starts more than 5 jiffies late. The delay does not build up.
+
+`vdcSharedMs({bytesWritten, phrases, segments, rows})` fits the NTSC figures (0.0269 ms a byte, 0.0201 ms a phrase, 0.0639 ms a segment, 0.252 ms a row) plus 5%. A phrase or segment that writes cells and colors counts twice. Diagnostics `copyMs` (slowest picture) and `averageCopyMs` (the loop) come from it. By this estimate a full-screen Kaleidoscope needs 86 to 98 ms a frame at 15 to 40 frames a second, so it would not keep time at any of those rates.
+
+| Check | Where |
+| --- | --- |
+| Records read back through address and bank bit; every frame through two loops; one frame; blank frames; narrow canvas; both banks; 40-column start; RUN/STOP; repetitions; restored registers and characters | `tests/c128-vdc-shared-export.unit.mjs` |
+| The fern from a real drive load, PAL and NTSC: every cell's shape and ink over two loops, draw time, delay, VDC registers 10, 26 and 28 and the ROM characters after RUN/STOP | `tests/vice-expanded.integration.mjs` |
+
+Still open: a physical C128; using the VDC's fill for runs of one color; reading row records without the copy to common RAM.
+
 ## Phase 6 (in progress): smaller frames at full frame rate
 
 **Status (2026-12-16):** steps 1 to 3 are built: the encoder, the C64 + REU player, and measured cycle costs. The new player sits behind an internal option (`layouts: true` in `createC64ReuProgram`); the editor does not offer it yet, so downloads are unchanged.

@@ -9,7 +9,9 @@ import {tmpdir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
 import {ViceMonitor,freePort} from './vice-monitor.mjs';
 
-const {createC64ReuDisk,createC128Bank1Disk,createC128VdcExtraDisk,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
+const {createC64ReuDisk,createC128Bank1Disk,createC128VdcExtraDisk,createC128VdcSharedDisk,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
+const {animationCells}=await import(new URL('../animation-frames.js',import.meta.url));
+const {animationSource,exportFrameTimes,glyphBits:readGlyphBits,loadProject}=await import(new URL('../agents/petscii-preview/pgl-shared.mjs',import.meta.url));
 const executable=process.env.VICE_EXECUTABLE;
 const data=process.env.VICE_DATA_DIR;
 assert.ok(executable&&data,'Set VICE_EXECUTABLE and VICE_DATA_DIR; see docs/vice-validation.md');
@@ -63,6 +65,15 @@ async function at(m,address,timeout=30000){
 async function type(m,text){const b=Buffer.from(text,'latin1');await m.command(0x72,Buffer.concat([Buffer.from([b.length]),b]))}
 async function resource(m,name){const text=Buffer.from(name);const {body}=await m.command(0x51,Buffer.concat([Buffer.from([text.length]),text]));return body[0]===1?body.readUIntLE(2,body[1]):body.subarray(2,2+body[1]).toString()}
 async function tick(m){const b=await m.memory(0xa0,0xa2);return b[0]*65536+b[1]*256+b[2]}
+// CIA 2's two timers chained into one 32-bit count of 1 MHz cycles. A draw starts just after a jiffy, so counting whole
+// jiffies would read low; nothing in the player uses these timers.
+const CPU_HZ={c128:985248,ntsc:1022727};
+async function startCycleTimer(m){for(const [address,bytes] of [[0xdd04,[255,255,255,255]],[0xdd0f,[0x51]],[0xdd0e,[0x11]]])await m.write(address,Buffer.from(bytes),m.bank('io'))}
+async function cycles(m){
+ const b=await m.memory(0xdd04,0xdd07,m.bank('io')),low=b.readUInt16LE(0),high=b.readUInt16LE(2);
+ // Timer B counts down a few cycles after timer A wraps.
+ return 0xffffffff-low-high*65536+(low>=0xfff0?65536:0);
+}
 const ioRead=async(m,a)=>(await m.memory(a,a,m.bank('io')))[0];
 
 function frames(W,H,count,durationMs){
@@ -93,6 +104,30 @@ async function expectVdcPicture(m,frame,W,H,label){
  const shown=await m.memory(0,1999,m.bank('vdc')),attr=await m.memory(0x800,0x800+1999,m.bank('vdc'));
  assert.deepEqual(shown,screen,label+': VDC screen codes');
  assert.deepEqual([...attr].map((v,at)=>inside[at]?v:0),[...attrs],label+': VDC attributes');
+}
+// 80 columns with the animation's own characters: compares the shape and ink of every cell, blank around the canvas.
+function vdcShapeCheck(glyphBits){
+ const blank='0'.repeat(16),shapeOf=glyph=>glyph===''?blank:Buffer.from(glyphBits.subarray(glyph*8,glyph*8+8)).toString('hex');
+ return async(m,frame,W,H,label)=>{
+  const left=Math.floor((80-W)/2),top=Math.floor((25-H)/2),bank=m.bank('vdc');
+  const shown=await m.memory(0,1999,bank),attr=await m.memory(0x800,0x800+1999,bank),characters=await m.memory(0x2000,0x2fff,bank);
+  for(let at=0;at<2000;at++){
+   const x=at%80-left,y=Math.floor(at/80)-top,inside=x>=0&&x<W&&y>=0&&y<H,shape=shapeOf(inside?frame.cells[y*W+x]:'');
+   assert.equal(characters.subarray(shown[at]*16,shown[at]*16+8).toString('hex'),shape,`${label}: shape at cell ${at}`);
+   if(shape!==blank)assert.equal(attr[at],frame.inks[y*W+x],`${label}: ink at cell ${at}`);
+  }
+ };
+}
+// VDC registers are not in the monitor's memory. BASIC can call the screen editor's register read at $CDDA; its RTS
+// at $CDE5 has the answer in A. The editor uses the same routine, so wait for the stop with our register in X.
+async function vdcRegister(m,register){
+ await at(m,0xffcf,60000);
+ await type(m,`SYS52698,,${register}\r`);
+ for(;;){
+  await at(m,0xcde5,60000);
+  const registers=await m.registers();
+  if(registers.get('X')===register)return registers.get('A');
+ }
 }
 async function start(m,debugSymbols,origin,prg){
  // Wait for BASIC's input loop (KERNAL CHRIN), then type the commands a user would.
@@ -270,3 +305,39 @@ test('C128 80-col extra RAM: a color-only change copies only attribute rows, and
  await stopAndReturn(m,out.debugSymbols,before,[]);
  await ready(m,0,'vdc');
 });
+
+for(const model of ['c128','ntsc']){
+ test(`C128 ${model} 80-col shared row changes: the fern plays two loops at 15 frames a second and keeps time, and RUN/STOP puts the ROM characters back`,{timeout:900000},async t=>{
+  const glyphBits=readGlyphBits('c64');
+  const fern=loadProject(new URL('../assets/examples/gentle-fern.json',import.meta.url).pathname);
+  const source={...animationSource(fern,{}),minFrameMs:1000/15};
+  const planned=exportFrameTimes(source).map(({index,durationMs})=>({...animationCells(index,source),durationMs}));
+  const out=createC128VdcSharedDisk({columns:source.W,rows:source.H,background:0,ink:15,glyphBits,frames:planned,repetitions:0});
+  const {monitor:m}=await launch(t,'c128',model,out.disk,[],80);
+  const registers=[10,26,28],registersBefore=[];
+  for(const register of registers)registersBefore.push(await vdcRegister(m,register));
+  const characters=await m.memory(0x2000,0x3fff,m.bank('vdc'));
+  const before=await start(m,out.debugSymbols,0x1c01,out.bytes);
+  await startCycleTimer(m);
+  const check=vdcShapeCheck(glyphBits),lates=[],draws=[];let first,scheduled=0;
+  for(let k=0;k<planned.length*2+2;k++){
+   await at(m,out.debugSymbols.copy,180000);const begun=await tick(m),begunAt=await cycles(m);first??=begun;
+   lates.push(begun-first-Math.round(scheduled*PAL_TICK_HZ/1000));
+   await at(m,out.debugSymbols.drawn,180000);draws.push((await cycles(m)-begunAt)*1000/CPU_HZ[model]);
+   await check(m,planned[k%planned.length],source.W,source.H,'frame '+k);
+   scheduled+=planned[k%planned.length].durationMs;
+  }
+  const average=draws.slice(1).reduce((sum,ms)=>sum+ms,0)/(draws.length-1);
+  t.diagnostic(`${draws.length} frames; average draw ${average.toFixed(1)} ms, estimate ${out.diagnostics.averageCopyMs}; first picture ${draws[0].toFixed(0)} ms; `+
+   `frames start 0..${Math.max(...lates)} jiffies late, ${Math.max(...lates.slice(planned.length))} in the second loop`);
+  assert.ok(average<=out.diagnostics.averageCopyMs,`average draw ${average} ms`);
+  assert.ok(Math.max(...lates)<=9,'never more than 0.15 s late: '+lates.join(','));
+  assert.ok(lates.at(-1)<=4,'the delay does not build up: '+lates.join(','));
+  await at(m,0xffe1);
+  await stopAndReturn(m,out.debugSymbols,before,[]);
+  const registersAfter=[];for(const register of registers)registersAfter.push(await vdcRegister(m,register));
+  assert.deepEqual(registersAfter,registersBefore,'VDC registers 10, 26 and 28 restored');
+  await ready(m,0,'vdc');
+  assert.deepEqual(await m.memory(0x2000,0x3fff,m.bank('vdc')),characters,'ROM characters are back in VDC RAM');
+ });
+}
