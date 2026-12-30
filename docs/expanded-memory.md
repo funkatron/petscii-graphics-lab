@@ -168,9 +168,9 @@ VICE 3.7.1 `x128` (FAST, 40 copies per size): the CPU spends most of each byte w
 
 Still open: physical C128 timing (the estimate is VICE-based), 64 KB VDC block-copy storage, run-length fills (VDC fill mode) for uniform rows.
 
-### Shared row changes (player built, not in the app yet)
+### Shared row changes (in the app since 0.61.0)
 
-A second 80-column format stores only the rows that change, each different change once, as numbers of short phrases of cells. It brings its own characters, so both character sets can be mixed. The encoder is `encodeVdcShared()` in `c128-vdc-shared.js`, which describes the row records; the placement and the player are in `c64-reu-export.js`. `createC128VdcSharedDisk()` takes the input of `createC128VdcExtraDisk()` plus `glyphBits`. No menu and no MCP call reaches it yet.
+A second 80-column format stores only the rows that change, each different change once, as numbers of short phrases of cells. It brings its own characters, so both character sets can be mixed. The encoder is `encodeVdcShared()` in `c128-vdc-shared.js`, which describes the row records; the placement and the player are in `c64-reu-export.js`. `createC128VdcExtraProgram()` and `createC128VdcExtraDisk()` choose between it and whole pictures when they get `glyphBits`; the app and the MCP server always pass it.
 
 | Step | Code | Detail |
 | --- | --- | --- |
@@ -191,12 +191,29 @@ Draw times in VICE 3.7.1 `x128`, FAST, measured with the CIA 2 timers over two l
 
 At 15 frames a second the first picture takes about 150 ms on NTSC. The frames after it start up to 8 jiffies (0.13 s) late and catch up; in the second loop none starts more than 5 jiffies late. The delay does not build up.
 
-`vdcSharedMs({bytesWritten, phrases, segments, rows})` fits the NTSC figures (0.0269 ms a byte, 0.0201 ms a phrase, 0.0639 ms a segment, 0.252 ms a row) plus 5%. A phrase or segment that writes cells and colors counts twice. Diagnostics `copyMs` (slowest picture) and `averageCopyMs` (the loop) come from it. By this estimate a full-screen Kaleidoscope needs 86 to 98 ms a frame at 15 to 40 frames a second, so it would not keep time at any of those rates.
+`vdcSharedMs({bytesWritten, phrases, segments, rows})` fits the NTSC figures (0.0269 ms a byte, 0.0201 ms a phrase, 0.0639 ms a segment, 0.252 ms a row) plus 5%. A phrase or segment that writes cells and colors counts twice. Diagnostics `copyMs` (slowest picture) and `averageCopyMs` (the loop) come from it. By this estimate a full-screen Kaleidoscope needs 86 to 98 ms a frame. It keeps time when its frames last 100 ms, as in an 8-second loop (measured in VICE: 78.1 ms PAL, 83.6 ms NTSC), and not in a 4-second loop at any rate.
+
+**Which player, and at which rate**
+
+| Step | Code | Detail |
+| --- | --- | --- |
+| Delay | `mostLateMs()` | Walks the start picture and two loops: a frame starts at its time or when the one before is drawn. Diagnostics `lateMs`. It uses the fitted times without the 5% margin, which would add up from frame to frame. |
+| Keeps time | `copyTooSlow` | True when the average draw, with the margin, is longer than the average frame, or `lateMs` is over 150 (owner decision, 29 December 2026). |
+| Player | `bestVdcProgram()` | Of the players that fit, one that keeps time; if both do, fewer disk blocks; if neither, the lower `averageCopyMs`. More than 256 different cells (`VdcSharedIneligible`) means shared row changes do not fit. |
+| Rate | `firstFrameRateThatFits(source, attempt, C128_80_EXTRA_RAM_FRAME_RATES)` | The editor's, 30, 20, then 15. A late result counts as not fitting (`{ok: false, late: true}`). If every rate is late, the lowest is used, with a warning. |
+
+The delay estimate against VICE, in the most any frame started late:
+
+| Animation | Estimate | PAL | NTSC |
+| --- | --- | --- | --- |
+| Fern, 15 frames a second | 129 ms | 4 jiffies (67 ms) | 8 jiffies (133 ms) |
+| Kaleidoscope, 8 seconds | 125 ms | 3 jiffies (50 ms) | 9 jiffies (150 ms) |
 
 | Check | Where |
 | --- | --- |
 | Records read back through address and bank bit; every frame through two loops; one frame; blank frames; narrow canvas; both banks; 40-column start; RUN/STOP; repetitions; restored registers and characters | `tests/c128-vdc-shared-export.unit.mjs` |
-| The fern from a real drive load, PAL and NTSC: every cell's shape and ink over two loops, draw time, delay, VDC registers 10, 26 and 28 and the ROM characters after RUN/STOP | `tests/vice-expanded.integration.mjs` |
+| Player choice, delay, rates and limits | `tests/c128-vdc-choice.unit.mjs`; in the app, `tests/c64-reu.spec.cjs` |
+| The fern and a Kaleidoscope from a real drive load, PAL and NTSC: every cell's shape and ink over two loops, draw time, delay, VDC registers 10, 26 and 28 and the ROM characters after RUN/STOP | `tests/vice-expanded.integration.mjs` |
 
 Still open: a physical C128; using the VDC's fill for runs of one color; reading row records without the copy to common RAM.
 
@@ -288,7 +305,7 @@ Each step leaves the tests passing.
 2. **C64 REU player (done; in the editor since 0.46.0).** `createC64ReuProgram` builds both players and keeps the one that needs fewer disk blocks (`layouts: true` or `false` forces one). The player keeps a working copy in the load buffer. For each frame it fetches whole layouts or applies change records (`emitLayoutPrepare`), stashes the result after the data in the REU, waits out the frame before, then shows it with the existing row copy. Frame records hold the wait for the frame before, so the last frame of a loop gets its full time. RUN/STOP is read during the wait, so it can take up to one frame to respond.
 3. **Calibrate (done).** Costs measured in the py65 harness replaced the estimates; the table above was re-run.
 4. **C128 extra RAM player (done 0.47.0, 40-column).** `buildC128Bank1Layouts` stores each layout as a screen-width strip (rows × 40), so changes apply straight to the screen and no working copy is needed. `fetch` copies banked bytes to common RAM a page at a time with interrupts masked; whole glyphs go straight to screen memory, and whole colors and every change record pass through a buffer just below `$4000`, because color memory is hidden while a RAM bank is mapped. A frame may cost at most what a whole picture costs today. `createC128Bank1Program` keeps whole pictures unless smaller frames are needed or better: when whole pictures do not fit, when only smaller frames keep time, or when they are smaller on disk and no frame draws more slowly. Measured on a 48-frame full-screen color effect: 96,000 bytes and 386 disk blocks as whole pictures, 9,535 bytes and 46 blocks as smaller frames. A narrow canvas that changes everywhere stays on whole pictures, because padded strips would draw more slowly. The 80-column player is unchanged.
-5. **Frame-rate rule (done: 0.48.0 for the extra-memory players, 0.50.0 for the standard players).** `firstFrameRateThatFits(source, attempt)` in `animation-frames.js` builds the download at the editor's timing first. Only if that cannot be built does it re-plan the frames with a shortest frame of 1/30 s, and only if that fails too, 1/20 s (`NATIVE_FRAME_RATES`, passed as the transient `minFrameMs`, never saved). A lower rate that would not remove a frame is skipped. The rate is lowered only when the animation does not fit; frames that merely draw late on the C128 keep their warning and the full rate. The Download panel states the rate when it was lowered. The standard programs apply it when the program is too large or the frames change too much to draw in time; the suggested longer loop is offered only if no lower rate fits.
+5. **Frame-rate rule (done: 0.48.0 for the extra-memory players, 0.50.0 for the standard players).** `firstFrameRateThatFits(source, attempt)` in `animation-frames.js` builds the download at the editor's timing first. Only if that cannot be built does it re-plan the frames with a shortest frame of 1/30 s, and only if that fails too, 1/20 s (`NATIVE_FRAME_RATES`, passed as the transient `minFrameMs`, never saved). A lower rate that would not remove a frame is skipped. The rate is lowered only when the animation does not fit; frames that merely draw late on the C128 in 40 columns keep their warning and the full rate. In 80 columns with extra RAM, late frames lower the rate too (0.61.0). The Download panel states the rate when it was lowered. The standard programs apply it when the program is too large or the frames change too much to draw in time; the suggested longer loop is offered only if no lower rate fits.
 6. **Readiness and diagnostics (done).** Report whole layouts, change bytes and the frame rate used. Mirror in `agents/petscii-preview/pgl-shared.mjs`; run `smoke/editor_parity.py`.
 7. **Player information and limits in the Download dialog (done 0.50.0: a table with bars, `editor/readiness-panel.js`; the panel is not a live region, so a screen reader reads it when focused, not on every update).** For each native format, the panel states, in plain words and before the download starts:
    - which player the file contains and what hardware it needs (for example a 512 KB REU, or a C128 in 40-column mode);

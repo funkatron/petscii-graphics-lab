@@ -21,6 +21,7 @@ export const REASON_EN = Object.freeze({
   extraFrames: 'This animation needs {bytes, number} bytes of frames; C128 extra RAM holds {limit, number}. Use a shorter loop or a smaller canvas.',
   extraPictures: 'This animation needs {bytes, number} bytes of pictures; C128 extra RAM holds {limit, number} ({pictures} different {columns} × {rows} pictures). Use a shorter loop or a smaller canvas.',
   extraPicturesVdc: 'This animation needs {bytes, number} bytes of pictures; C128 extra RAM holds {limit, number} ({pictures} different {columns} × {rows} pictures at 80 columns). Use a shorter loop or a smaller canvas.',
+  tooManyCellPairs: 'C128 extra RAM can hold {limit} different pairs of character and color when both character sets are mixed; this animation uses {count}. Use fewer colors, or glyphs from one set.',
   expansionFrames: 'This animation needs {bytes, number} bytes of frames; the Plus/4 memory expansion player holds {limit, number}. Use a shorter loop or a smaller canvas.',
   expansionDisk: 'This animation needs {blocks, number} disk blocks; one disk holds {limit}. Use a shorter loop or a smaller canvas.',
   extraName: 'C128 extra RAM',

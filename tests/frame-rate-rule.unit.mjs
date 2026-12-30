@@ -68,3 +68,19 @@ test('a lower rate that would not remove any frame is skipped', () => {
   });
   assert.deepEqual(tried, ['full'], `${animationCount(slow)} frames already last longer than 50 ms`);
 });
+
+test('an animation that plays late at every rate that can be built uses the lowest of them', () => {
+  const late = firstFrameRateThatFits(source, (candidate) => {
+    if (animationCount(candidate) > framesAt(1000 / 30)) throw Error('too big');
+    return {ok: false, late: true, frames: animationCount(candidate)};
+  });
+  assert.equal(late.framesPerSecond, 20);
+  assert.equal(late.frames, framesAt(50));
+});
+
+test('a rate that keeps time is preferred to a higher one that plays late', () => {
+  const onTime = framesAt(1000 / 30);
+  const chosen = firstFrameRateThatFits(source, (candidate) => ({ok: animationCount(candidate) <= onTime, late: animationCount(candidate) > onTime}));
+  assert.equal(chosen.framesPerSecond, 30);
+  assert.equal(chosen.late, false);
+});

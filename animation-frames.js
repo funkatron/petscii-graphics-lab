@@ -160,6 +160,8 @@ export const NATIVE_FRAME_RATES = [
   {framesPerSecond: 30, minFrameMs: 1000 / 30},
   {framesPerSecond: 20, minFrameMs: 50},
 ];
+/** C128 80-column extra RAM may also drop to 15: the VDC takes about 60 ms to draw a busy full screen. */
+export const C128_80_EXTRA_RAM_FRAME_RATES = [...NATIVE_FRAME_RATES, {framesPerSecond: 15, minFrameMs: 1000 / 15}];
 
 function wrapIndex(value, size) {
   return (value % size + size) % size;
@@ -439,12 +441,14 @@ export function animationPlan(source) {
 /**
  * The frame-rate rule for native downloads (docs/expanded-memory.md, phase 6 step 5): the editor's own timing
  * if the animation can play on the machine that way; only if it cannot, 30 frames a second; only if that cannot
- * either, 20. `attempt(source)` builds the download at one rate and returns `{ok, ...}` (it may throw; that
- * counts as not ok). A lower rate that would not change the frame count, or that the plan warns about, is not tried.
- * Returns the first attempt that is ok with `framesPerSecond` added, else the full-rate attempt
- * (or rethrows its error) with `framesPerSecond: null`.
+ * either, 20 (`rates` can add more). `attempt(source)` builds the download at one rate and returns `{ok, ...}` (it
+ * may throw; that counts as not ok). A lower rate that would not change the frame count, or that the plan warns
+ * about, is not tried.
+ * Returns the first attempt that is ok with `framesPerSecond` added. If none is, returns the lowest rate that set
+ * `late` (it can be built, but its frames play late): with fewer frames to draw it stays closest to the loop's
+ * length. Otherwise returns the full-rate attempt (or rethrows its error) with `framesPerSecond: null`.
  */
-export function firstFrameRateThatFits(source, attempt) {
+export function firstFrameRateThatFits(source, attempt, rates = NATIVE_FRAME_RATES) {
   const run = (candidate) => {
     try {
       return {result: attempt(candidate)};
@@ -454,15 +458,18 @@ export function firstFrameRateThatFits(source, attempt) {
   };
   const full = run(source);
   if (full.result?.ok) return {...full.result, framesPerSecond: null};
+  let late = full.result?.late ? {...full.result, framesPerSecond: null} : null;
   let count = animationPlan(source).count;
-  for (const rate of NATIVE_FRAME_RATES.slice(1)) {
+  for (const rate of rates.slice(1)) {
     const candidate = {...source, minFrameMs: rate.minFrameMs};
     const plan = animationPlan(candidate);
     if (plan.warning || plan.count >= count) continue;
     count = plan.count;
     const lower = run(candidate);
     if (lower.result?.ok) return {...lower.result, framesPerSecond: rate.framesPerSecond};
+    if (lower.result?.late) late = {...lower.result, framesPerSecond: rate.framesPerSecond};
   }
+  if (late) return late;
   if (full.error) throw full.error;
   return {...full.result, framesPerSecond: null};
 }

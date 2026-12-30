@@ -25,7 +25,7 @@
 import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from './c64-player-asm.js';
 import {createD64Files} from './c64-export.js';
 import {prepareVdcFrames} from './c128-vdc-export.js';
-import {encodeVdcShared} from './c128-vdc-shared.js';
+import {VdcSharedIneligible, encodeVdcShared} from './c128-vdc-shared.js';
 import {reason} from './i18n/catalog.js';
 
 const ORIGIN = 0x0801;
@@ -1992,9 +1992,34 @@ export function vdcCopyMs(columns, touched, screenRows, attrRows, rows) {
 // the slower NTSC figures within 7 ms for any one draw, which depends on where the beam is, plus 5% margin.
 // Cells and colors are written separately, so a phrase or segment that writes both counts twice.
 // Physical C128 timing is not yet measured.
+const VDC_SHARED_MARGIN = 1.05;
 export function vdcSharedMs({bytesWritten, phrases, segments, rows}) {
-  return 1.05 * (bytesWritten * 0.02694 + phrases * 0.02007 + segments * 0.06385 + rows * 0.2518);
+  return VDC_SHARED_MARGIN * (bytesWritten * 0.02694 + phrases * 0.02007 + segments * 0.06385 + rows * 0.2518);
 }
+
+// Owner decision, 29 December 2026: a frame may appear up to 0.15 s late if the animation catches up.
+const VDC_MOST_LATE_MS = 150;
+const JIFFY_MS = 1000 / 60;
+
+/**
+ * The most any frame of the first two loops starts late, in milliseconds. A frame starts at its time or when the
+ * frame before it is drawn, whichever is later. `startMs` draws the first picture on the cleared screen and
+ * `loopMs[i]` the changes to frame i. A frame that draws nothing cannot be seen to be late.
+ */
+function mostLateMs(startMs, loopMs, ticks) {
+  let due = 0;
+  let free = 0;
+  let most = 0;
+  [startMs, ...loopMs.slice(1), ...loopMs].forEach((ms, i) => {
+    const begin = Math.max(due, free);
+    if (ms > 0) most = Math.max(most, begin - due);
+    free = begin + ms;
+    due += ticks[i % ticks.length] * JIFFY_MS;
+  });
+  return most;
+}
+
+const averageOf = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 /** What one picture of encodeVdcShared() output writes, as vdcSharedMs() counts it. */
 function sharedDrawWork({records, phrases: phraseTable}, {recordIndexes}) {
@@ -2039,7 +2064,7 @@ function validateVdcInput({columns, rows, background, ink, frames, repetitions})
  * W×H screen bytes then W×H attribute bytes. Each frame record carries a changed-row mask relative to
  * the frame before it in the loop, so only changed rows are copied after the first picture.
  */
-export function createC128VdcExtraProgram(input) {
+function createC128VdcPicturesProgram(input) {
   const {columns, rows, background, ink = 15, frames, repetitions = 0} = input;
   validateVdcInput({columns, rows, background, ink, frames, repetitions});
   const prepared = prepareVdcFrames(frames, undefined, ink);
@@ -2106,13 +2131,18 @@ export function createC128VdcExtraProgram(input) {
     ? vdcCopyMs(columns, rows, rows, rows, rows)
     : vdcCopyMs(columns, touchedRows(mask), bits(mask.slice(0, 4)), bits(mask.slice(4)), rows)));
   const worst = Math.max(...frameMs);
-  const copyTooSlow = frameMs.some((ms, i) => ms > ticks[i] * 1000 / 60);
+  const copyTooSlow = frameMs.some((ms, i) => ms > ticks[i] * JIFFY_MS);
+  const [bank1Bytes, bank1Limit] = [pictures.length * size, layout.maxPictures * size];
+  const problem = !fits
+    ? reason('extraPicturesVdc', {bytes: bank1Bytes, limit: bank1Limit, pictures: layout.maxPictures, columns, rows})
+    : end > BANK1_START ? reason('extraTables') : null;
+  if (problem && !input.analyze) throw Error(problem);
   const diagnostics = {
     renderer: 'c128-vdc-extra',
     programBytes: prg.length - 2,
     programEnd: end,
-    bank1Bytes: pictures.length * size,
-    bank1Limit: layout.maxPictures * size,
+    bank1Bytes,
+    bank1Limit,
     banksUsed: layout.banksUsed,
     pictures: pictures.length,
     maxPictures: layout.maxPictures,
@@ -2123,15 +2153,48 @@ export function createC128VdcExtraProgram(input) {
     charset: prepared.charset,
     copyMs: Math.round(worst),
     fullCopyMs: Math.round(vdcCopyMs(columns, rows, rows, rows, rows)),
+    averageCopyMs: Math.round(averageOf(frameMs)),
     copyTooSlow,
+    problem,
   };
-  if (!input.analyze) {
-    if (!fits) {
-      throw Error(reason('extraPicturesVdc', {bytes: diagnostics.bank1Bytes, limit: diagnostics.bank1Limit, pictures: layout.maxPictures, columns, rows}));
-    }
-    if (end > BANK1_START) throw Error(reason('extraTables'));
-  }
   return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels)};
+}
+
+/**
+ * C128 80-column extra RAM. Without `glyphBits` this is the whole-picture player. With it (the 4096-byte glyph
+ * sheet), the player that fits and keeps time: whole pictures, or shared row changes (createC128VdcSharedProgram).
+ * If both do, the one with fewer disk blocks. If neither keeps time, the one that draws faster on average.
+ */
+export function createC128VdcExtraProgram(input) {
+  if (input.glyphBits === undefined) return createC128VdcPicturesProgram(input);
+  validateVdcInput({ink: 15, repetitions: 0, ...input});
+  const chosen = bestVdcProgram(vdcCandidates(input));
+  const {problem} = chosen.diagnostics;
+  if (problem && !input.analyze) throw Error(problem);
+  return chosen;
+}
+
+function vdcCandidates(input) {
+  const candidates = [];
+  const uses = (inSet) => input.frames.some(({cells}) => cells.some((glyph) => glyph !== '' && inSet(glyph)));
+  const mixed = uses((glyph) => glyph > 255) && uses((glyph) => glyph <= 255);
+  // Whole pictures use the ROM characters, one set for the whole animation.
+  if (!mixed) candidates.push(createC128VdcPicturesProgram({...input, analyze: true}));
+  try {
+    candidates.push(createC128VdcSharedProgram({...input, analyze: true}));
+  } catch (error) {
+    if (mixed || !(error instanceof VdcSharedIneligible)) throw error;
+  }
+  return candidates;
+}
+
+function bestVdcProgram(candidates) {
+  const lowest = (programs, field) => programs.reduce((best, program) => (
+    program.diagnostics[field] < best.diagnostics[field] ? program : best));
+  const fitting = candidates.filter(({diagnostics}) => !diagnostics.problem);
+  if (!fitting.length) return lowest(candidates, 'bank1Bytes');
+  const onTime = fitting.filter(({diagnostics}) => !diagnostics.copyTooSlow);
+  return onTime.length ? lowest(onTime, 'diskBlocks') : lowest(fitting, 'averageCopyMs');
 }
 
 /** D64 with the C128 80-column extra RAM player and its data files. */
@@ -2169,6 +2232,12 @@ export function createC128VdcSharedProgram(input) {
   if (problem && !input.analyze) throw Error(problem);
   const drawMs = (drawing) => vdcSharedMs(sharedDrawWork(encoded, drawing));
   const loopMs = encoded.frameTable.map(drawMs);
+  const averageMs = averageOf(loopMs);
+  const frameTicks = encoded.frameTable.map(({ticks}) => ticks);
+  // Delay adds up from frame to frame, and so would the margin: for the fern at 15 frames a second the estimate would
+  // be 186 ms with it and is 129 ms without, where VICE measures at most 8 jiffies (133 ms).
+  const [startMs, ...fittedMs] = [drawMs(encoded.start), ...loopMs].map((ms) => ms / VDC_SHARED_MARGIN);
+  const lateMs = mostLateMs(startMs, fittedMs, frameTicks);
   const diagnostics = {
     renderer: 'c128-vdc-shared',
     programBytes: prg.length - 2,
@@ -2182,7 +2251,9 @@ export function createC128VdcSharedProgram(input) {
     diskLimit: 664,
     sharedRecords: encoded.sharedRecords,
     copyMs: Math.round(Math.max(drawMs(encoded.start), ...loopMs)),
-    averageCopyMs: Math.round(loopMs.reduce((sum, ms) => sum + ms, 0) / loopMs.length),
+    averageCopyMs: Math.round(averageMs),
+    lateMs: Math.round(lateMs),
+    copyTooSlow: averageMs > averageOf(frameTicks) * JIFFY_MS || lateMs > VDC_MOST_LATE_MS,
     problem,
   };
   return {bytes: prg, files, diagnostics, debugSymbols: debugSymbols(stub.entry, program.labels)};
