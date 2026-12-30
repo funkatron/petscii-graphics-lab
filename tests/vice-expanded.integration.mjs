@@ -370,3 +370,13 @@ for(const model of ['c128','ntsc']){
   assert.equal(changed,0,`${changed} bytes of the ROM characters in VDC RAM are different after exit`);
  });
 }
+
+test('C128 40-col extra RAM: pictures that would fill bank 1 exactly load and play from both banks',{timeout:600000},async t=>{
+ const planned=frames(32,4,200,100),out=createC128Bank1Disk({columns:32,rows:4,background:6,frames:planned,repetitions:0,layouts:false});
+ const {monitor:m}=await launch(t,'c128','c128',out.disk);
+ const before=await start(m,out.debugSymbols,0x1c01,out.bytes);
+ // Past the 191st picture, so both banks are read.
+ await play(m,planned,32,4,out.debugSymbols,planned.length);
+ await stopAndReturn(m,out.debugSymbols,before,[]);
+ await ready(m);
+});

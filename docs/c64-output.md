@@ -107,7 +107,7 @@ Limits: C64 machine only (the player runs in C64 mode; a C128 can use it after `
 
 ### Use the C128's extra RAM
 
-On **Machine → C128** (40-col), **Expanded memory → C128 extra RAM** stores every frame in the C128's own second 64 KB (bank 1) and in the bank-0 RAM under its ROMs. No cartridge is needed. It holds 97,792 bytes: 48 different full-screen 40 × 25 pictures, or more for a smaller canvas.
+On **Machine → C128** (40-col), **Expanded memory → C128 extra RAM** stores every frame in the C128's own second 64 KB (bank 1) and in the bank-0 RAM under its ROMs. No cartridge is needed. It holds 97,790 bytes: 48 different full-screen 40 × 25 pictures, or more for a smaller canvas.
 
 1. Download the disk. It holds `ANIMATION` and frame files `F00`, `F01`, … (16 KB each).
 2. On the C128 in native 40-column mode, attach the disk as device 8 (VICE: `x128`, then attach the `.d64`).

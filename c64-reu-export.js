@@ -10,7 +10,7 @@
  *
  * The same player also targets the C128's own extra RAM (`createC128Bank1Disk`): BASIC 7
  * stub at `$1C01`, frame files loaded by the KERNAL (`SETBNK`) into bank 1 and into the
- * bank-0 RAM under the ROMs ($4000-$FEFF of each, 97,792 bytes), and a CPU copier that maps
+ * bank-0 RAM under the ROMs ($4000-$FEFE of each, 97,790 bytes), and a CPU copier that maps
  * the picture's bank in (all RAM, no ROM or I/O) only while copying one row with IRQs masked.
  * The bottom 16 KB is made common RAM so the player and screen stay visible in every bank.
  *
@@ -40,7 +40,8 @@ const C128_ORIGIN = 0x1c01;
 /** C128 RAM the player uses in each bank: above 16 KB of common RAM, below the MMU registers at $FF00. */
 export const BANK1_START = 0x4000;
 export const BANK1_END = 0xff00;
-const REGION_BYTES = BANK1_END - BANK1_START;
+// One byte of each bank stays free: the KERNAL refuses a file whose end address is $FF00 (CMP #$FF at $F388).
+const REGION_BYTES = BANK1_END - BANK1_START - 1;
 // $FF00 values that map one bank as all RAM, including $D000-$DFFF (I/O would hide frame data there).
 // Bank 1 first (no expansion needed), then bank 0 under the BASIC/KERNAL ROMs.
 const C128_REGIONS = [{bank: 1, mmu: 0x7f}, {bank: 0, mmu: 0x3f}];
@@ -97,8 +98,6 @@ const SHARED_ROW_MASK_AT = 2;
 const SHARED_BANK_MASK_AT = 6;
 const SHARED_ADDRESSES_AT = 10;
 const SHARED_FRAME_BYTES = SHARED_ADDRESSES_AT + VDC_ROWS * 2; // the longest one
-// One byte of each bank stays free: the KERNAL refuses a file whose end address is $FF00 (CMP #$FF at $F388).
-const SHARED_BANK_BYTES = REGION_BYTES - 1;
 const SHARED_ROW_BYTES = 135; // the longest row record encodeVdcShared() makes
 /** Common REU sizes, smallest first, for the "needs at least" label. */
 export const REU_SIZES = [128, 256, 512, 1024, 2048, 4096, 8192, 16384].map((kb) => kb * 1024);
@@ -1675,7 +1674,7 @@ function emitReuCopy({emit, label, abs, branch}, plan, {lda, sta}) {
 /**
  * C128 (40-col) extra RAM: player PRG at $1C01 plus frame data files that load into bank 1 and
  * into bank-0 RAM above $4000. Same input as createC64ReuProgram. Needs no expansion; holds
- * BANK1_BYTES (97,792) of pictures. A picture never straddles the two banks.
+ * BANK1_BYTES (97,790) of pictures. A picture never straddles the two banks.
  */
 export function createC128Bank1Program(input) {
   const {background, repetitions = 0} = input;
@@ -1940,11 +1939,11 @@ export function layoutVdcShared({records, start, frameTable}) {
   const usedBytes = frameBytes + records.reduce((sum, record) => sum + record.length, 0);
   const startAddress = BANK1_START;
   const addresses = {startAddress, loopAddress: startAddress + recordBytes(drawings[0]), endAddress: startAddress + frameBytes};
-  const framesFit = frameBytes <= SHARED_BANK_BYTES;
+  const framesFit = frameBytes <= REGION_BYTES;
   const regions = C128_REGIONS.map((region) => ({...region, bytes: new Uint8Array(REGION_BYTES), used: 0}));
-  regions[0].used = Math.min(frameBytes, SHARED_BANK_BYTES);
+  regions[0].used = Math.min(frameBytes, REGION_BYTES);
   const places = framesFit ? records.map((record) => {
-    const region = regions.find(({used}) => used + record.length <= SHARED_BANK_BYTES);
+    const region = regions.find(({used}) => used + record.length <= REGION_BYTES);
     if (!region) return null;
     const address = BANK1_START + region.used;
     region.bytes.set(record, region.used);
@@ -2213,7 +2212,7 @@ export function createC128VdcSharedProgram(input) {
   validateVdcInput({columns, rows, background, ink, frames, repetitions});
   const encoded = encodeVdcShared({columns, rows, frames, glyphBits, ink});
   const layout = layoutVdcShared(encoded);
-  const limit = SHARED_BANK_BYTES * C128_REGIONS.length;
+  const limit = REGION_BYTES * C128_REGIONS.length;
   const slotCount = 1 + encoded.phrases.reduce((most, {slots}) => Math.max(most, ...slots), 0);
   const characters = Array.from({length: slotCount}, (_, slot) => encoded.characterBytes.subarray(slot * 16, slot * 16 + 8));
   const stub = basicSysStub(C128_ORIGIN);

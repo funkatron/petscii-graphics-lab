@@ -123,6 +123,17 @@ test('more pictures than banks 0 and 1 hold is reported before download', () => 
   assert.throws(() => createC128VdcExtraProgram({...input, columns: 81, frames: []}), /up to 80 columns × 25 rows/);
 });
 
+test('pictures that would fill bank 1 exactly leave its last byte free, and load', () => {
+  // 256 bytes a picture: 191 of them are all of $4000-$FEFF.
+  const planned = frames(64, 2, 200, {durationMs: 50});
+  const program = createC128VdcExtraProgram({columns: 64, rows: 2, background: 0, frames: planned, repetitions: 1});
+  assert.equal(program.diagnostics.maxPictures, 190 * 2);
+  const out = emulate(program, {stopAfterTicks: 600, mode80: true, maxSteps: 60000000});
+  assert.equal(out.printed, '');
+  assert.equal(out.snapshots.length, planned.length);
+  out.snapshots.forEach((shot, k) => expectPicture(shot, planned[k], 64, 2, `frame ${k}`));
+});
+
 test('frames shorter than the copy are flagged', () => {
   const quick = createC128VdcExtraProgram({columns: 80, rows: 25, background: 0, frames: frames(80, 25, 4, {durationMs: 20}), repetitions: 0});
   assert.equal(quick.diagnostics.copyTooSlow, true);

@@ -191,6 +191,6 @@ test('the 80-column fern decodes exactly from under 80,000 bytes at the editor r
 });
 
 test('a full-screen Kaleidoscope decodes exactly and leaves room for the player in C128 extra RAM', () => {
-  // 97,792 bytes of extra RAM, less about 2 KB for the player and character set.
+  // 97,790 bytes of extra RAM, less about 2 KB for the player and character set.
   assertProjectFits({...fern, animation: undefined}, {effect: 'kaleidoscope'}, 95000);
 });

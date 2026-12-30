@@ -238,13 +238,16 @@ for step in range(p.get('maxSteps', 6000000)):
             if data is None:
                 m.p |= 1
                 m.a = 4
+            elif data[0] + data[1] * 256 + len(data) - 2 >= 0xff00:
+                m.p |= 1  # The KERNAL's LOAD stops with an error when the end address reaches $FF00.
+                m.a = 16
             else:
                 target = (m.x + m.y * 256) if state['sa'] == 0 else data[0] + data[1] * 256
                 body = data[2:]
                 assert state['loadBank'] in (0, 1), 'Only banks 0 and 1 are expected'
                 end = target + len(body)
                 if state['loadBank'] == 1 or target >= 0x4000:
-                    assert 0x4000 <= target and end <= 0xff00, 'Frame data load outside $4000-$FEFF'
+                    assert 0x4000 <= target, 'Frame data load below $4000'
                 mem.ram[state['loadBank']][target:end] = body
                 m.x = end & 255
                 m.y = end >> 8
