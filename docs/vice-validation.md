@@ -164,6 +164,22 @@ STOP is the same idea as the C64 suite. `$FFE1` must jump to `LDA $91` / `CMP #$
 
 Out of scope for this smoke: display pixels, D64 loading, NTSC models, full-screen timing, and physical keys.
 
+## Standard programs on every machine
+
+Run this when any standard exporter changes: `c64-export.js`, `c128-vdc-export.js`, `plus4-export.js`, `native-memory.js` or a player they choose. It needs `x64sc`, `x128` and `xplus4` with the ROMs listed above and `DRIVES/dos1541ii-251968-03.bin`.
+
+```sh
+VICE_EXECUTABLE=/path/to/x64sc VICE_DATA_DIR=/path/to/vice/data npm run test:vice:standard
+```
+
+| Scenario | Checks |
+| --- | --- |
+| C64, C128 (40 and 80 columns) and Plus/4, PAL and NTSC; small programs and programs that reach under BASIC ROM, the KERNAL and I/O; ROM characters and characters of their own | Player loaded byte-exactly from the 1541-II; every picture of the loop in screen memory; at most 3 jiffies late, not building up; RUN/STOP; scratch bytes and stack restored; `READY.` |
+| Bonfire and Intro screen on C64 and C128, through the MCP server's copy of the editor's export | The paired player is chosen; the same checks |
+| Fine scroll on C64 and C128, PAL and NTSC | The row on screen is always the drawing's, moved one cell at a time through the loop; the same exit checks |
+
+**Result (2026-12-30, VICE 3.7.1, Ubuntu):** 36 of 36 passed in about 4 minutes. Before 0.61.4 every C128 case past `$4000`, every Plus/4 case past `$8000` and fine scroll on the C128 failed.
+
 ## Expanded memory: C64 + REU and C128 extra RAM
 
 Run this when `c64-reu-export.js` changes (see [Expanded memory](expanded-memory.md)). It needs `x64sc` and `x128` with the C64 and C128 ROMs listed above, plus `DRIVES/dos1541ii-251968-03.bin`. The same command also runs the [Plus/4 expansion checks](#expanded-memory-plus4--hannes-256-kb), which need `xplus4` and the Plus/4 ROMs.

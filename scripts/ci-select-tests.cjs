@@ -140,7 +140,7 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
     set.add('tests/ui-theme.spec.cjs');
   }
   // Native exporters feed readiness memory ceilings shown in the download panel.
-  if (changed(/^(c64-export|plus4-export|c128-vdc-export)\.js$/)) {
+  if (changed(/^(c64-export|plus4-export|c128-vdc-export|native-memory)\.js$/)) {
     set.add('tests/machine-modes.spec.cjs');
     set.add('tests/research-motion-capacity.spec.cjs');
   }
@@ -161,7 +161,7 @@ function select(allFiles, {full=false, motionOnly=false, light=false}={}) {
   if (changed(/^editor\/readiness-panel\.js$/)) {
     set.add('tests/readiness-panel.spec.cjs');
   }
-  if (changed(/^(c64-reu-export|c64-export|c64-player-asm|c128-vdc-export|c128-vdc-shared|plus4-export|plus4-extra-export)\.js$|^tests\/(c64|c128|plus4)-emulate\.py$/)) {
+  if (changed(/^(c64-reu-export|c64-export|native-memory|c64-player-asm|c128-vdc-export|c128-vdc-shared|plus4-export|plus4-extra-export)\.js$|^tests\/(c64|c128|plus4)-emulate\.py$/)) {
     set.add('tests/c64-reu.spec.cjs');
   }
   if (changed(/^c64-(fine-scroll|backdrop-bands|playback|player-asm)\.js$/)) {

@@ -72,7 +72,8 @@ test('Plus/4 animation with TED glyphBits builds a custom charset program', () =
     glyphBits,
   });
   assert.equal(result.diagnostics.customCharset, true);
-  assert.equal(result.diagnostics.memoryLimit, 60671);
+  // The characters are written to $F000, so the data must end before it.
+  assert.equal(result.diagnostics.memoryLimit, 57343);
   assert.equal(result.frameCount, 2);
   assert.ok(result.diagnostics.programBytes <= result.diagnostics.memoryLimit);
 });

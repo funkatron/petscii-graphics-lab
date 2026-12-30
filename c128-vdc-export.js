@@ -19,6 +19,7 @@
  *     much longer than one jiffy (see the SEI note in the plane writer).
  */
 import {basicSysStub, createD64Disk, nativeMemoryLimit} from './c64-export.js';
+import {C128_VIEWS, buildWithView} from './native-memory.js';
 import {MACHINE} from './machine-modes.js';
 import {atlasIdToVdcCell, vdcAttr} from './vdc-colors.js';
 import {reason} from './i18n/catalog.js';
@@ -56,6 +57,7 @@ const COST_REPEAT_OVERHEAD = 200;
 const COST_LITERAL_BYTE = 70;
 const COST_LITERAL_OVERHEAD = 280;
 const COST_FRAME_OVERHEAD = 4000;
+const RUN_READS = 4; // an address, a count and a value or length
 // App ZP: pointer + temps. Saved/restored over $D8–$DF.
 const ZP_PTR = 0xd8; // D8/D9 stream pointer, DA/DB VDC dest, DC repeat value, DD run count
 const ZP_DEST = ZP_PTR + 2;
@@ -143,7 +145,22 @@ function prepareFrames(frames, glyphBits, defaultInk) {
   return {frames: mapped, custom: false, charset: bank, characterBytes: null};
 }
 
-function compileC128VdcProgram({
+function compileC128VdcProgram(input) {
+  const program = buildWithView(C128_VIEWS, (view) => assembleC128VdcProgram(input, view), ORIGIN);
+  const {worstUpdateRatio, programBytes} = program.diagnostics;
+  if (!input.analyze) {
+    if (worstUpdateRatio > 1 && !input.allowTimingOverrun) {
+      throw Error(reason('tooFast', {host: reason('vdcHost')}));
+    }
+    if (programBytes > MEMORY_LIMIT) {
+      throw Error(reason('memoryBudget', {host: reason('vdcHost')}));
+    }
+  }
+  return program;
+}
+
+// `view` says how the program reaches its data (native-memory.js).
+function assembleC128VdcProgram({
   columns,
   rows,
   background,
@@ -151,9 +168,7 @@ function compileC128VdcProgram({
   frames,
   repetitions = 0,
   glyphBits,
-  analyze = false,
-  allowTimingOverrun = false,
-}) {
+}, view) {
   if (!Number.isInteger(columns) || columns < 1 || columns > VDC_COLUMNS || !Number.isInteger(rows) || rows < 1 || rows > VDC_ROWS) {
     throw Error(reason('canvasTooLarge', {host: reason('vdcHost'), columns: 80, rows: 25}));
   }
@@ -216,7 +231,7 @@ function compileC128VdcProgram({
       return count;
     };
     const repeatCost = (count) => {
-      return COST_ADDRESS_SETUP + COST_REPEAT_OVERHEAD + count * COST_REPEAT_BYTE;
+      return COST_ADDRESS_SETUP + COST_REPEAT_OVERHEAD + count * COST_REPEAT_BYTE + RUN_READS * view.readCycles;
     };
     for (let i = 0; i < values.length;) {
       if (previous && values[i] === previous[i]) {
@@ -243,7 +258,7 @@ function compileC128VdcProgram({
           cost += repeatCost(count);
         } else {
           stream.push(target & 255, target >> 8, 0, count, ...values.slice(i, i + count));
-          cost += COST_ADDRESS_SETUP + COST_LITERAL_OVERHEAD + count * COST_LITERAL_BYTE;
+          cost += COST_ADDRESS_SETUP + COST_LITERAL_OVERHEAD + count * COST_LITERAL_BYTE + (RUN_READS + count) * view.readCycles;
         }
       }
       i += count;
@@ -352,6 +367,11 @@ function compileC128VdcProgram({
     emit(0xa2, register); // LDX #register
     abs(0x20, 'vdcRead');
   };
+  // The next stream byte -> A.
+  const readStreamByte = () => {
+    emit(0xa0, 0);
+    view.readByte(() => emit(0xb1, ZP_PTR), {emit, abs});
+  };
   const maskInterrupts = () => emit(0x08, 0x78); // PHP, SEI
   const restoreInterrupts = () => emit(0x28); // PLP
 
@@ -359,7 +379,12 @@ function compileC128VdcProgram({
   for (let z = 0xd8; z <= 0xdf; z++) {
     emit(0xa5, z, 0x48);
   }
+  for (const address of view.saved) {
+    abs(0xad, address);
+    emit(0x48);
+  }
   emit(0xd8); // CLD
+  view.enter({emit, abs});
 
   // Snapshot MODE bit 7 (80-col) so exit can restore the user's display.
   emit(0xa5, MODE, 0x29, 0x80);
@@ -486,6 +511,10 @@ function compileC128VdcProgram({
   branch(0xf0, 'modeRestored');
   abs(0x20, SWAPPER);
   label('modeRestored');
+  for (const address of [...view.saved].reverse()) {
+    emit(0x68);
+    abs(0x8d, address);
+  }
   for (let z = 0xdf; z >= 0xd8; z--) {
     emit(0x68, 0x85, z);
   }
@@ -494,7 +523,8 @@ function compileC128VdcProgram({
   emit(0x60);
 
   label('get');
-  emit(0xa0, 0, 0xb1, ZP_PTR, 0xe6, ZP_PTR);
+  readStreamByte();
+  emit(0xe6, ZP_PTR);
   branch(0xd0, 'got');
   emit(0xe6, ZP_PTR + 1);
   label('got');
@@ -536,7 +566,7 @@ function compileC128VdcProgram({
   maskInterrupts();
   abs(0x20, 'vdcSetAddress');
   label('literalByte');
-  emit(0xa0, 0, 0xb1, ZP_PTR);
+  readStreamByte();
   abs(0x20, 'vdcPut');
   emit(0xe6, ZP_PTR);
   branch(0xd0, 'literalNext');
@@ -624,15 +654,6 @@ function compileC128VdcProgram({
       framing: stream.length - streamBytes.characters - streamBytes.screen - streamBytes.color,
     },
   };
-
-  if (!analyze) {
-    if (worstUpdateRatio > 1 && !allowTimingOverrun) {
-      throw Error(reason('tooFast', {host: reason('vdcHost')}));
-    }
-    if (programBytes > MEMORY_LIMIT) {
-      throw Error(reason('memoryBudget', {host: reason('vdcHost')}));
-    }
-  }
 
   return {
     bytes: Uint8Array.from([ORIGIN & 255, ORIGIN >> 8, ...bytes]),

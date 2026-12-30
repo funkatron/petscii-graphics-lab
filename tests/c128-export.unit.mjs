@@ -54,6 +54,7 @@ test('native memory limits match boot / FRE(0) and C128 custom-safe cap',()=>{
  assert.equal(nativeMemoryLimit('c128',{custom:true}),43007);
  assert.equal(nativeMemoryLimit('c128-80'),58109);
  assert.equal(nativeMemoryLimit('plus4'),60671);
+ assert.equal(nativeMemoryLimit('plus4',{custom:true}),57343);
  const c128Rom=createC128Program({columns:2,rows:1,background:11,ink:13,frames:[{cells:[160,''],inks:[1,6],durationMs:1000}],repetitions:1});
  assert.equal(c128Rom.diagnostics.memoryLimit,58109);
  const glyphBits=new Uint8Array(4096);

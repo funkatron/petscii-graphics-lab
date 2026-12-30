@@ -1,4 +1,5 @@
 import {planNativeRows,nativeFrameStream} from './c64-native-rows.js';
+import {C128_CODE_END,C128_VIEWS,NO_ROM_VIEW,buildWithView} from './native-memory.js';
 import {createC64ProceduralVicProgram,proceduralVicEligible} from './c64-procedural-vic.js';
 import {createFineScrollProgram} from './c64-fine-scroll.js';
 import {createBackdropBandProgram} from './c64-backdrop-bands.js';
@@ -108,7 +109,10 @@ export function nativeMemoryLimit(machine=MACHINE.C64,{custom=false}={}){
   return 58109;
  }
  if(machine===MACHINE.C128_80)return 58109;
- if(machine===MACHINE.PLUS4)return 60671; // Plus/4 boot: 60671 BYTES FREE ($FD00 − $1001)
+ if(machine===MACHINE.PLUS4){
+  if(custom)return 0xf000-0x1001; // 57343: characters of its own go to $F000
+  return 60671; // Plus/4 boot: 60671 BYTES FREE ($FD00 − $1001)
+ }
  throw Error('Unknown native host for memory limit');
 }
 export {
@@ -209,6 +213,7 @@ export function createC64RowProgram(input){
  }
  return result;
 }
+const RUN_READS=4; // an address, a count and a value or length
 function buildPairDictionary(frames,ink){
  const pairs=new Set([32*16+ink]);
  for(const frame of frames)for(let i=0;i<frame.cells.length;i++){
@@ -217,7 +222,12 @@ function buildPairDictionary(frames,ink){
  }
  return [...pairs];
 }
-function compileC64Program({columns,rows,charset=0,background,ink,frames,repetitions=0,glyphBits,machine=MACHINE.C64},allowSharing,nativeRows=false,dictionary=null){
+function compileC64Program(input,...options){
+ const build=view=>assembleC64Program(input,view,...options);
+ return input.machine===MACHINE.C128?buildWithView(C128_VIEWS,build,0x1c01):build(NO_ROM_VIEW);
+}
+// `view` says how a C128 program reaches its data (native-memory.js).
+function assembleC64Program({columns,rows,charset=0,background,ink,frames,repetitions=0,glyphBits,machine=MACHINE.C64},view,allowSharing,nativeRows=false,dictionary=null){
  if(machine!==MACHINE.C64&&machine!==MACHINE.C128)throw Error('Native VIC programs support C64 and C128 (40-col) only');
  const c128=machine===MACHINE.C128,host=nativeHostLabel(machine);
  if(!Number.isInteger(columns)||columns<1||columns>40||!Number.isInteger(rows)||rows<1||rows>25)throw Error(reason('canvasTooLarge',{host,columns:40,rows:25}));
@@ -249,17 +259,17 @@ function compileC64Program({columns,rows,charset=0,background,ink,frames,repetit
   const repeatLength=i=>{let count=1;while(count<255&&i+count<values.length&&values[i+count]===values[i]&&(!previous||values[i+count]!==previous[i+count]))count++;return count};
   for(let i=0;i<values.length;){if(previous&&values[i]===previous[i]){i++;continue}
    let count=repeatLength(i);const target=address+i;
-   if(count>=3){stream.push(target&255,target>>8,count,values[i]);cost+=count*13+160}
+   if(count>=3){stream.push(target&255,target>>8,count,values[i]);cost+=count*13+160+RUN_READS*view.readCycles}
    else{
     count=1;while(count<255&&i+count<values.length&&(!previous||values[i+count]!==previous[i+count])&&repeatLength(i+count)<3)count++;
     // Isolated one/two-byte repetitions are cheaper in the original run format.
-    if(count<=2&&values[i]===values[i+count-1]){stream.push(target&255,target>>8,count,values[i]);cost+=count*13+160}
+    if(count<=2&&values[i]===values[i+count-1]){stream.push(target&255,target>>8,count,values[i]);cost+=count*13+160+RUN_READS*view.readCycles}
     else if(packColors&&address===0xd800&&count>=4){
      // Color RAM stores four-bit inks. Zero literal length introduces packed colors.
      usesPackedColors=true;packedSavings+=count-1-Math.ceil(count/2);stream.push(target&255,target>>8,0,0,count);
      for(let j=0;j<count;j+=2)stream.push(values[i+j]|((j+1<count?values[i+j+1]:0)<<4));
-     cost+=count*40+320;
-    }else{stream.push(target&255,target>>8,0,count,...values.slice(i,i+count));cost+=count*20+220}
+     cost+=count*40+320+(RUN_READS+1+count/2)*view.readCycles;
+    }else{stream.push(target&255,target>>8,0,count,...values.slice(i,i+count));cost+=count*20+220+(RUN_READS+count)*view.readCycles}
    }
    i+=count;
   }
@@ -279,7 +289,7 @@ function compileC64Program({columns,rows,charset=0,background,ink,frames,repetit
    stream.push(target&255,target>>8,end-i);
    for(let j=i;j<end;j++)stream.push(pairCodes.get(screen[j]*16+colors[j]));
    // Include indexed-read and branch page crossings and command setup.
-   cost+=190+(end-i)*36;
+   cost+=190+(end-i)*36+(RUN_READS+end-i)*view.readCycles;
    i=end;
   }
   // Paired payloads are counted once under screen data.
@@ -332,10 +342,12 @@ function compileC64Program({columns,rows,charset=0,background,ink,frames,repetit
  const emit=(...b)=>bytes.push(...b),label=n=>{labels[n]=origin+bytes.length},word=n=>emit(n&255,n>>8),abs=(op,target)=>{emit(op);if(typeof target==='string'){fixups.push({at:bytes.length,target});word(0)}else word(target)},branch=(op,target)=>{emit(op);fixups.push({at:bytes.length,target,relative:true});emit(0)},immLabel=(op,target,high=false)=>{emit(op);fixups.push({at:bytes.length,target,byte:true,high});emit(0)};
  // Preserve scratch ZP and display registers; KERNAL IRQs stay enabled.
  // C128: also save editor VIC shadow ($0A2C) and $D8 (255 disables IRQ editor VIC rewrites).
- const registers=[0xdd00,0xdd02,0xd011,0xd016,0xd018,0xd020,0xd021,0x00cc,0x0288,...(c128?[0x00d8,0x0a2c]:[])];
+ const registers=[0xdd00,0xdd02,0xd011,0xd016,0xd018,0xd020,0xd021,0x00cc,0x0288,...(c128?[0x00d8,0x0a2c]:[]),...view.saved];
+ const readData=(...instruction)=>view.readByte(()=>emit(...instruction),{emit,abs});
  for(let z=0xfb;z<=0xfe;z++)emit(0xa5,z,0x48);
  for(const address of registers){abs(0xad,address);emit(0x48)}
  emit(0xd8); // CLD: SYS callers should not leave decimal arithmetic enabled.
+ view.enter({emit,abs});
  if(c128){emit(0xa9,255);abs(0x8d,0xd8)}
  abs(0xad,0xdd02);emit(0x09,3);abs(0x8d,0xdd02);
  abs(0xad,0xdd00);emit(custom?0x29:0x09,custom?0xfc:3);abs(0x8d,0xdd00); // RAM glyphs use VIC bank 3; ROM glyphs use bank 0.
@@ -359,7 +371,7 @@ function compileC64Program({columns,rows,charset=0,background,ink,frames,repetit
  for(let z=0xfe;z>=0xfb;z--)emit(0x68,0x85,z);
  // Clear the picture before BASIC prints READY; restore its normal cursor behavior.
  emit(0xa9,147);abs(0x20,0xffd2);emit(0x60);
- label('get');emit(0xa0,0,0xb1,0xfb,0xe6,0xfb);branch(0xd0,'got');emit(0xe6,0xfc);label('got');emit(0xc9,0,0x60);
+ label('get');emit(0xa0,0);readData(0xb1,0xfb);emit(0xe6,0xfb);branch(0xd0,'got');emit(0xe6,0xfc);label('got');emit(0xc9,0,0x60);
  label('plane');abs(0x20,'get');emit(0x85,0xfd);abs(0x20,'get');emit(0x85,0xfe);branch(0xf0,nativePlan?'nativeControl':usesSharedBlocks?'planeControl':'planeEnd');
  if(dictionary){
   // Each literal byte indexes both tables. Patch the two absolute,Y stores
@@ -367,7 +379,7 @@ function compileC64Program({columns,rows,charset=0,background,ink,frames,repetit
   abs(0x20,'get');abs(0x8d,'pairCount');
   emit(0xa5,0xfd);abs(0x8d,'pairScreenLo');abs(0x8d,'pairColorLo');
   emit(0xa5,0xfe);abs(0x8d,'pairScreenHi');emit(0x18,0x69,0xd4);abs(0x8d,'pairColorHi');
-  label('pairByte');emit(0xb1,0xfb,0xaa);abs(0xbd,'pairGlyphs');
+  label('pairByte');readData(0xb1,0xfb);emit(0xaa);abs(0xbd,'pairGlyphs');
   labels.pairScreenLo=origin+bytes.length+1;labels.pairScreenHi=origin+bytes.length+2;abs(0x99,0x400);
   abs(0xbd,'pairColors');labels.pairColorLo=origin+bytes.length+1;labels.pairColorHi=origin+bytes.length+2;abs(0x99,0xd800);
   emit(0xc8,0xc0);label('pairCount');emit(0);branch(0xd0,'pairByte');
@@ -392,7 +404,7 @@ function compileC64Program({columns,rows,charset=0,background,ink,frames,repetit
   label('literal');abs(0x20,'get');emit(0xaa);if(usesPackedColors)branch(0xf0,'packed');
   // Copy a literal with indexed addressing; advance the source once per run.
   // The next run supplies a new destination, so no destination advance is needed.
-  label('literalByte');emit(0xb1,0xfb,0x91,0xfd,0xc8,0xca);branch(0xd0,'literalByte');
+  label('literalByte');readData(0xb1,0xfb);emit(0x91,0xfd,0xc8,0xca);branch(0xd0,'literalByte');
   emit(0x98,0x18,0x65,0xfb,0x85,0xfb);branch(0x90,'literalDone');emit(0xe6,0xfc);
   label('literalDone');abs(0x4c,'plane');
   // Packed ink literals: low nibble first, with no padding write for odd counts.
@@ -400,7 +412,7 @@ function compileC64Program({columns,rows,charset=0,background,ink,frames,repetit
    label('packed');abs(0x20,'get');emit(0xaa);
    // Y stays zero. Inline the byte read and both nibble writes to avoid three
    // subroutine calls per pair, retaining source/destination page carry handling.
-   label('packedByte');emit(0xb1,0xfb,0xe6,0xfb);branch(0xd0,'packedGot');emit(0xe6,0xfc);
+   label('packedByte');readData(0xb1,0xfb);emit(0xe6,0xfb);branch(0xd0,'packedGot');emit(0xe6,0xfc);
    label('packedGot');emit(0x48,0x29,15,0x91,0xfd,0xe6,0xfd);branch(0xd0,'packedLow');emit(0xe6,0xfe);
    label('packedLow');emit(0xca);branch(0xf0,'packedOdd');
    emit(0x68,0x4a,0x4a,0x4a,0x4a,0x91,0xfd,0xe6,0xfd);branch(0xd0,'packedHigh');emit(0xe6,0xfe);
@@ -427,7 +439,9 @@ function compileC64Program({columns,rows,charset=0,background,ink,frames,repetit
  label('data');labels.loopData=labels.data+loopOffset;labels.continuation=labels.data+continuationOffset;fixups.push({at:bytes.length+continuationPointer,target:'continuation'});for(const [id,offset] of sharedOffsets.entries())labels['shared'+id]=labels.data+offset;for(const {at,id} of sharedPointers)fixups.push({at:bytes.length+at,target:'shared'+id});for(const byte of stream)emit(byte);
  // Resolve pointers after optional decoders have fixed the code/data layout.
  for(const f of fixups){const address=labels[f.target];if(address===undefined)throw Error('Unknown '+host+' player label');if(f.relative){const delta=address-(origin+f.at+1);if(delta< -128||delta>127)throw Error(host+' branch out of range');bytes[f.at]=delta&255}else if(f.byte)bytes[f.at]=f.high?address>>8:address&255;else{bytes[f.at]=address&255;bytes[f.at+1]=address>>8}}
+ // Row kernels are code, which cannot run under the KERNAL.
+ const memoryLimit=c128&&nativePlan&&labels.data>C128_CODE_END?C128_CODE_END-origin:nativeMemoryLimit(machine,{custom});
  // Host-side symbols let full-machine checks observe frames without changing the PRG.
- return {bytes:Uint8Array.from([origin&255,origin>>8,...bytes]),diagnostics:{machine,renderer:nativePlan?'native-rows':dictionary?'paired':'generic',nativeBytes,nativeRowKernels:nativePlan?.kernels.length??0,nativeFrameStates:nativePlan?.stateCount??0,programBytes:bytes.length,memoryLimit:nativeMemoryLimit(machine,{custom}),worstUpdateRatio,playerBytes:labels.data-origin,packedColorSavings:packedSavings,sharedBlockSavings,sharedBlockCount:sharedOffsets.length,sharedFrameReferences:sharedPointers.length,streamBytes:{...streamBytes,framing:stream.length-streamBytes.characters-streamBytes.screen-streamBytes.color}},durationTicks:previousTick,frameCount:frames.length,debugSymbols:{entry,frameStart:labels.picture,frameReady:labels.frameReady,hold:labels.hold,exit:labels.exit}};
+ return {bytes:Uint8Array.from([origin&255,origin>>8,...bytes]),diagnostics:{machine,renderer:nativePlan?'native-rows':dictionary?'paired':'generic',nativeBytes,nativeRowKernels:nativePlan?.kernels.length??0,nativeFrameStates:nativePlan?.stateCount??0,programBytes:bytes.length,memoryLimit,worstUpdateRatio,playerBytes:labels.data-origin,packedColorSavings:packedSavings,sharedBlockSavings,sharedBlockCount:sharedOffsets.length,sharedFrameReferences:sharedPointers.length,streamBytes:{...streamBytes,framing:stream.length-streamBytes.characters-streamBytes.screen-streamBytes.color}},durationTicks:previousTick,frameCount:frames.length,debugSymbols:{entry,frameStart:labels.picture,frameReady:labels.frameReady,hold:labels.hold,exit:labels.exit}};
 }
 

@@ -196,7 +196,7 @@ The C64 download panel checks readiness before downloading: dimensions, distinct
 | C64 + REU | One disk, 664 blocks (about 165 KB) | Needs the REU size the panel names. |
 | C128 (40-col), standard | 58,109 bytes | One PRG or D64. |
 | C128 extra RAM | 97,790 bytes in banks 0 and 1 | 40 or 80 columns. |
-| Plus/4, standard | 60,671 bytes | One PRG or D64. |
+| Plus/4, standard | 60,671 bytes (57,343 with mixed character sets) | One PRG or D64. |
 | Plus/4 256 KB expansion (Hannes) | 193,536 bytes of frames | One disk limits it to about 165 KB. |
 
 Every option plays at the editor's frame rate first. It drops to 30, then 20 frames a second only when the animation would not play otherwise, and the panel says so. The C128 in 80 columns can also drop to 15, with or without extra RAM.
