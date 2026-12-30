@@ -43,6 +43,7 @@ const MAX_LITERAL = 128;
 const MAX_REPEAT = 255;
 // C128 KERNAL: SWAPPER toggles 40/80 column output; MODE ($D7) bit 7 = 80 col.
 const SWAPPER = 0xff5f;
+const DLCHR = 0xff62; // KERNAL: copies the ROM character sets to VDC $2000-$3FFF.
 const MODE = 0xd7;
 // C128 jiffy clock TIME is $A0–$A2 (low byte $A2). Plus/4 uses $A5; do not copy that.
 const JIFFY_LOW = 0xa2;
@@ -474,6 +475,9 @@ function compileC128VdcProgram({
   if (custom) {
     abs(0xad, 'savedCharPtr');
     vdcWriteReg(28);
+    // The picture's characters replaced the ROM's, which BASIC's text needs. Interrupts stay masked: DLCHR sets
+    // the VDC address once, and the screen editor's IRQ would move it.
+    abs(0x20, DLCHR);
   }
   restoreInterrupts();
   // Only swap if the display mode differs from what the user started with.
