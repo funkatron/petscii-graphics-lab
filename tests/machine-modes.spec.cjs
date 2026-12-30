@@ -413,3 +413,11 @@ test('raster export offers larger cell sizes and labels CRT pixels',async({page}
  await expect(page.locator('#pngScale option[value="16"]')).toHaveText('160 × 192 px/cell');
  await expect(page.locator('#gifScale option[value="8"]')).toHaveText('40 × 48 px/cell');
 });
+
+test('a project saved with the old amber screen look opens in its plain colors and saves without it',async({page})=>{
+ await loadProject(page,{...baseProject([160],1,1,{cellColors:[2],colors:{ink:2,background:6}}),palette:'pepto',screen:'amber'});
+ const pixel=await page.evaluate(()=>{const c=document.querySelector('#canvas');return [...c.getContext('2d').getImageData(Math.floor(c.width/2),Math.floor(c.height*.95),1,1).data].slice(0,3)});
+ const red=await page.evaluate(async()=>{const {inkHex}=await import('./c64-colors.js');const hex=inkHex(2,'pepto');return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))});
+ expect(pixel).toEqual(red);
+ expect(JSON.parse(await download(page,'#saveProject'))).not.toHaveProperty('screen');
+});

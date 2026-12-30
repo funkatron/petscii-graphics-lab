@@ -140,7 +140,7 @@ test('every control that cannot be used now is dimmed the same way',async({page}
  await page.locator('#openAnimationSettings').click();await expect(page.locator('#motionTray')).toBeVisible();await collect(); // Edit area, arrows the wave cannot use
  await page.locator('#motionTrayClose').click();
  await page.locator('#commandsButton').click();await expect(page.locator('#commandSheet')).toBeVisible();await collect();     // rows that wait for something
- for(const name of ['redo','symmetryMenu','areaChange','downloadKeptDraft','screenLook-choice-monitor'])expect(Object.keys(seen),name).toContain(name);
+ for(const name of ['redo','symmetryMenu','areaChange','downloadKeptDraft'])expect(Object.keys(seen),name).toContain(name);
  expect(Object.entries(seen).filter(([,strength])=>strength!==.5)).toEqual([]);
 });
 test('each Download tab has one start button, in the text color',async({page})=>{

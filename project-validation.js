@@ -8,7 +8,6 @@ import {REASSEMBLE_EFFECT, REASSEMBLE_STYLES} from './reassemble.js';
 import {LIFE_EFFECT, LIFE_RULES} from './life.js';
 import {FLIP_AXES, FLIP_BACKS, PAGE_FLIP_EFFECT} from './page-flip.js';
 import {KALEIDO_LAYOUTS, KALEIDOSCOPE_EFFECT} from './kaleidoscope.js';
-import {SCREEN_LOOKS} from './screen-look.js';
 import {reason} from './i18n/catalog.js';
 
 export const ANIMATION_CYCLES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16];
@@ -498,9 +497,7 @@ export function validateProject(data, {fallbackMachine = MACHINE.C64} = {}) {
   validateGrid(view);
   validateDrawingReplay(view);
   validateAnimationField(data);
-  if (data.screen !== undefined && !SCREEN_LOOKS.includes(data.screen)) {
-    throw Error(reason('invalidScreenLook'));
-  }
+  // Projects saved before 0.62.0 can name a screen look in `screen`. The looks are gone, so it is ignored.
   validateProjectNameField(data);
 }
 

@@ -12,6 +12,10 @@ test('accepts optional projectName and rejects invalid values',()=>{
  assert.throws(()=>validateProject({...base,projectName:'...'}),/Invalid project name/);
 });
 
+test('a project saved with a screen look (before 0.62.0) still opens',()=>{
+ for(const screen of ['none','monitor','tv','green','amber'])assert.doesNotThrow(()=>validateProject({...base,screen}));
+});
+
 test('rejects legacy charset field',()=>{
  assert.throws(()=>validateProject({...base,charset:1}),/character sets/);
 });

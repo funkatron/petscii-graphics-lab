@@ -63,7 +63,6 @@ Reviewed **2026-11-16** after PETSCII editor landscape research, the real-hardwa
 | 6 | **Drawing & import** | Everyday tools beyond what #3 lifts from other editors |
 | 7 | **Machine modes** | Extra VIC palettes; modes are shipped |
 | 8 | **Editor modularization** | Split `index.html` for maintainability |
-| 9 | **Canvas shaders** | Screen look on raster exports only |
 
 1. **New animation types:** Backdrop and Parallax shipped; **deep research** for the next movement/color prototypes is in [animation types research](animation-types-research.md) (demoscene references + ranked candidates) and [other PETSCII editors](petscii-editors-landscape.md) (competitive context). **Ship only what can run as native PRG/D64** on real hardware ([product gate](animation-types-research.md#product-gate--real-hardware)); prioritize new creative effects over raw C64 capacity work. UX polish from other editors belongs in priority **#4**, not here.
 2. **REU support:** moved up by the owner on 2026-12-10. Many new movements change every cell on every frame, so the standard player runs out of memory (for example, a 40 × 25 Kaleidoscope needs about 70 KB against 38,911 bytes). An optional REU-aware export keeps frames in expansion RAM and DMA-copies them into screen and color memory. Standard exports stay the default. See [C64 memory expansion / REU support](#c64-memory-expansion--reu-support--priority-2).
@@ -73,7 +72,6 @@ Reviewed **2026-11-16** after PETSCII editor landscape research, the real-hardwa
 6. **Drawing and import usability:** typed entry and text-file import are implemented; line/rect/fill and replace-ink called out in **#4** land here when not tied to cross-editor parity. Evaluate further everyday drawing improvements (stamps, selection/move, motifs per [AGENTS.md](../AGENTS.md)).
 7. **Machine modes / display palettes:** C64, C128 (40-col), C128 80-col, and Plus/4 are shipped. Extra VIC palettes (DeeKay, Frodo, CCS64, Pepto NTSC) stay later. See [machine modes](machine-modes.md).
 8. **Editor modularization:** peel the large `index.html` script into native ES modules without a bundler or build step (static `import` for GitHub Pages). See [Editor modularization](#editor-modularization--planned).
-9. **Canvas shaders (lowest):** the screen look is our own Monitor, Television, Green, and Amber treatment. Raster exports match the canvas. SVG, PRG, and D64 stay clean. See [Canvas shaders](#canvas-shaders--exploration).
 
 ### How the top four relate
 
@@ -212,15 +210,9 @@ Requested by Edward on 25 December 2026. The question is whether the Lab could b
 - [x] Reclaim the empty selection dock for idle drawing tools at every screen size; PR #54.
 - [x] Reserve action space before Select/Line/Rectangle gestures so artwork stays stationary; browser checks cover tablet, desktop and short phone layouts.
 
-## Canvas shaders — exploration
+## Canvas shaders — removed
 
-A shader is a visual effect applied over the rendered canvas. The shipped screen look is drawn here, not taken from a preset pack. Monitor is the sharper color tube. Television is a little softer, with more phosphor and color bleed. Green and amber are one-color phosphors: brightness follows the ink, and the hue is replaced. Defaults stay off, so an existing picture is unchanged until the look is chosen.
-
-- [ ] Compare approaches for applying shader presets with a small number of controls, including preview performance on phones and iPads.
-- [ ] Include the selected effect in image and animation exports, matching the canvas preview. Evaluate raster output and how SVG should handle effects.
-- [ ] Keep C64 native exports free of shaders; retain authentic glyph, ink and playback data in PRG/D64 output.
-- [ ] Define export snapshots, animation timing and project persistence for shader settings before implementation; add pixel and source-preservation checks.
-- [ ] Add a **Black and white** television look beside Monitor, Television, Green and Amber, like a monochrome TV set: brightness follows the ink, with no hue, and the softness of Television. Requested by Edward on 20 December 2026. The flat greys shipped first as the **Black and white** display palette (Commands → Machine); this item is the softer TV screen on top.
+The Screen look (Monitor, Television, Green, Amber) shaded the canvas and image downloads. Edward asked to remove it on 30 December 2026, along with the planned black and white television look. The **Display palette** choices stay, **Black and white** included. Projects saved with a look still open, and show their plain colors.
 
 ## Typed alphanumeric entry — implemented
 

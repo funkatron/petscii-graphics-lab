@@ -33,7 +33,6 @@ export const STATUS_EN = Object.freeze({
   readyToDraw: 'Ready to draw',
   interfaceMatchesMachine: 'Interface matches the machine',
   interfaceTheme: 'Interface theme: {theme}',
-  screenLook: '{look, select, monitor {Monitor screen} tv {Television screen} green {Green monitor} amber {Amber monitor} other {Screen look off}}',
   displayPalette: 'Display palette: {palette}',
   cellShapeCrt: 'Cell shape: CRT proportion',
   cellShapeSquare: 'Cell shape: Square cells',

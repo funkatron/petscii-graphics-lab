@@ -75,11 +75,8 @@ export function commandsFromSheet(root) {
  * @param {HTMLSelectElement} select
  * @param {HTMLElement} container  Receives one row per option.
  * @param {string} groupLabel      Added to each row's keywords, so "machine" finds every machine.
- * @param {object} [options]
- * @param {(value: string) => boolean} [options.optionDisabled]  True for a choice that cannot be
- *   taken right now (Screen look's looks while the look is off). Read on every sync.
  */
-export function initChoiceRows(select, container, groupLabel, { optionDisabled = () => false } = {}) {
+export function initChoiceRows(select, container, groupLabel) {
   const rows = [...select.options].map((option) => {
     const row = document.createElement('button');
     row.type = 'button';
@@ -106,7 +103,7 @@ export function initChoiceRows(select, container, groupLabel, { optionDisabled =
   function sync() {
     for (const row of rows) row.setAttribute('aria-pressed', String(row.dataset.value === select.value));
     const disabled = select.disabled || !!select.closest('fieldset:disabled');
-    for (const row of rows) row.disabled = disabled || optionDisabled(row.dataset.value);
+    for (const row of rows) row.disabled = disabled;
   }
   // Code that sets select.value directly (machine changes, project loads) calls refresh().
   select.addEventListener('change', sync);
@@ -213,8 +210,8 @@ export function initCommandSheet({ $, onOpen = () => {}, onClose = () => {}, foc
     openForm,
     isOpen: () => sheet.open,
     /** Show a select as choice rows inside the sheet. */
-    addChoices(select, container, groupLabel, options) {
-      const group = initChoiceRows(select, container, groupLabel, options);
+    addChoices(select, container, groupLabel) {
+      const group = initChoiceRows(select, container, groupLabel);
       choiceGroups.push(group);
       return group;
     },
