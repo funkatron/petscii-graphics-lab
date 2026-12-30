@@ -31,15 +31,13 @@ function drawRows(encoded, {rowMask, recordIndexes}, columns, rows, screen, colo
     for (let segments = record[at++]; segments > 0; segments--) {
       const writesColor = record[at] >= 0x80;
       let x = record[at++] & 0x7f;
-      for (let tokens = record[at++]; tokens > 0; tokens--) {
-        const symbol = encoded.tokenBytes === 1 ? record[at] & 15 : record[at];
-        const length = encoded.tokenBytes === 1 ? (record[at] >> 4) + 1 : record[at + 1];
-        at += encoded.tokenBytes;
-        for (let i = 0; i < length; i++, x++) {
+      for (let codes = record[at++]; codes > 0; codes--) {
+        const {slots, inks} = encoded.phrases[record[at++]];
+        for (let i = 0; i < slots.length; i++, x++) {
           assert.ok(x < columns, 'a segment stays inside the canvas');
-          screen[row * columns + x] = encoded.symbols[symbol].slot;
+          screen[row * columns + x] = slots[i];
           if (writesColor) {
-            colors[row * columns + x] = encoded.symbols[symbol].ink;
+            colors[row * columns + x] = inks[i];
             colorWrites++;
           }
         }
@@ -86,19 +84,20 @@ test('row records use the documented bytes', () => {
   // Cells 2 and 4 change shape with one unchanged cell between them; cell 7 changes color only.
   const second = frame([A, A, B, A, B, A, A, A], [1, 1, 1, 1, 1, 1, 1, 2]);
   const encoded = encode(8, 1, [first, second]);
-  const shape = (glyph) => encoded.symbols.map((s) => [...encoded.characterBytes.subarray(s.slot * 16, s.slot * 16 + 8)].join(',') === shapeOf(glyph));
-  const symbol = (glyph, ink) => encoded.symbols.findIndex((s, i) => shape(glyph)[i] && s.ink === ink);
-  const a1 = symbol(A, 1);
-  const b1 = symbol(B, 1);
-  const a2 = symbol(A, 2);
+  const code = (glyph, ink) => encoded.phrases.findIndex(({slots, inks}) => slots.length === 1 && inks[0] === ink
+    && [...encoded.characterBytes.subarray(slots[0] * 16, slots[0] * 16 + 8)].join(',') === shapeOf(glyph));
+  const a1 = code(A, 1);
+  const b1 = code(B, 1);
+  const a2 = code(A, 2);
   const recordOf = (drawing) => [...encoded.records[drawing.recordIndexes[0]]];
-  assert.equal(encoded.tokenBytes, 1);
-  assert.deepEqual(recordOf(encoded.start), [1, 0x80, 1, 0x70 | a1]);
+  // Too little repeats here for a longer phrase to pay for itself, so every code is one cell.
+  assert.equal(encoded.phrases.length, 3);
+  assert.deepEqual(recordOf(encoded.start), [1, 0x80, 8, ...Array(8).fill(a1)]);
   assert.deepEqual(recordOf(encoded.frameTable[1]), [2, 2, 3, b1, a1, b1, 0x87, 1, a2]);
-  assert.deepEqual(recordOf(encoded.frameTable[0]), [2, 2, 1, 0x20 | a1, 0x87, 1, a1]);
+  assert.deepEqual(recordOf(encoded.frameTable[0]), [2, 2, 3, a1, a1, a1, 0x87, 1, a1]);
   assert.deepEqual([...encoded.frameTable[1].rowMask], [0x80, 0, 0, 0]);
-  // 4 + 9 + 7 record bytes, 2 frames × (6 + 2), start 4 + 2, 3 symbols × 2.
-  assert.equal(encoded.bytes, 20 + 16 + 6 + 6);
+  // 11 + 9 + 9 record bytes, 2 frames x (6 + 2), start 4 + 2, 3 phrases x (3 + 2 for the cell).
+  assert.equal(encoded.bytes, 29 + 16 + 6 + 15);
 });
 
 test('one frame is drawn once and then never changes', () => {
@@ -133,28 +132,22 @@ test('frames that do not change store no rows but keep their time', () => {
   assert.deepEqual(encoded.frameTable.map((entry) => entry.ticks), [3, 3, 6]);
 });
 
-test('16 symbols use one-byte tokens and 17 use two-byte tokens', () => {
-  for (const [count, tokenBytes] of [[16, 1], [17, 2]]) {
-    // Each symbol is a run of 4 or more cells, so both token forms carry real lengths.
-    const cells = Array.from({length: 80}, (_, x) => [A, B][Math.floor(x / 4) % count < 16 ? 0 : 1]);
-    const inks = Array.from({length: 80}, (_, x) => (Math.floor(x / 4) % count) % 16);
-    const frames = [frame(cells, inks), frame([...cells].reverse(), [...inks].reverse())];
-    const encoded = encode(80, 1, frames);
-    assert.equal(encoded.symbols.length, count);
-    assert.equal(encoded.tokenBytes, tokenBytes);
-    assertPlaysExactly(encoded, 80, 1, frames);
-  }
+test('repeated cells and repeated patterns are stored as phrases of up to 16 cells', () => {
+  const flat = Array(80).fill(A);
+  const pattern = Array.from({length: 80}, (_, x) => [A, B, SOLID][x % 3]);
+  const frames = [flat, pattern].map((row) => frame(Array(25).fill(row).flat().map((glyph, i) => (i % 80 < 80 - Math.floor(i / 80) ? glyph : '')), 1));
+  const encoded = encode(80, 25, frames);
+  assertPlaysExactly(encoded, 80, 25, frames);
+  assert.equal(Math.max(...encoded.phrases.map(({slots}) => slots.length)), 16);
 });
 
-test('a full 80-cell run decodes in both token forms', () => {
-  const manyInks = Array.from({length: 80}, (_, x) => x % 16);
-  const oneByte = [frame(Array(80).fill(A), 1), frame(Array(80).fill(B), 1)];
-  const twoByte = [...oneByte, frame(Array(80).fill(SOLID), manyInks)];
-  for (const [frames, tokenBytes] of [[oneByte, 1], [twoByte, 2]]) {
-    const encoded = encode(80, 1, frames);
-    assert.equal(encoded.tokenBytes, tokenBytes);
-    assertPlaysExactly(encoded, 80, 1, frames);
-  }
+test('256 different cells are the most one animation can use', () => {
+  const picture = (count) => frame(Array.from({length: count}, (_, i) => 1 + Math.floor(i / 16)), Array.from({length: count}, (_, i) => i % 16));
+  const frames = [picture(256)];
+  const encoded = encode(64, 4, frames);
+  assert.equal(encoded.phrases.length, 256);
+  assertPlaysExactly(encoded, 64, 4, frames);
+  assert.throws(() => encode(1, 1, Array.from({length: 257}, (_, i) => frame([1 + Math.floor(i / 16)], i % 16))), /257 of 256/);
 });
 
 test('a narrow canvas and a full one with both character sets mixed decode exactly', () => {
@@ -181,17 +174,23 @@ test('input the format cannot hold is refused', () => {
   assert.throws(() => encode(1, 1, []));
   assert.throws(() => encode(2, 1, [picture]), /dimensions/);
   assert.throws(() => encodeVdcShared({columns: 1, rows: 1, frames: [picture], ink: DEFAULT_INK}), /glyph data/);
-  // 17 shapes in 16 inks: 272 symbols, and a two-byte token holds 256.
-  const cells = Array.from({length: 272}, (_, i) => 1 + Math.floor(i / 16));
-  const inks = Array.from({length: 272}, (_, i) => i % 16);
-  assert.throws(() => encode(68, 4, [frame(cells, inks)]), /symbols/);
 });
 
-test('the 80-column fern decodes exactly from under 80,000 bytes at the editor rate', () => {
-  const project = loadProject(fileURLToPath(new URL('../assets/examples/gentle-fern.json', import.meta.url)));
-  const source = animationSource(project.data ?? project, {});
+const fern = loadProject(fileURLToPath(new URL('../assets/examples/gentle-fern.json', import.meta.url)));
+
+function assertProjectFits(project, settings, limit) {
+  const source = animationSource(project, settings);
   const frames = exportFrameTimes(source).map(({index, durationMs}) => ({...animationCells(index, source), durationMs}));
   const encoded = encode(source.W, source.H, frames);
   assertPlaysExactly(encoded, source.W, source.H, frames);
-  assert.ok(encoded.bytes < 80000, String(encoded.bytes));
+  assert.ok(encoded.bytes < limit, String(encoded.bytes));
+}
+
+test('the 80-column fern decodes exactly from under 80,000 bytes at the editor rate', () => {
+  assertProjectFits(fern, {}, 80000);
+});
+
+test('a full-screen Kaleidoscope decodes exactly and leaves room for the player in C128 extra RAM', () => {
+  // 97,792 bytes of extra RAM, less about 2 KB for the player and character set.
+  assertProjectFits({...fern, animation: undefined}, {effect: 'kaleidoscope'}, 95000);
 });

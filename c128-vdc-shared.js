@@ -2,15 +2,14 @@
  * Commodore 128 80-column (VDC) animation data as shared row changes.
  *
  * Each frame stores only the rows that differ from the frame before it (the last frame before the
- * first), and a row change that comes back is stored once. Shape and color travel together: a symbol
- * is one slot of the animation's own character set plus one ink.
+ * first), and a row change that comes back is stored once. Cells are written as phrases: one byte names
+ * a sequence of 1 to 16 neighboring cells, each a slot of the animation's own character set plus an ink.
+ * Every different cell is a phrase, and the sequences that save the most bytes fill the rest of the 256.
  *
  * Row record:
  *   segment count, then for each segment
  *     start column on the canvas; bit 7 set = this segment also changes colors
- *     token count
- *     tokens: 1 byte (high 4 bits run length - 1, low 4 bits symbol) for up to 16 symbols,
- *             otherwise 2 bytes (symbol, run length)
+ *     phrase count, then that many phrase numbers
  *
  * The player clears the screen to slot 0 in `ink`, draws `start` once (the whole first frame), and from
  * then on draws each frame's changes, including frame 0 whenever the loop comes round.
@@ -25,14 +24,15 @@ import {reason} from './i18n/catalog.js';
 const MAX_COLUMNS = 80;
 const MAX_ROWS = 25;
 const BLANK_SLOT = 0; // prepareVdcFrames() gives the empty pattern slot 0.
-const MAX_SMALL_SYMBOLS = 16;
-const MAX_SYMBOLS = 256;
-const MAX_SMALL_RUN = 16;
+const MAX_PHRASES = 256;
+const MAX_PHRASE_CELLS = 16;
+const PHRASE_ENTRY_BYTES = 3; // where its cells are, how many
+const PHRASE_CELL_BYTES = 2; // slot, ink
 const COLOR_CHANGES = 0x80;
 const ROW_MASK_BYTES = 4;
 const TICK_BYTES = 2;
 const ADDRESS_BYTES = 2;
-const SYMBOL_BYTES = 2; // slot, ink
+const SEGMENT_END = -1;
 
 function validate({columns, rows, frames, glyphBits}) {
   if (!Number.isInteger(columns) || columns < 1 || columns > MAX_COLUMNS || !Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) {
@@ -77,7 +77,7 @@ function assignSymbols(pictures, inks) {
     return numbers.get(key);
   };
   const pictureSymbols = pictures.map(({screens}, i) => screens.map((slot, cell) => numberOf(slot, inks[i][cell])));
-  if (symbols.length > MAX_SYMBOLS) throw Error(`Too many VDC symbols: ${symbols.length} of ${MAX_SYMBOLS}`);
+  if (symbols.length > MAX_PHRASES) throw Error(`Too many different VDC cells: ${symbols.length} of ${MAX_PHRASES}`);
   return {symbols, pictureSymbols};
 }
 
@@ -93,16 +93,64 @@ function changedSegments(isChanged, columns) {
   return segments;
 }
 
-function encodeTokens(values, tokenBytes) {
-  const maxRun = tokenBytes === 1 ? MAX_SMALL_RUN : MAX_COLUMNS;
-  const runs = [];
-  for (const symbol of values) {
-    const open = runs.at(-1);
-    if (open && open.symbol === symbol && open.length < maxRun) open.length++;
-    else runs.push({symbol, length: 1});
+/** The neighboring pair of phrases that saves the most bytes as a phrase of its own, or null if none does. */
+function bestPair(cells, end, lengths, counts) {
+  counts.fill(0);
+  let countedAt = -1;
+  for (let i = 0; i + 1 < end; i++) {
+    const first = cells[i];
+    const second = cells[i + 1];
+    if (first === SEGMENT_END || second === SEGMENT_END) continue;
+    // In a run of one phrase, pairs may not overlap: three in a row hold one pair.
+    if (first === second && countedAt === i - 1 && cells[i - 1] === first) continue;
+    counts[first * MAX_PHRASES + second]++;
+    countedAt = i;
   }
-  const bytes = runs.flatMap(({symbol, length}) => (tokenBytes === 1 ? [(length - 1) << 4 | symbol] : [symbol, length]));
-  return [runs.length, ...bytes];
+  let best = null;
+  let bestSaving = 0;
+  for (let pair = 0; pair < lengths.length * MAX_PHRASES; pair++) {
+    if (counts[pair] <= bestSaving) continue;
+    const first = Math.floor(pair / MAX_PHRASES);
+    const second = pair % MAX_PHRASES;
+    const length = lengths[first] + lengths[second];
+    const saving = counts[pair] - PHRASE_ENTRY_BYTES - length * PHRASE_CELL_BYTES;
+    if (length > MAX_PHRASE_CELLS || saving <= bestSaving) continue;
+    best = {first, second};
+    bestSaving = saving;
+  }
+  return best;
+}
+
+/**
+ * Joins the most useful neighbors into phrases until 256 are in use or nothing more is saved.
+ * Returns the phrases as symbol lists and each segment as phrase numbers.
+ */
+function buildPhrases(segments, symbolCount) {
+  const phrases = Array.from({length: symbolCount}, (_, symbol) => [symbol]);
+  const lengths = phrases.map(() => 1);
+  const cells = Int16Array.from(segments.flatMap(({values}) => [...values, SEGMENT_END]));
+  const counts = new Int32Array(MAX_PHRASES * MAX_PHRASES);
+  let end = cells.length;
+  while (phrases.length < MAX_PHRASES) {
+    const pair = bestPair(cells, end, lengths, counts);
+    if (!pair) break;
+    const number = phrases.length;
+    phrases.push([...phrases[pair.first], ...phrases[pair.second]]);
+    lengths.push(phrases[number].length);
+    let kept = 0;
+    for (let i = 0; i < end; i++) {
+      const joins = i + 1 < end && cells[i] === pair.first && cells[i + 1] === pair.second;
+      cells[kept++] = joins ? number : cells[i];
+      if (joins) i++;
+    }
+    end = kept;
+  }
+  const codes = [[]];
+  for (const cell of cells.subarray(0, end)) {
+    if (cell === SEGMENT_END) codes.push([]);
+    else codes.at(-1).push(cell);
+  }
+  return {phrases, codes};
 }
 
 /**
@@ -111,13 +159,13 @@ function encodeTokens(values, tokenBytes) {
  * `frames` are `{cells, inks, durationMs}`, `glyphBits` the 4096-byte glyph sheet, and `ink` the color
  * the player clears the screen to. Returns:
  *   characterBytes  the 4096-byte VDC character set
- *   symbols         [{slot, ink}], at most 256
- *   tokenBytes      1 or 2, the token form used
+ *   phrases         [{slots, inks}], at most 256: the cells each phrase number stands for
  *   records         the different row records, each a Uint8Array
  *   start           {rowMask, recordIndexes}: the whole first frame, drawn on the cleared screen
  *   frameTable      [{ticks, rowMask, recordIndexes}]: the changes that lead to each frame.
  *                   rowMask is 4 bytes, top row in bit 7 of the first; recordIndexes follow its set bits
  *   bytes           stored size of all of this except characterBytes, with 2 bytes for each record address
+ *                   and 3 for each phrase's place and length
  *   sharedRecords   how many different records there are, for `uses` row changes
  */
 export function encodeVdcShared({columns, rows, frames, glyphBits, ink}) {
@@ -125,15 +173,14 @@ export function encodeVdcShared({columns, rows, frames, glyphBits, ink}) {
   const ticks = cumulativeJiffies(frames, reason('vdcHost'));
   const {frames: pictures, characterBytes} = prepareVdcFrames(frames, glyphBits, ink);
   const {symbols, pictureSymbols} = assignSymbols(pictures, settledInks(pictures, ink));
-  const tokenBytes = symbols.length <= MAX_SMALL_SYMBOLS ? 1 : 2;
 
-  const records = [];
+  const rowChanges = [];
   const recordNumbers = new Map();
-  const shareRecord = (record) => {
-    const key = record.join(',');
+  const shareRowChange = (segments) => {
+    const key = segments.map(({start, values}) => `${start}:${values}`).join(' ');
     if (!recordNumbers.has(key)) {
-      recordNumbers.set(key, records.length);
-      records.push(Uint8Array.from(record));
+      recordNumbers.set(key, rowChanges.length);
+      rowChanges.push(segments);
     }
     return recordNumbers.get(key);
   };
@@ -143,16 +190,15 @@ export function encodeVdcShared({columns, rows, frames, glyphBits, ink}) {
     const recordIndexes = [];
     for (let row = 0; row < rows; row++) {
       const at = row * columns;
-      const segments = changedSegments((x) => !sameSymbol(before(at + x), symbols[after[at + x]]), columns);
-      if (!segments.length) continue;
-      const record = [segments.length];
-      for (const [first, last] of segments) {
+      const changed = changedSegments((x) => !sameSymbol(before(at + x), symbols[after[at + x]]), columns);
+      if (!changed.length) continue;
+      const segments = changed.map(([first, last]) => {
         const values = after.slice(at + first, at + last + 1);
         const changesColor = values.some((symbol, i) => symbols[symbol].ink !== before(at + first + i).ink);
-        record.push(first | (changesColor ? COLOR_CHANGES : 0), ...encodeTokens(values, tokenBytes));
-      }
+        return {start: first | (changesColor ? COLOR_CHANGES : 0), values};
+      });
       rowMask[row >> 3] |= 0x80 >> (row & 7);
-      recordIndexes.push(shareRecord(record));
+      recordIndexes.push(shareRowChange(segments));
     }
     return {rowMask, recordIndexes};
   };
@@ -164,13 +210,27 @@ export function encodeVdcShared({columns, rows, frames, glyphBits, ink}) {
     return {ticks: ticks[i], ...changesBetween((cell) => symbols[previous[cell]], picture)};
   });
 
+  const {phrases, codes} = buildPhrases(rowChanges.flat(), symbols.length);
+  let segmentNumber = 0;
+  const records = rowChanges.map((segments) => Uint8Array.from([segments.length, ...segments.flatMap((segment) => {
+    const phraseNumbers = codes[segmentNumber++];
+    return [segment.start, phraseNumbers.length, ...phraseNumbers];
+  })]));
+
   const uses = [start, ...frameTable].reduce((sum, {recordIndexes}) => sum + recordIndexes.length, 0);
   const bytes = records.reduce((sum, record) => sum + record.length, 0)
-    + symbols.length * SYMBOL_BYTES
+    + phrases.reduce((sum, phrase) => sum + PHRASE_ENTRY_BYTES + phrase.length * PHRASE_CELL_BYTES, 0)
     + frameTable.length * (TICK_BYTES + ROW_MASK_BYTES)
     + ROW_MASK_BYTES
     + uses * ADDRESS_BYTES;
-  return {characterBytes, symbols, tokenBytes, records, start, frameTable, bytes, sharedRecords: records.length, uses};
+  return {
+    characterBytes,
+    phrases: phrases.map((phrase) => ({
+      slots: Uint8Array.from(phrase, (symbol) => symbols[symbol].slot),
+      inks: Uint8Array.from(phrase, (symbol) => symbols[symbol].ink),
+    })),
+    records, start, frameTable, bytes, sharedRecords: records.length, uses,
+  };
 }
 
 function sameSymbol(a, b) {
