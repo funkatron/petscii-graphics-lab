@@ -2,7 +2,7 @@
 
 Draw with Commodore 64 character graphics using a finger or mouse.
 
-**[Open the editor](https://funkatron.github.io/petscii-graphics-lab/)** — it runs in your browser. No installation or extra glyph download is needed.
+**[Open the editor](https://app.petsciigraphicslab.com/)** — it runs in your browser. No installation or extra glyph download is needed.
 
 ## Verified on real Commodore hardware
 

@@ -464,7 +464,7 @@ Requested by Edward on 19 December 2026.
 
 ## The product website
 
-Requested by Edward on 19 December 2026. It is live at https://petsciigraphicslab.com/ and lives in its own repository, so site work happens there. The editor stays at https://funkatron.github.io/petscii-graphics-lab/.
+Requested by Edward on 19 December 2026. It is live at https://petsciigraphicslab.com/ and lives in its own repository, so site work happens there. The editor stays at https://app.petsciigraphicslab.com/.
 
 - [x] Its own address, with a **Try it free** link to the editor.
 - [x] What the Lab does, art made in the Lab, the machines it exports for, a photo of an export on a real Commodore 128, prices, and a sign-up for launch news.
