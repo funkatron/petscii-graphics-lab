@@ -13,6 +13,7 @@ const {animationSource,exportFrameTimes,glyphBits:readGlyphBits,loadProject,nati
 for(const model of ['c64','ntsc']){
  test(`C64 ${model} + 512 KB REU: full-screen D64 loads through the 1541-II, plays every frame, RUN/STOP returns to BASIC`,{timeout:600000},async t=>{
   const planned=frames(40,25,12,100),out=createC64ReuDisk({columns:40,rows:25,background:6,frames:planned,repetitions:0,layouts:false});
+  assert.equal(out.diagnostics.renderer,'reu');
   const {monitor:m}=await launch(t,'c64',model,out.disk,['-reu','-reusize','512']);
   assert.equal(await resource(m,'REU'),1);
   const before=await start(m,out.debugSymbols,0x801,out.bytes);
@@ -75,8 +76,9 @@ for(const model of ['c128','c128dcr','ntsc']){
   const dense=frames(40,25,smaller?44:30,100);
   const planned=smaller?[...dense,...Array.from({length:8},(_,k)=>({...dense[43],cells:dense[43].cells.map((g,i)=>i%97===k?81:g),inks:dense[43].inks.map((c,i)=>Math.floor(i/40)===k?1:c)}))]:dense;
   const out=createC128Bank1Disk({columns:40,rows:25,background:6,frames:planned,repetitions:0,layouts:smaller});
+  assert.equal(out.diagnostics.renderer,smaller?'c128-bank1-layouts':'c128-bank1');
   if(smaller){
-   assert.equal(out.diagnostics.renderer,'c128-bank1-layouts');assert.ok(out.diagnostics.changeBytes>0,'some frames are stored as changes');
+   assert.ok(out.diagnostics.changeBytes>0,'some frames are stored as changes');
    assert.throws(()=>createC128Bank1Disk({columns:40,rows:25,background:6,frames:planned,repetitions:0,layouts:false}),/C128 extra RAM holds/);
   }
   const {monitor:m}=await launch(t,'c128',model,out.disk);
@@ -108,7 +110,7 @@ for(const model of ['c128','ntsc']){
   // 24 full 80 × 25 pictures (96,000 bytes): 12 in bank 1, 12 in bank 0 above $4000. Every row changes
   // every frame, so each frame copies all 4,000 bytes (137.5 ms PAL, 149.6 ms NTSC): 200 ms frames keep time.
   const planned=frames(80,25,24,200),out=createC128VdcExtraDisk({columns:80,rows:25,background:0,ink:15,frames:planned,repetitions:0});
-  assert.deepEqual(out.diagnostics.banksUsed,[1,0]);assert.equal(out.diagnostics.copyTooSlow,false);
+  assert.equal(out.diagnostics.renderer,'c128-vdc-extra');assert.deepEqual(out.diagnostics.banksUsed,[1,0]);assert.equal(out.diagnostics.copyTooSlow,false);
   const {monitor:m}=await launch(t,'c128',model,out.disk,[],80);
   const before=await start(m,out.debugSymbols,0x1c01,out.bytes);
   const regs=[[0xd030,'io'],[0xd506,'io'],[0xd7,'ram']];

@@ -7,6 +7,7 @@ import {spawn} from 'node:child_process';
 import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
+import {basicStarted} from './vice-session.mjs';
 import {ViceMonitor,freePort} from './vice-monitor.mjs';
 import {tedIndex,tedToAttr} from '../plus4-colors.js';
 
@@ -62,7 +63,7 @@ const peek=async(m,a)=>(await m.memory(a,a))[0];
 
 async function start(m,out){
  // Wait for BASIC's input loop (KERNAL CHRIN), then type the commands a user would.
- await at(m,0xffcf,60000);
+ await basicStarted(m);
  await type(m,'LOAD"ANIMATION",8\rRUN\r');
  await at(m,out.debugSymbols.entry,300000);
  assert.equal(await resource(m,'Drive8TrueEmulation'),1);assert.equal(await resource(m,'VirtualDevice8'),0);
@@ -118,6 +119,7 @@ const workloads={
 for(const model of ['plus4pal','plus4ntsc'])for(const [name,{planned,jitter,shown}] of Object.entries(workloads)){
  test(`Plus/4 ${model} + Hannes 256 KB: ${name}; every frame matches and none drifts, RUN/STOP returns to BASIC`,{timeout:900000},async t=>{
   const out=createPlus4ExtraDisk({columns:40,rows:25,background:BACKGROUND,ink:INK,frames:planned,repetitions:0});
+  assert.equal(out.diagnostics.renderer,'plus4-hannes');
   const m=await launch(t,model,out.disk,HANNES_256K);
   const before=await start(m,out);
   const timing=await play(m,planned,40,25,out,shown,jitter);

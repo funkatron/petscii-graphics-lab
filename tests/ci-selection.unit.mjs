@@ -2,7 +2,7 @@ import test from 'node:test';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import selector from '../scripts/ci-select-tests.cjs';
-const {select,toolNeeds,browserMatrix,WEBKIT_SPECS}=selector;
+const {select,toolNeeds,viceNeeded,browserMatrix,WEBKIT_SPECS}=selector;
 test('documentation-only changes skip browser and unit jobs',()=>{
   assert.deepEqual(select(['README.md','docs/roadmap.md']),{mode:'none',specs:[]});
 });
@@ -24,6 +24,12 @@ test('unknown source and security workflow changes never bypass checks',()=>{
   assert.ok(select(['c128-vdc-export.js']).specs.includes('tests/machine-modes.spec.cjs'));
   for(const file of ['native-memory.js','c64-export.js','c128-vdc-export.js','plus4-export.js'])assert.ok(select([file]).specs.includes('tests/frame-rate-standard.spec.cjs'),file);
   assert.deepEqual(select(['.github/workflows/security.yml']),{mode:'focused',specs:['tests/layout.spec.cjs']});
+});
+test('native players and their emulator tests start the VICE job',()=>{
+  for(const file of ['c64-export.js','c64-backdrop-bands.js','c128-vdc-shared.js','plus4-export.js','native-memory.js','vdc-colors.js','animation-frames.js','tests/vice-session.mjs','tests/vice.integration.mjs','.github/workflows/ci.yml'])
+    assert.equal(viceNeeded([file]),true,file);
+  for(const file of ['index.html','docs/vice-validation.md','styles/editor.css','tests/layout.spec.cjs'])assert.equal(viceNeeded([file]),false,file);
+  assert.equal(viceNeeded(['README.md'],{full:true}),true);
 });
 test('full validation overrides all other selections',()=>{
   assert.deepEqual(select(['README.md'],{full:true}),{mode:'full',specs:[]});
