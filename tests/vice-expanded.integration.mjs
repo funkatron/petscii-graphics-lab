@@ -9,7 +9,7 @@ import {tmpdir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
 import {ViceMonitor,freePort} from './vice-monitor.mjs';
 
-const {createC64ReuDisk,createC128Bank1Disk,createC128VdcExtraDisk,createC128VdcSharedDisk,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
+const {createC64ReuDisk,createC128Bank1Disk,createC128VdcExtraDisk,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
 const {animationCells}=await import(new URL('../animation-frames.js',import.meta.url));
 const {animationSource,exportFrameTimes,glyphBits:readGlyphBits,loadProject}=await import(new URL('../agents/petscii-preview/pgl-shared.mjs',import.meta.url));
 const executable=process.env.VICE_EXECUTABLE;
@@ -306,13 +306,18 @@ test('C128 80-col extra RAM: a color-only change copies only attribute rows, and
  await ready(m,0,'vdc');
 });
 
-for(const model of ['c128','ntsc']){
- test(`C128 ${model} 80-col shared row changes: the fern plays two loops at 15 frames a second and keeps time, and RUN/STOP puts the ROM characters back`,{timeout:900000},async t=>{
+const FERN=loadProject(new URL('../assets/examples/gentle-fern.json',import.meta.url).pathname);
+const VDC_ANIMATIONS=[
+ {name:'the fern at 15 frames a second',project:FERN,minFrameMs:1000/15},
+ {name:'a full-screen Kaleidoscope at the editor\'s rate',project:{...FERN,animation:{effect:'kaleidoscope',colorEffect:'none',motionCycles:1,seconds:8,scale:1}}},
+];
+for(const model of ['c128','ntsc'])for(const {name,project,minFrameMs} of VDC_ANIMATIONS){
+ test(`C128 ${model} 80-col shared row changes: ${name} plays two loops and keeps time, and RUN/STOP puts the ROM characters back`,{timeout:900000},async t=>{
   const glyphBits=readGlyphBits('c64');
-  const fern=loadProject(new URL('../assets/examples/gentle-fern.json',import.meta.url).pathname);
-  const source={...animationSource(fern,{}),minFrameMs:1000/15};
+  const source={...animationSource(project,{}),minFrameMs};
   const planned=exportFrameTimes(source).map(({index,durationMs})=>({...animationCells(index,source),durationMs}));
-  const out=createC128VdcSharedDisk({columns:source.W,rows:source.H,background:0,ink:15,glyphBits,frames:planned,repetitions:0});
+  const out=createC128VdcExtraDisk({columns:source.W,rows:source.H,background:0,ink:15,glyphBits,frames:planned,repetitions:0});
+  assert.equal(out.diagnostics.renderer,'c128-vdc-shared');assert.equal(out.diagnostics.copyTooSlow,false);
   const {monitor:m}=await launch(t,'c128',model,out.disk,[],80);
   const registers=[10,26,28],registersBefore=[];
   for(const register of registers)registersBefore.push(await vdcRegister(m,register));
@@ -329,7 +334,7 @@ for(const model of ['c128','ntsc']){
   }
   const average=draws.slice(1).reduce((sum,ms)=>sum+ms,0)/(draws.length-1);
   t.diagnostic(`${draws.length} frames; average draw ${average.toFixed(1)} ms, estimate ${out.diagnostics.averageCopyMs}; first picture ${draws[0].toFixed(0)} ms; `+
-   `frames start 0..${Math.max(...lates)} jiffies late, ${Math.max(...lates.slice(planned.length))} in the second loop`);
+   `frames start 0..${Math.max(...lates)} jiffies late, ${Math.max(...lates.slice(planned.length))} in the second loop; estimate ${out.diagnostics.lateMs} ms`);
   assert.ok(average<=out.diagnostics.averageCopyMs,`average draw ${average} ms`);
   assert.ok(Math.max(...lates)<=9,'never more than 0.15 s late: '+lates.join(','));
   assert.ok(lates.at(-1)<=4,'the delay does not build up: '+lates.join(','));

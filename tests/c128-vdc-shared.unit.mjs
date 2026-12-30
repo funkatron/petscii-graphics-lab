@@ -147,7 +147,7 @@ test('256 different cells are the most one animation can use', () => {
   const encoded = encode(64, 4, frames);
   assert.equal(encoded.phrases.length, 256);
   assertPlaysExactly(encoded, 64, 4, frames);
-  assert.throws(() => encode(1, 1, Array.from({length: 257}, (_, i) => frame([1 + Math.floor(i / 16)], i % 16))), /257 of 256/);
+  assert.throws(() => encode(1, 1, Array.from({length: 257}, (_, i) => frame([1 + Math.floor(i / 16)], i % 16))), /256 different pairs.*uses 257/);
 });
 
 test('a narrow canvas and a full one with both character sets mixed decode exactly', () => {

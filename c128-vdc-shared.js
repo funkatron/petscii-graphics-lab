@@ -34,6 +34,9 @@ const TICK_BYTES = 2;
 const ADDRESS_BYTES = 2;
 const SEGMENT_END = -1;
 
+/** The animation is valid but uses more different cells than a phrase number can name; another player may hold it. */
+export class VdcSharedIneligible extends Error {}
+
 function validate({columns, rows, frames, glyphBits}) {
   if (!Number.isInteger(columns) || columns < 1 || columns > MAX_COLUMNS || !Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) {
     throw Error(reason('canvasTooLarge', {host: reason('vdcHost'), columns: MAX_COLUMNS, rows: MAX_ROWS}));
@@ -77,7 +80,9 @@ function assignSymbols(pictures, inks) {
     return numbers.get(key);
   };
   const pictureSymbols = pictures.map(({screens}, i) => screens.map((slot, cell) => numberOf(slot, inks[i][cell])));
-  if (symbols.length > MAX_PHRASES) throw Error(`Too many different VDC cells: ${symbols.length} of ${MAX_PHRASES}`);
+  if (symbols.length > MAX_PHRASES) {
+    throw new VdcSharedIneligible(reason('tooManyCellPairs', {count: symbols.length, limit: MAX_PHRASES}));
+  }
   return {symbols, pictureSymbols};
 }
 

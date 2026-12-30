@@ -21,6 +21,7 @@ export const REASON_DE = Object.freeze({
   extraFrames: 'Diese Animation braucht {bytes, number} Byte für Einzelbilder; das C128-Zusatz-RAM fasst {limit, number}. Verwende eine kürzere Schleife oder eine kleinere Zeichenfläche.',
   extraPictures: 'Diese Animation braucht {bytes, number} Byte für Bilder; das C128-Zusatz-RAM fasst {limit, number} ({pictures} verschiedene Bilder mit {columns} × {rows}). Verwende eine kürzere Schleife oder eine kleinere Zeichenfläche.',
   extraPicturesVdc: 'Diese Animation braucht {bytes, number} Byte für Bilder; das C128-Zusatz-RAM fasst {limit, number} ({pictures} verschiedene Bilder mit {columns} × {rows} bei 80 Spalten). Verwende eine kürzere Schleife oder eine kleinere Zeichenfläche.',
+  tooManyCellPairs: 'Das C128-Zusatz-RAM fasst {limit} verschiedene Paare aus Zeichen und Farbe, wenn beide Zeichensätze gemischt sind; diese Animation verwendet {count}. Verwende weniger Farben oder Zeichen aus nur einem Satz.',
   expansionFrames: 'Diese Animation braucht {bytes, number} Byte für Einzelbilder; der Player für die Plus/4-Speichererweiterung fasst {limit, number}. Verwende eine kürzere Schleife oder eine kleinere Zeichenfläche.',
   expansionDisk: 'Diese Animation braucht {blocks, number} Diskettenblöcke; eine Diskette fasst {limit}. Verwende eine kürzere Schleife oder eine kleinere Zeichenfläche.',
   extraName: 'C128-Zusatz-RAM',

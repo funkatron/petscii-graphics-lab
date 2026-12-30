@@ -181,6 +181,12 @@ def main() -> int:
         assert result["ok"] and result["format"] == "d64", result
         local["c128-80-bank1"] = {"bank1": Path(result["saved_to"])}
         cases.append({"name": "c128-80-bank1", "project": vdc_data, "cellAspect": "square", "outputs": ["bank1"], "nativeMode": "animation"})
+        # The 80-column example: row changes at 15 frames a second, the rate only this machine and memory may use.
+        fern_path = REPO_ROOT / "assets" / "examples" / "gentle-fern.json"
+        result = pgl_export.export_native(str(fern_path), mode="animation", repetitions=0, expanded_memory="c128-bank1", save_path=str(folder / "mcp-c128-80-fern.d64"))
+        assert result["ok"] and result["framesPerSecond"] == 15, result
+        local["c128-80-fern"] = {"bank1": Path(result["saved_to"])}
+        cases.append({"name": "c128-80-fern", "project": json.loads(fern_path.read_text()), "cellAspect": "square", "outputs": ["bank1"], "nativeMode": "animation"})
         # Plus/4 with the Hannes 256 KB expansion: a Plus/4 project, so its inks are TED colors.
         hannes_data = json.loads(build(folder, "plus4", None).read_text())
         hannes_path = folder / "plus4-hannes.json"

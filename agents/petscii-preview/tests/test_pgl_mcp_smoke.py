@@ -199,8 +199,9 @@ class PglMcpSmokeTests(unittest.TestCase):
             )
             self.assertTrue(result.get("ok"), result)
             self.assertEqual(result["format"], "d64")
-            # Banks 1 and 0 above $4000 in whole 64 x 10 pictures (1,280 bytes).
-            self.assertEqual(result["bank1Limit"], 97280)
+            # A scrolling word changes few cells, so row changes need less disk than whole pictures.
+            self.assertEqual(result["player"], "c128-vdc-shared")
+            self.assertEqual(result["bank1Limit"], 97790)
             self.assertLessEqual(result["bank1Bytes"], result["bank1Limit"])
             self.assertFalse(result["copyTooSlow"])
 
