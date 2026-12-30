@@ -1,5 +1,7 @@
 import {AREA_KEYS, areaHasCells, validateArea} from './animation-areas.js';
 import {isDisplayPaletteId} from './c64-colors.js';
+import {isTedPaletteId} from './plus4-colors.js';
+import {isVdcPaletteId} from './vdc-colors.js';
 import {MACHINE, isMachineId, isValidInkForMachine, maxColumnsForMachine} from './machine-modes.js';
 import {sanitizeProjectStem} from './project-naming.js';
 import {SOLID_EFFECTS} from './solid-motion.js';
@@ -153,8 +155,10 @@ function validateMachineFields(data) {
   if (data.machine !== undefined && !isMachineId(data.machine)) {
     throw Error(reason('invalidMachine'));
   }
-  if (data.palette !== undefined && !isDisplayPaletteId(data.palette)) {
-    throw Error(reason('invalidPalette'));
+  for (const [field, isValid] of [['palette', isDisplayPaletteId], ['vdcPalette', isVdcPaletteId], ['tedPalette', isTedPaletteId]]) {
+    if (data[field] !== undefined && !isValid(data[field])) {
+      throw Error(reason('invalidPalette'));
+    }
   }
 }
 

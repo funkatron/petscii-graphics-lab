@@ -47,11 +47,46 @@ export const VDC_COLORS = Object.freeze([
   '#ffffff',
 ].map((hex, index) => Object.freeze([VDC_COLOR_NAMES[index], hex])));
 
-export function vdcHex(index) {
+const vdcTable = (hexes) => Object.freeze(hexes.map((hex, index) => Object.freeze([VDC_COLOR_NAMES[index], hex])));
+const VDC_HEXES = VDC_COLORS.map(([, hex]) => hex);
+
+/** The monochrome signal has three levels: black (dark gray too), grey, and white for the bright colors. */
+const VDC_MONO_HEXES = VDC_HEXES.map((_, index) => (index % 8 === 0 ? '#000000' : index < 8 ? '#a0a0a0' : '#ffffff'));
+
+/** Green screen: each color's brightness (Y = 0.299 R + 0.587 G + 0.114 B) on a green phosphor. */
+const GREEN_PHOSPHOR = [120, 255, 90];
+const VDC_GREEN_HEXES = VDC_HEXES.map((hex) => {
+  const [red, green, blue] = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
+  const brightness = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+  return `#${GREEN_PHOSPHOR.map((peak) => Math.round(peak * brightness).toString(16).padStart(2, '0')).join('')}`;
+});
+
+/**
+ * How the 16 colors look on screen. Only the display changes: drawings and native programs keep the same numbers.
+ * The first three follow the palettes VICE offers for the VDC (data/C128: vdc_deft, vdc_scart, vdc_comp).
+ */
+export const VDC_PALETTES = Object.freeze({
+  brown: VDC_COLORS,
+  yellow: vdcTable(VDC_HEXES.map((hex, index) => (index === 6 ? '#aaaa00' : hex))),
+  mono: vdcTable(VDC_MONO_HEXES),
+  green: vdcTable(VDC_GREEN_HEXES),
+});
+export const DEFAULT_VDC_PALETTE = 'brown';
+
+export function isVdcPaletteId(value) {
+  return typeof value === 'string' && Object.hasOwn(VDC_PALETTES, value);
+}
+
+export function vdcPaletteColors(paletteId) {
+  return VDC_PALETTES[isVdcPaletteId(paletteId) ? paletteId : DEFAULT_VDC_PALETTE];
+}
+
+export function vdcHex(index, paletteId = DEFAULT_VDC_PALETTE) {
+  const colors = vdcPaletteColors(paletteId);
   if (!Number.isInteger(index) || index < 0 || index > 15) {
-    return VDC_COLORS[0][1];
+    return colors[0][1];
   }
-  return VDC_COLORS[index][1];
+  return colors[index][1];
 }
 
 export function vdcName(index) {

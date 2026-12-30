@@ -64,7 +64,7 @@ Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every o
 | --- | --- |
 | **Project** | **New project**, **Open project**, **Open text grid**, **Open an example**, **Rename**, **Save a copy**, **Trace a reference image** |
 | **Picture** | **Canvas size**, **Clear picture**, **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, **Swap ink and background** |
-| **Machine** | **Computer**, **Display palette** and **Cell shape**. **Black and white** under Display palette shows the picture as a black-and-white monitor or TV would. |
+| **Machine** | **Computer**, **Display palette** and **Cell shape**. Each computer has its own display palettes (see [Display palettes](#display-palettes)). |
 | **Download** | **Download artwork**, then a shortcut for each format: **PNG image**, **SVG vector**, **Animated GIF**, **Video**, **PNG frames**, **Program**, **Disk image** |
 | **Settings and help** | **Cell lines**, **Welcome sheet at start**, **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Language**, **Help topics**, **About** |
 
@@ -253,6 +253,16 @@ The **Background** color is shared by the whole canvas.
 | **Commands → Picture** | **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, and **Clear picture**; one undo per action. With a selection, Recolor and Replace change only the selected cells. In **Replace one ink**, **From ink** lists only the inks you can see on the canvas (or in the selection), and starts on your brush ink when it is there. **To ink** offers every ink and starts on the most-used other ink. The line under the swatches names both colors. Tap **?** beside **Picture** for details. |
 
 The 16 colors use the [Pepto PAL palette](https://www.pepto.de/projects/colorvic/2001/), an RGB approximation of C64 color. The default is Light blue ink on Blue. Glyph thumbnails stay white on black so their shapes remain visible at any brush color.
+
+### Display palettes
+
+**Commands → Machine → Display palette** changes how the colors look on the canvas and in PNG, SVG, GIF, video and frames. It never changes the drawing, and downloaded programs stay the same.
+
+| Computer | Choices |
+| --- | --- |
+| C64, C128 (40-col) | **Pepto PAL**, **Colodore**, **VICE**, **RGB**, **Black and white** |
+| C128 (80-col) | **RGB, brown**; **RGB, dark yellow** (screens without the brown correction); **Monochrome output** (the C128's black, grey and white signal); **Green monitor** |
+| Plus/4 | **Colodore**, **YAPE PAL**, **YAPE NTSC** (as the YAPE emulator shows them), **Black and white** |
 
 ### Repeat a stroke or change the whole drawing
 
