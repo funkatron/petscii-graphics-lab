@@ -36,8 +36,9 @@ test('C128 80-col: a program too busy for the plain player stores row changes, a
 test('C128 80-col: the Complex abstract example downloads as one program at 15 frames a second, and says so',async({page})=>{
  await loadProject(page,fern);await ui(page,'#c64Mode','selectOption','animation');
  const panel=page.locator('#c64Readiness');
- await expect(panel).toContainText('Ready — exporter checks passed',{timeout:30000});
- await expect(panel).toContainText('Smaller frames.');
+ // Trying every rate takes seconds, and until then the panel still describes the drawing before it.
+ await expect(panel).toContainText('Smaller frames.',{timeout:60000});
+ await expect(panel).toContainText('Ready — exporter checks passed');
  await expect(panel).toContainText('Frame rate: 15 frames a second, lower than in the editor');
  await expect(panel).toContainText('some frames appear up to about');
  const bytes=await download(page,'#exportC64');expect(bytes.length).toBeLessThanOrEqual(58109+2);
