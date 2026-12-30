@@ -30,7 +30,7 @@ When the Lab opens, a welcome sheet offers four example projects and **Start bla
 | --- | --- | --- |
 | **Intro screen** | C64 | A logo waves, stars rush past and letters scatter, each in its own area |
 | **Bonfire** | C64 | Glyphs rise and flicker as flames |
-| **Complex abstract** | C128, 80 columns | Four movements stacked in one picture. The animation is too busy to download as a C128 program; the still picture can be |
+| **Complex abstract** | C128, 80 columns | Four movements stacked in one picture. The animation is too busy for the standard C128 program; it downloads as a disk with [C128 extra RAM](#use-the-c128s-extra-ram), at 15 frames a second |
 | **Chipmaker** | Plus/4 | Ripples roll through the Plus/4's colors |
 
 To stop the sheet appearing, tick **Don't show this when the app starts**. To bring it back, turn on **Commands → Welcome sheet at start**. The examples are always in **Commands → Open an example**.
@@ -195,11 +195,11 @@ The C64 download panel checks readiness before downloading: dimensions, distinct
 | C64, standard | 38,911 bytes | One PRG or D64. |
 | C64 + REU | One disk, 664 blocks (about 165 KB) | Needs the REU size the panel names. |
 | C128 (40-col), standard | 58,109 bytes | One PRG or D64. |
-| C128 extra RAM | 97,792 bytes in banks 0 and 1 | 40 columns; 80 columns copies whole pictures to the VDC. |
+| C128 extra RAM | 97,792 bytes in banks 0 and 1 | 40 or 80 columns. |
 | Plus/4, standard | 60,671 bytes | One PRG or D64. |
 | Plus/4 256 KB expansion (Hannes) | 193,536 bytes of frames | One disk limits it to about 165 KB. |
 
-Every option plays at the editor's frame rate first. It drops to 30, then 20 frames a second only when the animation would not play otherwise, and the panel says so.
+Every option plays at the editor's frame rate first. It drops to 30, then 20 frames a second only when the animation would not play otherwise, and the panel says so. C128 extra RAM in 80 columns can also drop to 15.
 
 **Reading the readiness panel.** Since 0.50.0 the panel is a short table. Its heading says **Ready**, **Timing warning** or **Needs adjustment**. Under it, each row names one fact: the machine, the canvas, the program or frame memory, the disk blocks, and how much of its time budget the slowest update uses. Rows that have a limit also draw a bar, and every bar has its numbers written beside it. **Player** says how the frames are stored. **Limits** lists what the check cannot promise, such as hardware that was only tested in an emulator. Notices (such as a lowered frame rate) and problems come last.
 
@@ -594,7 +594,21 @@ The editor picks the player. You do not choose it.
 
 Keep **None** for animations that already fit: the standard program is smaller for them. Same limits as the REU option, and the same testing status (VICE PAL and NTSC; real hardware still to come). See [C64 output](docs/c64-output.md#use-the-c128s-extra-ram).
 
-**In 80 columns:** on **Commands → Machine → Commodore 128 (80-col)**, the same option stores up to 24 different 80 × 25 pictures and copies changed rows to the 80-column screen. A full-screen copy takes about 160 ms, so full-screen movement needs slow frames; the readiness panel warns when frames are shorter. Color-only changes copy much faster. Type `DLOAD "ANIMATION"` and `RUN`; the player switches to 80 columns if needed and back at exit.
+**In 80 columns:** on **Commands → Machine → Commodore 128 (80-col)**, the same option plays full-screen animations, such as the **Complex abstract** example. Both character sets can be mixed. The editor again picks the player:
+
+| Readiness panel says | What the disk holds |
+| --- | --- |
+| **Player → Smaller frames.** | Each different row change once. Used for most animations. |
+| **Player → Whole pictures.** | Up to 24 different 80 × 25 pictures. Used when the animation has more than 256 different pairs of character and color, or when this makes the smaller disk. |
+
+The 80-column screen is slow to draw: a busy full screen takes about 60 to 90 ms. Two lines in the panel tell you what that means for your animation:
+
+- **Frame rate:** the editor lowered the rate, to as few as 15 frames a second, so that the frames are drawn in time.
+- **Timing:** some frames appear a little late, never by more than about 0.15 seconds. The animation catches up.
+
+If the animation is too busy even then, the panel warns that frames play late. You can still download it, but it plays more slowly than in the editor. Use a longer loop or a smaller canvas.
+
+To play it, type `DLOAD "ANIMATION"` and `RUN`. The player switches to 80 columns if needed, and back at exit.
 
 ### Use a Plus/4 memory expansion
 

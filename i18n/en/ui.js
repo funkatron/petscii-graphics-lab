@@ -336,7 +336,7 @@ export const UI_EN = Object.freeze({
   'memory.help.unavailable': 'Expanded memory is available for C64, C128 and Plus/4.',
   'memory.help.plus4-hannes': 'Needs a Hannes 256 KB memory expansion inside the Plus/4: a rare hobbyist board, also emulated by VICE. Frames go to the expansion and to the built-in memory; one disk holds about 165 KB of them. The disk holds ANIMATION and frame files F00, F01, …; LOAD "ANIMATION",8 and RUN.',
   'memory.help.plus4': 'None uses the standard player. Plus/4 256 KB expansion stores the frames in a Hannes memory expansion and always downloads a disk.',
-  'memory.help.c128-80-extra': 'Uses the C128’s own 128 KB, no expansion needed: frames go to bank 1 and to bank 0 above the player (about 96 KB, 24 different 80 × 25 pictures), and changed rows are copied to the 80-column screen at 2 MHz. The disk holds ANIMATION and frame files; DLOAD "ANIMATION" and RUN. ROM characters only.',
+  'memory.help.c128-80-extra': 'Uses the C128’s own 128 KB, no expansion needed: frames go to bank 1 and to bank 0 above the player (about 96 KB), and only what changes is drawn on the 80-column screen at 2 MHz. The disk holds ANIMATION and frame files; DLOAD "ANIMATION" and RUN. Both character sets can be mixed.',
   'memory.help.reu': 'Needs a RAM Expansion Unit (1700/1764/1750, Ultimate or VICE -reu). The disk holds ANIMATION and frame files F00, F01, …; LOAD "ANIMATION",8 and RUN. One character set only.',
   'memory.help.c128-extra': 'Uses the C128’s own 128 KB, no expansion needed: frames go to bank 1 and to bank 0 above the player (about 96 KB, 48 different full-screen pictures). The disk holds ANIMATION and frame files; LOAD "ANIMATION",8 or DLOAD "ANIMATION", then RUN. One character set only.',
   'memory.help.c64': 'None uses the standard player. REU stores every frame in a RAM Expansion Unit and always downloads a disk.',
@@ -388,7 +388,10 @@ export const UI_EN = Object.freeze({
   'readiness.storedPictures': '{pictures, plural, one {# unique picture} other {# unique pictures}}',
   'readiness.storedPicturesLimit': '{pictures, plural, one {# unique picture} other {# unique pictures}} (up to {limit})',
   'readiness.storedLayouts': '{glyphs, plural, one {# glyph layout} other {# glyph layouts}} and {colors, plural, one {# color layout} other {# color layouts}} stored whole, plus {bytes, number} bytes of changes',
-  'readiness.lowerFrameRate': 'Frame rate: {rate} frames a second, lower than in the editor. At the editor’s timing this animation {memory, select, reu {does not fit on one disk} c128-bank1 {does not fit in the C128’s extra RAM} plus4-hannes {does not fit in the expansion, or changes more than the Plus/4 can draw in time} other {does not fit in the program’s memory, or changes more than the machine can draw in time}}. A shorter loop or a smaller canvas keeps the editor’s timing.',
+  'readiness.storedRowChanges': '{count, plural, one {# different row change} other {# different row changes}}',
+  'readiness.averageDraw': 'Average draw time',
+  'readiness.lateFrames': 'Timing: some frames appear up to about {seconds, number} seconds late. The animation catches up, so the delay does not build up.',
+  'readiness.lowerFrameRate': 'Frame rate: {rate} frames a second, lower than in the editor. At the editor’s timing this animation {memory, select, reu {does not fit on one disk} c128-bank1 {does not fit in the C128’s extra RAM} c128-80 {does not fit in the C128’s extra RAM, or changes more than the 80-column screen can show in time} plus4-hannes {does not fit in the expansion, or changes more than the Plus/4 can draw in time} other {does not fit in the program’s memory, or changes more than the machine can draw in time}}. {memory, select, c128-80 {A smaller canvas} other {A shorter loop or a smaller canvas}} keeps the editor’s timing.',
   'readiness.applyLoop': '{seconds, plural, one {Apply tested #-second loop} other {Apply tested #-second loop}}',
   'readiness.estimate': 'Update time is an estimate that includes the loop transition. It was checked in the VICE emulator, not on physical hardware.',
   // Download readiness panel: which player is used, and why
@@ -404,6 +407,8 @@ export const UI_EN = Object.freeze({
   'player.meltWhy': 'Stores each column of the drawing once and draws each frame by copying every column at its own height, so every frame does not need to be stored.',
   'player.c128SmallerWhy': 'Stores only what changes between frames and redraws only those cells, so a frame with few changes appears sooner than a whole picture would.',
   'player.c128WholeWhy': 'Storing only the changes would not make this animation smaller, or would draw it more slowly.',
+  'player.c128-80SmallerWhy': 'Stores each different row change once and draws only those cells. The animation brings its own characters, so both character sets can be mixed.',
+  'player.c128-80WholeWhy': 'Stores each different picture complete and copies only the rows that change. For this animation that is smaller, faster, or the only way to hold its many characters and colors.',
   'player.reuSmallerWhy': 'Stores only what changes between frames and prepares each frame while the one before is on screen, so playback keeps the editor’s timing.',
   'player.reuWholeWhy': 'Storing only the changes would not make this animation smaller.',
   'player.reuStop': 'RUN/STOP can take up to one frame to respond.',
@@ -415,7 +420,7 @@ export const UI_EN = Object.freeze({
   'issue.extraRam': 'Pictures need {bytes, number} bytes; C128 extra RAM holds {limit, number} ({pictures} different {columns} × {rows} pictures). Use a shorter loop or a smaller canvas.',
   'issue.extraTables': 'Too many frames for the extra RAM player tables. Use a shorter loop.',
   'issue.disk': 'Frames need {blocks} disk blocks; one D64 holds {limit}. Use a shorter loop or a smaller canvas.',
-  'issue.copyTooSlow': '{stored, select, layouts {Drawing the slowest frame} other {Copying one picture}} takes about {ms} ms; shorter frames play late. A longer loop or a smaller canvas keeps editor timing.',
+  'issue.copyTooSlow': '{stored, select, layouts {Drawing the slowest frame} rowChanges {Drawing an average frame} other {Copying one picture}} takes about {ms} ms; shorter frames play late. A longer loop or a smaller canvas keeps editor timing.',
   // The REU a disk needs. Used after "needs" in the readiness panel and in the status line.
   'readiness.reuSize': '{unit, select, mb {at least a {size} MB REU} kb {at least a {size} KB REU} other {more than 16 MB}}',
   // Help topics. Values such as {glyphs}, {draw} and {commands} are the names of controls, filled in from their own messages, so help always matches the screen. {ctrl}, {cmd} and the like are keyboard keys. "&" is allowed; "<" is not, because the text is placed into markup.
