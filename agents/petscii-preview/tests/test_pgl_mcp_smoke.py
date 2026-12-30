@@ -150,7 +150,7 @@ class PglMcpSmokeTests(unittest.TestCase):
             )
             self.assertTrue(result.get("ok"), result)
             self.assertEqual(result["format"], "d64")
-            # Banks 1 and 0 above $4000: up to 97,792 bytes, in whole 16 x 10 pictures (320 bytes).
+            # Banks 1 and 0 above $4000: up to 97,790 bytes, in whole 16 x 10 pictures (320 bytes).
             self.assertEqual(result["bank1Limit"], 97280)
             self.assertLessEqual(result["bank1Bytes"], result["bank1Limit"])
             c64 = Path(tmp) / "c64.json"

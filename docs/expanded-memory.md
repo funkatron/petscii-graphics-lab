@@ -19,7 +19,7 @@ The standard players keep the program and all frame data below BASIC ROM: 38,911
 |---|---|---|---|
 | **C64 + REU** | C64 or C128 in C64 mode, with a 1700/1764/1750 RAM Expansion Unit (or compatible: Ultimate, Turbo Chameleon, VICE) | 128 KB to 16 MB | REU DMA copies each frame straight into screen and color RAM |
 | **C128 (40-col) + REU** | C128 in native mode with an REU | Same | Same DMA, with I/O banked in |
-| **C128 (40-col) extra RAM** (menu value `c128-bank1`) | Any C128, no expansion | 97,792 bytes: `$4000`–`$FEFF` of bank 1, then of bank 0 under the ROMs | CPU copies through MMU banking, running from common RAM (phase 3, implemented) |
+| **C128 (40-col) extra RAM** (menu value `c128-bank1`) | Any C128, no expansion | 97,790 bytes: `$4000`–`$FEFE` of bank 1, then of bank 0 under the ROMs | CPU copies through MMU banking, running from common RAM (phase 3, implemented) |
 
 C128 80-column (VDC) and Plus/4 are out of scope for the first phases; see [Later](#later).
 
@@ -67,7 +67,7 @@ The extra memory is empty at power-on, so frame data must come from disk. Both t
 |---|---|---|
 | REU 128 KB (1700) | 65 | about 2 ms (DMA) |
 | REU 512 KB (1750) | 262 | about 2 ms |
-| C128 extra RAM (97,792 bytes) | 48 | about 50 ms at 1 MHz (measured estimate: 44 cycles per cell plus 200 per row); frames shorter than 3 jiffies play late on a full screen |
+| C128 extra RAM (97,790 bytes) | 48 | about 50 ms at 1 MHz (measured estimate: 44 cycles per cell plus 200 per row); frames shorter than 3 jiffies play late on a full screen |
 | Disk (D64) | about 84 | Loading time dominates; a 1541 loads about 400 bytes/s with the KERNAL |
 
 Phase 3 measured raw pictures against the standard delta stream; see [Phase 3 status](#phase-3-status-2026-12-10).
@@ -96,7 +96,7 @@ Implemented in `c64-reu-export.js` (`encodeReuPictures`, `createC64ReuProgram`, 
 | Sparse (one column moves), 40 frames | 6,802 B — fits | 80,000 B |
 | Kaleidoscope, 4 s (MCP measurement) | **does not fit** | 80,000 B (40 pictures) |
 
-Decision: keep raw pictures (fixed copy time, simple player) and store them in **bank 1 and bank 0 above `$4000`** (the bank-0 RAM under the BASIC and KERNAL ROMs). That doubles capacity to 97,792 bytes (48 full-screen pictures), so dense movements that no standard player holds now play on a stock C128. Sparse animations should keep **None**; the standard player is smaller for them. Storing delta streams in banks 0/1 would hold more, but needs the standard decoder to run banked with IRQs masked for a whole frame; left for later.
+Decision: keep raw pictures (fixed copy time, simple player) and store them in **bank 1 and bank 0 above `$4000`** (the bank-0 RAM under the BASIC and KERNAL ROMs). That doubles capacity to 97,790 bytes (48 full-screen pictures), so dense movements that no standard player holds now play on a stock C128. Sparse animations should keep **None**; the standard player is smaller for them. Storing delta streams in banks 0/1 would hold more, but needs the standard decoder to run banked with IRQs masked for a whole frame; left for later.
 
 **Player** (`createC128Bank1Program` / `createC128Bank1Disk` in `c64-reu-export.js`; shares the REU player's frame loop, wait, repetitions and exit; the C64 REU output is byte-identical to phase 2):
 
@@ -114,7 +114,7 @@ Decision: keep raw pictures (fixed copy time, simple player) and store them in *
 - Pressing RESTORE (NMI) during a row copy reads the NMI vector from the mapped bank; this is unverified and may crash. RUN/STOP is the supported exit.
 - Copy time is fixed by canvas size. The readiness panel warns when a frame is shorter than the copy.
 
-**Tests.** `tests/c128-emulate.py` runs the PRG in py65 with MMU banking (`$FF00`, `$D506` common RAM, I/O and ROM areas, `SETBNK` loads). It checks that any non-caller MMU setup runs only with IRQs masked and only from common RAM, that RAM outside `$4000`–`$FEFF` is untouched, and that registers, `$FF00`, `$D506` and the stack are restored. `tests/c128-bank1-export.unit.mjs` (7 tests): full-screen playback across both banks with steady timing, deduplication and held last frame, RUN/STOP, missing file, capacity errors, short-frame warning, disk layout. The editor spec `tests/c64-reu.spec.cjs` downloads an extra RAM disk, runs it and compares every frame with the editor's planned frames. Editor/MCP parity compares the disk byte for byte. No VICE `x128` or hardware run yet (phase 4).
+**Tests.** `tests/c128-emulate.py` runs the PRG in py65 with MMU banking (`$FF00`, `$D506` common RAM, I/O and ROM areas, `SETBNK` loads). It checks that any non-caller MMU setup runs only with IRQs masked and only from common RAM, that RAM outside `$4000`–`$FEFF` is untouched, that a file ending at `$FF00` fails to load as it does in the KERNAL, and that registers, `$FF00`, `$D506` and the stack are restored. `tests/c128-bank1-export.unit.mjs` (7 tests): full-screen playback across both banks with steady timing, deduplication and held last frame, RUN/STOP, missing file, capacity errors, short-frame warning, disk layout. The editor spec `tests/c64-reu.spec.cjs` downloads an extra RAM disk, runs it and compares every frame with the editor's planned frames. Editor/MCP parity compares the disk byte for byte. No VICE `x128` or hardware run yet (phase 4).
 
 ## Phase 4 status (2026-12-10)
 
@@ -124,7 +124,7 @@ Still open: physical C64 + REU and C128, real RUN/STOP and RESTORE keys.
 
 ## Phase 5 status (2026-12-11): C128 80-column
 
-**Expanded memory → C128 extra RAM** now also works on **Machine → C128 80-col**. Pictures are stored raw in banks 1 and 0 above `$4000` (the same 97,792 bytes as the 40-column player) and copied to the VDC (the C128's 80-column video chip) with the CPU at 2 MHz.
+**Expanded memory → C128 extra RAM** now also works on **Machine → C128 80-col**. Pictures are stored raw in banks 1 and 0 above `$4000` (the same 97,790 bytes as the 40-column player) and copied to the VDC (the C128's 80-column video chip) with the CPU at 2 MHz.
 
 ### Why this design
 
@@ -175,7 +175,7 @@ A second 80-column format stores only the rows that change, each different chang
 | Step | Code | Detail |
 | --- | --- | --- |
 | Place records | `layoutVdcShared()` | Frame records first, in bank 1 from `$4000`: the start picture, frame 1 to the last, then frame 0. The player goes back to frame 1 after frame 0. A frame record is ticks (2 bytes), changed-row mask (4), bank mask (4, 1 = bank 0) and one address for each changed row. Row records follow in bank 1, then bank 0; none crosses banks. The first byte of a stored row record is its length, in place of the encoder's segment count. |
-| Keep one byte free | `SHARED_BANK_BYTES` | The KERNAL's `LOAD` fails when a file's end address reaches `$FF00`, so each bank holds 48,895 bytes: 97,790 in all. |
+| Keep one byte free | `REGION_BYTES` | The KERNAL's `LOAD` fails when a file's end address reaches `$FF00`, so each bank holds 48,895 bytes: 97,790 in all. |
 | Start | `emitVdcSharedSetup()` | Paints the screen in the background color, writes the characters to VDC `$2000`, points register 28 there, then clears to blank cells in the start color. |
 | Draw a frame | `emitVdcShared()` | For each changed row: copy its record to common RAM, write all its cells, then the colors of the segments that change them. IRQs are masked for one of these at a time. |
 | Exit | `emitVdcSharedExit()` | Hides the picture, restores register 28, and calls the KERNAL's `DLCHR` (`$FF62`), which copies the ROM characters back to VDC RAM. IRQs stay masked for that call: it sets the VDC address only once. |

@@ -195,7 +195,7 @@ The C64 download panel checks readiness before downloading: dimensions, distinct
 | C64, standard | 38,911 bytes | One PRG or D64. |
 | C64 + REU | One disk, 664 blocks (about 165 KB) | Needs the REU size the panel names. |
 | C128 (40-col), standard | 58,109 bytes | One PRG or D64. |
-| C128 extra RAM | 97,792 bytes in banks 0 and 1 | 40 or 80 columns. |
+| C128 extra RAM | 97,790 bytes in banks 0 and 1 | 40 or 80 columns. |
 | Plus/4, standard | 60,671 bytes | One PRG or D64. |
 | Plus/4 256 KB expansion (Hannes) | 193,536 bytes of frames | One disk limits it to about 165 KB. |
 

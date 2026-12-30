@@ -613,7 +613,7 @@ Design: [Expanded memory: REU and C128 bank 1](expanded-memory.md). The owner as
 - [x] Design note: targets, frame format, multi-file D64, player flow, capacity, phases.
 - [x] Phase 1: REU player core for C64 (multi-file D64, raw-picture encoder, detect/load/DMA player, py65 REU emulation). Single-bank artwork; not in the UI yet.
 - [x] Phase 2: editor and MCP option **Expanded memory** (None / REU; C128 bank 1 shown disabled). REU on Machine C64; forces D64.
-- [x] Phase 3: C128 extra RAM player (banks 1 and 0 above `$4000`, 97,792 bytes; MMU banking, `SETBNK` loading, common-RAM copier). Raw pictures chosen after measuring against the delta stream.
+- [x] Phase 3: C128 extra RAM player (banks 1 and 0 above `$4000`, 97,790 bytes; MMU banking, `SETBNK` loading, common-RAM copier). Raw pictures chosen after measuring against the delta stream.
 - [x] Phase 4: VICE PAL/NTSC validation (`npm run test:vice:expanded`, 2026-12-10). The owner accepted VICE as done; physical hardware stays optional.
 - [x] **C128 80-column expanded memory** (owner request 2026-12-10; done 0.37.16): frames in banks 1 and 0, changed screen/attribute rows copied to the VDC at 2 MHz; VICE `x128 -80col` PAL/NTSC checks pass ([phase 5](expanded-memory.md#phase-5-status-2026-12-11-c128-80-column)). Follow-ups: 64 KB VDC block-copy storage, VDC fill mode for uniform rows, physical C128 timing.
 
