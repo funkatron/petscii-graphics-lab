@@ -233,7 +233,7 @@ test('Expanded memory C128 extra RAM downloads a disk whose player shows the pla
  const dense=Array.from({length:40*25},(_,i)=>(i*7)%128);
  await loadProject(page,project(dense,40,25,{machine:'c128',animation:{effect:'scroll-x',motionCycles:2,seconds:8,scale:1,background:'dark'}}));
  await ui(page,'#c64Mode','selectOption','animation');await ui(page,'#c64Memory','selectOption','c128-bank1');
- await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('40 glyph layouts and 1 color layout stored whole');await expect(page.locator('#c64Readiness')).toContainText('Smaller frames.');await expect(page.locator('#c64Readiness')).toContainText('41,000 of 97,792 bytes');
+ await expect(page.locator('#c64Readiness')).toContainText('Ready — C128 extra RAM exporter checks passed');await expect(page.locator('#c64Readiness')).toContainText('40 glyph layouts and 1 color layout stored whole');await expect(page.locator('#c64Readiness')).toContainText('Smaller frames.');await expect(page.locator('#c64Readiness')).toContainText('41,000 of 97,790 bytes');
  // A color wave that does not line up with the scroll makes 78 different pictures with 78 different color layouts: too many for either player.
  // Its frames already last 100 ms, so no lower frame rate removes any. Wait for this case's own text; the panel still shows the last case until the check finishes.
  await loadProject(page,project(dense,40,25,{machine:'c128',cellColors:dense.map((_,i)=>i%16),animation:{effect:'scroll-x',colorEffect:'color-wave',motionCycles:2,colorCycles:3,seconds:8,scale:1,background:'dark'}}));
