@@ -494,9 +494,6 @@ header{position:relative}
 .command-group[hidden]{display:none}
 /* A group heading is never smaller than the rows it heads: row size, bold, with a rule above. */
 .command-group h4{margin:4px 2px 2px;padding-top:8px;border-top:1px solid var(--line);font-size:14px;line-height:20px;font-weight:700;color:var(--text)}
-.command-group-heading:has(h4){border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
-.command-group-heading h4{margin:0 2px;padding-top:0;border-top:0}
-.command-group-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .command-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:var(--control-h);min-height:var(--control-h);margin:0;padding:0 8px!important;box-sizing:border-box;text-align:start;font-size:.84rem;border-radius:var(--radius-lg);justify-content:flex-start;cursor:pointer;background:transparent}
 .command-row:where(:hover),.command-row[aria-expanded=true]{background:var(--bg-control)}
 .command-row[hidden]{display:none!important}

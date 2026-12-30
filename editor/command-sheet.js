@@ -75,11 +75,8 @@ export function commandsFromSheet(root) {
  * @param {HTMLSelectElement} select
  * @param {HTMLElement} container  Receives one row per option.
  * @param {string} groupLabel      Added to each row's keywords, so "machine" finds every machine.
- * @param {object} [options]
- * @param {(value: string) => boolean} [options.optionDisabled]  True for a choice that cannot be
- *   taken right now (Screen look's looks while the look is off). Read on every sync.
  */
-export function initChoiceRows(select, container, groupLabel, { optionDisabled = () => false } = {}) {
+export function initChoiceRows(select, container, groupLabel) {
   const rows = [...select.options].map((option) => {
     const row = document.createElement('button');
     row.type = 'button';
@@ -106,7 +103,7 @@ export function initChoiceRows(select, container, groupLabel, { optionDisabled =
   function sync() {
     for (const row of rows) row.setAttribute('aria-pressed', String(row.dataset.value === select.value));
     const disabled = select.disabled || !!select.closest('fieldset:disabled');
-    for (const row of rows) row.disabled = disabled || optionDisabled(row.dataset.value);
+    for (const row of rows) row.disabled = disabled;
   }
   // Code that sets select.value directly (machine changes, project loads) calls refresh().
   select.addEventListener('change', sync);
@@ -141,9 +138,10 @@ export function initCommandSheet({ $, onOpen = () => {}, onClose = () => {}, foc
     }
   }
 
+  // Rows the page has set aside (Share on desktop, another machine's Display palette) never show or run.
+  const unavailable = (element) => !!element.closest('[data-unavailable]');
+
   function applyFilter() {
-    // Rows the page has set aside (Share on desktop, Display palette on Plus/4) never show.
-    const unavailable = (element) => !!element.closest('[data-unavailable]');
     const commands = commandsFromSheet(sheet).filter((command) => !unavailable(command.element));
     const matches = new Set(filterCommands(commands, filter.value).map((command) => command.element));
     const filtering = queryTerms(filter.value).length > 0;
@@ -195,7 +193,7 @@ export function initCommandSheet({ $, onOpen = () => {}, onClose = () => {}, foc
   filter.addEventListener('input', applyFilter);
   filter.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
-    const first = sheet.querySelector('[data-command]:not([hidden]):not(:disabled)');
+    const first = [...sheet.querySelectorAll('[data-command]:not([hidden]):not(:disabled)')].find((row) => !unavailable(row));
     if (!first) return;
     event.preventDefault();
     first.click();
@@ -213,8 +211,8 @@ export function initCommandSheet({ $, onOpen = () => {}, onClose = () => {}, foc
     openForm,
     isOpen: () => sheet.open,
     /** Show a select as choice rows inside the sheet. */
-    addChoices(select, container, groupLabel, options) {
-      const group = initChoiceRows(select, container, groupLabel, options);
+    addChoices(select, container, groupLabel) {
+      const group = initChoiceRows(select, container, groupLabel);
       choiceGroups.push(group);
       return group;
     },

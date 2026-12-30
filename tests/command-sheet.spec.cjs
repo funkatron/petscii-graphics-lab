@@ -198,25 +198,6 @@ test('a chosen row is the shared light card with bold words, and no bar or accen
  expect(look.bar).toBe('none');
 });
 
-test('Show a screen look starts off, the looks wait for it, and it brings back the last look',async({page})=>{
- await openCommands(page);
- const show=page.getByRole('checkbox',{name:'Show a screen look'});
- const looks=page.locator('#screenLookChoices');
- await expect(show).not.toBeChecked();
- for(const name of ['Monitor','Television','Green','Amber'])await expect(looks.getByRole('button',{name})).toBeDisabled();
- await expect(looks.getByRole('button',{name:'None'})).toBeHidden();
- await show.check();
- await expect(looks.getByRole('button',{name:'Monitor',pressed:true})).toBeEnabled();
- await expect.poll(async()=>(await readProjectAutosave(page)).screen).toBe('monitor');
- await looks.getByRole('button',{name:'Amber'}).click();
- await expect.poll(async()=>(await readProjectAutosave(page)).screen).toBe('amber');
- await show.uncheck();
- await expect.poll(async()=>(await readProjectAutosave(page)).screen).toBe('none');
- await expect(looks.getByRole('button',{name:'Amber'})).toBeDisabled();
- await show.check();
- await expect(looks.getByRole('button',{name:'Amber',pressed:true})).toBeEnabled();
-});
-
 test('every command row starts with an icon',async({page})=>{
  await openCommands(page);
  const rows=page.locator('#commandSheet [data-command]').locator('visible=true');

@@ -1,5 +1,5 @@
 // Every native player has to be played on an emulated machine. The models in tests/*-emulate.py run no interrupts and
-// no real ROM, so a player tested only there can still freeze on a real computer (it happened before 0.61.7).
+// no real ROM, so a player tested only there can still freeze on a real computer (it happened before 0.63.2).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';
