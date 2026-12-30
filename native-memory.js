@@ -68,19 +68,23 @@ export const C128_VIEWS = [
 /** Code cannot run under the KERNAL: it is mapped out only for single data reads. */
 export const C128_CODE_END = C128_VIEWS[1].end;
 
+// The interrupt vector is in ROM, so no interrupt may come between the two stores.
+function maskedRead(read, {emit, abs}) {
+  emit(SEI);
+  abs(STA_ABSOLUTE, TED_SELECT_RAM);
+  read();
+  abs(STA_ABSOLUTE, TED_SELECT_ROM);
+  emit(CLI);
+}
+
+/** Plus/4 views also have `readRun`, which wraps a loop that copies one run to the screen. */
 export const PLUS4_VIEWS = [
-  {end: 0x8000, ...PLAIN_READ},
-  // The interrupt vector is in ROM, so no interrupt may come between the two stores.
+  {end: 0x8000, ...PLAIN_READ, readRun: (read) => read()},
   {
     ...PLAIN_READ,
     end: 0xfd00,
-    readByte: (read, {emit, abs}) => {
-      emit(SEI);
-      abs(STA_ABSOLUTE, TED_SELECT_RAM);
-      read();
-      abs(STA_ABSOLUTE, TED_SELECT_ROM);
-      emit(CLI);
-    },
+    readByte: maskedRead,
+    readRun: maskedRead,
     readCycles: MASKED_READ_CYCLES,
   },
 ];
