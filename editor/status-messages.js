@@ -47,7 +47,6 @@ export const STATUS_MESSAGES = Object.freeze({
   readyToDraw: routine(),
   interfaceMatchesMachine: routine(),
   interfaceTheme: routine(),
-  screenLook: routine(),
   displayPalette: routine(),
   cellShapeCrt: routine(),
   cellShapeSquare: routine(),

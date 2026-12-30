@@ -101,7 +101,7 @@ async function returnFromCommands(page,selector){
 }
 async function ui(page,selector,method='click',...args){
  await reveal(page,selector);
- // Machine, palette, cell shape, screen look and interface theme are choice rows backed by a hidden select;
+ // Machine, palette, cell shape and interface theme are choice rows backed by a hidden select;
  if(method==='selectOption'&&typeof args[0]==='string'){
   // The animation tray's choice buttons work the same way. Tests may name an option by its value or its label.
   const forValue=value=>page.locator('[data-choice-for="'+selector.slice(1)+'"][data-value="'+value+'"]');
@@ -115,13 +115,6 @@ async function ui(page,selector,method='click',...args){
    const button=steps.and(page.locator('[data-step="'+(delta<0?-1:1)+'"]'));
    for(let i=0;i<Math.abs(delta);i++)await button.click();
    return [value];
-  }
-  // Screen look: Show a screen look turns it on or off; a look can be chosen only while it is on.
-  if(selector==='#screenLook'){
-   const on=page.locator('#screenLookOn');
-   if((value==='none')===await on.isChecked())await on.click();
-   if(value!=='none'&&await page.locator(selector).inputValue()!==value)await choice.click();
-   await returnFromCommands(page,selector);return [value];
   }
   // Backdrop has one key per ramp and a Still key; turning it on presses the current ramp's key.
   if(selector==='#backdropEffect'&&value!=='none'){

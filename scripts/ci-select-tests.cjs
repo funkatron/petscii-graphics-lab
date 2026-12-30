@@ -267,7 +267,6 @@ const WEBKIT_SPECS = [
   'tests/text-file.spec.cjs',
   'tests/machine-modes.spec.cjs',
   'tests/ui-theme.spec.cjs',
-  'tests/screen-look.spec.cjs',
   'tests/command-sheet.spec.cjs',
   'tests/motion-monitor.spec.cjs',
   'tests/motion-tray.spec.cjs',

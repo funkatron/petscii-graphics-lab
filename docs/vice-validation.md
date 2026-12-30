@@ -180,7 +180,7 @@ VICE_EXECUTABLE=/path/to/x64sc VICE_DATA_DIR=/path/to/vice/data npm run test:vic
 | Column wave and FLD blinds on the C128 | Every picture; the same exit checks |
 | Fine scroll on C64 and C128, PAL and NTSC | The row on screen is always the drawing's, moved one cell at a time through the loop; the same exit checks |
 
-**Result (2026-12-30, VICE 3.7.1, Ubuntu):** 46 of 46 passed in about 5 minutes. Before 0.61.6 every C128 case past `$4000`, every Plus/4 case past `$8000` and fine scroll on the C128 failed; before 0.61.7 the backdrop field froze on both machines, and the C128 had no Column wave or FLD blinds download.
+**Result (2026-12-30, VICE 3.7.1, Ubuntu):** 46 of 46 passed in about 5 minutes. Before 0.63.1 every C128 case past `$4000`, every Plus/4 case past `$8000` and fine scroll on the C128 failed; before 0.63.2 the backdrop field froze on both machines, and the C128 had no Column wave or FLD blinds download.
 
 ## Expanded memory: C64 + REU and C128 extra RAM
 

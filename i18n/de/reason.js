@@ -51,7 +51,6 @@ export const REASON_DE = Object.freeze({
   invalidSelectedGlyph: 'Ungültiges gewähltes C64-Zeichen',
   invalidMirror: 'Ungültige Einstellung für gespiegelte Zeichen',
   noCharsets: 'Zeichensätze für die ganze Zeichnung werden nicht mehr unterstützt',
-  invalidScreenLook: 'Ungültiger Bildschirm-Look',
   invalidProjectName: 'Ungültiger Projektname',
   // Opening a text grid. The line that starts the file is always English.
   gridHeader: 'Verwende PETSCII-GLYPHS 1, Version 2 mit einer Hintergrundfarbe oder Version 3 mit einer zweistelligen TED-Farbe',
