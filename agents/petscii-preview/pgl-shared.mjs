@@ -14,7 +14,7 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const load = (name) => import(pathToFileURL(join(ROOT, name)).href);
 
 const { validateProject, normalizeAnimation } = await load('project-validation.js');
-const { animationCells, animationCount, animationPlan, animationDelay, firstFrameRateThatFits, NATIVE_FRAME_RATES, C128_80_EXTRA_RAM_FRAME_RATES } = await load('animation-frames.js');
+const { animationCells, animationCount, animationPlan, animationDelay, firstFrameRateThatFits, NATIVE_FRAME_RATES, C128_80_FRAME_RATES } = await load('animation-frames.js');
 const { movesWholePicture } = await load('animation-areas.js');
 const { paletteColors, isDisplayPaletteId } = await load('c64-colors.js');
 const { PLUS4_COLORS, isPlus4ColorEffect } = await load('plus4-colors.js');
@@ -271,7 +271,7 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
       const late = vdc && out.diagnostics.copyTooSlow;
       return { ok: !late, late, out };
     };
-    const rates = vdc ? C128_80_EXTRA_RAM_FRAME_RATES : NATIVE_FRAME_RATES;
+    const rates = vdc ? C128_80_FRAME_RATES : NATIVE_FRAME_RATES;
     const { out, framesPerSecond } = moving ? firstFrameRateThatFits(source, build, rates) : { ...build(source), framesPerSecond: null };
     return { machine: source.machine, result: { bytes: out.bytes, frameCount: out.diagnostics.frames, diagnostics: out.diagnostics, framesPerSecond }, disk: out.disk, moving };
   }
@@ -294,7 +294,8 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
     return { machine: source.machine, result: { bytes: out.bytes, frameCount: out.diagnostics.frames, diagnostics: out.diagnostics, framesPerSecond }, disk: out.disk, moving };
   }
   if (expandedMemory !== 'none') throw Error(`Unsupported expanded memory: ${expandedMemory}`);
-  // index.html $('exportC64').onclick: full frame rate first; 30 then 20 frames a second only if it cannot be built otherwise.
+  // index.html $('exportC64').onclick: full frame rate first; 30 then 20 frames a second
+  // (then 15 in C128 80 columns) only if it cannot be built otherwise.
   const modules = {
     [MACHINE.PLUS4]: await load('plus4-export.js'),
     [MACHINE.C128_80]: await load('c128-vdc-export.js'),
@@ -327,7 +328,8 @@ export async function nativeProgram(data, { mode = 'still', settings = {}, repet
     }
     return { ok: true, result, createD64Disk: mod.createD64Disk };
   };
-  const { result, createD64Disk, framesPerSecond } = moving ? firstFrameRateThatFits(source, build) : { ...build(source), framesPerSecond: null };
+  const rates = source.machine === MACHINE.C128_80 ? C128_80_FRAME_RATES : NATIVE_FRAME_RATES;
+  const { result, createD64Disk, framesPerSecond } = moving ? firstFrameRateThatFits(source, build, rates) : { ...build(source), framesPerSecond: null };
   return { machine: source.machine, result, createD64Disk, moving, framesPerSecond };
 }
 
