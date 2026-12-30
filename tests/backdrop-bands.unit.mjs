@@ -105,16 +105,19 @@ for i,c in enumerate(p['colors']):
 for i,c in enumerate(p['borders']):
     mem[border+i]=c
 mem[p['band']]=0
-m.sp=0xfc
+# The KERNAL has pushed A, X and Y on top of the interrupt's own three bytes, and the raster raised the interrupt.
+m.sp=0xf9
 mem[0x1fd]=0
 mem[0x1fe]=0x00
 mem[0x1ff]=0x02
+mem[0xd019]=0x81
 m.pc=p['irq']
 for _ in range(80):
     if m.pc==0x200: break
     m.step()
 else:
     raise SystemExit('IRQ did not return')
+assert m.sp==0xff, 'the stack is balanced'
 print(json.dumps({'d021':mem[0xd021],'d020':mem[0xd020],'band':mem[p['band']],'d012':mem[0xd012]}))
 `], {
     input: JSON.stringify({

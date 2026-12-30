@@ -7,11 +7,15 @@ import {createC64Program,createC128Program,createD64Disk} from '../c64-export.js
 import {createC128VdcProgram} from '../c128-vdc-export.js';
 import {createPlus4Program} from '../plus4-export.js';
 import {animationCells} from '../animation-frames.js';
+import {backdropBandTable} from '../c64-backdrop-bands.js';
+import {prepareNativeBackdropFrames} from '../native-backdrop-export.js';
 import {animationSource,exportFrameTimes,glyphBits as readGlyphBits,loadProject,nativeProgram} from '../agents/petscii-preview/pgl-shared.mjs';
 
 const COLUMNS=24,ROWS=8;
 // Jiffies a picture may be ready after its time; the VDC's draws take up to three.
 const JITTER=3;
+// Raster lines after its first that a band may change color, when the clock interrupt runs just before it.
+const MOST_LINES_LATE=5;
 const glyphBits=readGlyphBits('c64');
 const HOSTS={
  c64:{machine:'c64',create:createC64Program,origin:0x0801,models:['c64','ntsc'],screen:40,expect:expectPicture,own:shapeCheck(glyphBits,0xc400,0xc800),text:[0x400,'ram']},
@@ -108,3 +112,57 @@ for(const machine of ['c64','c128'])for(const model of HOSTS[machine].models){
   await ready(m,...host.text);
  });
 }
+
+// The backdrop field changes the border and background in eight bands down the screen, from a raster interrupt.
+const BAND_LINES=[50,75,100,125,150,175,200,225];
+const FIELD={effect:'kaleidoscope',backgroundEffect:'field',seconds:4,motionCycles:1};
+const withBlanks=(columns,rows)=>({...example('bonfire'),columns,rows,animation:undefined,drawingReplay:undefined,animationAreas:undefined,
+ grid:Array.from({length:columns*rows},(_,i)=>i%3?1+(i*7)%120:''),cellColors:Array.from({length:columns*rows},(_,i)=>1+i%7)});
+for(const machine of ['c64','c128'])for(const model of HOSTS[machine].models)for(const [size,columns,rows] of [['small',12,8],['large',...(machine==='c64'?[24,20]:[34,20])]]){
+ const host=HOSTS[machine];
+ test(`${machine} (${model}) backdrop field, ${size}: every picture and all eight bands are right, on time, and RUN/STOP returns to BASIC`,{timeout:600000},async t=>{
+  const project={...withBlanks(columns,rows),machine};
+  const {result:program,framesPerSecond}=await nativeProgram(project,{mode:'animation',repetitions:0,settings:FIELD});
+  assert.equal(program.diagnostics.renderer,'backdrop-bands');
+  const source={...animationSource(project,FIELD),...(framesPerSecond?{minFrameMs:1000/framesPerSecond}:{})};
+  const planned=prepareNativeBackdropFrames(exportFrameTimes(source).map(({index,durationMs})=>({...animationCells(index,source),durationMs})));
+  const bands=backdropBandTable(source);
+  const {monitor:m}=await launch(t,host.machine,model,createD64Disk(program.bytes,'ANIMATION'));
+  const before=await start(m,program.debugSymbols,host.origin,program.bytes);
+  const symbols={...program.debugSymbols,drawn:program.debugSymbols.frameReady};
+  let frame=0;
+  const checkBands=async(monitor,picture,W,H,label)=>{
+   await expectPicture(monitor,picture,W,H,label);
+   const {paper,border}=bands[frame++%bands.length];
+   if(frame%4!==1)return; // Eight stops a picture; every fourth picture is enough.
+   for(let seen=0;seen<BAND_LINES.length;seen++){
+    await at(m,symbols.bandShown);
+    const next=(await m.registers()).get('X'),band=(next+7)%8;
+    assert.equal(await ioRead(m,0xd021)&15,paper[band],`${label}: background of band ${band}`);
+    assert.equal(await ioRead(m,0xd020)&15,border[band],`${label}: border of band ${band}`);
+    const line=await ioRead(m,0xd012);
+    assert.ok(line>=BAND_LINES[band]&&line<=BAND_LINES[band]+MOST_LINES_LATE,`${label}: band ${band} starts at line ${line}`);
+   }
+  };
+  const timing=await play(m,planned,columns,rows,symbols,planned.length+2,checkBands,JITTER);
+  t.diagnostic(`${program.diagnostics.programBytes} bytes, ${planned.length} pictures; ready ${timing.lateMin}..${timing.lateMax} jiffies after their time`);
+  await at(m,0xffe1);
+  await stopAndReturn(m,symbols,before,[]);
+  await ready(m,...host.text);
+ });
+}
+
+// Movements the C64 has a player of its own for; a C128 plays their pictures.
+for(const effect of ['column-wave','fld-blinds'])test(`c128: ${effect} downloads and shows every picture of the loop`,{timeout:600000},async t=>{
+ const host=HOSTS.c128,project={...SCROLLED,machine:'c128'},settings={effect,seconds:4,motionCycles:1};
+ const {result:program}=await nativeProgram(project,{mode:'animation',repetitions:0,settings});
+ const source=animationSource(project,settings);
+ const planned=exportFrameTimes(source).map(({index,durationMs})=>({...animationCells(index,source),durationMs}));
+ const {monitor:m}=await launch(t,host.machine,'c128',createD64Disk(program.bytes,'ANIMATION'));
+ const before=await start(m,program.debugSymbols,host.origin,program.bytes);
+ const symbols={...program.debugSymbols,drawn:program.debugSymbols.frameReady};
+ await play(m,planned,source.W,source.H,symbols,planned.length+2,expectPicture,JITTER);
+ await at(m,0xffe1);
+ await stopAndReturn(m,symbols,before,[]);
+ await ready(m,...host.text);
+});

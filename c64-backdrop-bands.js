@@ -2,6 +2,7 @@
 
 import {animationCells, animationCount} from './animation-frames.js';
 import {MACHINE} from './machine-modes.js';
+import {C128_VIEWS, NO_ROM_VIEW, buildWithView} from './native-memory.js';
 import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from './c64-player-asm.js';
 
 const PAL_CYCLES_PER_JIFFY = 985248 / 60;
@@ -57,14 +58,22 @@ function pictureOf(frame, columns, rows) {
   return {glyphs, colors};
 }
 
-function emitBandPlayer({asm, c128, registers, vicMem, background, ink, repetitions, columns, rows, offset, packed, ticks}) {
+// KERNAL entries and interrupt sources.
+const UDTIM = 0xffea; // counts a jiffy and reads the STOP key
+const C128_IRQ_RETURN = 0xff33; // puts back the memory configuration and the registers
+const RASTER_FLAG = 1;
+const CIA1_FLAGS = 0xdc0d; // reading them answers the C64's 60 Hz timer interrupt
+
+function emitBandPlayer({asm, c128, view, registers, vicMem, background, ink, repetitions, columns, rows, offset, packed, ticks}) {
   const {emit, label, abs, branch, immLabel, refByte} = asm;
+  const readData = () => view.readByte(() => emit(0xb1, 0xfd), {emit, abs});
   for (let z = 0xfb; z <= 0xfe; z++) emit(0xa5, z, 0x48);
   for (const address of registers) {
     abs(0xad, address);
     emit(0x48);
   }
   emit(0xd8);
+  view.enter({emit, abs});
   if (c128) {
     emit(0xa9, 255);
     abs(0x8d, 0xd8);
@@ -90,6 +99,8 @@ function emitBandPlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x20, 'installIrq');
   emit(0xa9, repetitions);
   abs(0x8d, 'remaining');
+  emit(0xa9, 0);
+  abs(0x8d, 'started');
   label('restart');
   emit(0xa9, 0);
   abs(0x8d, 'frameIndex');
@@ -108,6 +119,14 @@ function emitBandPlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x20, 'loadBase');
   abs(0x20, 'copyWindow');
   abs(0x20, 'copyBands');
+  label('frameReady');
+  // The clock starts with the first picture. Each later wait goes on from the one before, so drawing time does not add up.
+  abs(0xad, 'started');
+  branch(0xd0, 'clockRuns');
+  abs(0xee, 'started');
+  emit(0xa5, 0xa2);
+  abs(0x8d, 'lastTick');
+  label('clockRuns');
   abs(0xae, 'frameIndex');
   abs(0xbd, 'tickLo');
   abs(0x8d, 'delay');
@@ -145,8 +164,6 @@ function emitBandPlayer({asm, c128, registers, vicMem, background, ink, repetiti
   emit(0x60);
 
   label('waitDelay');
-  emit(0xa5, 0xa2);
-  abs(0x8d, 'lastTick');
   label('waitLoop');
   abs(0x20, 0xffe1);
   branch(0xd0, 'clock');
@@ -187,13 +204,13 @@ function emitBandPlayer({asm, c128, registers, vicMem, background, ink, repetiti
   label('copyBands');
   emit(0x78, 0xa0, 0);
   label('copyPaper');
-  emit(0xb1, 0xfd);
+  readData();
   abs(0x99, 'paper0');
   emit(0xc8, 0xc0, 8);
   branch(0xd0, 'copyPaper');
   emit(0x18, 0xa5, 0xfd, 0x69, 8, 0x85, 0xfd, 0xa5, 0xfe, 0x69, 0, 0x85, 0xfe, 0xa0, 0);
   label('copyBorder');
-  emit(0xb1, 0xfd);
+  readData();
   abs(0x99, 'border0');
   emit(0xc8, 0xc0, 8);
   branch(0xd0, 'copyBorder');
@@ -210,9 +227,11 @@ function emitBandPlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x8d, 0xd011);
   emit(0x58, 0x60);
 
+  // The KERNAL has saved A, X and Y and jumps here through $0314.
   label('irq');
-  emit(0x48, 0x8a, 0x48, 0x98, 0x48);
   abs(0xad, 0xd019);
+  emit(0x29, RASTER_FLAG);
+  branch(0xf0, 'timer');
   abs(0x8d, 0xd019);
   abs(0xae, 'band');
   abs(0xbd, 'paper0');
@@ -221,11 +240,9 @@ function emitBandPlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x8d, 0xd020);
   emit(0xe8, 0xe0, 8);
   branch(0xd0, 'irqStore');
-  emit(0xa2, 0, 0xe6, 0xa2);
-  branch(0xd0, 'irqStore');
-  emit(0xe6, 0xa1);
-  branch(0xd0, 'irqStore');
-  emit(0xe6, 0xa0);
+  // The C128 has no timer interrupt: its KERNAL counts jiffies once a screen, and UDTIM corrects for PAL.
+  if (c128) abs(0x20, UDTIM);
+  emit(0xa2, 0);
   label('irqStore');
   abs(0x8e, 'band');
   abs(0xbd, 'raster0');
@@ -233,7 +250,16 @@ function emitBandPlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0xad, 0xd011);
   emit(0x29, 0x7f);
   abs(0x8d, 0xd011);
-  emit(0x68, 0xa8, 0x68, 0xaa, 0x68, 0x40);
+  abs(0x4c, 'irqReturn');
+  // C64: only the clock and the STOP key. The KERNAL's own routine would hold up the next band.
+  label('timer');
+  if (!c128) {
+    abs(0xad, CIA1_FLAGS);
+    abs(0x20, UDTIM);
+  }
+  label('irqReturn');
+  if (c128) abs(0x4c, C128_IRQ_RETURN);
+  else emit(0x68, 0xa8, 0x68, 0xaa, 0x68, 0x40);
 
   label('loadBase');
   abs(0xad, 'plane');
@@ -256,7 +282,8 @@ function emitBandPlayer({asm, c128, registers, vicMem, background, ink, repetiti
   label('copyWindowRow');
   emit(0xa0, 0);
   label('copyWindowByte');
-  emit(0xb1, 0xfd, 0x91, 0xfb, 0xc8);
+  readData();
+  emit(0x91, 0xfb, 0xc8);
   abs(0xcc, 'columns');
   branch(0xd0, 'copyWindowByte');
   emit(0x18, 0xa5, 0xfd);
@@ -287,7 +314,7 @@ function emitBandPlayer({asm, c128, registers, vicMem, background, ink, repetiti
   label('clearDone');
   emit(0x60);
 
-  for (const name of ['remaining', 'lastTick', 'delay', 'delayHigh', 'frameIndex', 'band', 'savedLo', 'savedHi', 'saved01a', 'plane', 'rowsLeft', 'fill']) {
+  for (const name of ['remaining', 'lastTick', 'delay', 'delayHigh', 'frameIndex', 'band', 'savedLo', 'savedHi', 'saved01a', 'plane', 'rowsLeft', 'fill', 'started']) {
     label(name);
     emit(0);
   }
@@ -368,9 +395,13 @@ export function createBackdropBandProgram(input) {
   const registers = [0xdd00, 0xdd02, 0xd011, 0xd016, 0xd018, 0xd020, 0xd021, 0x00cc, 0x0288];
   if (c128) registers.push(0x00d8, 0x0a2c);
   const offset = centeredScreenOffset(columns, rows);
-  const program = assemble(entry, (asm) => emitBandPlayer({
-    asm, c128, registers, vicMem: charset ? 0x17 : 0x15, background, ink, repetitions, columns, rows, offset, packed, ticks,
-  }));
+  const build = (view) => {
+    const program = assemble(entry, (asm) => emitBandPlayer({
+      asm, c128, view, registers: [...registers, ...view.saved], vicMem: charset ? 0x17 : 0x15, background, ink, repetitions, columns, rows, offset, packed, ticks,
+    }));
+    return {...program, diagnostics: {programBytes: stub.length + program.bytes.length}};
+  };
+  const program = c128 ? buildWithView(C128_VIEWS, build, origin) : build(NO_ROM_VIEW);
   const body = [...stub, ...program.bytes];
   return {
     bytes: Uint8Array.from([origin & 255, origin >> 8, ...body]),
@@ -389,8 +420,10 @@ export function createBackdropBandProgram(input) {
     debugSymbols: {
       entry,
       exit: program.labels.exit,
+      frameReady: program.labels.frameReady,
       hold: program.labels.hold,
       irq: program.labels.irq,
+      bandShown: program.labels.irqStore,
       paper: program.labels.paper0,
       border: program.labels.border0,
       band: program.labels.band,

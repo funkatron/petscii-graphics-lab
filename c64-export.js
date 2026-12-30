@@ -178,7 +178,8 @@ export function createC64AdaptiveProgram(input){
   try{const melt=createC64MeltProgram(input);if(fits(melt))return melt}
   catch(error){if(!(error instanceof MeltIneligible))throw error}
  }
- if(input.motionSource&&proceduralVicEligible(input.motionSource)&&input.frames?.length&&input.glyphBits===undefined){
+ // The procedural player is C64 code; a C128 plays the sampled frames.
+ if(input.motionSource&&input.machine!==MACHINE.C128&&proceduralVicEligible(input.motionSource)&&input.frames?.length&&input.glyphBits===undefined){
   const procedural=createC64ProceduralVicProgram({...input,analyze:true});
   const better=fits(procedural)&&(!fits(result)||procedural.diagnostics.worstUpdateRatio<=result.diagnostics.worstUpdateRatio||procedural.diagnostics.programBytes<result.diagnostics.programBytes);
   if(better)result=procedural;
