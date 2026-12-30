@@ -13,7 +13,7 @@ import {c128RomOptions} from './vice-c128-roms.mjs';
 const {createC64ReuDisk,createC128Bank1Disk,createC128VdcExtraDisk,REU_MISSING_TEXT}=await import(new URL('../c64-reu-export.js',import.meta.url));
 const {createC128VdcProgram,createD64Disk}=await import(new URL('../c128-vdc-export.js',import.meta.url));
 const {animationCells}=await import(new URL('../animation-frames.js',import.meta.url));
-const {animationSource,exportFrameTimes,glyphBits:readGlyphBits,loadProject}=await import(new URL('../agents/petscii-preview/pgl-shared.mjs',import.meta.url));
+const {animationSource,exportFrameTimes,glyphBits:readGlyphBits,loadProject,nativeProgram}=await import(new URL('../agents/petscii-preview/pgl-shared.mjs',import.meta.url));
 const executable=process.env.VICE_EXECUTABLE;
 const data=process.env.VICE_DATA_DIR;
 assert.ok(executable&&data,'Set VICE_EXECUTABLE and VICE_DATA_DIR; see docs/vice-validation.md');
@@ -365,6 +365,43 @@ for(const model of ['c128','ntsc']){
   await ready(m,0,'vdc');
   const left=await m.memory(0x2000,0x3fff,m.bank('vdc')),changed=left.filter((byte,i)=>byte!==characters[i]).length;
   assert.equal(changed,0,`${changed} bytes of the ROM characters in VDC RAM are different after exit`);
+ });
+}
+
+// The busiest kind of animation the standard program accepts: every cell of 40 x 9 changes, 15 times a second.
+// The rate rule's unit test (tests/c128-vdc-choice.unit.mjs) uses the same drawing.
+const BUSY_CELLS=40*9;
+const BUSY={...FERN,columns:40,rows:9,animation:undefined,drawingReplay:undefined,animationAreas:undefined,
+ grid:Array.from({length:BUSY_CELLS},(_,i)=>(i*7)%128),cellColors:Array.from({length:BUSY_CELLS},(_,i)=>i%16)};
+for(const model of ['c128','ntsc']){
+ test(`C128 ${model} 80-col standard program at 15 frames a second: every picture of two loops matches and none is late`,{timeout:600000},async t=>{
+  const settings={effect:'scroll-x',seconds:2,motionCycles:2};
+  const {result:program,framesPerSecond}=await nativeProgram(BUSY,{mode:'animation',repetitions:0,settings});
+  assert.equal(framesPerSecond,15);
+  const source={...animationSource(BUSY,settings),minFrameMs:1000/15};
+  const planned=exportFrameTimes(source).map(({index,durationMs})=>({...animationCells(index,source),durationMs}));
+  assert.equal(planned.length,program.frameCount);
+  const {monitor:m}=await launch(t,'c128',model,createD64Disk(program.bytes,'ANIMATION'),[],80);
+  const before=await start(m,program.debugSymbols,0x1c01,program.bytes);
+  await startCycleTimer(m);
+  const lates=[],draws=[];let first,scheduled=0;
+  for(let k=0;k<planned.length*2+2;k++){
+   await at(m,program.debugSymbols.frameStart,180000);const begunAt=await cycles(m);
+   await at(m,program.debugSymbols.frameReady,180000);draws.push((await cycles(m)-begunAt)*1000/CPU_HZ[model]);
+   const now=await tick(m);first??=now;
+   await expectVdcPicture(m,planned[k%planned.length],source.W,source.H,'frame '+k);
+   lates.push(now-first-Math.round(scheduled*PAL_TICK_HZ/1000));
+   scheduled+=planned[k%planned.length].durationMs;
+  }
+  // The first draw also paints the empty screen; the program's clock starts after it.
+  const slowest=Math.max(...draws.slice(1)),shortestMs=Math.min(...planned.map(f=>f.durationMs));
+  t.diagnostic(`${draws.length} frames of ${shortestMs.toFixed(1)} ms; slowest draw ${slowest.toFixed(1)} ms, estimate ${(program.diagnostics.worstUpdateRatio*shortestMs).toFixed(1)} ms; `+
+   `first picture ${draws[0].toFixed(0)} ms; frames ready ${Math.min(...lates)}..${Math.max(...lates)} jiffies after their time`);
+  assert.ok(slowest<=shortestMs,`slowest draw ${slowest} ms`);
+  assert.ok(lates.at(-1)-lates[1]<=1,'the delay does not build up: '+lates.join(','));
+  await at(m,0xffe1);
+  await stopAndReturn(m,program.debugSymbols,before,[]);
+  await ready(m,0,'vdc');
  });
 }
 
