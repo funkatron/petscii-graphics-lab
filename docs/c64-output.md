@@ -90,7 +90,7 @@ A physical 1541 cannot read a D64 file directly: it needs a compatible tool to w
 Since 0.46.0 the editor builds two REU players and keeps the one that needs fewer disk blocks. The readiness panel names it:
 
 - **Player → Whole pictures.** stores each different picture complete, as described above.
-- **Frame rate.** Since 0.48.0 (and since 0.50.0 for the standard C64, C128 and Plus/4 programs too), when an animation does not fit at the editor's timing, the REU, C128 extra RAM and standard downloads are tried at 30 frames a second and then at 20. This happens only when nothing else fits; the readiness panel then shows a line starting **Frame rate:**. Animations whose frames already last 50 ms or more are not changed by this.
+- **Frame rate.** Since 0.48.0 (and since 0.50.0 for the standard C64, C128 and Plus/4 programs too), when an animation does not fit at the editor's timing, the REU, C128 extra RAM and standard downloads are tried at 30 frames a second and then at 20. In C128 80 columns, 15 comes after that (since 0.61.0 with extra RAM, since 0.61.3 for the standard program). This happens only when nothing else fits; the readiness panel then shows a line starting **Frame rate:**. Animations whose frames already last 50 ms or more are not changed by this.
 - **Player → Smaller frames.** stores each frame's characters and colors either complete or as the changes from the frame before. It prepares the next frame in main memory while the current one is on screen, then shows it with the same DMA copy, so frames are never later than with whole pictures. It reads RUN/STOP only between frames, so stopping can take up to one frame.
 
 1. Attach the REU. In VICE, start `x64sc -reu -reusize 512` (any size the readiness panel names or larger), or turn on **Settings → Cartridge → RAM Expansion Module**.
@@ -138,7 +138,7 @@ Since 0.61.0 there are two 80-column players, and the readiness panel names the 
 
 The editor uses the player that fits and draws its frames in time. If both do, it uses the one with the smaller disk.
 
-- **Frame rate.** The editor's rate comes first, then 30, 20 and 15 frames a second, until the frames are drawn in time. Only this option goes down to 15.
+- **Frame rate.** The editor's rate comes first, then 30, 20 and 15 frames a second, until the frames are drawn in time. Only the 80-column downloads go down to 15.
 - **Timing.** The first picture takes about 150 ms, so frames after it can start late. Up to 0.15 seconds is accepted if the animation catches up, and the panel says so on a line that starts **Timing:**. The figure is an estimate; in VICE frames were up to 0.03 seconds later than it said.
 - **Too busy.** If no rate is slow enough, the panel warns that frames play late, and the disk holds the lowest rate. It plays more slowly than in the editor.
 

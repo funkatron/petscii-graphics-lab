@@ -160,8 +160,8 @@ export const NATIVE_FRAME_RATES = [
   {framesPerSecond: 30, minFrameMs: 1000 / 30},
   {framesPerSecond: 20, minFrameMs: 50},
 ];
-/** C128 80-column extra RAM may also drop to 15: the VDC takes about 60 ms to draw a busy full screen. */
-export const C128_80_EXTRA_RAM_FRAME_RATES = [...NATIVE_FRAME_RATES, {framesPerSecond: 15, minFrameMs: 1000 / 15}];
+/** C128 80-column downloads may also drop to 15: the VDC takes about 60 ms to draw a busy full screen. */
+export const C128_80_FRAME_RATES = [...NATIVE_FRAME_RATES, {framesPerSecond: 15, minFrameMs: 1000 / 15}];
 
 function wrapIndex(value, size) {
   return (value % size + size) % size;

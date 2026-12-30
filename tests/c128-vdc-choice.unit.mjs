@@ -3,7 +3,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
-import {C128_80_EXTRA_RAM_FRAME_RATES, animationCells, firstFrameRateThatFits} from '../animation-frames.js';
+import {C128_80_FRAME_RATES, animationCells, firstFrameRateThatFits} from '../animation-frames.js';
 import {animationSource, exportFrameTimes, glyphBits as readGlyphBits, loadProject, nativeProgram} from '../agents/petscii-preview/pgl-shared.mjs';
 import {createC128VdcExtraProgram, createC128VdcSharedProgram} from '../c64-reu-export.js';
 
@@ -103,7 +103,7 @@ test('an animation that never keeps time still downloads, at the lowest rate tri
   assert.equal(result.framesPerSecond, 15);
 });
 
-test('15 frames a second is tried last, for C128 80-column extra RAM only', () => {
+test('15 frames a second is tried last, and only with the C128 80-column rates', () => {
   const source = {...animationSource(fern, {})};
   const triedWith = (...rates) => {
     const tried = [];
@@ -114,5 +114,16 @@ test('15 frames a second is tried last, for C128 80-column extra RAM only', () =
     return tried;
   };
   assert.deepEqual(triedWith(), [null, 30, 20]);
-  assert.deepEqual(triedWith(C128_80_EXTRA_RAM_FRAME_RATES), [null, 30, 20, 15]);
+  assert.deepEqual(triedWith(C128_80_FRAME_RATES), [null, 30, 20, 15]);
+});
+
+test('the standard 80-column program drops to 15 frames a second when 20 is too busy', async () => {
+  const cellCount = 40 * 9;
+  const busy = {
+    ...fern, columns: 40, rows: 9, animation: undefined, drawingReplay: undefined, animationAreas: undefined,
+    grid: Array.from({length: cellCount}, (_, i) => (i * 7) % 128), cellColors: Array.from({length: cellCount}, (_, i) => i % 16),
+  };
+  const wide = await nativeProgram(busy, {mode: 'animation', settings: {effect: 'scroll-x', seconds: 2, motionCycles: 2}});
+  assert.equal(wide.framesPerSecond, 15);
+  assert.ok(wide.result.diagnostics.worstUpdateRatio <= 1);
 });

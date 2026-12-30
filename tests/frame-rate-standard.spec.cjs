@@ -1,5 +1,5 @@
 // The frame-rate rule on the standard native programs: the editor's timing first; 30 then 20 frames
-// a second only when the animation cannot be built any other way, and the panel and status say so.
+// a second (then 15 in C128 80 columns) only when the animation cannot be built any other way, and the panel and status say so.
 const {expectStatus,test,expect,ui,download,loadProject,project}=require('./helpers.cjs');
 
 const dense=Array.from({length:40*25},(_,i)=>(i*7)%128);
@@ -19,6 +19,18 @@ for(const [machine,host,limit] of [['c64','C64',38911],['c128','C128',58109],['p
   await expectStatus(page,'nativeReady',{host,format:'prg',frames:30,framesPerSecond:30});
  });
 }
+
+// 360 cells that all change: at 20 frames a second the 80-column screen needs about a quarter more time than there is.
+const busy=machine=>project(dense.slice(0,40*9),40,9,{machine,cellColors:Array.from({length:40*9},(_,i)=>i%16),animation:{effect:'scroll-x',motionCycles:2,seconds:2,scale:1,background:'dark'}});
+
+test('C128 80-col: a program too busy at 20 frames a second is built at 15, and says so',async({page})=>{
+ await loadProject(page,busy('c128-80'));await ui(page,'#c64Mode','selectOption','animation');
+ const panel=page.locator('#c64Readiness');
+ await expect(panel).toContainText('Ready — exporter checks passed');
+ await expect(panel).toContainText('Frame rate: 15 frames a second, lower than in the editor');
+ const bytes=await download(page,'#exportC64');expect(bytes.length).toBeLessThanOrEqual(58109+2);
+ await expectStatus(page,'nativeReady',{host:'C128 80-col',format:'prg',frames:30,framesPerSecond:15});
+});
 
 test('no lower rate is offered when the editor timing plays, or when a lower rate would not help',async({page})=>{
  const panel=page.locator('#c64Readiness');

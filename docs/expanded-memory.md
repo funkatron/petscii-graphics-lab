@@ -200,7 +200,7 @@ At 15 frames a second the first picture takes about 150 ms on NTSC. The frames a
 | Delay | `mostLateMs()` | Walks the start picture and two loops: a frame starts at its time or when the one before is drawn. Diagnostics `lateMs`. It uses the fitted times without the 5% margin, which would add up from frame to frame. |
 | Keeps time | `copyTooSlow` | True when the average draw, with the margin, is longer than the average frame, or `lateMs` is over 150 (owner decision, 29 December 2026). |
 | Player | `bestVdcProgram()` | Of the players that fit, one that keeps time; if both do, fewer disk blocks; if neither, the lower `averageCopyMs`. More than 256 different cells (`VdcSharedIneligible`) means shared row changes do not fit. |
-| Rate | `firstFrameRateThatFits(source, attempt, C128_80_EXTRA_RAM_FRAME_RATES)` | The editor's, 30, 20, then 15. A late result counts as not fitting (`{ok: false, late: true}`). If every rate is late, the lowest is used, with a warning. |
+| Rate | `firstFrameRateThatFits(source, attempt, C128_80_FRAME_RATES)` | The editor's, 30, 20, then 15. A late result counts as not fitting (`{ok: false, late: true}`). If every rate is late, the lowest is used, with a warning. |
 
 The delay estimate against VICE, in the most any frame started late:
 
