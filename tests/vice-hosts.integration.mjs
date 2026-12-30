@@ -9,7 +9,7 @@ import {dirname,join,resolve} from 'node:path';
 import {ViceMonitor,freePort} from './vice-monitor.mjs';
 import {c128RomOptions} from './vice-c128-roms.mjs';
 import {tedIndex,tedToAttr} from '../plus4-colors.js';
-import {atlasIdToVdcCell,vdcAttr} from '../vdc-colors.js';
+import {atlasIdToVdcCell,vdcAttr,vdcHardwareInk} from '../vdc-colors.js';
 
 const {createPlus4Program}=await import(new URL('../plus4-export.js',import.meta.url));
 const {createC128VdcProgram}=await import(new URL('../c128-vdc-export.js',import.meta.url));
@@ -162,7 +162,7 @@ function tedPicture(cells,inks,background,ink){
 function vdcPicture(cells,inks,backgroundInk){
  const columns=2;
  const rows=1;
- const blank=vdcAttr(backgroundInk,0);
+ const blank=vdcAttr(vdcHardwareInk(backgroundInk),0);
  const screen=Buffer.alloc(2000,32);
  const attrs=Buffer.alloc(2000,blank);
  const origin=Math.floor((25-rows)/2)*80+Math.floor((80-columns)/2);
@@ -175,7 +175,7 @@ function vdcPicture(cells,inks,backgroundInk){
   }else{
    const mapped=atlasIdToVdcCell(cell);
    screen[slot]=mapped.screen;
-   attrs[slot]=vdcAttr(inks[index],mapped.attrHi);
+   attrs[slot]=vdcAttr(vdcHardwareInk(inks[index]),mapped.attrHi);
   }
  }
  return {screen,attrs};

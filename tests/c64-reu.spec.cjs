@@ -32,13 +32,16 @@ function readFiles(disk){
  return files;
 }
 
+// The 80-column chip counts colors with intensity as the lowest bit (vdcHardwareInk in vdc-colors.js).
+const vdcInk=ink=>((ink&7)<<1)|(ink>>3);
+
 // 80 columns: VDC screen code, then attribute = lowercase bank (bit 7) | reverse (bit 6) | ink.
 function expectVdcPicture(shot,frame,W,H,label){
  const offset=Math.floor((25-H)/2)*80+Math.floor((80-W)/2),got=[],want=[];
  for(let i=0;i<W*H;i++){
   const at=offset+Math.floor(i/W)*80+i%W,glyph=frame.cells[i],code=glyph===''?32:glyph&255;
   got.push([shot.screen[at],glyph===''?null:shot.colors[at]]);
-  want.push([code&127,glyph===''?null:(glyph>255?128:0)|(code>=128?64:0)|frame.inks[i]]);
+  want.push([code&127,glyph===''?null:(glyph>255?128:0)|(code>=128?64:0)|vdcInk(frame.inks[i])]);
  }
  expect(got,label).toEqual(want);
 }
@@ -49,7 +52,7 @@ function expectVdcShapes(shot,frame,W,H,label){
  for(let i=0;i<W*H;i++){
   const at=offset+Math.floor(i/W)*80+i%W,slot=shot.screen[at],glyph=frame.cells[i];
   const shown=shot.characters.slice(slot*16,slot*16+8).join(','),shape=glyph===''?blank:[...glyphRows(glyph)].join(',');
-  got.push([shown,shown===blank?null:shot.colors[at]]);want.push([shape,shape===blank?null:frame.inks[i]]);
+  got.push([shown,shown===blank?null:shot.colors[at]]);want.push([shape,shape===blank?null:vdcInk(frame.inks[i])]);
  }
  expect(got,label).toEqual(want);
 }

@@ -8,7 +8,7 @@ The **Machine** setting chooses the player:
 | --- | --- | --- | --- |
 | Commodore 64 | `$0801` | C64 BASIC 2 | Standard C64 / emulator autostart |
 | Commodore 128 (40-col) | `$1C01` | **Native** C128 BASIC 7 | Use a **40-column** VIC display. Same VIC screen/color map as C64 |
-| Commodore 128 (80-col) | `$1C01` | **Native** C128 BASIC 7 + VDC | Forces 80-col for playback; restores the **pre-RUN** 40/80 mode on RUN/STOP. RGBI attributes; no VIC-style border ink |
+| Commodore 128 (80-col) | `$1C01` | **Native** C128 BASIC 7 + VDC | Forces 80-col for playback; restores the **pre-RUN** 40/80 mode on RUN/STOP. The VDC's own color numbers in the attributes (since 0.61.5; before, colors came out wrong); no VIC-style border ink |
 | Commodore Plus/4 | `$1001` | Plus/4 BASIC 3.5 | TED text mode; screen `$0C00`, attrs `$0800`; bg drives `$FF15` and border `$FF19` |
 
 ### Program memory budgets

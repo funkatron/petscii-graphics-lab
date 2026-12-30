@@ -8,6 +8,7 @@ import {encodeVdcShared} from '../c128-vdc-shared.js';
 import {animationCells} from '../animation-frames.js';
 import {animationSource, exportFrameTimes, glyphBits as readGlyphBits, loadProject} from '../agents/petscii-preview/pgl-shared.mjs';
 import {BANK1_START, BANK1_END, createC128VdcSharedDisk, createC128VdcSharedProgram, layoutVdcShared} from '../c64-reu-export.js';
+import {vdcHardwareInk} from '../vdc-colors.js';
 
 const glyphBits = readGlyphBits('c64');
 const INK = 14;
@@ -56,7 +57,7 @@ function expectPicture(shot, {cells, inks}, columns, rows, label) {
     const glyph = inside ? cells[y * columns + x] : '';
     const slot = shot.screen[at];
     assert.equal(shot.characters.slice(slot * 16, slot * 16 + 8).join(','), shapeOf(glyph), `${label}: shape at cell ${at}`);
-    if (shapeOf(glyph) !== shapeOf('')) assert.equal(shot.colors[at], inks[y * columns + x], `${label}: ink at cell ${at}`);
+    if (shapeOf(glyph) !== shapeOf('')) assert.equal(shot.colors[at], vdcHardwareInk(inks[y * columns + x]), `${label}: ink at cell ${at}`);
   }
 }
 

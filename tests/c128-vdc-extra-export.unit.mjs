@@ -4,6 +4,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {vdcHardwareInk} from '../vdc-colors.js';
 import {
   BANK1_START, REU_LOAD_ERROR_TEXT, createC128VdcExtraDisk, createC128VdcExtraProgram,
 } from '../c64-reu-export.js';
@@ -41,7 +42,7 @@ function expectPicture(snapshot, frame, W, H, label) {
     }
     const code = glyph & 255;
     assert.equal(snapshot.screen[at], code & 127, `${label} screen ${i}`);
-    const attr = (glyph > 255 ? 0x80 : 0) | (code >= 128 ? 0x40 : 0) | frame.inks[i];
+    const attr = (glyph > 255 ? 0x80 : 0) | (code >= 128 ? 0x40 : 0) | vdcHardwareInk(frame.inks[i]);
     assert.equal(snapshot.colors[at], attr, `${label} attribute ${i}`);
   }
 }
