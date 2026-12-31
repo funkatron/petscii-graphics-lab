@@ -178,7 +178,7 @@ const toolIcons=await import('./editor/tool-icons.js');
 const downloadShellModule=await import('./editor/download-shell.js');
 const {initExportProgress,downloadReadyFile:saveReadyFile}=await import('./editor/export-progress.js');
 const {saveFile,clearExports,SAVE_RESULT}=await import('./platform/save-file.js');
-const {isAppleTouchDevice}=await import('./platform/device.js');
+const {isAppleTouchDevice,usesTouch}=await import('./platform/device.js');
 const {backupDraft,restoreDraft}=await import('./platform/draft-backup.js');
 const keptDraft=await import('./editor/kept-draft.js');
 const reportSaveFailure=error=>setStatus('saveFailed',{reason:error.message});
@@ -247,9 +247,9 @@ const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext
 const versionLabel=ui('about.version',{version:APP_VERSION});
 $('appVersion').textContent=versionLabel;$('buildStamp').textContent=buildStampLabel(BUILD_INFO);
 // Redesign phase 5: one Commands sheet holds every occasional command. Each row keeps the id its handler uses.
-// Start typing to search: the person's choice, or null. Unchosen, it is on with a mouse or trackpad and off on a touch screen, so a tap never raises the on-screen keyboard.
+// Start typing to search: the person's choice, or null. Unchosen, it is on with a mouse or trackpad and off on a touch screen or an iPad, so a tap never raises the on-screen keyboard.
 let commandSearchFocusChoice=prefs.commandSearchFocus;
-const commandSearchFocusOn=()=>commandSearchFocusChoice??!matchMedia('(pointer: coarse)').matches;
+const commandSearchFocusOn=()=>commandSearchFocusChoice??!usesTouch(navigator,matchMedia('(pointer: coarse)').matches);
 const commandSheet=commandSheetModule.initCommandSheet({$,onOpen:syncCommandValues,focusFilterOnOpen:commandSearchFocusOn});
 commandSheet.addChoices($('workspaceMachine'),$('workspaceMachineChoices'),ui('keywords.machine'));
 commandSheet.addChoices($('workspacePalette'),$('workspacePaletteChoices'),ui('keywords.palette'));

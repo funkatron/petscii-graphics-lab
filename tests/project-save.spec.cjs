@@ -1,17 +1,11 @@
 const {expectStatus,test,expect,ui,project,loadProject,download,contents}=require('./helpers.cjs');
-// iPad Safari identifies itself as a Mac unless it asks for the mobile site; only the touch points tell them apart.
-const DEVICES={
- ipad:{platform:'iPad',userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',maxTouchPoints:5},
- ipadAsMac:{platform:'MacIntel',userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15',maxTouchPoints:5},
- mac:{platform:'MacIntel',userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/159.0.0.0 Safari/537.36',maxTouchPoints:0},
- windowsTouch:{platform:'Win32',userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/159.0.0.0 Safari/537.36',maxTouchPoints:10},
-};
+const {DEVICES,describeAs}=require('./devices.cjs');
 async function openAs(page,device){
- await page.addInitScript(device=>{
-  for(const [key,value] of Object.entries(device))Object.defineProperty(navigator,key,{value,configurable:true});
+ await describeAs(page,device);
+ await page.addInitScript(()=>{
   Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});
   Object.defineProperty(navigator,'share',{value:async()=>{},configurable:true});
- },device);
+ });
  await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
 }
 for(const [name,shares] of [['ipad',true],['ipadAsMac',true],['mac',false],['windowsTouch',false]])
@@ -34,7 +28,7 @@ for(const native of [false,true]){
      window.savedFiles.push({name:files[0].name,type:files[0].type,text:await files[0].text()});
     },configurable:true});
    },native);
-   if(native)await page.addInitScript(device=>{for(const [key,value] of Object.entries(device))Object.defineProperty(navigator,key,{value,configurable:true})},DEVICES.ipad);
+   if(native)await describeAs(page,DEVICES.ipad);
    await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
   });
   async function save(page){
