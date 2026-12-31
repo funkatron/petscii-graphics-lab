@@ -563,8 +563,8 @@ export const UI_EN = Object.freeze({
   // Project dialogs and hints
   'error.projectNameMissing': 'Enter a project file name',
   'project.confirmNew': 'Start a new project? This replaces the automatic draft on this device. Save an editable project first if you need a separate copy. You can Undo to recover the drawing.',
-  'project.saveHintDownload': 'Download an editable JSON file. Check Downloads or Files to confirm it was saved.',
-  'project.saveHintShare': 'Choose Save to Files in the share sheet on iPad.',
+  'project.saveHintDownload': 'Download an editable JSON file. Look in your Downloads folder to confirm it was saved.',
+  'project.saveHintShare': 'Choose Save to Files in the share sheet.',
   'welcome.confirmExample': 'Open the {title} example? It replaces the automatic draft on this device. You can Undo to get your drawing back.',
   'rail.history': 'Undo and redo',
   'selection.actions': 'Selection actions',
