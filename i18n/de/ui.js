@@ -94,6 +94,10 @@ export const UI_DE = Object.freeze({
   'keywords.theme': 'design oberfläche aussehen thema',
   'commands.shortcutHint': 'Drücke {shortcut} an beliebiger Stelle, um Befehle zu öffnen und zu suchen',
   'commands.buttonTitle': 'Befehle ({shortcut})',
+  // Shortcuts, named for this device's keyboard: apple has Command and Option, other has Ctrl and Alt.
+  'shortcuts.pick': '{keyboard, select, apple {Option halten} other {Alt halten}}',
+  'shortcuts.undo': '{keyboard, select, apple {⌘Z} other {Strg+Z}}',
+  'shortcuts.redo': '{keyboard, select, apple {⇧⌘Z} other {Strg+Umschalt+Z oder Strg+Y}}',
   'scope.recolorSelection': 'Auswahl in Pinselfarbe umfärben',
   'scope.replaceInkSelection': 'Farbe in der Auswahl ersetzen',
   'scope.replaceGlyphSelection': 'Zeichen in der Auswahl ersetzen',
@@ -420,7 +424,7 @@ export const UI_DE = Object.freeze({
   'issue.copyTooSlow': '{stored, select, layouts {Das langsamste Einzelbild zu zeichnen} rowChanges {Ein durchschnittliches Einzelbild zu zeichnen} other {Ein Bild zu kopieren}} dauert etwa {ms} ms; kürzere Einzelbilder kommen zu spät. Mit einer längeren Schleife oder einer kleineren Zeichenfläche bleibt das Timing des Editors erhalten.',
   // The REU a disk needs. Used after "needs" in the readiness panel and in the status line.
   'readiness.reuSize': '{unit, select, mb {mindestens eine REU mit {size} MB} kb {mindestens eine REU mit {size} KB} other {mehr als 16 MB}}',
-  // Help topics. Values such as {glyphs}, {draw} and {commands} are the names of controls, filled in from their own messages, so help always matches the screen. {ctrl}, {cmd} and the like are keyboard keys. "&" is allowed; "<" is not, because the text is placed into markup.
+  // Help topics. Values such as {glyphs}, {draw} and {commands} are the names of controls, filled in from their own messages, so help always matches the screen. {command} is the ⌘ or Ctrl key, whichever this device's keyboard has. "&" is allowed; "<" is not, because the text is placed into markup.
   'key.ctrl': 'Strg',
   'key.shift': 'Umschalt',
   'key.enter': 'Eingabe ↵',
@@ -450,7 +454,7 @@ export const UI_DE = Object.freeze({
   'help.drawing.pictureCommands.label': 'Bildbefehle',
   'help.drawing.pictureCommands.text': 'Befehle für das ganze Bild stehen unter {commands} → Bild: umfärben, Farbe oder Zeichen ersetzen, Rahmen, Schachbrett und leeren. Jede Aktion ist ein Schritt für Rückgängig.',
   'help.drawing.zoom.label': 'Zoom',
-  'help.drawing.zoom.text': 'Ziehe zwei Finger auseinander oder zusammen, wähle den Zoom in der oberen Leiste oder nutze {ctrl} / {cmd} + Scrollen auf der Zeichenfläche. Vergrößert verschiebst du mit zwei Fingern; ein Finger zeichnet weiter.',
+  'help.drawing.zoom.text': 'Ziehe zwei Finger auseinander oder zusammen, wähle den Zoom in der oberen Leiste oder nutze {command} + Scrollen auf der Zeichenfläche. Vergrößert verschiebst du mit zwei Fingern; ein Finger zeichnet weiter.',
   'help.shortcuts.title': 'Touch- und Tastaturkürzel',
   'help.shortcuts.twoFinger': 'Mit zwei Fingern tippen',
   'help.shortcuts.threeFinger': 'Mit drei Fingern tippen',

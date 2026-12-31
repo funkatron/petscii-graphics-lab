@@ -1,4 +1,5 @@
 const {gotoApp,expectStatus,test,expect,ui,project,loadProject,download}=require('./helpers.cjs');
+const {DEVICES,describeAs}=require('./devices.cjs');
 // Raskin review L1: quasimodes end when released, and a two-finger tap undoes.
 test('holding Alt picks from the canvas and releasing returns to the previous tool',async({page})=>{
  await gotoApp(page);
@@ -54,3 +55,29 @@ test('help buttons have a 40px touch area and animation summaries span their sec
  const [n,s,cap]=await note.evaluate(e=>[e.getBoundingClientRect().width,e.parentElement.getBoundingClientRect().width,parseFloat(getComputedStyle(e).maxWidth)||Infinity]);
  expect(n).toBeGreaterThan(Math.min(s,cap)-1);
 });
+
+// Both sets of keys work everywhere; the help names only the ones on this device's keyboard.
+const APPLE_KEYS=/⌘|⇧|Option/,OTHER_KEYS=/Ctrl|Strg|\bAlt\b/;
+const LANGUAGES={
+ en:{commands:'Commands',help:'Help about drawing and saving',topic:'Drawing and saving',ctrl:'Ctrl'},
+ de:{commands:'Befehle',help:'Hilfe zu Zeichnen und Speichern',topic:'Zeichnen und Speichern',ctrl:'Strg'},
+};
+for(const [language,words] of Object.entries(LANGUAGES))for(const [name,apple] of [['mac',true],['ipadAsMac',true],['windows',false],['linux',false]])
+ test(`shortcuts and help name only the keys of this keyboard: ${name}, ${language}`,async({page})=>{
+  await describeAs(page,DEVICES[name]);
+  await page.goto('/?lang='+language);await page.locator('.app[data-ready=true]').waitFor();
+  const absent=apple?OTHER_KEYS:APPLE_KEYS;
+  await page.getByRole('button',{name:words.help}).click();
+  const help=page.getByRole('dialog',{name:words.topic});
+  await expect(help).toContainText(apple?'⌘':words.ctrl);
+  await expect(help).not.toContainText(absent);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#commandsButton')).toHaveAttribute('title',`${words.commands} (${apple?'⌘K':words.ctrl+'+K'})`);
+  await ui(page,'#shortcutsCommand');
+  const list=page.locator('#shortcutsForm');
+  await expect(list).toBeVisible();
+  await expect(list).toContainText(apple?'⌘Z':words.ctrl+'+Z');
+  await expect(list).toContainText(apple?'⌘K':words.ctrl+'+K');
+  await expect(list).toContainText(apple?'Option':'Alt');
+  await expect(list).not.toContainText(absent);
+ });
