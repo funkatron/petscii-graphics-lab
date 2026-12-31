@@ -24,7 +24,7 @@ Shipped through **0.35.18**: reference overlay, scroller export copy, animation 
 
 ## UI review (Raskin, November 2026) — shipped in 0.36.0
 
-All findings in the [Raskin review](ui-review-raskin-2026-11.md) are fixed or decided: H1–H3, M1–M5 and L1/L3/L4 shipped (batch 1, then PRs #207 and #209). L2 decision: two-tap corners stay opt-in behind **Tap endpoints**.
+All findings in the [Raskin review](ui-review-raskin-2026-11.md) are fixed or decided: H1–H3, M1–M5 and L1/L3/L4 shipped (batch 1, then PRs #207 and #209). L2 decision: two-tap corners stay opt-in behind **Mark endpoints**.
 
 - [ ] Evaluate M1–M5 on a physical iPad (the review's own next step): status fading, save chip, glyph dock at 1180 px, Canvas commands, one place per action.
 - [ ] Try the new gestures on a device: two-finger tap to Undo; hold Space to pan and hold Alt to pick with a hardware keyboard.
@@ -40,7 +40,7 @@ Source: [`.cursorrules/app-like-ui-ia.md`](../.cursorrules/app-like-ui-ia.md) §
 - [ ] Animation: a soft Draw / Preview mode, or sidebar settings plus header ▶ as now?
 - [ ] Background color: Colors section only, or a second chip beside **Ink** on the drawing strip?
 - [ ] Import: one **Open / Import** place for project JSON, text grids and pasted text, or keep the current two homes?
-- [ ] Device preferences (glyph codes, pin, Tap endpoints default): a dedicated preferences menu, or stay where they are?
+- [ ] Device preferences (glyph codes, pin, Mark endpoints default): a dedicated preferences menu, or stay where they are?
 
 Resolved: project name is saved in v3 projects (`projectName`); whole-drawing actions live in the Canvas menu (M4).
 

@@ -10,7 +10,7 @@ test('zoom and guides live in the stage bar above the canvas',async({page})=>{
   await expect(page.locator('#stageCanvasView #centerGuides')).toBeVisible();
   await expect(page.locator('label',{has:page.locator('#centerGuides')})).toHaveText('Grid');
   await expect(page.locator('#stageCanvasView #symmetryMenu')).toBeVisible();
-  // Tap endpoints moved to Commands → Settings and help (decision D7).
+  // Mark endpoints moved to Commands → Settings and help (decision D7).
   await expect(page.locator('#stageCanvasView #tapPoints')).toHaveCount(0);
   await expect(page.locator('#commandSheet [data-column=settings] #tapPoints')).toHaveCount(1);
   await expect(page.locator('#toolRail #symmetryMenu, #brushDock #symmetryMenu')).toHaveCount(0);

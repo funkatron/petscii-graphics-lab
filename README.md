@@ -22,8 +22,8 @@ For faster physical-floppy iterations, see the [ZoomFloppy quick-transfer guide]
 
 When the Lab opens, a welcome sheet offers four example projects and **Start blank**.
 
-1. Tap an example to open it. It opens as a copy and starts playing in the Motion monitor.
-2. Or tap **Start blank** for an empty 40 × 25 canvas, the full C64 text screen.
+1. Choose an example to open it. It opens as a copy and starts playing in the Motion monitor.
+2. Or choose **Start blank** for an empty 40 × 25 canvas, the full C64 text screen.
 3. If you were already drawing, **Keep drawing** returns to your picture. Opening an example or starting blank asks first, and **Undo** brings your drawing back.
 
 | Example | Machine | What moves |
@@ -37,8 +37,8 @@ To stop the sheet appearing, tick **Don't show this when the app starts**. To br
 
 ## Draw your first picture
 
-1. Tap **All glyphs** in the dock (the strip along the bottom) and choose a shape. A *glyph* is one 8×8 character image. Shapes you used lately stay in the dock beside it.
-2. Tap a color in the dock to set the brush ink. All the inks are always visible.
+1. Open **All glyphs** in the dock (the strip along the bottom) and choose a shape. A *glyph* is one 8×8 character image. Shapes you used lately stay in the dock beside it.
+2. Choose a color in the dock to set the brush ink. All the inks are always visible.
 3. Drag across the canvas to draw.
 4. Use **Undo** to reverse your last stroke. Use **Redo** to restore it.
 5. Choose **Commands → Save a copy** to keep a file you can edit later.
@@ -58,7 +58,7 @@ The screen has four fixed parts. Controls stay in the same place whatever you ar
 
 ### Commands
 
-Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every occasional command, in words. It has five columns:
+Open **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every occasional command, in words. It has five columns:
 
 | Column | Holds |
 | --- | --- |
@@ -66,29 +66,29 @@ Tap **Commands** (or press **⌘K** / **Ctrl+K**) to open one sheet with every o
 | **Picture** | **Canvas size**, **Clear picture**, **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, **Swap ink and background** |
 | **Machine** | **Computer**, **Display palette** and **Cell shape**. Each computer has its own display palettes (see [Display palettes](#display-palettes)). |
 | **Download** | **Download artwork**, then a shortcut for each format: **PNG image**, **SVG vector**, **Animated GIF**, **Video**, **PNG frames**, **Program**, **Disk image** |
-| **Settings and help** | **Cell lines**, **Welcome sheet at start**, **Tap endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Language**, **Help topics**, **About** |
+| **Settings and help** | **Cell lines**, **Welcome sheet at start**, **Mark endpoints**, **Show glyph codes**, **Left-handed layout**, **Interface theme**, **Language**, **Help topics**, **About** |
 
-- A command runs when you tap it, and the sheet closes so you see the result.
+- A command runs when you choose it, and the sheet closes so you see the result.
 - A choice (a machine, a palette, a theme) applies at once. The chosen row turns pale orange with a bar at its start and shows **On**. The sheet stays open.
 - Every command has a small picture in front of its words. **Recolor picture with brush ink** also shows the current brush ink.
 - **Canvas size**, **Replace one ink**, **Replace glyph** and **Rename** open a small form under their row.
 - With a mouse or trackpad, the sheet opens with the cursor in **Find a command**, so you can type at once. On a touch screen, and on an iPad even with a trackpad, it does not, so the on-screen keyboard stays down. The key beside it (**⌘K** on Mac and iPad, **Ctrl+K** elsewhere) opens the sheet from anywhere. Type to narrow the list; **Enter** runs the first match.
 - To change this, tick or clear **Start typing to search** beside the field. This device remembers the choice. **⌘K** / **Ctrl+K** still starts in search.
-- Tap **Back to drawing**, press **Esc**, or tap outside the sheet to close it.
+- Choose **Back to drawing**, **Esc**, or anywhere outside the sheet to close it.
 
 ### Project panel
 
-Tap the project name in the top strip to open the **Project** panel under it. It shows:
+Use the project name in the top strip to open the **Project** panel under it. It shows:
 
 | Part | What it does |
 | --- | --- |
-| **Project name** | Edit the name, or tap the refresh icon for a new random one. Same name as **Commands → Rename**. |
+| **Project name** | Edit the name, or use the refresh icon for a new random one. Same name as **Commands → Rename**. |
 | Machine and size line | Shows the machine, display palette and canvas size, for example **C64 · Pepto · 40 × 25**. |
 | Save line | **Saved on this device**, or **Not saved** if the automatic draft failed. |
 | **New**, **Open**, **Save a copy** | The same as **New project**, **Open project** and **Save a copy** in Commands. |
 | **Bring in → Text grid**, **Image to trace** | The same as **Open text grid** and **Trace a reference image** in Commands. |
 
-Close it with ✕, **Esc**, or a tap outside it.
+Close it with ✕, **Esc**, or a press outside it.
 
 Left-handed? Open **Commands** and tick **Left-handed layout** to move the rail to the right edge.
 
@@ -120,17 +120,17 @@ The theme changes only the editor around the canvas. It never changes the machin
 
 ## Choose glyphs
 
-Tap **All glyphs** in the dock. The glyph tray rises over the bottom of the picture. Tap a glyph to choose it; the tray closes. The six newest glyphs also stay in the dock's recent strip, one tap away.
+Open **All glyphs** in the dock. The glyph tray rises over the bottom of the picture. When you choose a glyph, the tray closes. The six newest glyphs also stay in the dock's recent strip, one step away.
 
 The editor combines both authentic C64 source character sets in one palette. **Letters & numbers** starts off, hiding letters and digits in both normal and inverse forms. Turn it on to see uppercase and lowercase together, alongside the full graphics palette. Symbols, punctuation, blank space, and graphic shapes remain available. The authentic solid block (ID 160) is included under **Blocks**.
 
 The tabs along the top of the tray choose what you see. The default **All shapes** tab brings similar shapes together across screen-code pages: **Blocks**, **Lines**, **Corners**, **Diagonals**, **Symbols**, then **Other symbols**. Corresponding inverse shapes sit beside each other.
 
-Choose a shape family tab, **Recent**, or **Favorites** to narrow the view. Use the **Letters & numbers** switch at the end of the tab row to include them; in **All shapes**, they appear in their own section. This switch also applies to Recent and Favorites. Tap **☆** to add the selected glyph to Favorites. Favorites and recent selections are stored on this device.
+Choose a shape family tab, **Recent**, or **Favorites** to narrow the view. Use the **Letters & numbers** switch at the end of the tab row to include them; in **All shapes**, they appear in their own section. This switch also applies to Recent and Favorites. Choose **☆** to add the selected glyph to Favorites. Favorites and recent selections are stored on this device.
 
 | Tray | What happens |
 | --- | --- |
-| Unpinned | It covers the bottom of the picture, which shows faintly through it, and the picture stays where it is. It closes after you choose a glyph, or when you tap anywhere outside it. A tap on the picture only closes the tray; it does not paint. |
+| Unpinned | It covers the bottom of the picture, which shows faintly through it, and the picture stays where it is. It closes after you choose a glyph, or when you press anywhere outside it. A press on the picture only closes the tray; it does not paint. |
 | Pinned (pin button) | It takes its own space under the picture, and the picture shrinks to fit above it. It stays open after you choose, so you can keep drawing. |
 
 Portrait starts pinned, because there is spare height under the picture. Your Pin choice is then kept on this device. Close the tray with **✕**, **Escape**, or **All glyphs**.
@@ -149,9 +149,9 @@ Glyph codes are hidden by default. Turn on **Commands → Show glyph codes** to 
 
 ### Drawing tools
 
-The rail shows every tool as a picture and a word. The selected tool is highlighted. Undo and Redo stay together at the end of the rail. Tap the question mark in the top strip for help with drawing and saving.
+The rail shows every tool as a picture and a word. The selected tool is highlighted. Undo and Redo stay together at the end of the rail. Use the question mark in the top strip for help with drawing and saving.
 
-**Brush keys.** The **Glyph** key and the **Ink** key are the first two keys in the dock. Each shows the current glyph or ink; tap a key to switch it on or off. A key that is on is lit; a key that is off is dimmed. They say what the brush changes, and Draw, Fill, Pick, Line and Rect all follow them.
+**Brush keys.** The **Glyph** key and the **Ink** key are the first two keys in the dock. Each shows the current glyph or ink; press a key to switch it on or off. A key that is on is lit; a key that is off is dimmed. They say what the brush changes, and Draw, Fill, Pick, Line and Rect all follow them.
 
 | Glyph key | Ink key | The brush changes |
 | --- | --- | --- |
@@ -167,12 +167,12 @@ The top strip shows two lines of messages, so no words cover your picture. The f
 | --- | --- |
 | Draw | Drag to draw with the brush, following the brush keys |
 | Erase | Drag to empty cells. The brush keys do not affect it |
-| Pick | Tap a cell to copy its glyph, its ink, or both into the brush, following the brush keys |
-| Fill | Tap a connected region to fill it with the brush, following the brush keys; empty regions ignore ink when matching |
+| Pick | Choose a cell to copy its glyph, its ink, or both into the brush, following the brush keys |
+| Fill | Choose a connected region to fill it with the brush, following the brush keys; empty regions ignore ink when matching |
 | Line | Drag to preview a straight line; release to apply |
 | Rect | Drag corner to corner; release to apply. **Outline** / **Filled**, at the end of the dock, chooses the style and is remembered on this device. The two buttons show only while Rect is selected; their place stays empty otherwise, so nothing moves |
 | Select | Drag a rectangular marquee, then drag inside it to move the region |
-| Text | Tap a starting cell, type, then choose Apply text |
+| Text | Choose a starting cell, type, then use Apply text |
 | Duplicate | Select a region, choose Duplicate, then drag inside it to place a copy |
 | Flip (two keys) | Turn the selected region over, left to right or top to bottom. It stays selected, so you can flip it again or move it. Glyphs without a mirror image, such as most letters, keep their shape |
 | Delete | Remove the selected region |
@@ -181,9 +181,9 @@ Each completed drawing operation is one Undo step. Escape or an interrupted poin
 
 Stamps have been removed; use Select and Duplicate to repeat artwork. Old device-local stamp data is left untouched. The canvas is read-only during animation preview.
 
-For lines, rectangles and selections, enable **Tap endpoints** to mark two points instead of dragging. Move and Duplicate accept a tap on the destination. On a focused canvas, use arrow keys to position the cursor and Enter to draw or mark endpoints. Cancel and Escape abandon unfinished operations. Undo preserves the active tool.
+For lines, rectangles and selections, enable **Mark endpoints** to mark two points instead of dragging. Move and Duplicate let you choose the destination without dragging. On a focused canvas, use arrow keys to position the cursor and Enter to draw or mark endpoints. Cancel and Escape abandon unfinished operations. Undo preserves the active tool.
 
-Optional explanations are available through compact question marks beside section headings. Help closes when you tap anywhere outside it, press Escape, or tap its ✕. A tap on the picture only closes help; it never paints. Selection actions (**Move**, **Duplicate**, two **Flip** keys, **Delete**, **Deselect**) float just above the selection, or below it when there is no room above. Help supports keyboard activation, Close and Escape. Editor settings start closed on every screen.
+Optional explanations are available through compact question marks beside section headings. Help closes when you press anywhere outside it, press Escape, or use its ✕. A press on the picture only closes help; it never paints. Selection actions (**Move**, **Duplicate**, two **Flip** keys, **Delete**, **Deselect**) float just above the selection, or below it when there is no room above. Help supports keyboard activation, Close and Escape. Editor settings start closed on every screen.
 
 The C64 download panel checks readiness before downloading: dimensions, distinct patterns, program memory and estimated update time. PRG and D64 share the same limits. When the animation does not fit or changes too much at the editor’s timing, the editor tries 30 frames a second and then 20 (in C128 80 columns also 15), and the panel shows a **Frame rate:** line when it does. If that is not enough, a longer loop is offered only after the exporter accepts that candidate. Applying it is undoable. When needed, the exporter tries a faster row renderer while preserving the sampled frames and requested speed. If timing is the remaining blocker, check **Download despite timing warning** to try the animation anyway. The warning stays visible; memory and artwork limits still apply. Changing the artwork or animation settings clears this choice. These estimates do not guarantee smooth physical-hardware playback; broader capacity validation remains on the roadmap.
 
@@ -217,8 +217,8 @@ Every option plays at the editor's frame rate first. It drops to 30, then 20 fra
 
 ### Type letters and numbers
 
-1. Choose **Text** (the T icon), then tap a starting cell on the canvas.
-2. Type in **Text to place** using the on-screen or physical keyboard. It is a one-line box in the top strip, in place of the zoom and Grid controls while **Text** is selected, so the on-screen keyboard does not cover it; Return still starts a new line. The canvas previews the C64 glyphs. Tap another cell to reposition the draft.
+1. Choose **Text** (the T icon), then a starting cell on the canvas.
+2. Type in **Text to place** using the on-screen or physical keyboard. It is a one-line box in the top strip, in place of the zoom and Grid controls while **Text** is selected, so the on-screen keyboard does not cover it; Return still starts a new line. The canvas previews the C64 glyphs. Choose another cell to reposition the draft.
 3. Choose **Apply text** to place the whole draft as one undoable edit, or **Cancel text** to discard it.
 
 Uppercase, lowercase, digits and spaces use authentic C64 glyphs and the current brush ink. Typing does not turn on **Letters & numbers** in the palette. Spaces overwrite cells with the C64 space glyph.
@@ -233,15 +233,15 @@ Drafts are excluded from downloads and automatic saves. Switching drawing tools,
 
 ### Change colors
 
-The dock shows every ink. Tap a swatch to make it the brush ink; nothing opens or closes. Each swatch shows its color number (`0` to `F`), and its name appears when you point at it.
+The dock shows every ink. Choose a swatch to make it the brush ink; nothing opens or closes. Each swatch shows its color number (`0` to `F`), and its name appears when you point at it.
 
-On **Plus/4**, which has 121 inks, the dock shows black and the 15 hues at one brightness, with a row of eight brightness keys (`0` to `7`) beside them. Tap a brightness to change the row of inks shown, then tap an ink.
+On **Plus/4**, which has 121 inks, the dock shows black and the 15 hues at one brightness, with a row of eight brightness keys (`0` to `7`) beside them. Choose a brightness to change the row of inks shown, then choose an ink.
 
-**Background** opens a small palette above the dock. Choose a swatch to set the shared background; use **Escape**, **✕**, or tap outside to dismiss it.
+**Background** opens a small palette above the dock. Choose a swatch to set the shared background; dismiss it with **Escape**, **✕**, or a press outside it.
 
 Each painted cell keeps its own **Ink** color. Changing the brush affects future strokes. Paint over a cell to give it the current glyph and ink.
 
-Every tool button shows a picture and a word. **Draw** and **Erase** consistently select their named tools, even when tapped again. The text beneath the canvas identifies the current tool.
+Every tool button shows a picture and a word. **Draw** and **Erase** consistently select their named tools, even when chosen again. The text beneath the canvas identifies the current tool.
 
 The **Background** color is shared by the whole canvas.
 
@@ -250,7 +250,7 @@ The **Background** color is shared by the whole canvas.
 | An ink in the dock | Brush color for future strokes |
 | **Background** in the dock | Shared canvas background |
 | **Commands → Swap ink and background** | Those two settings; existing cell ink stays the same |
-| **Commands → Picture** | **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, and **Clear picture**; one undo per action. With a selection, Recolor and Replace change only the selected cells. In **Replace one ink**, **From ink** lists only the inks you can see on the canvas (or in the selection), and starts on your brush ink when it is there. **To ink** offers every ink and starts on the most-used other ink. The line under the swatches names both colors. Tap **?** beside **Picture** for details. |
+| **Commands → Picture** | **Recolor picture with brush ink**, **Replace one ink**, **Replace glyph**, **Border**, **Checkerboard**, and **Clear picture**; one undo per action. With a selection, Recolor and Replace change only the selected cells. In **Replace one ink**, **From ink** lists only the inks you can see on the canvas (or in the selection), and starts on your brush ink when it is there. **To ink** offers every ink and starts on the most-used other ink. The line under the swatches names both colors. Choose **?** beside **Picture** for details. |
 
 The 16 colors use the [Pepto PAL palette](https://www.pepto.de/projects/colorvic/2001/), an RGB approximation of C64 color. The default is Light blue ink on Blue. Glyph thumbnails stay white on black so their shapes remain visible at any brush color.
 
@@ -275,7 +275,7 @@ By default every copy repeats the same glyph. To make copies look truly reflecte
 
 Each copy now uses the glyph whose pixels are the reflection of your brush glyph. For example, a lower-right triangle becomes a lower-left triangle in the left/right copy. Glyphs without a reflected partner, such as most letters, stay as they are. The checkbox is dimmed while Symmetry is **Off**, and the setting is saved with the project.
 
-**Commands → Canvas size** holds dimensions and staged resizing. **Commands → Picture** holds the whole-grid commands. The top strip offers the **Fit** button for editor zoom (tap it to choose Fit through 300%; the button then shows the zoom you chose) and **Grid** (center guides) for the middle column and row when working with symmetry. **Commands → Cell lines** shows or hides the outline around every cell; it starts on and stays as you left it on this device. **Commands → Tap endpoints** is a saved setting for Line, Rect and Select; zoom, guides and cell lines affect the editor only, not PNG/SVG/animation exports. **Pinch** with two fingers, on the screen or a trackpad, to zoom smoothly; the button then shows the exact zoom, such as **137%**. Hold **Ctrl** or **⌘** and turn a mouse wheel on the canvas to step through the listed levels. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases.
+**Commands → Canvas size** holds dimensions and staged resizing. **Commands → Picture** holds the whole-grid commands. The top strip offers the **Fit** button for editor zoom (open it to choose Fit through 300%; the button then shows the zoom you chose) and **Grid** (center guides) for the middle column and row when working with symmetry. **Commands → Cell lines** shows or hides the outline around every cell; it starts on and stays as you left it on this device. **Commands → Mark endpoints** is a saved setting for Line, Rect and Select; zoom, guides and cell lines affect the editor only, not PNG/SVG/animation exports. **Pinch** with two fingers, on the screen or a trackpad, to zoom smoothly; the button then shows the exact zoom, such as **137%**. Hold **Ctrl** or **⌘** and turn a mouse wheel on the canvas to step through the listed levels. When zoomed in, **two-finger drag on the canvas pans**; one finger still paints or erases.
 
 ### Resize the canvas
 
@@ -296,7 +296,7 @@ Only one **Save a copy** appears: it opens the share sheet on an iPad or iPhone,
 
 If a saved drawing cannot be opened when the editor starts, it is kept. Choose **Commands → Download kept draft** to save it as a file.
 
-**Commands → Rename** shows the project name. It starts with two words: an adjective followed by a noun, such as `electric-raven`, picked from a large built-in word pool so casual regeneration is unlikely to repeat. Edit it freely, or tap the refresh icon beside it to generate another name without changing your drawing. The name is saved in editable JSON project files and in this browser’s autosave draft; opening a project restores its name. Every download uses this name: editable JSON, SVG, PNG, text, binary data, GIF, video, frame ZIP and C64 PRG/D64. Animation downloads append movement, color, and backdrop effect ids (for example `scroll-x_color-wave` with `_` between effect ids), then pixel dimensions. A cycle count above one trip is added on that effect, as in `scroll-y-4x_color-cycle-8x`. One trip is left unmarked. Native programs and disks also include the machine slug (`c64`, `c128`, `c128-80`, `plus4`) and grid size. Characters unsuitable for filenames are replaced with underscores; trailing dots and spaces are removed. An empty name must be corrected before exporting.
+**Commands → Rename** shows the project name. It starts with two words: an adjective followed by a noun, such as `electric-raven`, picked from a large built-in word pool so casual regeneration is unlikely to repeat. Edit it freely, or use the refresh icon beside it to generate another name without changing your drawing. The name is saved in editable JSON project files and in this browser’s autosave draft; opening a project restores its name. Every download uses this name: editable JSON, SVG, PNG, text, binary data, GIF, video, frame ZIP and C64 PRG/D64. Animation downloads append movement, color, and backdrop effect ids (for example `scroll-x_color-wave` with `_` between effect ids), then pixel dimensions. A cycle count above one trip is added on that effect, as in `scroll-y-4x_color-cycle-8x`. One trip is left unmarked. Native programs and disks also include the machine slug (`c64`, `c128`, `c128-80`, `plus4`) and grid size. Characters unsuitable for filenames are replaced with underscores; trailing dots and spaces are removed. An empty name must be corrected before exporting.
 
 Names are an export preference for the current page session, not part of the v3 drawing file or automatic draft. Renaming affects subsequent downloads; an export already running keeps the name captured when it started. A frame ZIP keeps its standard internal `project.json`, `timing.json` and numbered frame paths.
 
@@ -316,22 +316,22 @@ The editor opens version 3 projects containing numeric glyph IDs across both sou
 
 ## Preview an animation
 
-The animation tray has two sides. The left side lists everything that animates: your **Movement** effects, your **Color** effects, the **Backdrop**, and the length of the **Loop**. The right side shows the settings of the one you tapped. Movement, Color and Backdrop stack: glyphs move, cell inks change, and the shared background can step independently.
+The animation tray has two sides. The left side lists everything that animates: your **Movement** effects, your **Color** effects, the **Backdrop**, and the length of the **Loop**. The right side shows the settings of the one you chose. Movement, Color and Backdrop stack: glyphs move, cell inks change, and the shared background can step independently.
 
 No setting opens a menu. Every choice applies at once and the tray stays open.
 
 | Control | What it sets | How to use it |
 |---|---|---|
-| Buttons | A choice in words, such as a movement or a waveform | Tap the one you want |
-| **− value +** | An amount, such as speed, wavelength or an angle | Tap **−** or **+** to step through the values |
-| Arrow pad | A direction | Tap the arrow that points the way you want. Arrows a movement cannot use are dimmed |
+| Buttons | A choice in words, such as a movement or a waveform | Choose the one you want |
+| **− value +** | An amount, such as speed, wavelength or an angle | Use **−** or **+** to step through the values |
+| Arrow pad | A direction | Choose the arrow that points the way you want. Arrows a movement cannot use are dimmed |
 
-1. Tap **Animation** beside **Play** in the top strip. The animation tray rises from the bottom of the picture. Tap **Animation** again, **✕**, or the picture to close it. A tap on the picture only closes the tray; it does not paint.
-2. Tap **?** in the tray for the **Animation timing** help, which includes a glossary of generated frames, cycles, and exports.
-3. Under **Movement**, tap **+ Add** and choose a movement. **Recent** shows eight; **Basics**, **Waves**, **Effects** and **3D** show the rest. The choices stay open so you can try several.
-4. Tap **←** to see the movement's settings. **Change** brings the choices back, and **Remove** takes the movement away.
-5. Under **Color**, tap **+ Add** and choose a color effect. For example, combine **Scroll** with **Rainbow wave**. Either one also works alone.
-6. Tap **Backdrop** to animate the background behind the picture.
+1. Open **Animation** beside **Play** in the top strip. The animation tray rises from the bottom of the picture. Close it with **Animation** again, **✕**, or a press on the picture. A press on the picture only closes the tray; it does not paint.
+2. Use **?** in the tray for the **Animation timing** help, which includes a glossary of generated frames, cycles, and exports.
+3. Under **Movement**, use **+ Add** and choose a movement. **Recent** shows eight; **Basics**, **Waves**, **Effects** and **3D** show the rest. The choices stay open so you can try several.
+4. Use **←** to see the movement's settings. **Change** brings the choices back, and **Remove** takes the movement away.
+5. Under **Color**, use **+ Add** and choose a color effect. For example, combine **Scroll** with **Rainbow wave**. Either one also works alone.
+6. Choose **Backdrop** to animate the background behind the picture.
 7. Set **Loop**, the length of the complete timeline: half a second to 12 seconds. It covers all effects, not only the backdrop beside it.
 8. Set **Speed** for each effect from **1× through 16×** (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16). It is how often the effect repeats in one loop. A higher speed does not change the length of the loop.
 9. Press **▶** in the header to play.
@@ -340,11 +340,11 @@ The animation plays in a small **monitor** in the lower-right corner of the pict
 
 | To | Do this |
 | --- | --- |
-| Make the preview nearly fill the screen | Tap the arrows in the monitor's top-right corner. Tap them again, or press Escape, to shrink it. |
+| Make the preview nearly fill the screen | Use the arrows in the monitor's top-right corner. Use them again, or press Escape, to shrink it. |
 | See the animation over your picture | Hold your finger (or the mouse button) on the monitor. Let go to return to your picture. With a keyboard, focus the monitor and hold Space. |
-| Pause or resume | Tap **❚❚** in the header, or **Pause** under the monitor. |
-| Stop and put the monitor away | Tap **✕** under the monitor. |
-| Keep the tray open while you draw | Tap the pin in the tray. The picture moves up to make room. Tap the pin again to let the tray close when you tap elsewhere. |
+| Pause or resume | Use **❚❚** in the header, or **Pause** under the monitor. |
+| Stop and put the monitor away | Use **✕** under the monitor. |
+| Keep the tray open while you draw | Use the pin in the tray. The picture moves up to make room. Use the pin again to let the tray close when you press elsewhere. |
 
 When the tray is open and not pinned, the monitor moves up above it so you can watch while you change settings. Only one tray is open at a time: opening **All glyphs** closes the animation tray, and the other way round.
 
@@ -399,10 +399,10 @@ Faster rates use fewer intermediate positions or colors per cycle. Increase loop
 
 Movement and color can each play in their own part of the picture. For example, scroll the credits line, cycle the colors of the logo, and leave the rest still.
 
-1. Tap **Animation**, then tap an effect under **Movement** or **Color**.
-2. Beside **Plays in**, tap **Marked area**. The tray closes, and a marking bar covers the top strip.
+1. Open **Animation**, then choose an effect under **Movement** or **Color**.
+2. Beside **Plays in**, choose **Marked area**. The tray closes, and a marking bar covers the top strip.
 3. Drag a box over the cells to animate. They play in place as soon as you let go.
-4. Tap **Done**. The tray returns, and the small map beside the effect's name shows its area.
+4. Choose **Done**. The tray returns, and the small map beside the effect's name shows its area.
 
 If you already have a selection from **Select**, step 2 uses it as the area straight away.
 
@@ -412,14 +412,14 @@ If you already have a selection from **Select**, step 2 uses it as the area stra
 | **Edit area** | Opens the marking bar again. |
 | **Box** / **Brush** | Mark with a rectangle, or paint cells one by one. |
 | **Add** / **Remove** | Choose whether a drag marks cells or unmarks them. |
-| **Copy from…** | Lists your other areas. Tap one to use the same cells here. Narrow screens show **Copy**. |
+| **Copy from…** | Lists your other areas. Choose one to use the same cells here. Narrow screens show **Copy**. |
 | **Clear** | Removes every mark. |
 | **Pause** / **Play** | Stops or starts the animation while you mark. |
 
 - **Edges.** Movement wraps inside its area. Marked places that do not touch each move on their own. A color effect runs across the whole picture and shows only in the marked cells.
-- **Outlines.** While the tray is open, a line shows the area of the effect you tapped. While you mark, the area you are marking is bright with a white line and a white label, and the rest of the picture dims. Every other area shows as a see-through fill in its effect's color, the same as the small map on its row. The line is solid for movement, dashed for color. The lines are never part of your artwork or downloads.
+- **Outlines.** While the tray is open, a line shows the area of the effect you chose. While you mark, the area you are marking is bright with a white line and a white label, and the rest of the picture dims. Every other area shows as a see-through fill in its effect's color, the same as the small map on its row. The line is solid for movement, dashed for color. The lines are never part of your artwork or downloads.
 - **Move an area.** Drag its white label. The area stops at the edge of the picture.
-- **Edit another area.** Tap its label. You do not need to tap **Done** first.
+- **Edit another area.** Choose its label. You do not need **Done** first.
 - **Backdrop** always covers the whole screen.
 - **Undo.** Each mark, move or copy is one step.
 - **Keyboard.** Arrow keys move a cell cursor. Press Enter to start a box and again to finish it; with **Brush**, Enter marks one cell. Shift and an arrow key move the whole area by one cell. Escape cancels a drag, then closes the bar.
@@ -429,15 +429,15 @@ If you already have a selection from **Select**, step 2 uses it as the area stra
 
 A picture can hold up to four movements and up to four color effects. For example, wave the logo, scroll the credits line, and leave the rest still.
 
-1. Tap **Animation**. Choose the first movement as usual.
-2. Under **Movement**, tap **+ Add**.
-3. Choose a movement. The marking bar opens. Drag a box over the cells for it, then tap **Done**.
-4. Tap **+ Add** again for more, up to four. Each row shows the movement's name and a small map of its area.
+1. Open **Animation**. Choose the first movement as usual.
+2. Under **Movement**, use **+ Add**.
+3. Choose a movement. The marking bar opens. Drag a box over the cells for it, then choose **Done**.
+4. Choose **+ Add** again for more, up to four. Each row shows the movement's name and a small map of its area.
 
-- **Each movement keeps its own settings.** Tap its row to see and change it. **Edit area** marks its cells again.
+- **Each movement keeps its own settings.** Choose its row to see and change it. **Edit area** marks its cells again.
 - **Where areas overlap,** the movement lower in the list shows.
 - **Added movements always play in an area.** Only the first can play on the **Whole picture**, and only the first offers **Replay drawing**.
-- **To remove a movement,** tap its row, then **Remove**. Later rows move up to fill the gap.
+- **To remove a movement,** choose its row, then **Remove**. Later rows move up to fill the gap.
 - **Programs for a real computer.** With more than one movement, **Scroll** moves one character at a time, as in the preview.
 
 Color effects work the same way, with **+ Add** under **Color**.
@@ -531,7 +531,7 @@ Repetitions change the video file only. GIF and preview looping, and the frame Z
 
 Animation downloads show a progress bar and frame counter (for example `Rendering GIF: 3 / 48`) and provide **Cancel export**. You can close the download panel and keep drawing. Each export uses a copy of the artwork and settings from when it started.
 
-Tap the same animation Download button again to reuse the completed file. Changing artwork or output settings makes the editor prepare a new file. Canceling or failing to prepare a file preserves the previous completed download.
+Choose the same animation Download button again to reuse the completed file. Changing artwork or output settings makes the editor prepare a new file. Canceling or failing to prepare a file preserves the previous completed download.
 
 ### Use a frame ZIP
 
@@ -701,7 +701,7 @@ An empty cell differs from a deliberately placed space glyph (ID `020` in hexade
 | --- | --- |
 | C64 glyphs are unavailable | Open **All glyphs → Character options → Reload C64 glyphs**. Numeric codes are retained. Reload glyphs to resume drawing. |
 | A backup notice appears | Use **Commands → Save a copy**. |
-| An animation download does not start | Tap its Download button again to reuse the completed file. |
+| An animation download does not start | Choose its Download button again to reuse the completed file. |
 | Video encoding is unavailable | Choose GIF or PNG frames. |
 
 Image export waits for C64 glyph data rather than omitting unavailable glyphs. Text, JSON, and glyph-ID files can still preserve numeric IDs.

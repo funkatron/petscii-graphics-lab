@@ -182,7 +182,7 @@ test('workspace prefs round-trip cellAspect with square default', () => {
     assert.equal(readWorkspacePrefs().commandSearchFocus, true);
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, commandSearchFocus: 'no'});
     assert.equal(readWorkspacePrefs().commandSearchFocus, null);
-    // Commands → Settings: Tap endpoints and Interface theme (redesign phase 5).
+    // Commands → Settings: Mark endpoints and Interface theme (redesign phase 5).
     writeWorkspacePrefs({machine: MACHINE.C64, palette: 'pepto', cellAspect: CELL_ASPECT.SQUARE, tapEndpoints: true, interfaceTheme: 'dark'});
     assert.equal(readWorkspacePrefs().tapEndpoints, true);
     assert.equal(readWorkspacePrefs().interfaceTheme, 'dark');
