@@ -5,7 +5,7 @@ export const STATUS_EN = Object.freeze({
   projectLoaded: 'Project loaded',
   projectLoadedNeedsGlyphs: 'Project loaded: reload C64 glyphs to render screen codes',
   projectLoadFailed: 'Load failed: {reason}',
-  projectDownloadRequested: 'Project download requested. Check Downloads or Files to confirm it was saved.',
+  projectDownloadRequested: 'Project download requested. Look in your Downloads folder to confirm it was saved.',
   projectDownloadFailed: 'Project download failed: {reason}',
   projectShared: 'Project handed to the share sheet.',
   projectShareCanceled: 'Project sharing canceled.',

@@ -290,7 +290,7 @@ Resizing keeps the overlapping artwork at the top left. Applying both dimensions
 
 **Commands → Save a copy** offers the saving action supported by your browser. It saves a JSON project file containing the drawing, cell colors, animation settings, and drawing replay. Use **Open project** to resume editing on this or another device.
 
-Only one **Save a copy** appears: it opens the share sheet when native file sharing is supported, and downloads the file otherwise. Both produce editable JSON files.
+Only one **Save a copy** appears: it opens the share sheet on an iPad or iPhone, and downloads the file on a computer. Both produce editable JSON files.
 
 **Commands → New project** starts a blank 40 × 25 drawing (the full screen) with default colors and animation settings. If you have artwork, replay or unplaced text, confirm before replacing the automatic draft. Save an editable project first to keep a separate copy. **Undo** restores the previous drawing and settings; names stay outside drawing history.
 
@@ -300,7 +300,7 @@ If a saved drawing cannot be opened when the editor starts, it is kept. Choose *
 
 Names are an export preference for the current page session, not part of the v3 drawing file or automatic draft. Renaming affects subsequent downloads; an export already running keeps the name captured when it started. A frame ZIP keeps its standard internal `project.json`, `timing.json` and numbered frame paths.
 
-On devices that support file sharing, **Commands → Save a copy** opens the native share sheet. On iPad, choose **Save to Files** and select a folder. This is the saving action shown on supported devices. Canceling leaves your artwork unchanged. Download status means the browser received the request; check Downloads or Files to confirm the file was saved.
+On an iPad or iPhone, **Commands → Save a copy** opens the share sheet: choose **Save to Files** and select a folder. Canceling leaves your artwork unchanged. On a computer it downloads the file. Download status means the browser received the request; look in your Downloads folder to confirm the file was saved.
 
 **Commands → Open text grid** opens a `.txt` glyph-grid file downloaded from the editor. It detects glyph-only or color text automatically, replaces the drawing, and supports Undo. Color text restores cell inks and background; glyph-only text uses the current brush ink and keeps the background. Text grids omit animation settings and replay; use an editable project to preserve those. Invalid files leave your work unchanged.
 

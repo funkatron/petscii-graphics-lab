@@ -563,8 +563,8 @@ export const UI_DE = Object.freeze({
   // Project dialogs and hints
   'error.projectNameMissing': 'Gib einen Namen für die Projektdatei ein',
   'project.confirmNew': 'Neues Projekt beginnen? Das ersetzt den automatisch gespeicherten Entwurf auf diesem Gerät. Speichere vorher ein bearbeitbares Projekt, wenn du eine eigene Kopie brauchst. Mit Rückgängig bekommst du die Zeichnung zurück.',
-  'project.saveHintDownload': 'Lädt eine bearbeitbare JSON-Datei herunter. Sieh in Downloads oder Dateien nach, ob sie gespeichert wurde.',
-  'project.saveHintShare': 'Wähle auf dem iPad im Teilen-Menü In Dateien sichern.',
+  'project.saveHintDownload': 'Lädt eine bearbeitbare JSON-Datei herunter. Sieh in deinem Ordner Downloads nach, ob sie gespeichert wurde.',
+  'project.saveHintShare': 'Wähle im Teilen-Menü In Dateien sichern.',
   'welcome.confirmExample': 'Beispiel {title} öffnen? Es ersetzt den automatisch gespeicherten Entwurf auf diesem Gerät. Mit Rückgängig bekommst du deine Zeichnung zurück.',
   'rail.history': 'Rückgängig und Wiederholen',
   'selection.actions': 'Aktionen für die Auswahl',

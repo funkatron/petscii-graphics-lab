@@ -6,7 +6,7 @@ export const STATUS_DE = Object.freeze({
   projectLoaded: 'Projekt geladen',
   projectLoadedNeedsGlyphs: 'Projekt geladen: Lade die C64-Zeichen neu, um die Bildschirmcodes darzustellen',
   projectLoadFailed: 'Laden fehlgeschlagen: {reason}',
-  projectDownloadRequested: 'Projekt-Download angefordert. Sieh unter Downloads oder Dateien nach, ob es gespeichert wurde.',
+  projectDownloadRequested: 'Projekt-Download angefordert. Sieh in deinem Ordner Downloads nach, ob es gespeichert wurde.',
   projectDownloadFailed: 'Projekt-Download fehlgeschlagen: {reason}',
   projectShared: 'Projekt an das Teilen-Menü übergeben.',
   projectShareCanceled: 'Teilen des Projekts abgebrochen.',

@@ -178,6 +178,7 @@ const toolIcons=await import('./editor/tool-icons.js');
 const downloadShellModule=await import('./editor/download-shell.js');
 const {initExportProgress,downloadReadyFile:saveReadyFile}=await import('./editor/export-progress.js');
 const {saveFile,clearExports,SAVE_RESULT}=await import('./platform/save-file.js');
+const {isAppleTouchDevice}=await import('./platform/device.js');
 const {backupDraft,restoreDraft}=await import('./platform/draft-backup.js');
 const keptDraft=await import('./editor/kept-draft.js');
 const reportSaveFailure=error=>setStatus('saveFailed',{reason:error.message});
@@ -2155,14 +2156,15 @@ $('downloadKeptDraft').onclick=()=>{if(download('-kept-draft.json',keptDraft.rea
 function requestProjectDownload(){try{downloadProject();setStatus('projectDownloadRequested')}catch(e){setStatus('projectDownloadFailed',{reason:e.message})}}
 $('saveProject').onclick=requestProjectDownload;
 const IPAD_APP=BUILD_INFO.channel==='ipad';
-try{$('shareProject').hidden=!(IPAD_APP||navigator.share&&navigator.canShare?.({files:[new File(['{}'],'petscii-project.json',{type:'application/json'})]}))}catch{$('shareProject').hidden=true}
+// On a computer a share menu is no way to save a file, and Chrome refuses to share JSON; only the iPad's has Save to Files.
+try{$('shareProject').hidden=!(IPAD_APP||isAppleTouchDevice(navigator)&&navigator.share&&navigator.canShare?.({files:[new File(['{}'],'petscii-project.json',{type:'application/json'})]}))}catch{$('shareProject').hidden=true}
 $('saveProject').hidden=!$('shareProject').hidden;for(const id of ['saveProject','shareProject'])$(id).toggleAttribute('data-unavailable',$(id).hidden);
 $('projectSaveHint').textContent=$('shareProject').hidden?ui('project.saveHintDownload'):ui('project.saveHintShare');
 $('shareProject').onclick=async()=>{
  const button=$('shareProject');button.disabled=true;
  try{const file=projectFile();if(IPAD_APP){setStatus(await saveFile({name:file.name,blob:file})===SAVE_RESULT.canceled?'projectShareCanceled':'projectShared');return}
   try{await navigator.share({files:[file]})}
-  // Chrome and Edge say yes to canShare() for a JSON file, then refuse to share it. A download still saves the project.
+  // A browser may say yes to canShare() and then refuse the file. A download still saves the project.
   catch(e){if(e.name==='AbortError')throw e;requestProjectDownload();return}
   setStatus('projectShared')}catch(e){if(e.name==='AbortError')setStatus('projectShareCanceled');else setStatus('projectShareFailed',{reason:e.message})}finally{button.disabled=false}
 };
