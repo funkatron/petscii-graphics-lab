@@ -1,4 +1,5 @@
 const {test,expect,ui,loadProject,project,download,chooseInk,readProjectAutosave,openCommands,closeCommands}=require('./helpers.cjs');
+const {DEVICES,describeAs}=require('./devices.cjs');
 // Redesign phase 5: one Commands sheet holds every occasional command, in words.
 test.beforeEach(async({page})=>{await page.goto('/');await page.locator('.app[data-ready=true]').waitFor()});
 
@@ -170,6 +171,16 @@ test('the sheet opens ready to search, and Start typing to search can turn that 
  await closeCommands(page);
  await page.keyboard.press('ControlOrMeta+k');
  await expect(findCommand(page)).toBeFocused();
+});
+
+test('an iPad with a trackpad opens the sheet as a touch screen does, without the cursor in the search field',async({page})=>{
+ await describeAs(page,DEVICES.ipadAsMac);
+ // A trackpad as the main pointer: the browser no longer reports a coarse one.
+ await page.addInitScript(()=>{const real=window.matchMedia.bind(window);window.matchMedia=query=>query==='(pointer: coarse)'?real('not all'):real(query)});
+ await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await openCommands(page);
+ await expect(searchFocusPref(page)).not.toBeChecked();
+ await expect(findCommand(page)).not.toBeFocused();
 });
 
 test('the shortcut that opens the sheet shows beside Find a command',async({page})=>{

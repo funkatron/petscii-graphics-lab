@@ -392,6 +392,16 @@ Native picture lookup columns are shared across identical complete glyph/color s
 
 C64 placement uses `floor((40-columns)/2)` columns and `floor((25-rows)/2)` rows. Apply the same screen offset to initial generic writes, delta writes and native glyph/color destinations. Center the canvas bounds, including empty cells, so motion never shifts the placement itself. Odd spare cells remain on the right/bottom. C64 animation previews display the full 320 × 200 screen with the same padding; other image/animation downloads keep their original dimensions.
 
+## Device checks
+
+`platform/device.js` answers the questions the browser's feature checks cannot. Ask it instead of reading `navigator` elsewhere. Each function takes `navigator`, so `tests/device.unit.mjs` can check every device in `tests/devices.cjs`.
+
+| Function | Answers | Decides |
+| --- | --- | --- |
+| `isAppleTouchDevice(nav)` | iPad or iPhone, or a computer? | Share sheet or download |
+| `usesTouch(nav, coarsePointer)` | Fingers, or a mouse or trackpad? An iPad always counts as touch. | Whether Commands opens in search |
+| `hasAppleKeyboard(nav)` | Command and Option, or Ctrl and Alt? | Shortcut names |
+
 ## Project save handoff
 
 Editable project downloads use a self-contained base64 data URL with an octet-stream MIME type and JSON filename, avoiding expiring Blob URLs for deferred Safari handoffs. UTF-8 encoding is chunked before base64 conversion. Keep a new-context fallback target with noopener so an ignored download attribute cannot replace the editor. The request remains synchronous with the user gesture. Other artwork downloads keep their existing Blob paths.
@@ -669,8 +679,8 @@ Rules:
 - Choices and toggles keep the sheet open. `data-unavailable` (with `hidden`) keeps a row or group out of view and out of the filter: `#saveProject` or `#shareProject`, and `#displayPaletteField` on TED and VDC.
 - `syncCommandValues()` (the `onOpen` hook) refreshes the Rename and Canvas size values, and the Replace-ink defaults.
 - **Look (20 December 2026, from the welcome-sheet mock):** a chosen choice row (`.command-choice[aria-pressed=true]`) uses `--bg-control-on`, a 600-weight label and “On”. In iPad portrait (701 to 1000 px wide) `.command-grid` packs three columns, Project over Machine, Picture over Download and Settings alone, which shows every command without scrolling at 820 × 1180. Group headings (`.command-group h4`) are 14 px / 700 in `--text` with a rule above. Rows with an icon grow to two lines instead of cutting a label. In the sheet, `.help-trigger` is a 30 px circle with a 15 px bold mark and a 44 px hit area.
-- **Shortcut hint:** `#commandShortcutHint` (a `kbd` beside `#commandFilter`) shows `commandShortcutLabel(navigator)`: `⌘K` when the platform or user agent names a Mac, iPhone or iPad, `Ctrl+K` otherwise. Both keys work everywhere (`isCommandShortcut`). The same label is used in `#commandsButton`'s title, and the button carries `aria-keyshortcuts="Meta+K Control+K"`.
-- **Start typing to search** (`#commandSearchFocus`) is the device preference `commandSearchFocus` in `petscii-workspace-prefs`: `true`, `false`, or `null` until the person chooses. Unchosen, it is on when `(pointer: coarse)` does not match and off when it does, so tapping Commands on a touch screen never raises the on-screen keyboard.
+- **Shortcut hint:** `#commandShortcutHint` (a `kbd` beside `#commandFilter`) shows `commandShortcutLabel(navigator)`: `⌘K` when `hasAppleKeyboard()` (`platform/device.js`) finds a Mac, iPhone or iPad, `Ctrl+K` otherwise. Both keys work everywhere (`isCommandShortcut`). The same label is used in `#commandsButton`'s title, and the button carries `aria-keyshortcuts="Meta+K Control+K"`.
+- **Start typing to search** (`#commandSearchFocus`) is the device preference `commandSearchFocus` in `petscii-workspace-prefs`: `true`, `false`, or `null` until the person chooses. Unchosen, it is off when `usesTouch()` (`platform/device.js`) is true, which is when `(pointer: coarse)` matches and always on an iPad or iPhone, and on otherwise, so tapping Commands on a touch screen never raises the on-screen keyboard.
 - **Recolor swatch:** `#recolorInkSwatch` inside `#recolorDrawing` shows the brush ink (`updateColorUI`), and the row's `title` names it ("Brush ink: Red"). `syncCanvasScopeLabels()` writes the row's `.command-label`, not the whole button.
 - Download rows carry `data-download="tab:format"`; their click opens `#downloadDialog`, selects the tab and sets `#stillFormat`, `#animationFormat` or `#c64Format`. Closing the Download dialog returns focus to `#commandsButton`.
 - Replace glyph borrows the glyph tray: `pickReplaceGlyph()` closes the sheet; `chooseGlyph()`, or closing the tray, reopens it at `#replaceGlyphForm`.

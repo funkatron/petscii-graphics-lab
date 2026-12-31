@@ -6,6 +6,7 @@
  * opening, closing, inline forms and choice lists. It never runs a command's logic itself.
  */
 import { t } from '../i18n/catalog.js';
+import { hasAppleKeyboard } from '../platform/device.js';
 
 /** Lower-case words of a query; empty for blank input. */
 export function queryTerms(query) {
@@ -41,8 +42,7 @@ export function isCommandShortcut(event) {
  * @param {{platform?: string, userAgent?: string}} nav  Usually `navigator`.
  */
 export function commandShortcutLabel(nav = {}) {
-  const apple = /Mac|iPhone|iPad|iPod/.test(nav.platform ?? '') || /Macintosh|iPhone|iPad/.test(nav.userAgent ?? '');
-  return apple ? '⌘K' : 'Ctrl+K';
+  return hasAppleKeyboard(nav) ? '⌘K' : 'Ctrl+K';
 }
 
 const ROW_SELECTOR = '[data-command]';
