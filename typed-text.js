@@ -1,3 +1,5 @@
+import {reason} from './i18n/catalog.js';
+
 /** Map a typed character to an atlas glyph ID, or null when unsupported. */
 export function typedGlyph(character) {
   const code = character.codePointAt(0);
@@ -41,14 +43,14 @@ export function planTypedText(text, origin, columns, rows, cells, inks, brushInk
     }
     const glyphId = typedGlyph(character);
     if (glyphId === null) {
-      return {error: `Unsupported character: ${character}. Use A–Z, a–z, 0–9 or C64 punctuation.`};
+      return {error: reason('textCharacter', {character})};
     }
     if (column >= columns) {
       column = origin[0];
       row += 1;
     }
     if (row >= rows) {
-      return {error: 'Text does not fit. Shorten it or choose an earlier starting cell.'};
+      return {error: reason('textTooLong')};
     }
     const index = row * columns + column;
     nextCells[index] = glyphId;

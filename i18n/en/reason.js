@@ -1,4 +1,4 @@
-// Why something could not be done: from the exporters, project and text-grid checking, and the timing check.
+// Why something could not be done: from the exporters, project and text-grid checking, the Text tool, and the timing check.
 // Shown inside a status message or in the readiness panel. Errors only a bug can cause stay in the code, in English.
 export const REASON_EN = Object.freeze({
   // Exporters: what the person can change. {host} is C64, C128, Plus/4, REU or the message vdcHost.
@@ -25,6 +25,9 @@ export const REASON_EN = Object.freeze({
   expansionFrames: 'This animation needs {bytes, number} bytes of frames; the Plus/4 memory expansion player holds {limit, number}. Use a shorter loop or a smaller canvas.',
   expansionDisk: 'This animation needs {blocks, number} disk blocks; one disk holds {limit}. Use a shorter loop or a smaller canvas.',
   extraName: 'C128 extra RAM',
+  // The Text tool: why typed text cannot be placed
+  textCharacter: 'Unsupported character: {character}. Use A–Z, a–z, 0–9 or C64 punctuation.',
+  textTooLong: 'Text does not fit. Shorten it or choose an earlier starting cell.',
   // Video and the app shells
   videoUnavailable: 'Video encoding is unavailable in this browser. Use GIF or PNG frames instead.',
   videoEncoder: 'No supported video encoder is available here. Use GIF or PNG frames instead.',
