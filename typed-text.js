@@ -48,7 +48,7 @@ export function planTypedText(text, origin, columns, rows, cells, inks, brushInk
       row += 1;
     }
     if (row >= rows) {
-      return {error: 'Text does not fit. Shorten it or tap an earlier starting cell.'};
+      return {error: 'Text does not fit. Shorten it or choose an earlier starting cell.'};
     }
     const index = row * columns + column;
     nextCells[index] = glyphId;

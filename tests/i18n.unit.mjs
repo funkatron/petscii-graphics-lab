@@ -170,3 +170,16 @@ test('every message a script names is in the catalogs', () => {
   }
   assert.ok(checked > 0);
 });
+
+// "Tap" is wrong with a mouse, so messages say "choose" or "mark" (#382). Real finger gestures keep the word,
+// and search words keep it so that the old name of Mark endpoints still finds it.
+const FINGER_GESTURES = ['shortcutsForm.tapWithTwoFingers', 'shortcutsForm.tapWithThreeFingers', 'help.shortcuts.twoFinger', 'help.shortcuts.threeFinger'];
+const TAP_WORDS = { en: /\btap(s|ped|ping)?\b/i, de: /\b(an)?tipp(e|en|st|t)?\b/i };
+
+for (const [locale, tapWord] of Object.entries(TAP_WORDS)) {
+  test(`${locale}: only finger gestures are described as a tap`, () => {
+    const found = Object.values(catalogFor(locale)).flatMap((messages) => Object.entries(messages))
+      .filter(([key, message]) => !key.endsWith('.keywords') && tapWord.test(message)).map(([key]) => key);
+    assert.deepEqual(found.sort(), [...FINGER_GESTURES].sort());
+  });
+}

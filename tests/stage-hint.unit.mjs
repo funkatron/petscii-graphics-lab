@@ -30,11 +30,11 @@ test('buildDrawingHintText shows preview banner copy', () => {
   assert.equal(text, 'Preview (read-only) · Tools are off; editing returns to drawing');
 });
 
-test('buildDrawingHintText includes tap endpoints for line', () => {
+test('buildDrawingHintText says to mark endpoints for line', () => {
   const text = buildDrawingHintText(
     baseState({ drawingTool: 'line', tapPoints: true }),
   );
-  assert.match(text, /Tap endpoints/);
+  assert.match(text, /Mark endpoints/);
 });
 
 test('buildDrawingHintText warns when tool drag is active', () => {
@@ -69,17 +69,17 @@ test('hint names the tool first for every tool (Raskin review H3)', () => {
     [{ drawingTool: 'paint', brushMode: 'glyph' }, 'Draw · Glyph only · Drag to draw'],
     [{ drawingTool: 'paint', brushMode: 'ink' }, 'Draw · Ink only · Cyan · Drag to draw'],
     [{ drawingTool: 'erase', erasing: true }, 'Erase · Drag to erase'],
-    [{ drawingTool: 'fill', brushMode: 'ink' }, 'Fill · Ink only · Cyan · Tap a matching region'],
-    [{ drawingTool: 'picker' }, 'Pick · Glyph and ink · Tap a cell'],
-    [{ drawingTool: 'picker', brushMode: 'ink' }, 'Pick · Ink only · Tap a cell'],
+    [{ drawingTool: 'fill', brushMode: 'ink' }, 'Fill · Ink only · Cyan · Choose a matching region'],
+    [{ drawingTool: 'picker' }, 'Pick · Glyph and ink · Choose a cell'],
+    [{ drawingTool: 'picker', brushMode: 'ink' }, 'Pick · Ink only · Choose a cell'],
     [{ drawingTool: 'line' }, 'Line · Cyan · Drag'],
-    [{ drawingTool: 'rectangle', tapPoints: true }, 'Rect · Outline · Cyan · Tap endpoints'],
+    [{ drawingTool: 'rectangle', tapPoints: true }, 'Rect · Outline · Cyan · Mark endpoints'],
     [{ drawingTool: 'rectangle', rectFilled: true }, 'Rect · Filled · Cyan · Drag'],
     [{ drawingTool: 'line', brushMode: 'ink' }, 'Line · Ink only · Cyan · Drag'],
     [{ drawingTool: 'rectangle', brushMode: 'glyph' }, 'Rect · Outline · Glyph only · Drag'],
     [{ drawingTool: 'select' }, 'Select · Drag'],
     [{ drawingTool: 'move' }, 'Move · Drag destination'],
-    [{ drawingTool: 'text' }, 'Text · Cyan · Tap a starting cell'],
+    [{ drawingTool: 'text' }, 'Text · Cyan · Choose a starting cell'],
   ];
   for (const [over, expected] of cases) {
     assert.equal(buildDrawingHintText(baseState({ toolNames: names, inkLabelText: 'Cyan', ...over })), expected);

@@ -95,7 +95,7 @@ test('the filter finds commands by words, and Enter runs the first match',async(
  await expect(page.locator('#newProject')).toBeVisible();
 });
 
-test('Tap endpoints is a saved setting that applies to Line, Rect and Select only',async({page})=>{
+test('Mark endpoints is a saved setting that applies to Line, Rect and Select only',async({page})=>{
  await loadProject(page,project(Array(16).fill(''),4,4,{selectedGlyph:160}));
  await ui(page,'#tapPoints','check');
  await expect(page.locator('#commandSheet')).toBeHidden();

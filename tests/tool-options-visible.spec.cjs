@@ -24,8 +24,8 @@ test('brush keys are visible, tools have no menus, and the hint names the tool',
  await expect(page.locator('#brushGlyphKey')).toHaveAccessibleName(/^Glyph: ID \d+$/);await expect(page.locator('#brushInkKey')).toHaveAccessibleName(/^Ink: .+/);
  await expect(page.locator('#stageHint')).toHaveText(/^Draw · Ink only · .+ · Drag to draw$/);
  // One pair of keys governs Paint, Fill and Pick.
- await ui(page,'#tool-fill');await expect(page.locator('#stageHint')).toHaveText(/^Fill · Ink only · .+ · Tap a matching region$/);
- await ui(page,'#tool-picker');await expect(page.locator('#stageHint')).toHaveText('Pick · Ink only · Tap a cell');
+ await ui(page,'#tool-fill');await expect(page.locator('#stageHint')).toHaveText(/^Fill · Ink only · .+ · Choose a matching region$/);
+ await ui(page,'#tool-picker');await expect(page.locator('#stageHint')).toHaveText('Pick · Ink only · Choose a cell');
  await ui(page,'#tool-line');await expect(page.locator('#stageHint')).toHaveText(/^Line · .+ · Drag$/);
  await setBrush(page,'both');await ui(page,'#paint');
  await expect(page.locator('#stageHint')).toHaveText(/^Draw · Glyph and ink · /);
