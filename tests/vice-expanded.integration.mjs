@@ -158,7 +158,12 @@ const VDC_ANIMATIONS=[
  {name:'the fern at 15 frames a second',project:FERN,minFrameMs:1000/15},
  {name:'a full-screen Kaleidoscope at the editor\'s rate',project:{...FERN,animation:{effect:'kaleidoscope',colorEffect:'none',motionCycles:1,seconds:8,scale:1}}},
 ];
-for(const model of ['c128','ntsc'])for(const {name,project,minFrameMs,oneProgram} of [...VDC_ANIMATIONS,{...VDC_ANIMATIONS[0],oneProgram:true}]){
+// The estimate counts nothing for a frame without changes; the player still needs part of a millisecond to find that out.
+const UNCHANGED_FRAME_MS=1;
+// Two-second loops: the estimate says some of their frames start late.
+const ONE_PROGRAM_ANIMATIONS=[VDC_ANIMATIONS[0],...['ripple','wave','life'].map(effect=>(
+ {name:`${effect} at the editor's rate`,project:{...FERN,animation:{effect,colorEffect:'none',motionCycles:1,seconds:2,scale:1}}}))].map(animation=>({...animation,oneProgram:true}));
+for(const model of ['c128','ntsc'])for(const {name,project,minFrameMs,oneProgram} of [...VDC_ANIMATIONS,...ONE_PROGRAM_ANIMATIONS]){
  test(`C128 ${model} 80-col shared row changes${oneProgram?' in one program, no extra RAM':''}: ${name} plays two loops and keeps time, and RUN/STOP puts the ROM characters back`,{timeout:900000},async t=>{
   const glyphBits=readGlyphBits('c64');
   const source={...animationSource(project,{}),minFrameMs};
@@ -184,7 +189,7 @@ for(const model of ['c128','ntsc'])for(const {name,project,minFrameMs,oneProgram
   const average=draws.slice(1).reduce((sum,ms)=>sum+ms,0)/(draws.length-1);
   t.diagnostic(`${draws.length} frames; average draw ${average.toFixed(1)} ms, estimate ${out.diagnostics.averageCopyMs}; first picture ${draws[0].toFixed(0)} ms; `+
    `frames start 0..${Math.max(...lates)} jiffies late, ${Math.max(...lates.slice(planned.length))} in the second loop; estimate ${out.diagnostics.lateMs} ms`);
-  assert.ok(average<=out.diagnostics.averageCopyMs,`average draw ${average} ms`);
+  assert.ok(average<=out.diagnostics.averageCopyMs+UNCHANGED_FRAME_MS,`average draw ${average} ms`);
   assert.ok(Math.max(...lates)<=9,'never more than 0.15 s late: '+lates.join(','));
   assert.ok(lates.at(-1)<=4,'the delay does not build up: '+lates.join(','));
   await at(m,0xffe1);
