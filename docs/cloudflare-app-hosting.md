@@ -21,7 +21,7 @@ The first deploy creates the Worker, its DNS record and its certificate (`custom
 
 Browsers keep the autosaved drawing per address, so **drawings do not carry over by themselves**.
 
-| At https://funkatron.github.io/petscii-graphics-lab/ | What happens |
+| At https://meadestreet.github.io/petscii-graphics-lab/ | What happens |
 | --- | --- |
 | Nothing saved in this browser | Goes to the new address, keeping the query and hash |
 | A drawing is saved in this browser | Shows how to take it along, with links to both addresses |
@@ -29,7 +29,12 @@ Browsers keep the autosaved drawing per address, so **drawings do not carry over
 
 The page is `pages/moved.html`, checked by `tests/moved-page.unit.mjs`. It remembers in `petscii-moved-seen` that the new address was opened from it.
 
-**Before moving this repository to another owner:** GitHub Pages addresses are not forwarded. `funkatron.github.io/petscii-graphics-lab/` stops working, and drawings saved there can no longer be reached, unless a `funkatron.github.io` repository serves the same folder.
+**The repository moved on 30 December 2026**, from `funkatron/petscii-graphics-lab` to `meadestreet/petscii-graphics-lab`. GitHub Pages addresses are not forwarded, so the page above moved with it:
+
+- https://funkatron.github.io/petscii-graphics-lab/ no longer works. Drawings saved in a browser at that address can no longer be reached. No `funkatron.github.io` repository was made to keep it alive (Edward, 30 December 2026).
+- Links to the repository itself at `github.com/funkatron/petscii-graphics-lab` are forwarded by GitHub.
+
+**Before moving this repository again:** the same applies to `meadestreet.github.io/petscii-graphics-lab/`.
 
 ## How a deploy runs
 

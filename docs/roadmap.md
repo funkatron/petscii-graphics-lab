@@ -107,7 +107,7 @@ Research PRs may land documentation for #1–#4 together; implementation order s
 
 **Done when:** Tier A checkboxes green, README/help match new labels, iPad WebKit spot-check for changed Animation/Download strings.
 
-**Cell editing:** Paused — see [cell-editing-ooda-plan.md](cell-editing-ooda-plan.md). The v0.35.3 spike ([PR #169](https://github.com/funkatron/petscii-graphics-lab/pull/169)) was reverted. Focus on zoom, selection, and procedural-friendly tools first.
+**Cell editing:** Paused — see [cell-editing-ooda-plan.md](cell-editing-ooda-plan.md). The v0.35.3 spike ([PR #169](https://github.com/meadestreet/petscii-graphics-lab/pull/169)) was reverted. Focus on zoom, selection, and procedural-friendly tools first.
 
 ## Editor modularization — planned
 

@@ -35,7 +35,7 @@ The diagnostic uses no wall-clock performance pass/fail threshold. `requestAnima
 
 ### Recorded browser result
 
-All 12 cases passed their preview advancement and artwork preservation checks in [Browser tests run 196](https://github.com/funkatron/petscii-graphics-lab/actions/runs/41885824602) on PR #57 head `466462d`. These are the p95 callback intervals from the shard 2 Playwright reports, in milliseconds.
+All 12 cases passed their preview advancement and artwork preservation checks in [Browser tests run 196](https://github.com/meadestreet/petscii-graphics-lab/actions/runs/41885824602) on PR #57 head `466462d`. These are the p95 callback intervals from the shard 2 Playwright reports, in milliseconds.
 
 | Effect | Chromium | iPad landscape WebKit | iPad portrait WebKit |
 | --- | ---: | ---: | ---: |
