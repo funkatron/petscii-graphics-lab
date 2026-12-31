@@ -18,3 +18,9 @@ test('planTypedText wraps at right edge and honors newlines', () => {
   assert.deepEqual(result.cells, ['', 1, 2, '', 3, '']);
   assert.deepEqual(result.inks, [14, 5, 5, 14, 5, 14]);
 });
+
+test('planTypedText says why text cannot be placed', () => {
+  const plan = (text) => planTypedText(text, [0, 0], 2, 1, ['', ''], [14, 14], 5);
+  assert.equal(plan('é').error, 'Unsupported character: é. Use A–Z, a–z, 0–9 or C64 punctuation.');
+  assert.equal(plan('ABC').error, 'Text does not fit. Shorten it or choose an earlier starting cell.');
+});

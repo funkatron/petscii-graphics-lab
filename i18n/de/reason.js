@@ -25,6 +25,9 @@ export const REASON_DE = Object.freeze({
   expansionFrames: 'Diese Animation braucht {bytes, number} Byte für Einzelbilder; der Player für die Plus/4-Speichererweiterung fasst {limit, number}. Verwende eine kürzere Schleife oder eine kleinere Zeichenfläche.',
   expansionDisk: 'Diese Animation braucht {blocks, number} Diskettenblöcke; eine Diskette fasst {limit}. Verwende eine kürzere Schleife oder eine kleinere Zeichenfläche.',
   extraName: 'C128-Zusatz-RAM',
+  // The Text tool: why typed text cannot be placed
+  textCharacter: 'Nicht unterstütztes Zeichen: {character}. Verwende A–Z, a–z, 0–9 oder C64-Satzzeichen.',
+  textTooLong: 'Der Text passt nicht. Kürze ihn oder wähle eine frühere Startzelle.',
   // Video and the app shells
   videoUnavailable: 'Dieser Browser kann keine Videos erzeugen. Verwende stattdessen GIF oder PNG-Einzelbilder.',
   videoEncoder: 'Hier gibt es keinen passenden Video-Encoder. Verwende stattdessen GIF oder PNG-Einzelbilder.',

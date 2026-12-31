@@ -1,6 +1,6 @@
 // Interface languages (i18n/): the markup's text is keyed, English is unchanged, and ?lang=de
 // shows the German draft and remembers it.
-const {test,expect,gotoApp,openCommands,expectStatus,openTextGrid}=require('./helpers.cjs');
+const {loadProject,project,ui,test,expect,gotoApp,openCommands,expectStatus,openTextGrid}=require('./helpers.cjs');
 
 const ready=page=>page.locator('.app[data-ready=true]').waitFor();
 const language=page=>page.evaluate(()=>document.documentElement.lang);
@@ -151,6 +151,21 @@ test('in German, a rejected text grid says why in German',async({page})=>{
  await page.goto('/?lang=de');await ready(page);
  await openTextGrid(page,'# PETSCII-GLYPHS 1 1 2\n0A0:F');
  await expectStatus(page,'textImportFailed',{reason:'Falsche Anzahl an Zeilen'});
+});
+test('in German, text that cannot be placed says why in German',async({page})=>{
+ await page.goto('/?lang=de');await ready(page);
+ await loadProject(page,project(['','','',''],2,2));
+ await ui(page,'#tool-text');
+ const canvas=page.locator('#canvas'),cell=await canvas.boundingBox();
+ await canvas.click({position:{x:cell.width/4,y:cell.height/4}});
+ const entry=page.locator('#typedText'),hint=page.locator('#textEntryHint');
+ await entry.fill('é');
+ await expect(hint).toHaveText('Nicht unterstütztes Zeichen: é. Verwende A–Z, a–z, 0–9 oder C64-Satzzeichen.');
+ await entry.fill('ABCDE');
+ await expect(hint).toHaveText('Der Text passt nicht. Kürze ihn oder wähle eine frühere Startzelle.');
+ // Text that fits clears the error.
+ await entry.fill('ABCD');
+ await expect(entry).toHaveAttribute('aria-invalid','false');
 });
 test('in German, the words on the strip, rail and dock keys fit inside their keys',async({page})=>{
  await page.goto('/?lang=de');await ready(page);
