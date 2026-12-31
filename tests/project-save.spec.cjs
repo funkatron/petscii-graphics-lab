@@ -48,10 +48,20 @@ for(const native of [false,true]){
    expect(requests).toBe(0);expect(await page.evaluate(()=>window.savedFiles)).toEqual([]);
    await ui(page,'#projectFilename','fill','Corrected');expect((await save(page)).name).toBe('Corrected.json');await expect(page.locator('#projectFilename')).not.toHaveAttribute('aria-invalid','true');
   });
-  if(native)test('cancel and error restore the sole save action for retry',async({page})=>{
-   for(const error of ['AbortError','NotAllowedError']){
-    await page.evaluate(error=>window.shareError=error,error);await ui(page,action);await expect(page.locator(action)).toBeEnabled();await expectStatus(page,error==='AbortError'?'projectShareCanceled':'projectShareFailed');
-    await page.evaluate(()=>window.shareError=null);expect((await save(page)).name).toBe('amber-otter.json');
+  if(native)test('canceling the share sheet saves nothing and allows a retry',async({page})=>{
+   let downloads=0;page.on('download',()=>downloads++);
+   await page.evaluate(()=>window.shareError='AbortError');await ui(page,action);await expect(page.locator(action)).toBeEnabled();await expectStatus(page,'projectShareCanceled');
+   await page.evaluate(()=>window.shareError=null);expect((await save(page)).name).toBe('amber-otter.json');expect(downloads).toBe(0);
+  });
+  // Chrome and Edge answer yes to canShare() for a JSON file, then refuse to share it.
+  if(native)test('a refused share downloads the project instead',async({page})=>{
+   await loadProject(page,project([160,257,'',0],2,2,{cellColors:[2,3,4,5]}));
+   const expected=await save(page);
+   for(const error of ['NotAllowedError','InvalidStateError']){
+    await page.evaluate(error=>window.shareError=error,error);
+    const waiting=page.waitForEvent('download');await ui(page,action);const file=await waiting;
+    expect(file.suggestedFilename()).toBe(expected.name);expect((await contents(file)).toString()).toBe(expected.text);
+    await expectStatus(page,'projectDownloadRequested');await expect(page.locator(action)).toBeEnabled();
    }
   });
  });
