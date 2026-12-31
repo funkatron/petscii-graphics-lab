@@ -2,7 +2,7 @@
 // in screen memory. ROMs and VICE stay outside this repo; see docs/vice-validation.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {launch,at,ioRead,start,play,expectPicture,expectVdcPicture,expectTedPicture,shapeCheck,vdcShapeCheck,stopAndReturn,ready} from './vice-session.mjs';
+import {CPU_HZ,cycles,launch,at,ioRead,start,startCycleTimer,play,expectPicture,expectVdcPicture,expectTedPicture,shapeCheck,vdcShapeCheck,stopAndReturn,ready} from './vice-session.mjs';
 import {createC64Program,createC64RowProgram,createC128Program,createD64Disk} from '../c64-export.js';
 import {createC128VdcProgram} from '../c128-vdc-export.js';
 import {createPlus4Program} from '../plus4-export.js';
@@ -111,6 +111,27 @@ for(const machine of ['c64','c128'])for(const model of HOSTS[machine].models){
   await at(m,0xffe1);
   await stopAndReturn(m,program.debugSymbols,before,[]);
   await ready(m,...host.text);
+ });
+}
+
+// Each machine draws a whole number of television frames per step. Fifteen cells in 12 seconds is 0.1 s a pixel:
+// 5 frames of a PAL picture or 6 of an NTSC one, so a program that takes the wrong count plays a fifth too fast or slow.
+const TIMED_COLUMNS=15,TIMED_SECONDS=12,PIXELS_PER_CELL=8,TIMED_STEPS=24;
+const TIMED={...SCROLLED,columns:TIMED_COLUMNS,grid:Array.from({length:TIMED_COLUMNS*SCROLLED_ROWS},(_,i)=>1+(i*7)%120),cellColors:Array(TIMED_COLUMNS*SCROLLED_ROWS).fill(1)};
+for(const machine of ['c64','c128'])for(const model of HOSTS[machine].models){
+ const host=HOSTS[machine];
+ test(`${machine} (${model}) fine scroll: a pixel takes as long as the loop asks for`,{timeout:600000},async t=>{
+  const {result:program}=await nativeProgram({...TIMED,machine},{mode:'animation',repetitions:0,settings:{effect:'scroll-x',seconds:TIMED_SECONDS,motionCycles:1}});
+  assert.equal(program.diagnostics.renderer,'fine-scroll');
+  const {monitor:m}=await launch(t,host.machine,model,createD64Disk(program.bytes,'ANIMATION'));
+  await start(m,program.debugSymbols,host.origin,program.bytes);
+  await startCycleTimer(m);
+  await at(m,program.debugSymbols.fineStore,60000);
+  const begun=await cycles(m);
+  for(let step=0;step<TIMED_STEPS;step++)await at(m,program.debugSymbols.fineStore,60000);
+  const measuredMs=(await cycles(m)-begun)*1000/CPU_HZ[model]/TIMED_STEPS,wantedMs=TIMED_SECONDS*1000/(TIMED_COLUMNS*PIXELS_PER_CELL);
+  t.diagnostic(`${measuredMs.toFixed(2)} ms a pixel, ${wantedMs} asked for`);
+  assert.ok(Math.abs(measuredMs-wantedMs)<wantedMs*0.02,`${measuredMs} ms a pixel instead of ${wantedMs}`);
  });
 }
 

@@ -1,7 +1,7 @@
 /** VIC fine scroll for Scroll movement. GIF frames stay whole cells. The PRG glides one pixel
  * when every cell has eight jiffies, or hops four pixels when a cell has at least two.
  * Every step in the loop stays up for the same number of television frames. PAL and NTSC
- * each have their own count, chosen from $02A6, so a 60 Hz jiffy wait cannot add a frame.
+ * each have their own count, chosen from the KERNAL's PAL flag, so a 60 Hz jiffy wait cannot add a frame.
  * The cell move is prepared on a spare screen. The color move starts in the bottom border, where the
  * rest of the blank is long enough to finish it. Scroll-register writes also stay in the blank.
  */
@@ -11,6 +11,9 @@ import {MACHINE} from './machine-modes.js';
 import {assemble, basicSysStub, centeredScreenOffset, cumulativeJiffies} from './c64-player-asm.js';
 
 const PAL_CYCLES_PER_JIFFY = 985248 / 60;
+// $02A6 on a C128 is part of a KERNAL routine and reads 0 on both models.
+const C64_PAL_FLAG = 0x02a6;
+const C128_PAL_FLAG = 0x0a03;
 
 /**
  * Display frames for one equal step.
@@ -519,8 +522,8 @@ function emitFinePlayer({asm, c128, registers, vicMem, background, ink, repetiti
   abs(0x20, 'copyWindow');
   emit(0xa9, repetitions);
   abs(0x8d, 'remaining');
-  // $02A6 is 0 on NTSC and 1 on PAL. Each machine holds a step for its own even frame count.
-  emit(0xad, 0xa6, 0x02);
+  // The KERNAL's flag is 0 on NTSC. Each machine holds a step for its own even frame count.
+  abs(0xad, c128 ? C128_PAL_FLAG : C64_PAL_FLAG);
   branch(0xf0, 'useNtsc');
   immLabel(0xa9, 'palTable');
   abs(0x8d, 'tableLo');

@@ -83,7 +83,7 @@ export async function resource(m,name){const text=Buffer.from(name);const {body}
 export async function tick(m){const b=await m.memory(m.clock,m.clock+2);return b[0]*65536+b[1]*256+b[2]}
 // CIA 2's two timers chained into one 32-bit count of 1 MHz cycles. A draw starts just after a jiffy, so counting whole
 // jiffies would read low; nothing in the player uses these timers.
-export const CPU_HZ={c128:985248,ntsc:1022727};
+export const CPU_HZ={c64:985248,c128:985248,ntsc:1022727};
 export async function startCycleTimer(m){for(const [address,bytes] of [[0xdd04,[255,255,255,255]],[0xdd0f,[0x51]],[0xdd0e,[0x11]]])await m.write(address,Buffer.from(bytes),m.bank('io'))}
 export async function cycles(m){
  const b=await m.memory(0xdd04,0xdd07,m.bank('io')),low=b.readUInt16LE(0),high=b.readUInt16LE(2);
