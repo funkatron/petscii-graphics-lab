@@ -94,6 +94,10 @@ export const UI_EN = Object.freeze({
   'keywords.theme': 'interface theme appearance',
   'commands.shortcutHint': 'Press {shortcut} anywhere to open Commands and search',
   'commands.buttonTitle': 'Commands ({shortcut})',
+  // Shortcuts, named for this device's keyboard: apple has Command and Option, other has Ctrl and Alt.
+  'shortcuts.pick': '{keyboard, select, apple {Hold Option} other {Hold Alt}}',
+  'shortcuts.undo': '{keyboard, select, apple {⌘Z} other {Ctrl+Z}}',
+  'shortcuts.redo': '{keyboard, select, apple {⇧⌘Z} other {Ctrl+Shift+Z or Ctrl+Y}}',
   'scope.recolorSelection': 'Recolor selection with brush ink',
   'scope.replaceInkSelection': 'Replace ink in selection',
   'scope.replaceGlyphSelection': 'Replace glyph in selection',
@@ -420,7 +424,7 @@ export const UI_EN = Object.freeze({
   'issue.copyTooSlow': '{stored, select, layouts {Drawing the slowest frame} rowChanges {Drawing an average frame} other {Copying one picture}} takes about {ms} ms; shorter frames play late. A longer loop or a smaller canvas keeps editor timing.',
   // The REU a disk needs. Used after "needs" in the readiness panel and in the status line.
   'readiness.reuSize': '{unit, select, mb {at least a {size} MB REU} kb {at least a {size} KB REU} other {more than 16 MB}}',
-  // Help topics. Values such as {glyphs}, {draw} and {commands} are the names of controls, filled in from their own messages, so help always matches the screen. {ctrl}, {cmd} and the like are keyboard keys. "&" is allowed; "<" is not, because the text is placed into markup.
+  // Help topics. Values such as {glyphs}, {draw} and {commands} are the names of controls, filled in from their own messages, so help always matches the screen. {command} is the ⌘ or Ctrl key, whichever this device's keyboard has. "&" is allowed; "<" is not, because the text is placed into markup.
   'key.ctrl': 'Ctrl',
   'key.shift': 'Shift',
   'key.enter': 'Enter ↵',
@@ -450,7 +454,7 @@ export const UI_EN = Object.freeze({
   'help.drawing.pictureCommands.label': 'Picture commands',
   'help.drawing.pictureCommands.text': 'Whole-grid commands live under {commands} → Picture: recolor with brush ink, replace ink or glyph, border, checkerboard, and clear. One undo per action.',
   'help.drawing.zoom.label': 'Zoom',
-  'help.drawing.zoom.text': 'Pinch with two fingers, choose zoom in the top strip, or use {ctrl} / {cmd} + scroll on the canvas. When zoomed in, two-finger drag on the canvas pans; one finger still draws.',
+  'help.drawing.zoom.text': 'Pinch with two fingers, choose zoom in the top strip, or use {command} + scroll on the canvas. When zoomed in, two-finger drag on the canvas pans; one finger still draws.',
   'help.shortcuts.title': 'Touch and keyboard shortcuts',
   'help.shortcuts.twoFinger': 'Two-finger tap',
   'help.shortcuts.threeFinger': 'Three-finger tap',

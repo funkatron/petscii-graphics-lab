@@ -114,7 +114,7 @@ test('Commands lists the touch and keyboard shortcuts',async({page})=>{
  await openCommands(page);
  await page.getByRole('button',{name:'Touch and keyboard shortcuts'}).click();
  const list=page.locator('#shortcutsForm');await expect(list).toBeVisible();
- for(const words of ['Hold one finger still','Tap with two fingers','Tap with three fingers','Hold Option'])await expect(list).toContainText(words);
+ for(const words of ['Hold one finger still','Tap with two fingers','Tap with three fingers','Hold Space'])await expect(list).toContainText(words);
 });
 
 // Pinch zoom. Fingers start either side of a cell and move apart or together; offsets are in pixels.

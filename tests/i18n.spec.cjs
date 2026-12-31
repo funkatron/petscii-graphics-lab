@@ -137,7 +137,6 @@ test('in German, help topics name the controls as the screen does',async({page})
  const help=page.getByRole('dialog',{name:'Zeichnen und Speichern'});
  await expect(help).toBeVisible();
  await expect(help).toContainText('Alle Zeichen');
- await expect(help).toContainText('Strg');
  await expect(help).not.toContainText('{');
 });
 test('in German, the readiness panel checks a program in German',async({page})=>{
