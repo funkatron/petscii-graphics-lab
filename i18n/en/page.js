@@ -183,6 +183,8 @@ export const PAGE_EN = Object.freeze({
   'helpTopicsCommand.helpTopics': 'Help topics',
   'shortcutsCommand.keywords': 'gestures fingers hold pick tap undo redo keys keyboard',
   'shortcutsCommand.touchAndKeyboardShortcuts': 'Touch and keyboard shortcuts',
+  'shortcutsForm.touch': 'Touch gestures',
+  'shortcutsForm.keyboardAndMouse': 'Keyboard and mouse',
   'shortcutsForm.holdOneFingerStill': 'Hold one finger still',
   'shortcutsForm.pickTheGlyphAndInk': 'Pick the glyph and ink under it (following the Glyph and Ink keys). Works with Draw and Erase, and the tool stays selected.',
   'shortcutsForm.tapWithTwoFingers': 'Tap with two fingers',
@@ -514,7 +516,7 @@ export const PAGE_EN = Object.freeze({
   'referenceOpacity.label': 'Reference opacity',
   'referenceApply': 'Apply as import',
   'referenceCancel': 'Remove overlay',
-  'canvas.label': 'Touch drawing canvas',
+  'canvas.label': 'Drawing canvas',
   'monitorExpand.label': 'Expand the preview',
   // Name of the nearly full-screen view of the playing animation.
   'monitorDialog.label': 'Animation preview',
