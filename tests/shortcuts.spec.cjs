@@ -59,8 +59,8 @@ test('help buttons have a 40px touch area and animation summaries span their sec
 // Both sets of keys work everywhere; the help names only the ones on this device's keyboard.
 const APPLE_KEYS=/⌘|⇧|Option/,OTHER_KEYS=/Ctrl|Strg|\bAlt\b/;
 const LANGUAGES={
- en:{commands:'Commands',help:'Help about drawing and saving',topic:'Drawing and saving',ctrl:'Ctrl'},
- de:{commands:'Befehle',help:'Hilfe zu Zeichnen und Speichern',topic:'Zeichnen und Speichern',ctrl:'Strg'},
+ en:{commands:'Commands',help:'Help about drawing and saving',topic:'Drawing and saving',ctrl:'Ctrl',zoomByTouch:/^Zoom: Pinch/,zoomByMouse:/^Zoom: Choose zoom in the top strip/},
+ de:{commands:'Befehle',help:'Hilfe zu Zeichnen und Speichern',topic:'Zeichnen und Speichern',ctrl:'Strg',zoomByTouch:/^Zoom: Ziehe zwei Finger/,zoomByMouse:/^Zoom: Wähle den Zoom in der oberen Leiste/},
 };
 for(const [language,words] of Object.entries(LANGUAGES))for(const [name,apple] of [['mac',true],['ipadAsMac',true],['windows',false],['linux',false]])
  test(`shortcuts and help name only the keys of this keyboard: ${name}, ${language}`,async({page})=>{
@@ -80,4 +80,33 @@ for(const [language,words] of Object.entries(LANGUAGES))for(const [name,apple] o
   await expect(list).toContainText(apple?'⌘K':words.ctrl+'+K');
   await expect(list).toContainText(apple?'Option':'Alt');
   await expect(list).not.toContainText(absent);
+ });
+
+// The controls of this device come first; the others stay listed, for an iPad with a keyboard or a laptop with a touch screen (#383).
+const TOUCH_TERMS=['holdOneFingerStill','tapWithTwoFingers','tapWithThreeFingers','pinchOrDragWithTwo'];
+const KEYBOARD_TERM_COUNT=5;
+for(const [language,words] of Object.entries(LANGUAGES))for(const name of ['mac','windows','ipadAsMac'])
+ test(`shortcuts and help lead with the controls of this device: ${name}, ${language}`,async({page},info)=>{
+  const {catalogFor}=await import('../i18n/catalog.js');
+  const catalog=catalogFor(language).page,touch=catalog['shortcutsForm.touch'],keyboard=catalog['shortcutsForm.keyboardAndMouse'];
+  // The iPad projects have a coarse pointer, so there even a computer is used by touch.
+  const touchFirst=name==='ipadAsMac'||Boolean(info.project.use.isMobile);
+  const headings=touchFirst?[touch,keyboard]:[keyboard,touch];
+  await describeAs(page,DEVICES[name]);
+  await page.goto('/?lang='+language);await page.locator('.app[data-ready=true]').waitFor();
+
+  await page.getByRole('button',{name:words.help}).click();
+  const help=page.getByRole('dialog',{name:words.topic});
+  await expect(help.getByRole('heading',{name:new RegExp(`^(${touch}|${keyboard})$`)})).toHaveText(headings);
+  await expect(help.getByRole('list',{name:touch}).getByRole('listitem')).toHaveCount(2);
+  await expect(help.getByRole('list',{name:keyboard}).getByRole('listitem')).toHaveCount(5);
+  const zoom=help.getByRole('listitem').filter({hasText:/^Zoom:/});
+  await expect(zoom).toHaveText(touchFirst?words.zoomByTouch:words.zoomByMouse);
+  await page.keyboard.press('Escape');
+
+  await ui(page,'#shortcutsCommand');
+  const list=page.locator('#shortcutsForm');
+  await expect(list.getByRole('heading')).toHaveText(headings);
+  await expect(list.getByRole('group',{name:touch}).getByRole('term')).toHaveText(TOUCH_TERMS.map(term=>catalog['shortcutsForm.'+term]));
+  await expect(list.getByRole('group',{name:keyboard}).getByRole('term')).toHaveCount(KEYBOARD_TERM_COUNT);
  });

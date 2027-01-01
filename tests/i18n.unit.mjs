@@ -183,3 +183,7 @@ for (const [locale, tapWord] of Object.entries(TAP_WORDS)) {
     assert.deepEqual(found.sort(), [...FINGER_GESTURES].sort());
   });
 }
+
+test('the canvas name does not depend on touch', () => {
+  for (const locale of ['en', 'de']) assert.doesNotMatch(catalogFor(locale).page['canvas.label'], /touch/i, locale);
+});

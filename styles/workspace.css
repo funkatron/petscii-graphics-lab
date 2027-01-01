@@ -493,7 +493,7 @@ header{position:relative}
 .command-group{margin:4px 0 0}
 .command-group[hidden]{display:none}
 /* A group heading is never smaller than the rows it heads: row size, bold, with a rule above. */
-.command-group h4{margin:4px 2px 2px;padding-top:8px;border-top:1px solid var(--line);font-size:14px;line-height:20px;font-weight:700;color:var(--text)}
+.command-group h4,.shortcut-group h4{margin:4px 2px 2px;padding-top:8px;border-top:1px solid var(--line);font-size:14px;line-height:20px;font-weight:700;color:var(--text)}
 .command-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:var(--control-h);min-height:var(--control-h);margin:0;padding:0 8px!important;box-sizing:border-box;text-align:start;font-size:.84rem;border-radius:var(--radius-lg);justify-content:flex-start;cursor:pointer;background:transparent}
 .command-row:where(:hover),.command-row[aria-expanded=true]{background:var(--bg-control)}
 .command-row[hidden]{display:none!important}
@@ -602,6 +602,8 @@ header{position:relative}
 .monitor-dialog .motion-monitor-keys{justify-content:center}
 .monitor-dialog .motion-monitor-keys #motionPause{flex:0 1 200px;font-size:14px}
 /* Commands → Touch and keyboard shortcuts: gesture or key, then its result. */
+.shortcut-group+.shortcut-group{margin-top:12px}
+.shortcut-group h4{margin-bottom:6px}
 .shortcut-list{display:grid;grid-template-columns:minmax(9em,auto) 1fr;gap:6px 12px;margin:0;font-size:.9rem;line-height:1.4}
 .shortcut-list dt{font-weight:650}
 .shortcut-list dd{margin:0}
