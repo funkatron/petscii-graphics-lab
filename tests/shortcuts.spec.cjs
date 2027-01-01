@@ -110,3 +110,14 @@ for(const [language,words] of Object.entries(LANGUAGES))for(const name of ['mac'
   await expect(list.getByRole('group',{name:touch}).getByRole('term')).toHaveText(TOUCH_TERMS.map(term=>catalog['shortcutsForm.'+term]));
   await expect(list.getByRole('group',{name:keyboard}).getByRole('term')).toHaveCount(KEYBOARD_TERM_COUNT);
  });
+
+for(const language of Object.keys(LANGUAGES))test(`no shortcut is cut off at the edge of the list: ${language}`,async({page})=>{
+ await page.goto('/?lang='+language);await page.locator('.app[data-ready=true]').waitFor();
+ await ui(page,'#shortcutsCommand');
+ const list=page.locator('#shortcutsForm');
+ await expect(list.getByRole('term').first()).toBeVisible();
+ expect(await list.evaluate(form=>{
+  const edge=form.getBoundingClientRect().right,text=document.createRange();
+  return [...form.querySelectorAll('dt,dd')].filter(item=>{text.selectNodeContents(item);return text.getBoundingClientRect().right>edge}).map(item=>item.textContent);
+ })).toEqual([]);
+});

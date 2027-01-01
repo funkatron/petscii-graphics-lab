@@ -601,12 +601,13 @@ header{position:relative}
 .monitor-dialog #monitorExpand>span{width:44px;height:44px;margin:0;background:var(--bg-panel);box-shadow:0 1px 4px #0008}
 .monitor-dialog .motion-monitor-keys{justify-content:center}
 .monitor-dialog .motion-monitor-keys #motionPause{flex:0 1 200px;font-size:14px}
-/* Commands → Touch and keyboard shortcuts: gesture or key, then its result. */
+/* Commands → Touch and keyboard shortcuts: gesture or key, then its result below it, because the column is too narrow for both side by side. */
 .shortcut-group+.shortcut-group{margin-top:12px}
-.shortcut-group h4{margin-bottom:6px}
-.shortcut-list{display:grid;grid-template-columns:minmax(9em,auto) 1fr;gap:6px 12px;margin:0;font-size:.9rem;line-height:1.4}
+.shortcut-group h4{margin:4px 0 6px}
+.shortcut-group:first-child h4{padding-top:0;border-top:0}
+.shortcut-list{margin:0;font-size:.9rem;line-height:1.4}
 .shortcut-list dt{font-weight:650}
-.shortcut-list dd{margin:0}
+.shortcut-list dd{margin:0 0 6px}
 
 /* An unpinned tray lies over the picture, so the picture shows through its surfaces; a pinned one has its own row and
    stays solid. Keys keep their solid fills. At 88% the main text color is over 4.5:1 above black or white artwork in
