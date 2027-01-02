@@ -1035,21 +1035,25 @@ function romRects(code,x,y,pixel){
  return o;
 }
 const tileCache=new Map();
-// Glyph picker tiles use the machine's lightest neutral on black: VIC white (1) or TED white at maximum luma.
-const glyphTileInk=()=>isTedMachine(workspaceMachine)?tedIndex(1,7):1;
-function romCanvasGlyph(target,code,x,y,s,ink=colors.ink,colorPalette='pepto-pal',destH){
- const rows=romGlyphRows(code);if(!rows)return;
- const key=code+':'+ink+':'+colorPalette;
+// The glyph's 8 x 8 picture in one color, kept until the character set or palette changes.
+function glyphTile(code,fill){
+ const rows=romGlyphRows(code);if(!rows)return null;
+ const key=code+':'+fill;
  let tile=tileCache.get(key);
  if(!tile){
   tile=document.createElement('canvas');tile.width=tile.height=8;
-  const t=tile.getContext('2d');t.fillStyle=inkFill(ink,colorPalette);
+  const t=tile.getContext('2d');t.fillStyle=fill;
   for(let r=0;r<8;r++)for(let b=0;b<8;b++)if(rows[r]&(0x80>>b))t.fillRect(b,r,1,1);
   tileCache.set(key,tile);
  }
- const height=destH===undefined?s:destH;
- target.imageSmoothingEnabled=false;target.drawImage(tile,0,0,8,8,x,y,s,height);
+ return tile;
 }
+function drawGlyphTile(target,tile,x,y,width,height=width){if(!tile)return;target.imageSmoothingEnabled=false;target.drawImage(tile,0,0,8,8,x,y,width,height)}
+function romCanvasGlyph(target,code,x,y,s,ink=colors.ink,colorPalette='pepto-pal',destH){drawGlyphTile(target,glyphTile(code,inkFill(ink,colorPalette)),x,y,s,destH)}
+// Pictures in the glyph tray and among the recent glyphs are white on every machine, never a machine color, so they
+// stay easy to see. The light themes turn the tray's black with --glyph-rom-filter.
+const GLYPH_PICTURE_FILL='#fff';
+function drawGlyphPicture(tile,code){drawGlyphTile(tile.getContext('2d'),glyphTile(code,GLYPH_PICTURE_FILL),0,0,tile.width)}
 function glyphCatalog(){
  const fingerprint=id=>rom.subarray(id*8,id*8+8).join(',');
  return buildGlyphCatalog(rom?fingerprint:null);
@@ -1109,7 +1113,7 @@ function drawRecentStrip(){
    // An empty slot keeps its place but is nothing to operate or announce.
    if(code===undefined){button.disabled=true;button.setAttribute('aria-hidden','true');return button}
    button.dataset.g=String(code);button.title=ui('glyph.id',{code});button.setAttribute('aria-label',ui('glyph.recentId',{code}));
-   romCanvasGlyph(tile.getContext('2d'),code,0,0,32,glyphTileInk());
+   drawGlyphPicture(tile,code);
    button.onclick=()=>chooseRecentGlyph(code);
    return button;
   }));
@@ -1134,7 +1138,7 @@ function drawPalette(){
    if(!visibleGlyph(code))continue;
    const btn=document.createElement('button');btn.className='glyph';btn.dataset.g=String(code);btn.dataset.family=group.family;btn.title=ui('glyph.id',{code});btn.setAttribute('aria-label',btn.title);
    const tile=document.createElement('canvas');tile.width=32;tile.height=32;tile.style.cssText='width:28px;height:28px;image-rendering:pixelated;background:#000';
-   romCanvasGlyph(tile.getContext('2d'),code,0,0,32,glyphTileInk());btn.appendChild(tile);const label=document.createElement('small');label.textContent=code.toString(16).padStart(2,'0').toUpperCase();btn.appendChild(label);
+   drawGlyphPicture(tile,code);btn.appendChild(tile);const label=document.createElement('small');label.textContent=code.toString(16).padStart(2,'0').toUpperCase();btn.appendChild(label);
    btn.onclick=()=>chooseGlyph(code);palette.appendChild(btn);
    }
   }

@@ -238,3 +238,36 @@ test('a machine look can be chosen without changing the machine, and paints befo
  await ui(page,'#interfaceTheme','selectOption','machine');
  expect((await themeTokens(page)).theme).toBe('plus4');
 });
+
+// Glyph pictures took their color from the machine's palette, where color 1 is dark blue on the C128 in 80 columns:
+// yellow on beige in the glyph tray, and dark blue on black among the recent glyphs.
+const READABLE_CONTRAST=4.5;
+for(const machine of ['c64','c128','c128-80','plus4'])test(`glyph pictures are easy to see on every theme and palette: ${machine}`,async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ page.on('dialog',dialog=>dialog.accept());
+ await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await page.addStyleTag({content:'*{transition:none!important}'});
+ if(machine!=='c64')await ui(page,'#workspaceMachine','selectOption',machine);
+ await page.evaluate(()=>{document.querySelector('#palette .glyph[data-g="102"]').click()});
+ const paletteMenu={c64:'workspacePalette',c128:'workspacePalette','c128-80':'vdcPalette',plus4:'tedPalette'}[machine];
+ const low=await page.evaluate(({paletteMenu,readable})=>{
+  const channels=color=>color.match(/[\d.]+/g).map(Number);
+  const light=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(r)+.7152*f(g)+.0722*f(b)};
+  const ratio=(a,b)=>{const [x,y]=[light(a),light(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)};
+  const shown=selector=>{
+   const tile=document.querySelector(selector+' canvas'),style=getComputedStyle(tile),own=channels(style.backgroundColor);
+   const pixels=tile.getContext('2d').getImageData(0,0,tile.width,tile.height).data,at=pixels.findIndex((v,i)=>i%4===3&&v===255)-3;
+   const inverted=style.filter==='invert(1)',ink=[...pixels.slice(at,at+3)].map(v=>inverted?255-v:v);
+   return ratio(ink,own[3]===0?channels(getComputedStyle(tile.parentElement).backgroundColor):own);
+  };
+  const choose=(id,value)=>{const menu=document.getElementById(id);menu.value=value;menu.dispatchEvent(new Event('change'))};
+  const values=id=>[...document.getElementById(id).options].map(option=>option.value),out=[];
+  for(const palette of values(paletteMenu)){choose(paletteMenu,palette);
+   for(const theme of values('interfaceTheme')){choose('interfaceTheme',theme);
+    for(const place of ['#palette .glyph[data-g="102"]','#recentStrip .glyph[data-g="102"]']){const contrast=shown(place);if(!(contrast>=readable))out.push(`${palette}, ${theme}, ${place}: ${contrast.toFixed(2)}`)}
+   }
+  }
+  return out;
+ },{paletteMenu,readable:READABLE_CONTRAST});
+ expect(low).toEqual([]);
+});
