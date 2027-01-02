@@ -242,6 +242,20 @@ test('a machine look can be chosen without changing the machine, and paints befo
 // Glyph pictures took their color from the machine's palette, where color 1 is dark blue on the C128 in 80 columns:
 // yellow on beige in the glyph tray, and dark blue on black among the recent glyphs.
 const READABLE_CONTRAST=4.5;
+// Runs in the page: contrast between a picture's most solid pixel, as shown, and the color behind it.
+const definePictureContrast=()=>{
+ const channels=color=>color.match(/[\d.]+/g).map(Number);
+ const light=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(r)+.7152*f(g)+.0722*f(b)};
+ window.pictureContrast=selector=>{
+  const tile=document.querySelector(selector),style=getComputedStyle(tile),own=channels(style.backgroundColor);
+  const pixels=tile.getContext('2d').getImageData(0,0,tile.width,tile.height).data;
+  let solid=3;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>pixels[solid])solid=i;
+  if(!pixels[solid])return 0;
+  const inverted=style.filter==='invert(1)',ink=[...pixels.slice(solid-3,solid)].map(v=>inverted?255-v:v);
+  const [x,y]=[light(ink),light(own[3]===0?channels(getComputedStyle(tile.parentElement).backgroundColor):own)].sort((m,n)=>n-m);
+  return (x+.05)/(y+.05);
+ };
+};
 for(const machine of ['c64','c128','c128-80','plus4'])test(`glyph pictures are easy to see on every theme and palette: ${machine}`,async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  page.on('dialog',dialog=>dialog.accept());
@@ -249,17 +263,10 @@ for(const machine of ['c64','c128','c128-80','plus4'])test(`glyph pictures are e
  await page.addStyleTag({content:'*{transition:none!important}'});
  if(machine!=='c64')await ui(page,'#workspaceMachine','selectOption',machine);
  await page.evaluate(()=>{document.querySelector('#palette .glyph[data-g="102"]').click()});
+ await page.evaluate(definePictureContrast);
  const paletteMenu={c64:'workspacePalette',c128:'workspacePalette','c128-80':'vdcPalette',plus4:'tedPalette'}[machine];
  const low=await page.evaluate(({paletteMenu,readable})=>{
-  const channels=color=>color.match(/[\d.]+/g).map(Number);
-  const light=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(r)+.7152*f(g)+.0722*f(b)};
-  const ratio=(a,b)=>{const [x,y]=[light(a),light(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)};
-  const shown=selector=>{
-   const tile=document.querySelector(selector+' canvas'),style=getComputedStyle(tile),own=channels(style.backgroundColor);
-   const pixels=tile.getContext('2d').getImageData(0,0,tile.width,tile.height).data,at=pixels.findIndex((v,i)=>i%4===3&&v===255)-3;
-   const inverted=style.filter==='invert(1)',ink=[...pixels.slice(at,at+3)].map(v=>inverted?255-v:v);
-   return ratio(ink,own[3]===0?channels(getComputedStyle(tile.parentElement).backgroundColor):own);
-  };
+  const shown=selector=>window.pictureContrast(selector+' canvas');
   const choose=(id,value)=>{const menu=document.getElementById(id);menu.value=value;menu.dispatchEvent(new Event('change'))};
   const values=id=>[...document.getElementById(id).options].map(option=>option.value),out=[];
   for(const palette of values(paletteMenu)){choose(paletteMenu,palette);
@@ -269,5 +276,24 @@ for(const machine of ['c64','c128','c128-80','plus4'])test(`glyph pictures are e
   }
   return out;
  },{paletteMenu,readable:READABLE_CONTRAST});
+ expect(low).toEqual([]);
+});
+
+// The Replace glyph previews took the brush ink, so White on the C64 theme's beige could hardly be seen.
+test('Replace glyph previews are easy to see on every theme with any brush ink',async({page})=>{
+ await page.goto('/');await page.locator('.app[data-ready=true]').waitFor();
+ await page.addStyleTag({content:'*{transition:none!important}'});
+ await page.evaluate(definePictureContrast);
+ const low=await page.evaluate(readable=>{
+  const menu=document.getElementById('interfaceTheme'),out=[];
+  for(const {value:theme} of menu.options){
+   menu.value=theme;menu.dispatchEvent(new Event('change'));
+   for(const ink of document.querySelectorAll('#quickInkPalette button')){
+    ink.click();
+    for(const preview of ['#replaceGlyphFromPreview','#replaceGlyphToPreview']){const contrast=window.pictureContrast(preview);if(!(contrast>=readable))out.push(`${theme}, ${ink.getAttribute('aria-label')}, ${preview}: ${contrast.toFixed(2)}`)}
+   }
+  }
+  return out;
+ },READABLE_CONTRAST);
  expect(low).toEqual([]);
 });
